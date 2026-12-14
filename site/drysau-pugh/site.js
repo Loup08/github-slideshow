@@ -32,6 +32,52 @@
     b.innerHTML = `<svg viewBox="0 0 ${x} 40" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
   }
 
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // where today's door is, on the workshop timeline
+  const tl = document.getElementById('journee');
+  if (tl) {
+    const rows = [...tl.children];
+    rows.forEach((r, i) => r.querySelector('s')?.style.setProperty('--i', i));
+    const tick = () => {
+      const t = new Date(), m = t.getHours() * 60 + t.getMinutes() - 450;
+      const on = m >= 0 && m <= 600 && open(t);
+      tl.classList.toggle('live', on);
+      tl.style.setProperty('--now', (m / 6) + '%');
+      for (const r of rows) {
+        const s = r.querySelector('s'), a = parseFloat(s.style.getPropertyValue('--a')), b = parseFloat(s.style.getPropertyValue('--b'));
+        r.classList.toggle('cur', on && m / 6 >= a && m / 6 < b);
+      }
+    };
+    tick();
+    setInterval(tick, 60000);
+  }
+
+  // photos and the timeline print when they reach the screen
+  if (!still && 'IntersectionObserver' in window) {
+    const els = [...document.querySelectorAll('.ph img'), ...(tl ? [tl] : [])];
+    const io = new IntersectionObserver(list => {
+      for (const en of list) if (en.isIntersecting) {
+        en.target.classList.replace('wait', 'print');
+        io.unobserve(en.target);
+      }
+    }, { rootMargin: '0px 0px -10% 0px' });
+    for (const e of els) { e.classList.add('wait'); io.observe(e); }
+  }
+
+  // tear the ticket off before going to another page
+  const roll = document.querySelector('.roll');
+  if (roll && !still) {
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href$=".html"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+      e.preventDefault();
+      roll.classList.add('tear');
+      setTimeout(() => { location.href = a.href; }, 260);
+    });
+    addEventListener('pageshow', e => { if (e.persisted) roll.classList.remove('tear'); });
+  }
+
   const form = document.getElementById('demande');
   if (form) {
     const first = 221, ahead = 6;
@@ -53,6 +99,7 @@
       taken++;
       try { sessionStorage.setItem('dp-taken', taken); } catch (e) {}
       show();
+      big.classList.remove('call'); void big.offsetWidth; big.classList.add('call');
       const out = document.getElementById('sortie');
       out.hidden = false;
       out.classList.remove('go');

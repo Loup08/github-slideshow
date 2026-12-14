@@ -115,3 +115,34 @@ figcaption{font-size:14px;color:var(--fade);margin:8px 0 0;padding-inline:calc(v
 .swell svg{display:block;width:100%;height:auto;border:2px solid var(--ink)}
 .swell figcaption{padding:0}
 @media(max-width:600px){.qr{grid-template-columns:3.6em minmax(0,1fr);gap:0 10px}.qr em{grid-column:2;text-align:left}}
+
+/* live marker on the workshop day */
+.tl s{position:relative}
+.tl.live s::after{content:"";position:absolute;left:var(--now);top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--pink);box-shadow:0 0 0 2px var(--paper)}
+.tl .cur span{font-weight:600}
+.tl .cur span::after{content:" · en ce moment";color:var(--pink)}
+
+/* animations: paper feed, print head, queue call, swelling, wind, tear-off */
+@media(prefers-reduced-motion:no-preference){
+  .roll{animation:rollin 1s steps(16) backwards}
+  @keyframes rollin{from{transform:translateY(-360px);clip-path:inset(360px 0 0 0)}to{transform:none;clip-path:inset(0 0 0 0)}}
+  .big{animation:head .9s steps(12) .85s backwards}
+  @keyframes head{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+  .call{animation:call .9s steps(1) 1.9s 3}
+  @keyframes call{50%{opacity:0}}
+  .swell .d{animation:swell 2.4s ease-in-out infinite alternate}
+  .swell figure:not(:first-child) .d{animation:none}
+  @keyframes swell{from{transform:translateY(4px)}to{transform:translateY(-1px)}}
+  .wind{animation:wind 1.5s linear infinite}
+  @keyframes wind{from{transform:translateX(-26px);opacity:0}30%{opacity:1}70%{opacity:1}to{transform:translateX(26px);opacity:0}}
+  .rub{animation:rub .5s steps(2) infinite}
+  @keyframes rub{to{transform:translateX(3px)}}
+  .ph img.wait{clip-path:inset(0 0 100% 0)}
+  .ph img.print{animation:head 1.3s steps(28) backwards}
+  .tl.wait s::before{content:"";position:absolute;inset:0;background:var(--paper);transform-origin:right}
+  .tl.print s::before{content:"";position:absolute;inset:0;background:var(--paper);transform-origin:right;animation:wipe .7s steps(12) calc(var(--i)*.18s) both}
+  @keyframes wipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  .roll.tear{transition:transform .28s ease-in,opacity .28s ease-in;transform:translateY(-40px) rotate(-1.2deg);opacity:0}
+  .knob{transition:transform .5s}
+  .door:has(.nav a:hover) .knob{transform:rotate(-35deg)}
+}
