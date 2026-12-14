@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drysau Pugh, ticket</title>
+<meta name="claude:search" content="Site vitrine de quatre pages pour Drysau Pugh, une menuiserie fictive de portes et fenêtres. Chaque page est un long ticket de caisse thermique qui sort de la boîte aux lettres en laiton d'une porte bleue, avec la file d'attente des réparations, les tarifs, la journée d'une porte à l'atelier et un formulaire qui imprime un ticket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=IBM+Plex+Mono:wght@400;600&amp;family=Spectral+SC:wght@600&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="jamb l" aria-hidden="true"><span class="hinge a"></span><span class="hinge b"></span></div>
+<div class="jamb r" aria-hidden="true"></div>
+<div class="door">
+<div class="side" aria-hidden="true"><div class="panel"></div><div class="panel"></div></div>
+<main>
+<header class="plate">
+<a class="brand" href="index.html">Drysau Pugh</a>
+<p>menuiserie de portes et fenêtres, Treorchy</p>
+<div class="slot"></div>
+</header>
+<article class="roll">
+<nav class="nav" aria-label="Pages du site">
+<a href="index.html">Accueil</a>
+<a href="prestations.html">Prestations</a>
+<a href="atelier.html">L'atelier</a>
+<a href="ticket.html" aria-current="page">Ticket</a>
+</nav>
+<hr>
+<p class="c lbl">Prochain numéro libre</p>
+<h1 class="big" id="libre" style="--k:28">n°0221</h1>
+<p class="c">Six portes passent avant la vôtre, une par jour ouvré. Le jour imprimé sur votre ticket est celui où on frappe chez vous à 7 h 45.</p>
+<hr>
+<form id="demande">
+<label for="nom">Votre nom<input id="nom" name="nom" autocomplete="name" required></label>
+<label for="tel">Téléphone<input id="tel" name="tel" type="tel" autocomplete="tel" required></label>
+<label for="rue">Rue et numéro<input id="rue" name="rue" autocomplete="street-address" required></label>
+<label for="travail">Ce qui coince
+<select id="travail" name="travail">
+<option>Porte qui frotte</option>
+<option>Charnières qui cèdent</option>
+<option>Porte qui ne ferme plus à clé</option>
+<option>Fenêtre à guillotine</option>
+<option>Bas de porte pourri</option>
+<option>Fente de boîte aux lettres</option>
+<option>Autre chose</option>
+</select></label>
+<label for="detail">Ce que vous voyez<textarea id="detail" name="detail" placeholder="Elle frotte en haut quand il a plu, la clé force…"></textarea></label>
+<label class="chk" for="ici"><input id="ici" name="ici" type="checkbox" required>Ma porte est à Treorchy</label>
+<button class="btn" type="submit">Imprimer mon ticket</button>
+</form>
+<div id="sortie" class="out" hidden>
+<hr>
+<p class="c lbl">Ticket imprimé</p>
+<p class="c num" id="o-n"></p>
+<div class="row"><b>Nom</b><i></i><span id="o-nom"></span></div>
+<div class="row"><b>Rue</b><i></i><span id="o-rue"></span></div>
+<div class="row"><b>Travail</b><i></i><span id="o-type"></span></div>
+<div class="row"><b>Votre jour</b><i></i><span id="o-jour"></span></div>
+<p style="margin-top:16px">Gardez ce ticket. Si la porte n'est pas reposée ce soir-là, on vous doit 5 £ par nuit.</p>
+<p class="small">Démonstration : rien n'a été envoyé.</p>
+</div>
+<footer class="end">
+<p class="c"><b>Atelier Drysau Pugh</b><br>ancien garage à deux portes, bas de la rue, Treorchy<br>01632 960 214 · atelier@drysau-pugh.example</p>
+<p class="c">Du lundi au vendredi, de 7 h 30 à 17 h 30.<br>Une seule porte de prêt, donc une porte par jour.</p>
+<div class="barcode" data-seed="221"></div>
+<p class="c small">Entreprise fictive, site de démonstration. Le numéro de téléphone fait partie de la tranche réservée à la fiction au Royaume-Uni.</p>
+</footer>
+</article>
+</main>
+<div class="side" aria-hidden="true"><div class="panel"></div><span class="knob"></span><div class="panel"></div></div>
+</div>
+<script src="site.js"></script>
+</body>
+</html>
