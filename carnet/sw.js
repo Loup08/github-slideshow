@@ -1,17 +1,18 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
-const VERSION='cdf-v3.0.1';
+const VERSION='cdf-v3.1.0';
 const STATE='cdf-state';
 const SHELL=['./','index.html','style.css','lib.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k!==VERSION&&k!==STATE&&k!=='cdf-fonts')await caches.delete(k);
+  for(const k of await caches.keys())if(k!==VERSION&&k!==STATE&&k!=='cdf-fonts'&&k!=='cdf-demos')await caches.delete(k);
   await self.clients.claim();await checkReminder();})())});
 
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
+    if(u.pathname.includes('/demos/')){e.respondWith(caches.open('cdf-demos').then(c=>c.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
     if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
     e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{const net=fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(r,cp))}return res}).catch(()=>hit);return hit||net}));return}
   if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){

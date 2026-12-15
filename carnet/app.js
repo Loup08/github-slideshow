@@ -41,10 +41,16 @@ function equipOf(name){const l=libRow(name);if(l&&l[7])return l[7];if(l&&l[2]===
   const n=name.toLowerCase();if(/smith/.test(n))return's';if(/élastique/.test(n))return'e';if(/poulie|corde|face pull|tirage horizontal|tirage vertical|pull-over poulie|écarté à/.test(n))return'p';
   if(/haltère|élévations latérales|oiseau|curl marteau|curl haltères|fentes|bulgare/.test(n))return'h';if(/machine|presse|leg curl|leg extension|pec deck|mollets/.test(n))return'm';
   if(/gainage|corde à sauter/.test(n))return'c';return l?'b':''}
-function pic(name,cls){const i=exInfo(name);const lr=libRow(name);const k=(lr&&lr[8])||PICMAP[name]||GROUP_PIC[i.g];return`<svg class="pic ${cls||''}" viewBox="0 0 48 48" aria-hidden="true" style="--gc:var(--g-${i.g})">${PICS[k]||''}</svg>`}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const DEMO=typeof DEMOS==='object'?DEMOS:{};
+const demoOf=name=>DEMO[name]||null;
+const animOn=()=>S.settings.a11y.anim!==false&&!RM.matches;
+function demoFig(name){const dm=demoOf(name);if(!dm)return'';const on=animOn();
+  return`<figure class="demo"><img id="demo-img" src="demos/${dm}${on?'':'-s'}.webp" data-dm="${dm}" alt="${on?'Démonstration animée':'Position de l’exercice'} : ${esc(name)}" width="384" height="384" decoding="async"><button class="btn sm demo-pp" data-a="demopp" aria-pressed="${on}" aria-label="${on?'Mettre l’animation en pause':'Lancer l’animation'}">${on?'❚❚ Pause':'▶ Animer'}</button></figure>`}
+function pic(name,cls){const dm=demoOf(name);if(dm)return`<img class="pic ph ${cls||''}" src="demos/${dm}-s.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" width="96" height="96">`;const i=exInfo(name);const lr=libRow(name);const k=(lr&&lr[8])||PICMAP[name]||GROUP_PIC[i.g];return`<svg class="pic ${cls||''}" viewBox="0 0 48 48" aria-hidden="true" style="--gc:var(--g-${i.g})">${PICS[k]||''}</svg>`}
 
 /* ---------- état ---------- */
-const DEF_A11Y={size:'m',contrast:false,theme:'auto',rpe:true,sound:true,vibrate:true,voice:false,countdown:true,bgAudio:false,bigTimer:false};
+const DEF_A11Y={size:'m',contrast:false,anim:true,theme:'auto',rpe:true,sound:true,vibrate:true,voice:false,countdown:true,bgAudio:false,bigTimer:false};
 const DEF_SETTINGS={custom:[],templates:[],bw:[],rest:90,restC:150,bar:20,uni:{},rr:{},plan:{},fav:[],hints:{},a11y:{...DEF_A11Y},remind:{on:false,time:'18:00',before:15},profile:{sex:'h',age:null,height:null,activity:1.55,goal:'lean'}};
 const DEF_BODY={measures:[],journal:{},photos:[]};
 let S={workouts:{},settings:clone(DEF_SETTINGS),body:clone(DEF_BODY),active:null};
@@ -364,7 +370,7 @@ function renderRest(){
   if(el.dataset.mode!==mode){el.dataset.mode=mode;
     el.innerHTML=rest.over
       ?`<div class="rest-in over"><span class="rest-t" aria-hidden="true">0:00</span><span class="rest-l">Repos terminé · série suivante</span><div class="rest-btns"><button data-a="reststop">OK</button></div></div>`
-      :`<div class="rest-in" role="group" aria-label="Minuteur de repos"><button class="rest-t" data-a="restbig" aria-label="${ui.restBig?'Réduire':'Agrandir'} le minuteur"><span class="rt-v">0:00</span></button><span class="rest-l">Repos${rest.label?' · '+esc(rest.label):''}</span><div class="rest-btns"><button data-a="restadd" data-v="-15" aria-label="Retirer 15 secondes">−15</button><button data-a="restadd" data-v="15" aria-label="Ajouter 15 secondes">+15</button><button data-a="reststop" aria-label="Passer le repos">${ui.restBig?'Passer':'✕'}</button></div><span class="bar"></span></div>`}
+      :`<div class="rest-in" role="group" aria-label="Minuteur de repos">${ui.restBig&&demoOf(rest.label)?`<img class="rest-demo" src="demos/${demoOf(rest.label)}${animOn()?'':'-s'}.webp" alt="" width="384" height="384">`:''}<button class="rest-t" data-a="restbig" aria-label="${ui.restBig?'Réduire':'Agrandir'} le minuteur"><span class="rt-v">0:00</span></button><span class="rest-l">Repos${rest.label?' · '+esc(rest.label):''}</span><div class="rest-btns"><button data-a="restadd" data-v="-15" aria-label="Retirer 15 secondes">−15</button><button data-a="restadd" data-v="15" aria-label="Ajouter 15 secondes">+15</button><button data-a="reststop" aria-label="Passer le repos">${ui.restBig?'Passer':'✕'}</button></div><span class="bar"></span></div>`}
   if(rest.over)return;
   const left=Math.max(0,rest.end-Date.now()),s=Math.ceil(left/1000),v=el.querySelector('.rt-v'),br=el.querySelector('.bar');
   if(v)v.textContent=fmtSec(s);if(br)br.style.width=(1-left/(rest.total*1000))*100+'%';
@@ -443,6 +449,10 @@ function tplCard(t,preset){
     ${preset?'':`<button class="icon-btn" data-a="deltpl" data-id="${esc(t.id)}" aria-label="Supprimer le modèle ${esc(t.name)}">✕</button>`}</div>`;
 }
 function progActive(){const plan=S.settings.plan||{};return PROGRAMS.find(p=>JSON.stringify(Object.entries(plan).sort())===JSON.stringify(Object.entries(p.plan).map(([k,v])=>[k,v]).sort()))}
+function installHintCard(){
+  if(inClaude()||isStandalone()||S.settings.hints.install)return'';
+  return`<section class="card hint"><b>Installe le carnet comme une appli</b><p>Une icône sur ton écran d'accueil, plein écran, sans connexion à la salle, et les notifications de fin de repos.</p><div class="btn-row">${installEvt?'<button class="btn sm primary" data-a="doinstall">Installer</button><button class="btn sm" data-a="install">Comment faire</button>':'<button class="btn sm primary" data-a="install">Comment faire</button>'}<button class="btn sm ghost" data-a="hint" data-v="install">Plus tard</button></div></section>`;
+}
 function notifHintCard(){
   if(S.settings.hints.notif)return'';const st=notifState();
   if(st==='default')return`<section class="card hint"><b>Être prévenu à la fin du repos</b><p>Active les notifications : ton téléphone sonne et vibre quand le repos est terminé, même si tu changes d'appli.</p><div class="btn-row"><button class="btn sm primary" data-a="notifon">Activer</button><button class="btn sm ghost" data-a="hint" data-v="notif">Plus tard</button></div></section>`;
@@ -465,6 +475,7 @@ function vStart(){
     <div class="btn-row">${todayTpl&&!doneToday?`<button class="btn primary" data-a="starttpl" data-id="${esc(todayTpl.id)}">Démarrer ${esc(todayTpl.name)}</button><button class="btn ghost" data-a="startempty">Séance libre</button>`
       :`<button class="btn primary" data-a="startempty">Commencer une séance</button>${last?`<button class="btn ghost" data-a="repeat" data-id="${esc(last.id)}">Refaire « ${esc(last.name||'Séance')} »</button>`:''}`}</div>
   </section>
+  ${installHintCard()}
   ${notifHintCard()}
   <section class="card"><div class="week">${weekStrip()}</div></section>
   ${ws.length?`<section class="card stack"><div class="section-h" style="margin:0"><h2>Volume de la semaine</h2><span class="muted small">séries par muscle</span></div>${volBars(muscleVol(m0,addDays(m0,7),true),{showLast:true})}
@@ -751,6 +762,7 @@ function vOutils(){
       ${sw('a-countdown',a.countdown,'Bips 3, 2, 1','Petit compte à rebours sonore avant la fin.')}
       ${sw('a-vibrate',a.vibrate,'Vibrations')}
       ${sw('a-rpe',a.rpe,'Colonne RPE','Masque-la pour avoir des cases plus grandes.')}
+      ${sw('a-anim',a.anim!==false,'Animations des exercices','Démos en mouvement dans les fiches. Coupées si ton téléphone réduit les animations ; le bouton ▶ les lance quand même.')}
     </div></section>
   <section class="card stack"><h2>Minuteur</h2>
     <div class="timer-grid">${[30,45,60,90,120,180,240,300].map(s=>`<button class="btn" data-a="timer" data-v="${s}">${fmtSec(s)}</button>`).join('')}<button class="btn" data-a="timer" data-v="custom">Autre</button></div>
@@ -760,8 +772,9 @@ function vOutils(){
     <div class="plan-list">${[1,2,3,4,5,6,7].map(d=>`<label class="plan-row"><span>${DAYS[d]}</span><select id="plan-${d}">${planOptions(plan[d])}</select></label>`).join('')}</div>
     <p class="mini" style="margin:0">La séance du jour s'affiche en grand sur l'écran Séance. Choisis un programme tout fait depuis Séance, ou compose ta semaine ici.</p></section>
   <section class="card stack"><h2>Bibliothèque</h2>
-    <p class="small" style="margin:0"><b>${LIB.length+(S.settings.custom||[]).length} exercices</b> avec muscles ciblés, technique et pictogramme. Marque tes favoris ★ pour les retrouver en premier.</p>
-    <button class="btn" data-a="browse">Parcourir les exercices</button></section>
+    <p class="small" style="margin:0"><b>${LIB.length+(S.settings.custom||[]).length} exercices</b> avec muscles ciblés, technique et pictogramme. Marque tes favoris ★ pour les retrouver en premier. <b>${Object.keys(DEMO).length} exercices animés</b> : touche le nom d'un exercice pour voir la démo.</p>
+    <button class="btn" data-a="browse">Parcourir les exercices</button>
+    ${inClaude()||!Object.keys(DEMO).length?'':`<button class="btn" data-a="demodl">Garder les animations hors connexion (≈ ${Math.round(Object.keys(DEMO).length*60/1024*10)/10} Mo)</button>`}</section>
   <section class="card stack"><h2>Mes exercices</h2>
     ${(S.settings.custom||[]).length?`<div class="pk-list">${S.settings.custom.map(c=>`<div class="pk" style="cursor:default"><span class="pk-l">${pic(c.name,'sm')}<span class="nm">${esc(c.name)} ${isUni(c.name)?'<span class="tag">G/D</span>':''}<span class="mini" style="display:block">${GROUPS[c.g]||''} · ${TYPES[c.t]||''} · ${c.k==='c'?'polyarticulaire':'isolation'}</span></span></span><button class="icon-btn" data-a="cxdel" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">✕</button></div>`).join('')}</div>`:'<p class="small muted" style="margin:0">Ajoute ici les exercices qui ne sont pas dans la bibliothèque (machines de ta salle, variantes…). Ils apparaissent ensuite dans la liste pendant tes séances.</p>'}
     <label class="field"><span>Nom</span><input id="cx-new" placeholder="Ex. Presse Hammer de ma salle" autocomplete="off"></label>
@@ -886,7 +899,8 @@ function sheetExInfo(s){
   const name=s.name,i=exInfo(name),[pr,sec,why]=anatOf(name),rr=repRange(name),h=exHistory(name),last=h.slice(-3).reverse(),rs=restFor(name);
   const best=i.t==='w'?Math.max(0,...h.map(x=>x.e1)):0,maxKg=Math.max(0,...h.map(x=>x.max));
   const inPick=s.prev&&s.prev.type==='picker'&&!s.prev.browse,sel=inPick&&(s.prev.sel||[]).includes(name);
-  return`<div class="sheet-h"><div class="ex-id">${pic(name,'lg')}<div><span class="chip" style="--gc:var(--g-${i.g})">${GROUPS[i.g]}</span><h2 id="sh-t" style="font-size:1.4rem">${esc(name)}</h2></div></div><button class="btn sm ghost" data-a="${s.prev?'back':'close'}">${s.prev?'Retour':'Fermer'}</button></div>
+  return`<div class="sheet-h"><div class="ex-id">${demoOf(name)?'':pic(name,'lg')}<div><span class="chip" style="--gc:var(--g-${i.g})">${GROUPS[i.g]}</span><h2 id="sh-t" style="font-size:1.4rem">${esc(name)}</h2></div></div><button class="btn sm ghost" data-a="${s.prev?'back':'close'}">${s.prev?'Retour':'Fermer'}</button></div>
+  ${demoFig(name)}
   <dl class="info-k">
     ${pr?`<dt>Cible</dt><dd><b>${esc(pr)}</b></dd>`:''}${sec&&sec!=='—'?`<dt>Aussi</dt><dd>${esc(sec)}</dd>`:''}
     <dt>Matériel</dt><dd>${esc(EQUIP[equipOf(name)]||'—')}</dd>
@@ -1031,6 +1045,13 @@ const A={
     sh.sel=sh.sel||[];const i=sh.sel.indexOf(n);if(i<0)sh.sel.push(n);else sh.sel.splice(i,1);
     document.querySelectorAll('#pk-list .pk').forEach(b=>{if(b.dataset.name===n)b.setAttribute('aria-pressed',i<0)});const f=$('#pk-foot');if(f)f.innerHTML=pkFoot()},
   pkadd:()=>{const names=(ui.sheet&&ui.sheet.sel||[]).slice();if(!names.length)return;addExercises(names)},
+  demopp:el=>{const im=$('#demo-img');if(!im)return;const play=el.getAttribute('aria-pressed')!=='true',dm=im.dataset.dm;
+    im.src=`demos/${dm}${play?'':'-s'}.webp`;el.setAttribute('aria-pressed',play);el.textContent=play?'❚❚ Pause':'▶ Animer';el.setAttribute('aria-label',play?'Mettre l’animation en pause':'Lancer l’animation');announce(play?'Animation lancée':'Animation en pause')},
+  demodl:async el=>{if(!('caches' in window)){toast('Ton navigateur ne permet pas de garder les animations.');return}
+    const l=Object.values(DEMO),c=await caches.open('cdf-demos');el.disabled=true;let n=0,ko=0;
+    for(const s of l){for(const f of [s+'.webp',s+'-s.webp']){const u=new URL('demos/'+f,location.href).href;try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else ko++}}catch(e){ko++}}
+      n++;el.textContent=`Téléchargement… ${Math.round(n/l.length*100)} %`}
+    el.disabled=false;el.textContent='Animations gardées hors connexion ✓';toast(ko?`${ko} fichiers n'ont pas pu être téléchargés : réessaie avec du réseau.`:'Les animations marchent maintenant sans réseau.')},
   exinfo:el=>{const prev=ui.sheet&&ui.sheet.type==='picker'?ui.sheet:null;if(prev){const l=$('.sheet .pn');prev.scroll=l?l.scrollTop:0}ui.sheet={type:'exinfo',name:el.dataset.name,prev};renderSheet();const p=$('.sheet .pn');if(p)p.scrollTop=0},
   back:()=>{const p=ui.sheet&&ui.sheet.prev;ui.sheet=p||null;renderSheet();if(p&&p.scroll!=null){const l=$('.sheet .pn');if(l)l.scrollTop=p.scroll}},
   infosel:el=>{const p=ui.sheet.prev,n=el.dataset.name;p.sel=p.sel||[];const i=p.sel.indexOf(n);if(i<0)p.sel.push(n);else p.sel.splice(i,1);A.back()},
@@ -1199,7 +1220,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(ui.restBig){ui.restBig=false;$('#rest').dataset.mode='';renderRest();return}if(ui.sheet){if(ui.sheet.prev)A.back();else{ui.sheet=null;renderSheet()}}}
   if(e.key==='Tab'&&ui.sheet){const pn2=$('.sheet .pn');if(pn2){const f=[...pn2.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(f.length){const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}}
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.k){const ins=[...document.querySelectorAll('.set input[data-k]')];const i=ins.indexOf(e.target);if(ins[i+1])ins[i+1].focus();e.preventDefault()}});
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(ui.tab==='outils')softRender()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(ui.tab==='outils'||(ui.tab==='seance'&&!S.active))softRender()});
+window.addEventListener('appinstalled',()=>{installEvt=null;toast('Appli installée : retrouve-la sur ton écran d\'accueil.');softRender()});
 window.addEventListener('appinstalled',()=>{installEvt=null;toast('Appli installée.');if(ui.tab==='outils')softRender()});
 window.addEventListener('pagehide',lsSaveNow);
 window.addEventListener('storage',e=>{if(e.key===LS&&!isTyping()){lsLoad();softRender()}});
