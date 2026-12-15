@@ -4,74 +4,235 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drysau Pugh, menuiserie</title>
-<meta name="claude:search" content="Site vitrine de quatre pages pour Drysau Pugh, une menuiserie fictive de portes et fenêtres. Chaque page est un long ticket de caisse thermique qui sort de la boîte aux lettres en laiton d'une porte bleue, avec la file d'attente des réparations, les tarifs, la journée d'une porte à l'atelier et un formulaire qui imprime un ticket.">
+<meta name="claude:search" content="Site vitrine de quatre pages pour Drysau Pugh, une menuiserie fictive qui répare les vieilles portes et fenêtres d'une ville galloise. Chaque page a la couleur d'une porte peinte et descend, de bande en bande, à travers ses anciennes couches de peinture jusqu'au bois nu, avec une porte poncée dessinée, des photos, les tarifs, la journée de l'atelier et un formulaire de réservation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=IBM+Plex+Mono:wght@400;600&amp;family=Spectral+SC:wght@600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600&amp;family=Zilla+Slab:wght@700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="jamb l" aria-hidden="true"><span class="hinge a"></span><span class="hinge b"></span></div>
-<div class="jamb r" aria-hidden="true"></div>
-<div class="door">
-<div class="side" aria-hidden="true"><div class="panel"></div><div class="panel"></div></div>
 <main>
-<header class="plate">
-<a class="brand" href="index.html">Drysau Pugh</a>
-<p>menuiserie de portes et fenêtres, Treorchy</p>
-<div class="slot"></div>
-</header>
-<article class="roll">
-<nav class="nav" aria-label="Pages du site">
-<a href="index.html" aria-current="page">Accueil</a>
-<a href="prestations.html">Prestations</a>
-<a href="atelier.html">L'atelier</a>
-<a href="ticket.html">Ticket</a>
-</nav>
-<hr>
-<p class="c lbl">À l'atelier en ce moment</p>
-<p class="c small" data-today>aujourd'hui</p>
-<h1 class="big" aria-label="Suivant : ticket 0214">SUIVANT</h1>
-<p class="c num call">n° 0214</p>
-<p class="c">Porte d'entrée qui frotte en bas, maison mitoyenne en haut de la côte. Déposée ce matin, elle revient sur ses gonds avant la nuit.</p>
-<figure class="ph"><img src="img/rue.png" width="576" height="434" alt="Rue de maisons mitoyennes en pierre sous la bruine ; une porte d'entrée a été remplacée par une porte de prêt grise fermée au cadenas."><figcaption>Ce matin, en haut de la côte : la porte de prêt est en place, cadenas fermé.</figcaption></figure>
-<hr>
-<h2>Dans la file</h2>
-<div class="q">
-<div class="qr"><b>0215</b><span>Porte de derrière gonflée</span><em data-day="1">J+1</em></div>
-<div class="qr"><b>0216</b><span>Deux charnières qui cèdent</span><em data-day="2">J+2</em></div>
-<div class="qr"><b>0217</b><span>Fenêtre à guillotine, corde cassée</span><em data-day="3">J+3</em></div>
-<div class="qr"><b>0218</b><span>Bas de porte pourri</span><em data-day="4">J+4</em></div>
-<div class="qr"><b>0219</b><span>Porte qui ne ferme plus à clé</span><em data-day="5">J+5</em></div>
-<div class="qr"><b>0220</b><span>Porte de cuisine qui frotte</span><em data-day="6">J+6</em></div>
+<section class="band bleu top"><div class="in">
+<header class="bar"><a class="brand" href="index.html" data-c="#2342c4">Drysau Pugh<small>menuiserie de portes et fenêtres, Treorchy</small></a>
+<nav aria-label="Pages du site">
+<a href="index.html" data-c="#2342c4" style="--s:#2342c4" aria-current="page">Accueil</a>
+<a href="prestations.html" data-c="#6e1a22" style="--s:#6e1a22">Prestations</a>
+<a href="atelier.html" data-c="#1d4636" style="--s:#1d4636">L'atelier</a>
+<a href="reserver.html" data-c="#e0a526" style="--s:#e0a526">Réserver</a>
+</nav></header>
+<div class="hero"><div>
+<h1>On répare les vieilles portes de Treorchy, une par jour.</h1>
+<p class="lead">On dépose votre porte le matin et on pose une porte de prêt à sa place. Le soir, la vôtre revient sur ses gonds, sèche, rabotée, repeinte sur le chant.</p>
+<div class="cta"><a class="btn" href="reserver.html" data-c="#e0a526">Réserver un jour</a><a class="btn ghost" href="prestations.html" data-c="#6e1a22">Voir les prix</a></div>
 </div>
-<p class="small">Les numéros du lendemain passent aussi sur la radio de la vallée, après la météo de 8 h.</p>
-<a class="btn" href="ticket.html">Prendre un ticket</a>
-<hr>
+<figure class="door"><svg viewBox="0 0 400 600" role="img" aria-labelledby="t-home"><title id="t-home">Porte d'entrée bleu dans un mur de pierre, poncée près du seuil : on y voit en cercles les anciennes couleurs jusqu'au bois.</title>
+<defs><linearGradient id="br-home" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc8a"/><stop offset="1" stop-color="#9a7320"/></linearGradient><radialGradient id="kn-home" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2bf"/><stop offset=".45" stop-color="#d8ac45"/><stop offset="1" stop-color="#6e5113"/></radialGradient><linearGradient id="gl-home" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="dc-home"><rect x="110" y="54" width="180" height="510"/></clipPath></defs>
+<rect width="400" height="600" fill="#7c766b"/>
+<rect x="-37" y="0" width="91" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="54" y="0" width="53" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="107" y="0" width="82" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="189" y="0" width="60" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="249" y="0" width="78" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="327" y="0" width="95" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-49" y="34" width="70" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="21" y="34" width="67" height="30" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="88" y="34" width="88" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="176" y="34" width="54" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="230" y="34" width="60" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="290" y="34" width="77" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="367" y="34" width="79" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-17" y="64" width="65" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="48" y="64" width="52" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="100" y="64" width="75" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="175" y="64" width="95" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="270" y="64" width="60" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="330" y="64" width="76" height="30" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-2" y="94" width="76" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="74" y="94" width="50" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="124" y="94" width="72" height="26" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="196" y="94" width="94" height="26" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="290" y="94" width="59" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="349" y="94" width="61" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-50" y="120" width="84" height="26" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="34" y="120" width="66" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="100" y="120" width="49" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="149" y="120" width="76" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="225" y="120" width="52" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="277" y="120" width="58" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="335" y="120" width="55" height="26" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="390" y="120" width="93" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-4" y="146" width="75" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="71" y="146" width="61" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="132" y="146" width="92" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="224" y="146" width="46" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="270" y="146" width="59" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="329" y="146" width="55" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="384" y="146" width="48" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-22" y="180" width="53" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="31" y="180" width="84" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="115" y="180" width="77" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="192" y="180" width="73" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="265" y="180" width="70" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="335" y="180" width="63" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="398" y="180" width="60" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-15" y="210" width="47" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="32" y="210" width="63" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="95" y="210" width="69" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="164" y="210" width="48" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="212" y="210" width="65" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="277" y="210" width="46" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="323" y="210" width="94" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-34" y="240" width="81" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="47" y="240" width="55" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="102" y="240" width="92" height="26" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="194" y="240" width="81" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="275" y="240" width="95" height="26" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="370" y="240" width="85" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-16" y="266" width="75" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="59" y="266" width="73" height="26" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="132" y="266" width="61" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="193" y="266" width="53" height="26" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="246" y="266" width="79" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="325" y="266" width="48" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="373" y="266" width="59" height="26" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-41" y="292" width="87" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="46" y="292" width="78" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="124" y="292" width="80" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="204" y="292" width="90" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="294" y="292" width="46" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="340" y="292" width="54" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="394" y="292" width="79" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-39" y="326" width="56" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="17" y="326" width="74" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="91" y="326" width="66" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="157" y="326" width="93" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="250" y="326" width="69" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="319" y="326" width="62" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="381" y="326" width="76" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-12" y="360" width="91" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="79" y="360" width="61" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="140" y="360" width="65" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="205" y="360" width="91" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="296" y="360" width="46" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="342" y="360" width="64" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-46" y="394" width="69" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="23" y="394" width="69" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="92" y="394" width="92" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="184" y="394" width="76" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="260" y="394" width="70" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="330" y="394" width="64" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="394" y="394" width="82" height="30" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-22" y="424" width="69" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="47" y="424" width="50" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="97" y="424" width="63" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="160" y="424" width="49" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="209" y="424" width="77" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="286" y="424" width="84" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="370" y="424" width="95" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-11" y="458" width="54" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="43" y="458" width="51" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="94" y="458" width="67" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="161" y="458" width="96" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="257" y="458" width="87" height="30" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="344" y="458" width="49" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="393" y="458" width="72" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-19" y="488" width="56" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="37" y="488" width="67" height="30" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="104" y="488" width="73" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="177" y="488" width="94" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="271" y="488" width="70" height="30" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="341" y="488" width="56" height="30" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="397" y="488" width="65" height="30" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-42" y="518" width="96" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="54" y="518" width="47" height="26" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="101" y="518" width="89" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="190" y="518" width="65" height="26" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="255" y="518" width="84" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="339" y="518" width="94" height="26" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-27" y="544" width="78" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="51" y="544" width="49" height="34" rx="3" fill="#81796d" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="100" y="544" width="82" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="182" y="544" width="76" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="258" y="544" width="68" height="34" rx="3" fill="#736c62" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="326" y="544" width="67" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="393" y="544" width="52" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="-25" y="578" width="85" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="60" y="578" width="47" height="34" rx="3" fill="#7a7368" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="107" y="578" width="68" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="175" y="578" width="96" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="271" y="578" width="62" height="34" rx="3" fill="#8d867a" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="333" y="578" width="79" height="34" rx="3" fill="#857e72" stroke="#5d574e" stroke-width="2.5"/>
+<rect x="88" y="32" width="224" height="536" fill="rgba(0,0,0,.25)"/>
+<rect x="92" y="36" width="216" height="532" fill="#f1f0ea"/>
+<rect x="92" y="36" width="8" height="532" fill="#fff"/><rect x="300" y="36" width="8" height="532" fill="#d3d2ca"/>
+<rect x="110" y="54" width="180" height="510" fill="#2342c4"/>
+<g clip-path="url(#dc-home)">
+<rect x="136" y="80" width="56" height="190" fill="#2342c4"/><path d="M136 80h56l-8 8h-40v174l-8 8z" fill="rgba(0,0,0,.3)"/><path d="M192 80v190h-56l8 -8h40v-174z" fill="rgba(255,255,255,.16)"/><rect x="150" y="94" width="28" height="162" fill="rgba(255,255,255,.05)"/>
+<rect x="208" y="80" width="56" height="190" fill="#2342c4"/><path d="M208 80h56l-8 8h-40v174l-8 8z" fill="rgba(0,0,0,.3)"/><path d="M264 80v190h-56l8 -8h40v-174z" fill="rgba(255,255,255,.16)"/><rect x="222" y="94" width="28" height="162" fill="rgba(255,255,255,.05)"/>
+<rect x="136" y="330" width="56" height="170" fill="#2342c4"/><path d="M136 330h56l-8 8h-40v154l-8 8z" fill="rgba(0,0,0,.3)"/><path d="M192 330v170h-56l8 -8h40v-154z" fill="rgba(255,255,255,.16)"/><rect x="150" y="344" width="28" height="142" fill="rgba(255,255,255,.05)"/>
+<rect x="208" y="330" width="56" height="170" fill="#2342c4"/><path d="M208 330h56l-8 8h-40v154l-8 8z" fill="rgba(0,0,0,.3)"/><path d="M264 330v170h-56l8 -8h40v-154z" fill="rgba(255,255,255,.16)"/><rect x="222" y="344" width="28" height="142" fill="rgba(255,255,255,.05)"/>
+<path d="M110 54H290L282 64H120V564H110Z" fill="rgba(0,0,0,.3)"/>
+<path class="ring" style="--i:0" d="M284.7 482.5 Q281.9 497.1 266.0 505.0 Q250.2 512.9 235.7 519.8 Q221.3 526.8 204.3 525.7 Q187.3 524.5 169.5 521.7 Q151.7 518.9 139.4 507.8 Q127.2 496.7 129.1 482.3 Q131.0 468.0 129.7 453.9 Q128.3 439.8 138.7 427.2 Q149.1 414.7 168.0 412.3 Q186.9 409.9 204.8 407.4 Q222.6 404.8 237.5 412.9 Q252.3 421.1 266.2 430.3 Q280.2 439.6 283.8 453.8 Q287.5 468.0 284.7 482.5Z" fill="#6e1a22" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<path class="ring" style="--i:1" d="M272.9 480.6 Q271.3 493.1 261.9 504.1 Q252.4 515.1 235.3 515.5 Q218.1 516.0 202.5 521.1 Q186.9 526.1 175.5 516.5 Q164.1 506.8 156.2 497.8 Q148.2 488.8 144.4 478.4 Q140.7 468.0 142.7 456.9 Q144.7 445.9 152.4 435.6 Q160.1 425.4 174.6 421.2 Q189.0 417.0 203.4 419.1 Q217.8 421.2 231.0 425.1 Q244.2 429.0 253.9 437.4 Q263.6 445.7 269.0 456.9 Q274.4 468.0 272.9 480.6Z" fill="#1d4636" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<path class="ring" style="--i:2" d="M259.6 477.2 Q253.0 486.3 246.7 494.8 Q240.3 503.3 229.3 509.7 Q218.2 516.1 204.1 515.7 Q190.1 515.3 176.7 511.4 Q163.3 507.5 154.0 498.8 Q144.7 490.1 142.4 479.1 Q140.1 468.0 145.0 457.9 Q149.8 447.8 156.2 437.8 Q162.6 427.8 176.6 425.1 Q190.6 422.3 204.6 420.3 Q218.6 418.3 229.6 425.4 Q240.5 432.5 251.9 439.2 Q263.2 445.9 264.7 456.9 Q266.2 468.0 259.6 477.2Z" fill="#e0a526" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<path class="ring" style="--i:3" d="M248.7 475.5 Q244.2 483.0 238.7 489.7 Q233.2 496.4 224.1 500.8 Q215.0 505.2 203.6 506.6 Q192.2 508.0 181.6 504.0 Q171.0 500.1 164.9 492.5 Q158.8 484.9 156.8 476.4 Q154.8 468.0 155.4 459.0 Q156.0 450.1 163.4 442.9 Q170.8 435.7 182.2 434.1 Q193.6 432.5 204.8 429.7 Q216.1 426.9 224.4 433.5 Q232.7 440.1 240.7 445.7 Q248.7 451.3 250.9 459.7 Q253.2 468.0 248.7 475.5Z" fill="#f4f4f1" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<path class="ring" style="--i:4" d="M243.3 474.3 Q237.8 480.6 234.3 487.3 Q230.7 493.9 221.8 496.2 Q213.0 498.4 203.6 499.7 Q194.3 501.0 185.9 497.4 Q177.5 493.7 172.6 487.6 Q167.7 481.5 164.0 474.8 Q160.2 468.0 164.9 461.6 Q169.6 455.2 174.7 449.8 Q179.8 444.5 187.3 440.5 Q194.7 436.5 203.4 438.6 Q212.0 440.7 221.0 441.7 Q230.0 442.7 234.3 448.9 Q238.6 455.1 243.7 461.5 Q248.7 468.0 243.3 474.3Z" fill="#e8a598" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<path class="ring" style="--i:5" d="M234.6 473.3 Q232.2 478.5 226.7 481.7 Q221.3 484.8 215.8 487.3 Q210.4 489.7 203.7 490.9 Q196.9 492.0 191.0 489.2 Q185.1 486.4 179.6 482.8 Q174.1 479.1 175.4 473.6 Q176.7 468.0 176.1 462.7 Q175.5 457.4 181.0 454.2 Q186.5 451.0 192.1 448.7 Q197.6 446.3 204.2 445.6 Q210.8 445.0 217.7 446.4 Q224.7 447.9 229.1 452.4 Q233.6 457.0 235.3 462.5 Q236.9 468.0 234.6 473.3Z" fill="#d4a15e" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+<g class="ring" style="--i:6" stroke="#a7743a" stroke-width="2" fill="none"><path d="M196 458q10 -4 20 2"/><path d="M193 468q12 -3 25 3"/><path d="M198 477q8 -3 16 1"/></g>
+<rect x="110" y="54" width="180" height="510" fill="url(#gl-home)"/>
+</g>
+<rect x="168" y="288" width="64" height="22" rx="3" fill="url(#br-home)"/><rect x="175" y="296" width="50" height="6" rx="3" fill="#3b2a06"/>
+<ellipse cx="276" cy="330" rx="12" ry="5" fill="rgba(0,0,0,.25)"/>
+<circle class="knob" cx="272" cy="318" r="11" fill="url(#kn-home)"/><rect class="knob" x="270" y="312" width="4" height="12" rx="2" fill="#6e5113"/>
+<rect x="78" y="564" width="244" height="36" fill="#3a3e43"/><rect x="78" y="564" width="244" height="4" fill="#5c6168"/>
+<g class="block"><rect x="170" y="446" width="76" height="30" rx="5" fill="#c9433a"/><rect x="170" y="470" width="76" height="8" rx="2" fill="#b98d55"/><rect x="176" y="440" width="64" height="8" rx="4" fill="#9e3029"/></g>
+</svg><figcaption>Poncée près du seuil, la porte montre ses anciennes couleurs : bordeaux, vert anglais et ocre, deux apprêts, puis le pin d'origine.</figcaption></figure></div>
+</div></section>
+<section class="band bordeaux"><div class="in">
+<div class="two">
+<figure class="ph"><img src="img/rue.jpg" width="1100" height="829" alt="Rue de maisons mitoyennes en pierre sous la bruine ; une porte d'entrée a été remplacée par une porte de prêt grise fermée au cadenas."><figcaption>En haut de la côte, ce matin : la porte de prêt est en place, cadenas fermé.</figcaption></figure>
+<div><h2>Aujourd'hui sur les tréteaux</h2>
+<p>Une porte d'entrée qui frotte en bas, maison mitoyenne en haut de la côte. Déposée à 7 h 50, elle rentre avant la nuit.</p>
+<h3>Le carnet des jours suivants</h3>
+<ol class="carnet"><li><b data-day="1">J+1</b><span>Porte de derrière gonflée</span></li><li><b data-day="2">J+2</b><span>Deux charnières qui cèdent</span></li><li><b data-day="3">J+3</b><span>Fenêtre à guillotine, corde cassée</span></li><li><b data-day="4">J+4</b><span>Bas de porte pourri</span></li><li><b data-day="5">J+5</b><span>Porte qui ne ferme plus à clé</span></li><li><b data-day="6">J+6</b><span>Porte de cuisine qui frotte</span></li></ol>
+<p class="small" style="margin-top:14px">Les portes du lendemain passent aussi sur la radio de la vallée, après la météo de 8 h.</p></div>
+</div>
+</div></section>
+<section class="band vert"><div class="in">
+<div class="two"><div>
 <h2>Pourquoi on emporte votre porte</h2>
 <p>Une porte gonflée par la pluie, rabotée sur le trottoir, rétrécit en séchant. En juillet, le vent passe dessous.</p>
 <div class="swell">
-<figure><svg viewBox="0 0 200 130" role="img" aria-hidden="true"><defs><pattern id="h1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--ink)" stroke-width="2"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h1)"/><rect x="0" y="0" width="24" height="130" fill="url(#h1)"/><line x1="0" y1="30" x2="200" y2="30" stroke="var(--ink)" stroke-width="3"/><line x1="24" y1="30" x2="24" y2="130" stroke="var(--ink)" stroke-width="3"/><g class="d"><rect x="32" y="28" width="172" height="106" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><line x1="60" y1="50" x2="200" y2="50" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="30 6 60 8"/><line x1="44" y1="72" x2="200" y2="72" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="70 10 40 5"/></g><path d="M46 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M60 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M74 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M88 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M102 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M116 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M130 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M144 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M158 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M172 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M186 26 l4 8 l4 -8" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg><figcaption>Après la pluie, elle gonfle et frotte en haut.</figcaption></figure>
-<figure><svg viewBox="0 0 200 130" role="img" aria-hidden="true"><defs><pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--ink)" stroke-width="2"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h2)"/><rect x="0" y="0" width="24" height="130" fill="url(#h2)"/><line x1="0" y1="30" x2="200" y2="30" stroke="var(--ink)" stroke-width="3"/><line x1="24" y1="30" x2="24" y2="130" stroke="var(--ink)" stroke-width="3"/><g class="d"><rect x="32" y="48" width="172" height="86" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><line x1="60" y1="70" x2="200" y2="70" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="30 6 60 8"/><line x1="44" y1="92" x2="200" y2="92" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="70 10 40 5"/></g><g class="wind"><path d="M44 38 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--pink)" stroke-width="3"/><path d="M96 38 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--pink)" stroke-width="3"/><path d="M148 38 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--pink)" stroke-width="3"/></g></svg><figcaption>Rabotée mouillée : en juillet, elle a séché et le vent passe.</figcaption></figure>
-<figure><svg viewBox="0 0 200 130" role="img" aria-hidden="true"><defs><pattern id="h3" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--ink)" stroke-width="2"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h3)"/><rect x="0" y="0" width="24" height="130" fill="url(#h3)"/><line x1="0" y1="30" x2="200" y2="30" stroke="var(--ink)" stroke-width="3"/><line x1="24" y1="30" x2="24" y2="130" stroke="var(--ink)" stroke-width="3"/><g class="d"><rect x="32" y="36" width="172" height="98" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/><line x1="60" y1="58" x2="200" y2="58" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="30 6 60 8"/><line x1="44" y1="80" x2="200" y2="80" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="70 10 40 5"/></g></svg><figcaption>Séchée à l'atelier, puis rabotée : le même jeu toute l'année.</figcaption></figure>
+<figure><svg viewBox="0 0 200 130" aria-hidden="true"><defs><pattern id="h1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="2" opacity=".7"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h1)"/><rect x="0" y="0" width="24" height="130" fill="url(#h1)"/><path d="M0 30H200M24 30V130" stroke="currentColor" stroke-width="3"/><g class="d"><rect x="32" y="28" width="172" height="106" fill="var(--c)" stroke="currentColor" stroke-width="3"/><line x1="60" y1="50" x2="200" y2="50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="30 6 60 8" opacity=".6"/><line x1="44" y1="72" x2="200" y2="72" stroke="currentColor" stroke-width="1.5" stroke-dasharray="70 10 40 5" opacity=".6"/></g><g class="rubs"><path d="M46 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M60 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M74 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M88 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M102 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M116 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M130 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M144 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M158 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M172 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/><path d="M186 26 l4 8 l4 -8" fill="none" stroke="var(--laiton)" stroke-width="2.5"/></g></svg><figcaption>Après la pluie, elle gonfle et frotte en haut.</figcaption></figure>
+<figure><svg viewBox="0 0 200 130" aria-hidden="true"><defs><pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="2" opacity=".7"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h2)"/><rect x="0" y="0" width="24" height="130" fill="url(#h2)"/><path d="M0 30H200M24 30V130" stroke="currentColor" stroke-width="3"/><g class="d"><rect x="32" y="48" width="172" height="86" fill="var(--c)" stroke="currentColor" stroke-width="3"/><line x1="60" y1="70" x2="200" y2="70" stroke="currentColor" stroke-width="1.5" stroke-dasharray="30 6 60 8" opacity=".6"/><line x1="44" y1="92" x2="200" y2="92" stroke="currentColor" stroke-width="1.5" stroke-dasharray="70 10 40 5" opacity=".6"/></g><g class="wind"><path d="M44 39 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--laiton)" stroke-width="3"/><path d="M96 39 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--laiton)" stroke-width="3"/><path d="M148 39 h26 m-7 -5 l7 5 l-7 5" fill="none" stroke="var(--laiton)" stroke-width="3"/></g></svg><figcaption>Rabotée mouillée : en juillet, elle a séché et le vent passe.</figcaption></figure>
+<figure><svg viewBox="0 0 200 130" aria-hidden="true"><defs><pattern id="h3" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="2" opacity=".7"/></pattern></defs><rect x="0" y="0" width="200" height="30" fill="url(#h3)"/><rect x="0" y="0" width="24" height="130" fill="url(#h3)"/><path d="M0 30H200M24 30V130" stroke="currentColor" stroke-width="3"/><g class="d"><rect x="32" y="36" width="172" height="98" fill="var(--c)" stroke="currentColor" stroke-width="3"/><line x1="60" y1="58" x2="200" y2="58" stroke="currentColor" stroke-width="1.5" stroke-dasharray="30 6 60 8" opacity=".6"/><line x1="44" y1="80" x2="200" y2="80" stroke="currentColor" stroke-width="1.5" stroke-dasharray="70 10 40 5" opacity=".6"/></g></svg><figcaption>Séchée à l'atelier, puis rabotée : le même jeu toute l'année.</figcaption></figure>
 </div>
-<p>Alors on la dépose le matin, on met une porte de prêt à sa place et on descend la vôtre à l'atelier sur le chariot. Elle y sèche avant qu'on touche au rabot, puis elle remonte la rue le soir.</p>
-<figure class="ph"><img src="img/chariot.png" width="576" height="434" alt="Un menuisier vu de dos pousse un chariot à deux roues dans une rue en pente mouillée, une vieille porte à panneaux sanglée dessus." loading="lazy"><figcaption>Le chariot descend la côte. Il ne va pas plus loin que la ville.</figcaption></figure>
-<p>Il n'y a qu'une porte de prêt. C'est pour ça qu'il y a une file.</p>
-<div class="owe">
-<p>Si votre porte n'est pas reposée le soir du jour imprimé sur votre ticket, on vous doit 5 £ par nuit.</p>
+<p>Alors on la descend à l'atelier sur le chariot. Elle y sèche avant qu'on touche au rabot. Et comme il n'y a qu'une porte de prêt, il y a un carnet, et une porte par jour.</p></div>
+<figure class="ph"><img src="img/chariot.jpg" width="1100" height="829" alt="Un menuisier vu de dos pousse un chariot à deux roues dans une rue en pente mouillée, une vieille porte à panneaux sanglée dessus." loading="lazy"><figcaption>Le chariot descend la côte. Il ne va pas plus loin que la ville.</figcaption></figure>
+</div>
+</div></section>
+<section class="band ocre"><div class="in">
+<p class="owe">Si votre porte n'est pas reposée le soir du jour prévu, on vous doit 5 £ par nuit.</p>
 <p>C'est déduit de la facture, sans qu'il faille le demander.</p>
+</div></section>
+<section class="band blanc"><div class="in">
+<h2>Ce qu'on répare le plus souvent</h2>
+<div class="figs">
+<div class="fig"><strong>85 £</strong>Une porte qui frotte : dépose, séchage, rabotage, repose.</div>
+<div class="fig"><strong>32 £</strong>Une paire de charnières en laiton, vieux trous chevillés.</div>
+<div class="fig"><strong>60 £</strong>Les cordes d'une fenêtre à guillotine.</div>
+<div class="fig"><strong>140 £</strong>Un bas de porte pourri, refait en chêne.</div>
 </div>
-<footer class="end">
-<p class="c"><b>Atelier Drysau Pugh</b><br>ancien garage à deux portes, bas de la rue, Treorchy<br>01632 960 214 · atelier@drysau-pugh.example</p>
-<p class="c">Du lundi au vendredi, de 7 h 30 à 17 h 30.<br>Une seule porte de prêt, donc une porte par jour.</p>
-<div class="barcode" data-seed="214"></div>
-<p class="c small">Entreprise fictive, site de démonstration. Photos générées par IA. Le numéro de téléphone fait partie de la tranche réservée à la fiction au Royaume-Uni.</p>
-</footer>
-</article>
+<div class="cta"><a class="btn" href="prestations.html" data-c="#6e1a22">Tous les prix</a></div>
+</div></section>
+<div class="band rose primer" aria-hidden="true"></div>
 </main>
-<div class="side" aria-hidden="true"><div class="panel"></div><span class="knob"></span><div class="panel"></div></div>
-</div>
+<footer class="band bois"><div class="in foot">
+<div><p class="brand">Drysau Pugh</p><p>Ancien garage à deux portes, bas de la rue, Treorchy.<br>01632 960 214<br>atelier@drysau-pugh.example</p></div>
+<div><p><b>Du lundi au vendredi</b>, de 7 h 30 à 17 h 30.</p><p>Une seule porte de prêt, donc une porte par jour. On ne se déplace pas hors de Treorchy.</p></div>
+<div><p class="small">Entreprise fictive, site de démonstration. Photos générées par IA. Le numéro de téléphone fait partie de la tranche réservée à la fiction au Royaume-Uni.</p><p class="small">Ici, c'est le pin d'origine, sous toutes les couches.</p></div>
+</div></footer>
+<div class="coat" style="--c:#2342c4" aria-hidden="true"></div>
 <script src="site.js"></script>
 </body>
 </html>

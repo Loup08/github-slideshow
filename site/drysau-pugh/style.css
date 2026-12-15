@@ -1,148 +1,156 @@
+/* Drysau Pugh: every page is a door sanded down through its old coats of paint */
 :root{
-  color-scheme:light dark;
-  --door:light-dark(#2342c4,#0e1a52);
-  --door-d:light-dark(#182f96,#08113a);
-  --door-l:light-dark(#4566e0,#1c2d78);
-  --frame:light-dark(#f4f4ef,#b4b5ae);
-  --frame-d:light-dark(#cfd0c8,#85867f);
-  --paper:light-dark(#ffffff,#e2e2dc);
-  --ink:#191919;
-  --fade:#555;
-  --pink:#d42a66;
-  --j:clamp(12px,3.2vw,46px);
-  --p:clamp(18px,4.5vw,40px);
+  color-scheme:light;
+  --bleu:#2342c4;--bordeaux:#6e1a22;--vert:#1d4636;--ocre:#e0a526;
+  --blanc:#f4f4f1;--rose:#e8a598;--bois:#d4a15e;
+  --ink:#17130f;--laiton:#e9c46a;
 }
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
-body{margin:0;min-height:100vh;background:var(--door);color:#fff;font:16px/1.55 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
+body{margin:0;background:var(--bois);color:var(--ink);font:17px/1.6 "Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{font-family:"Zilla Slab",Rockwell,"Roboto Slab",Georgia,serif;font-weight:700;line-height:1.05;margin:0 0 16px}
+h1{font-size:clamp(36px,5.4vw,58px)}
+h2{font-size:clamp(30px,4vw,44px)}
+h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 14px;max-width:62ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--laiton);outline-offset:3px}
 
-/* the door frame, in front of everything */
-.jamb{position:fixed;top:0;bottom:0;width:var(--j);z-index:5;background:linear-gradient(90deg,var(--frame),var(--frame-d))}
-.jamb.l{left:0;box-shadow:5px 0 12px rgba(0,0,0,.35)}
-.jamb.r{right:0;background:linear-gradient(270deg,var(--frame),var(--frame-d));box-shadow:-5px 0 12px rgba(0,0,0,.35)}
-.hinge{position:absolute;right:-7px;width:14px;height:clamp(56px,11vh,96px);border-radius:3px;background:linear-gradient(90deg,#6e5113,#ecd07a 42%,#b48a2a 60%,#7d5c16);box-shadow:0 2px 3px rgba(0,0,0,.45)}
-.hinge::before,.hinge::after{content:"";position:absolute;left:4px;width:6px;height:6px;border-radius:50%;background:#5a420f}
-.hinge::before{top:12%}.hinge::after{bottom:12%}
-.hinge.a{top:11%}.hinge.b{top:76%}
+/* one band per coat of paint, with a sanded edge on top */
+.band{position:relative;background:var(--c);color:var(--t);padding:clamp(52px,7vw,100px) max(5vw,16px,env(safe-area-inset-right,0px)) clamp(52px,7vw,100px) max(5vw,16px,env(safe-area-inset-left,0px))}
+.band::before{content:"";position:absolute;left:0;right:0;top:-29px;height:30px;background:var(--c);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V19C48 9 96 24 158 15S262 1 338 11 452 27 530 17 648 3 724 13 842 25 900 19V30Z'/%3E%3C/svg%3E") var(--mx,0) 100%/900px 30px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 30' preserveAspectRatio='none'%3E%3Cpath d='M0 30V19C48 9 96 24 158 15S262 1 338 11 452 27 530 17 648 3 724 13 842 25 900 19V30Z'/%3E%3C/svg%3E") var(--mx,0) 100%/900px 30px repeat-x}
+.band.top::before{display:none}
+.in{max-width:1240px;margin:0 auto}
+.bleu{--c:var(--bleu);--t:#fff;--b:var(--laiton);--bt:var(--ink)}
+.bordeaux{--c:var(--bordeaux);--t:#fff;--b:var(--laiton);--bt:var(--ink)}
+.vert{--c:var(--vert);--t:#fff;--b:var(--laiton);--bt:var(--ink)}
+.ocre{--c:var(--ocre);--t:var(--ink);--b:var(--ink);--bt:#fff}
+.blanc{--c:var(--blanc);--t:var(--ink);--b:var(--bleu);--bt:#fff}
+.rose{--c:var(--rose);--t:var(--ink)}
+.bois{--c:var(--bois);--t:var(--ink);--b:var(--ink);--bt:#fff}
+.band:nth-of-type(2n){--mx:-310px}
+.band:nth-of-type(3n){--mx:-620px}
+.primer{padding-block:22px 10px}
 
-/* the door with its panels */
-.door{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,680px) minmax(0,1fr);gap:clamp(20px,3vw,52px);padding:0 calc(var(--j) + clamp(8px,3vw,52px)) 80px}
-.side{position:relative;display:grid;grid-template-rows:1fr 1.5fr;gap:56px;padding-top:150px}
-.panel{background:var(--door);box-shadow:inset 7px 7px 0 var(--door-d),inset -7px -7px 0 var(--door-l),inset 16px 16px 0 var(--door),inset -16px -16px 0 var(--door),inset 19px 19px 0 var(--door-l),inset -19px -19px 0 var(--door-d)}
-.knob{position:absolute;top:min(46vh,520px);right:14%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2bf,#d8ac45 38%,#7d5c16 80%);box-shadow:6px 8px 0 rgba(0,0,0,.28)}
-@media(max-width:899px){.door{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+/* top bar */
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;margin:0 auto clamp(28px,5vw,64px);max-width:1240px}
+.brand{font:700 26px/1 "Zilla Slab",Rockwell,Georgia,serif;text-decoration:none}
+.brand small{display:block;font:400 14px/1.3 "Work Sans",system-ui,sans-serif;opacity:.85;margin-top:4px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:22px;text-decoration:none;font-weight:600;font-size:16px}
+nav a::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--s);box-shadow:0 0 0 2px currentColor;transition:transform .2s}
+nav a:hover::before{transform:scale(1.35)}
+nav a[aria-current]{background:color-mix(in srgb,var(--t) 16%,transparent)}
 
-/* the letterbox the receipt comes out of */
-.plate{position:relative;z-index:3;margin-top:clamp(28px,6vw,64px);padding:14px 16px 0;border-radius:10px;text-align:center;color:#3e2b05;background:linear-gradient(180deg,#f6de95,#cfa140 46%,#94701f);box-shadow:0 8px 16px rgba(0,0,0,.4),inset 0 1px 0 #fff4cf}
-.brand{font:600 clamp(26px,5vw,38px)/1.05 "Spectral SC",Georgia,serif;color:#47320a;text-decoration:none;text-shadow:0 1px 0 #ffeeb0}
-.plate p{margin:4px 0 0;font-size:14px;color:#4b360b}
-.slot{height:18px;margin:12px clamp(8px,4%,30px) 0;border-radius:9px 9px 0 0;background:#0a0a0a;box-shadow:inset 0 4px 5px #000}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,72px);align-items:center}
+.lead{font-size:clamp(18px,1.9vw,21px)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:4px;background:var(--b);color:var(--bt);font:600 18px/1 "Work Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 color-mix(in srgb,var(--b) 55%,#000)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--b) 55%,#000)}
+.ghost{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
+.door{margin:0}
+.door svg{display:block;width:100%;height:auto;max-height:72vh;margin-inline:auto}
+figcaption{font-size:15px;line-height:1.45;margin-top:10px;opacity:.9;max-width:52ch}
+@media(max-width:899px){.hero{grid-template-columns:minmax(0,1fr)}.door svg{max-height:62vh}}
 
-/* the thermal receipt */
-.roll{position:relative;container-type:inline-size;margin:0 clamp(8px,4%,30px);padding:22px var(--p) 0;background:linear-gradient(rgba(0,0,0,.2),transparent 22px),var(--paper);color:var(--ink);box-shadow:0 22px 30px rgba(0,0,0,.35)}
-.roll::before{content:"";position:absolute;left:0;right:0;top:41%;height:140px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--paper) 30%,transparent),transparent)}
-.roll::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/18px 9px repeat-x,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/18px 9px repeat-x}
-.roll a{color:var(--ink)}
-.roll :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+/* two columns */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:899px){.two{grid-template-columns:minmax(0,1fr)}}
+.ph{margin:0}
+.ph img{width:100%;border-radius:3px;box-shadow:0 14px 30px rgba(0,0,0,.28)}
 
-.nav{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;margin:0 0 6px}
-.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none;font-weight:600}
-.nav a[aria-current]{background:var(--ink);color:var(--paper)}
+/* the booking book */
+.carnet{list-style:none;margin:8px 0 0;padding:0;border-top:2px solid currentColor}
+.carnet li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.carnet b{font-weight:600}
+.carnet .libre{background:var(--laiton);color:var(--ink);margin-inline:-12px;padding-inline:12px;border-radius:3px}
+@media(max-width:560px){.carnet li{grid-template-columns:minmax(0,1fr)}}
 
-hr{border:0;border-top:2px dashed var(--ink);margin:22px 0;opacity:.8}
-h1,h2{font-weight:600;line-height:1.05;margin:0 0 12px}
-h2{font-size:clamp(20px,3.4vw,24px)}
-p{margin:0 0 12px}
-.c{text-align:center}
-.small{font-size:14px;color:var(--fade)}
-.lbl{margin:0;font-weight:600}
+/* swelling diagrams */
+.swell{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;margin:22px 0}
+.swell figure{margin:0}
+.swell svg{display:block;width:100%;height:auto}
 
-.big{font:400 clamp(60px,16vw,128px)/.92 "DotGothic16",ui-monospace,monospace;font-size:min(150px,calc(var(--k,25) * 1cqi));text-align:center;margin:10px 0 6px;white-space:nowrap;color:var(--ink)}
-@supports (-webkit-background-clip:text) or (background-clip:text){
-  .big{background:radial-gradient(circle,var(--ink) 58%,transparent 62%) 0 0/4px 4px;-webkit-background-clip:text;background-clip:text;color:transparent}
-}
-.num{font:400 clamp(34px,7vw,52px)/1 "DotGothic16",ui-monospace,monospace;color:var(--pink);margin:4px 0 14px}
+/* the promise */
+.owe{font:700 clamp(28px,4.4vw,50px)/1.1 "Zilla Slab",Rockwell,Georgia,serif;max-width:24ch;margin:0 0 18px}
 
-.q{display:grid;gap:2px;margin:0 0 14px}
-.qr{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;padding:6px 0;border-bottom:1px dotted var(--fade);align-items:baseline}
-.qr em{font-style:normal;color:var(--fade);font-size:14px;text-align:right}
+/* price list */
+.prix{display:grid;border-top:2px solid currentColor}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 20px;padding:16px 0;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.item h3{margin:0}
+.item .p{font:700 24px/1 "Zilla Slab",Rockwell,Georgia,serif;white-space:nowrap}
+.item p{grid-column:1/-1;margin:4px 0 0;font-size:16px;opacity:.92}
+.stack{display:grid;gap:28px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:clamp(20px,3vw,40px)}
+.fig strong{display:block;font:700 clamp(40px,6vw,72px)/1 "Zilla Slab",Rockwell,Georgia,serif;margin-bottom:8px}
 
-.row{display:flex;align-items:baseline;gap:0;margin-top:14px}
-.row b{flex:0 1 auto;font-weight:600}
-.row i{flex:1 1 24px;border-bottom:2px dotted var(--ink);margin:0 8px;transform:translateY(-.3em)}
-.row span{flex:none;white-space:nowrap;font-weight:600}
-.sub{margin:4px 0 0;font-size:14px;color:var(--fade);max-width:52ch}
-.neg span{color:var(--pink)}
-
-.btn{display:flex;align-items:center;justify-content:center;min-height:52px;margin:18px 0 4px;background:var(--ink);color:var(--paper)!important;text-decoration:none;font-weight:600;font-size:18px;border:0;width:100%;font-family:inherit;cursor:pointer}
-.owe{background:var(--ink);color:var(--paper);padding:18px 18px 8px;margin:22px 0}
-.owe p:first-child{font-size:clamp(19px,3.2vw,23px);line-height:1.3;font-weight:600}
-
-.tl{display:grid;gap:12px;margin:8px 0 18px}
-.tl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
-.tl em{font-style:normal;font-size:14px;color:var(--fade)}
-.tl s{grid-column:1/-1;display:block;height:12px;text-decoration:none;background:linear-gradient(90deg,transparent var(--a),var(--ink) var(--a),var(--ink) var(--b),transparent var(--b)),repeating-linear-gradient(90deg,var(--fade) 0 1px,transparent 1px 10%);background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
-.tl s.w{background:linear-gradient(90deg,transparent var(--a),var(--pink) var(--a),var(--pink) var(--b),transparent var(--b)),repeating-linear-gradient(90deg,var(--fade) 0 1px,transparent 1px 10%);background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
-.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--fade);margin-top:-6px}
-
-form{display:grid;gap:14px;margin:8px 0}
-label{display:grid;gap:4px;font-weight:600}
-input,select,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:0;padding:10px;min-height:46px;width:100%}
-textarea{min-height:90px;resize:vertical}
-.chk{display:flex;gap:10px;align-items:center;font-weight:400}
-.chk input{width:24px;height:24px;min-height:0;accent-color:var(--ink);flex:none}
-.out{overflow:hidden}
-.out.go{animation:feed 1.4s steps(14) both}
-@keyframes feed{from{max-height:0}to{max-height:900px}}
-@media(prefers-reduced-motion:reduce){.out.go{animation:none}}
-
-.end{margin:28px calc(-1*var(--p)) 0;padding:22px var(--p) 30px;background:linear-gradient(90deg,transparent calc(100% - 8px),var(--pink) 0)}
-.end p{font-size:14px}
-.barcode{height:46px;margin:14px auto;max-width:300px}
-.barcode svg{display:block;width:100%;height:100%;fill:var(--ink)}
-.out .row span{white-space:normal;text-align:right;max-width:60%;overflow-wrap:anywhere}
-@media(max-width:520px){.nav{display:grid;grid-template-columns:1fr 1fr}.nav a{justify-content:center;padding:0 4px}}
-figure{margin:0}
-.ph{margin:20px calc(-1*var(--p) + 6px)}
-.ph img{display:block;width:100%;height:auto}
-figcaption{font-size:14px;color:var(--fade);margin:8px 0 0;padding-inline:calc(var(--p) - 6px)}
-.anat{margin:6px auto 10px;max-width:440px}
-.anat svg{display:block;width:100%;height:auto}
-.anat figcaption{padding:0;text-align:center}
-.swell{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:16px 0 18px}
-.swell svg{display:block;width:100%;height:auto;border:2px solid var(--ink)}
-.swell figcaption{padding:0}
-@media(max-width:600px){.qr{grid-template-columns:3.6em minmax(0,1fr);gap:0 10px}.qr em{grid-column:2;text-align:left}}
-
-/* live marker on the workshop day */
-.tl s{position:relative}
-.tl.live s::after{content:"";position:absolute;left:var(--now);top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--pink);box-shadow:0 0 0 2px var(--paper)}
+/* the workshop day */
+.tl{display:grid;gap:14px;margin:12px 0 6px}
+.tl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.tl em{font-style:normal;opacity:.85;font-size:15px}
+.tl s{position:relative;grid-column:1/-1;display:block;height:14px;border-radius:7px;text-decoration:none;background:linear-gradient(90deg,transparent var(--a),var(--bar,#fff) var(--a),var(--bar,#fff) var(--b),transparent var(--b)),color-mix(in srgb,#fff 14%,transparent)}
+.tl s.w{--bar:var(--rose)}
+.tl.live s::after{content:"";position:absolute;left:var(--now);top:-6px;bottom:-6px;width:4px;margin-left:-2px;border-radius:2px;background:var(--laiton);box-shadow:0 0 0 2px var(--c)}
 .tl .cur span{font-weight:600}
-.tl .cur span::after{content:" · en ce moment";color:var(--pink)}
+.tl .cur span::after{content:" · en ce moment";color:var(--laiton)}
+.axis{display:flex;justify-content:space-between;font-size:14px;opacity:.85}
 
-/* animations: paper feed, print head, queue call, swelling, wind, tear-off */
+/* coats of paint in section */
+.strata{display:grid;gap:3px;margin:18px 0}
+.strata div{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding:8px 14px;background:var(--k);color:var(--kt);font-weight:600;border-radius:2px}
+.strata div span{font-weight:400}
+
+/* form */
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600}
+input,select,textarea{font:16px/1.4 "Work Sans",system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:4px;padding:11px 12px;min-height:48px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.chk{display:flex;align-items:center;gap:12px;font-weight:400}
+.chk input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--bleu)}
+.slot{background:var(--bleu);color:#fff;border-radius:4px;padding:clamp(22px,3vw,34px)}
+.slot p{max-width:none}
+.slot dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0}
+.slot dt{opacity:.8}.slot dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.slot .big{font:700 clamp(32px,4.4vw,48px)/1.05 "Zilla Slab",Rockwell,Georgia,serif;margin:6px 0 12px}
+
+/* bare wood: the footer */
+footer.band{background:var(--bois) repeating-linear-gradient(92deg,transparent 0 22px,rgba(110,64,20,.12) 22px 24px,transparent 24px 61px,rgba(110,64,20,.08) 61px 64px);padding-block:clamp(44px,6vw,72px) 40px}
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:24px 40px}
+.foot p{font-size:16px}
+.small{font-size:14px;opacity:.85}
+
+/* motion */
+.coat{display:none}
 @media(prefers-reduced-motion:no-preference){
-  .roll{animation:rollin 1s steps(16) backwards}
-  @keyframes rollin{from{transform:translateY(-360px);clip-path:inset(360px 0 0 0)}to{transform:none;clip-path:inset(0 0 0 0)}}
-  .big{animation:head .9s steps(12) .85s backwards}
-  @keyframes head{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
-  .call{animation:call .9s steps(1) 1.9s 3}
-  @keyframes call{50%{opacity:0}}
+  .coat{display:block;position:fixed;inset:0;z-index:50;background:var(--c);pointer-events:none;animation:dry .55s cubic-bezier(.6,0,.3,1) .05s both}
+  .coat.go{animation:brush .32s cubic-bezier(.6,0,.3,1) both}
+  @keyframes dry{to{transform:translateY(101%)}}
+  @keyframes brush{from{transform:translateY(-101%)}to{transform:none}}
+  .ring{transform-box:fill-box;transform-origin:center;animation:sand .7s cubic-bezier(.2,.7,.3,1) calc(.7s + var(--i)*.22s) both}
+  @keyframes sand{from{transform:scale(0)}}
+  .block{animation:rub 2.6s ease-in-out .5s both}
+  @keyframes rub{0%{transform:translate(40px,-60px);opacity:0}10%{opacity:1}25%{transform:translate(-26px,6px)}45%{transform:translate(28px,14px)}65%{transform:translate(-20px,22px)}85%{transform:translate(18px,4px);opacity:1}100%{transform:translate(60px,60px);opacity:0}}
   .swell .d{animation:swell 2.4s ease-in-out infinite alternate}
   .swell figure:not(:first-child) .d{animation:none}
   @keyframes swell{from{transform:translateY(4px)}to{transform:translateY(-1px)}}
   .wind{animation:wind 1.5s linear infinite}
   @keyframes wind{from{transform:translateX(-26px);opacity:0}30%{opacity:1}70%{opacity:1}to{transform:translateX(26px);opacity:0}}
-  .rub{animation:rub .5s steps(2) infinite}
-  @keyframes rub{to{transform:translateX(3px)}}
-  .ph img.wait{clip-path:inset(0 0 100% 0)}
-  .ph img.print{animation:head 1.3s steps(28) backwards}
-  .tl.wait s::before{content:"";position:absolute;inset:0;background:var(--paper);transform-origin:right}
-  .tl.print s::before{content:"";position:absolute;inset:0;background:var(--paper);transform-origin:right;animation:wipe .7s steps(12) calc(var(--i)*.18s) both}
-  @keyframes wipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-  .roll.tear{transition:transform .28s ease-in,opacity .28s ease-in;transform:translateY(-40px) rotate(-1.2deg);opacity:0}
-  .knob{transition:transform .5s}
-  .door:has(.nav a:hover) .knob{transform:rotate(-35deg)}
+  .rubs{animation:jit .5s steps(2) infinite}
+  @keyframes jit{to{transform:translateX(3px)}}
+  .ph img.wait{clip-path:inset(0 0 0 100%)}
+  .ph img.print{animation:scrape .9s cubic-bezier(.5,0,.2,1) both}
+  @keyframes scrape{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+  .tl.wait s,.strata.wait div{transform:scaleX(0)}
+  .tl.print s,.strata.print div{transform-origin:left;animation:peel .6s cubic-bezier(.3,.7,.3,1) calc(var(--i)*.14s) both}
+  @keyframes peel{from{transform:scaleX(0)}}
+  .knob{transform-box:fill-box;transform-origin:center;transition:transform .45s}
+  .hero:has(.btn:hover) .knob{transform:rotate(-40deg)}
 }
+.block{opacity:0}
+.slot{background:rgba(255,255,255,.1)}
+.strata div{box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
+.foot .brand{font-size:26px}

@@ -4,37 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drysau Pugh, l'atelier</title>
-<meta name="claude:search" content="Site vitrine de quatre pages pour Drysau Pugh, une menuiserie fictive de portes et fenêtres. Chaque page est un long ticket de caisse thermique qui sort de la boîte aux lettres en laiton d'une porte bleue, avec la file d'attente des réparations, les tarifs, la journée d'une porte à l'atelier et un formulaire qui imprime un ticket.">
+<meta name="claude:search" content="Site vitrine de quatre pages pour Drysau Pugh, une menuiserie fictive qui répare les vieilles portes et fenêtres d'une ville galloise. Chaque page a la couleur d'une porte peinte et descend, de bande en bande, à travers ses anciennes couches de peinture jusqu'au bois nu, avec une porte poncée dessinée, des photos, les tarifs, la journée de l'atelier et un formulaire de réservation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;family=IBM+Plex+Mono:wght@400;600&amp;family=Spectral+SC:wght@600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600&amp;family=Zilla+Slab:wght@700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="jamb l" aria-hidden="true"><span class="hinge a"></span><span class="hinge b"></span></div>
-<div class="jamb r" aria-hidden="true"></div>
-<div class="door">
-<div class="side" aria-hidden="true"><div class="panel"></div><div class="panel"></div></div>
 <main>
-<header class="plate">
-<a class="brand" href="index.html">Drysau Pugh</a>
-<p>menuiserie de portes et fenêtres, Treorchy</p>
-<div class="slot"></div>
-</header>
-<article class="roll">
-<nav class="nav" aria-label="Pages du site">
-<a href="index.html">Accueil</a>
-<a href="prestations.html">Prestations</a>
-<a href="atelier.html" aria-current="page">L'atelier</a>
-<a href="ticket.html">Ticket</a>
-</nav>
-<hr>
-<p class="c lbl">Au bas de la rue</p>
-<h1 class="big" style="--k:34">GONDS</h1>
-<p>Un ancien garage à deux portes. Deux établis, une raboteuse, un déshumidificateur et le chariot à grandes roues qui monte les portes jusqu'en haut de la côte.</p>
-<figure class="ph"><img src="img/atelier.png" width="576" height="434" alt="Intérieur d'un garage en brique transformé en atelier : une porte à panneaux couchée sur deux tréteaux, couverte de copeaux, un rabot posé dessus, un déshumidificateur dans le coin."><figcaption>La porte du n° 0214 sur les tréteaux, à midi. Le déshumidificateur a tourné toute la matinée.</figcaption></figure>
+<section class="band vert top"><div class="in">
+<header class="bar"><a class="brand" href="index.html" data-c="#2342c4">Drysau Pugh<small>menuiserie de portes et fenêtres, Treorchy</small></a>
+<nav aria-label="Pages du site">
+<a href="index.html" data-c="#2342c4" style="--s:#2342c4">Accueil</a>
+<a href="prestations.html" data-c="#6e1a22" style="--s:#6e1a22">Prestations</a>
+<a href="atelier.html" data-c="#1d4636" style="--s:#1d4636" aria-current="page">L'atelier</a>
+<a href="reserver.html" data-c="#e0a526" style="--s:#e0a526">Réserver</a>
+</nav></header>
+<div class="hero"><div>
+<h1>Un ancien garage au bas de la rue.</h1>
+<p class="lead">Deux établis, une raboteuse, un déshumidificateur, et le chariot à grandes roues qui monte les portes jusqu'en haut de la côte.</p>
 <p>On est deux menuisiers. On ne sort qu'une porte de ses gonds par jour, parce qu'on n'a qu'une porte de prêt et qu'on ne laisse personne sans porte pour la nuit.</p>
-<hr>
+</div>
+<figure class="ph"><img src="img/atelier.jpg" width="1100" height="829" alt="Intérieur d'un garage en brique transformé en atelier : une porte à panneaux couchée sur deux tréteaux, couverte de copeaux, un rabot posé dessus, un déshumidificateur dans le coin."><figcaption>La porte du jour sur les tréteaux, à midi. Le déshumidificateur a tourné toute la matinée.</figcaption></figure></div>
+</div></section>
+<section class="band bleu"><div class="in">
 <h2>La journée d'une porte</h2>
 <div class="tl" id="journee">
 <div><span>Dépose chez vous, porte de prêt posée</span><em>7 h 45 – 8 h 15</em><s style="--a:2.50%;--b:7.50%"></s></div>
@@ -45,22 +38,31 @@
 <div><span>Repose et réglage chez vous</span><em>16 h 30 – 17 h 15</em><s style="--a:90.00%;--b:97.50%"></s></div>
 </div>
 <div class="axis"><span>7 h 30</span><span>12 h 30</span><span>17 h 30</span></div>
-<p class="small">En rose, le temps où on ne touche pas à la porte : elle sèche.</p>
-<hr>
+<p class="small" style="margin-top:10px">En rose, le temps où on ne touche pas à la porte : elle sèche. Pendant les heures d'ouverture, le trait jaune montre où en est la porte du jour.</p>
+</div></section>
+<section class="band bordeaux"><div class="in">
+<div class="two"><div>
+<h2>Dix couches de peinture</h2>
+<p>Quand on rabote le chant d'une vieille porte de la rue, les couleurs des anciens propriétaires apparaissent une à une. On garde ces portes : elles sont en pin d'avant 1910, plus dense que tout ce qu'on achète aujourd'hui.</p>
+<p class="small">Une porte de la rue, en coupe. Exemple.</p></div>
+<div class="strata"><div style="--k:#2342c4;--kt:#fff">Bleu<span>années 2010</span></div><div style="--k:#6e1a22;--kt:#fff">Bordeaux<span>années 1990</span></div><div style="--k:#1d4636;--kt:#fff">Vert anglais<span>années 1970</span></div><div style="--k:#e0a526;--kt:#17130f">Ocre<span>années 1950</span></div><div style="--k:#f4f4f1;--kt:#17130f">Apprêt blanc<span>années 1950</span></div><div style="--k:#e8a598;--kt:#17130f">Apprêt rose au plomb<span>vers 1905</span></div><div style="--k:#d4a15e;--kt:#17130f">Pin d'origine<span>vers 1905</span></div></div></div>
+</div></section>
+<section class="band ocre"><div class="in">
+<div class="two"><div>
 <h2>Les jours de pluie</h2>
-<p>Après une nuit de pluie, une porte peut prendre deux ou trois millimètres. Si elle n'a pas assez séché à 13 h, on la repose sans la raboter et elle revient le lendemain, en tête de file. Ce soir-là, c'est nous qui vous devons 5 £.</p>
-<h2>Ce qu'on ne fait pas</h2>
-<p>Pas de PVC, et pas de portes neuves posées en série. On garde les vieilles portes en bois de la rue, celles qui ont déjà leurs charnières, leur heurtoir et dix couches de peinture.</p>
-<footer class="end">
-<p class="c"><b>Atelier Drysau Pugh</b><br>ancien garage à deux portes, bas de la rue, Treorchy<br>01632 960 214 · atelier@drysau-pugh.example</p>
-<p class="c">Du lundi au vendredi, de 7 h 30 à 17 h 30.<br>Une seule porte de prêt, donc une porte par jour.</p>
-<div class="barcode" data-seed="902"></div>
-<p class="c small">Entreprise fictive, site de démonstration. Photos générées par IA. Le numéro de téléphone fait partie de la tranche réservée à la fiction au Royaume-Uni.</p>
-</footer>
-</article>
+<p>Après une nuit de pluie, une porte peut prendre deux ou trois millimètres. Si elle n'a pas assez séché à 13 h, on la repose sans la raboter et elle revient le lendemain, en tête du carnet. Ce soir-là, c'est nous qui vous devons 5 £.</p></div>
+<div><h2>Ce qu'on ne fait pas</h2>
+<p>Pas de PVC, et pas de portes neuves posées en série. On garde les vieilles portes en bois, celles qui ont déjà leurs charnières, leur heurtoir et leurs couches de peinture.</p></div></div>
+</div></section>
+<div class="band blanc primer" aria-hidden="true"></div>
+<div class="band rose primer" aria-hidden="true"></div>
 </main>
-<div class="side" aria-hidden="true"><div class="panel"></div><span class="knob"></span><div class="panel"></div></div>
-</div>
+<footer class="band bois"><div class="in foot">
+<div><p class="brand">Drysau Pugh</p><p>Ancien garage à deux portes, bas de la rue, Treorchy.<br>01632 960 214<br>atelier@drysau-pugh.example</p></div>
+<div><p><b>Du lundi au vendredi</b>, de 7 h 30 à 17 h 30.</p><p>Une seule porte de prêt, donc une porte par jour. On ne se déplace pas hors de Treorchy.</p></div>
+<div><p class="small">Entreprise fictive, site de démonstration. Photos générées par IA. Le numéro de téléphone fait partie de la tranche réservée à la fiction au Royaume-Uni.</p><p class="small">Ici, c'est le pin d'origine, sous toutes les couches.</p></div>
+</div></footer>
+<div class="coat" style="--c:#1d4636" aria-hidden="true"></div>
 <script src="site.js"></script>
 </body>
 </html>
