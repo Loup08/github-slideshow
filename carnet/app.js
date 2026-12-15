@@ -51,7 +51,7 @@ function pic(name,cls){const dm=demoOf(name);if(dm)return`<img class="pic ph ${c
 
 /* ---------- état ---------- */
 const DEF_A11Y={size:'m',contrast:false,anim:true,theme:'auto',rpe:true,sound:true,vibrate:true,voice:false,countdown:true,bgAudio:false,bigTimer:false};
-const DEF_SETTINGS={custom:[],templates:[],bw:[],rest:90,restC:150,bar:20,uni:{},rr:{},plan:{},fav:[],hints:{},a11y:{...DEF_A11Y},remind:{on:false,time:'18:00',before:15},profile:{sex:'h',age:null,height:null,activity:1.55,goal:'lean'}};
+const DEF_SETTINGS={custom:[],templates:[],bw:[],rest:90,restC:150,bar:20,uni:{},rr:{},plan:{},fav:[],hints:{},a11y:{...DEF_A11Y},iosTimer:{on:false,name:'Repos Fonte'},remind:{on:false,time:'18:00',before:15},profile:{sex:'h',age:null,height:null,activity:1.55,goal:'lean'}};
 const DEF_BODY={measures:[],journal:{},photos:[]};
 let S={workouts:{},settings:clone(DEF_SETTINGS),body:clone(DEF_BODY),active:null};
 let ui={delEx:null,tab:'seance',month:dstr(new Date(new Date().getFullYear(),new Date().getMonth(),1)),day:null,progEx:null,metric:null,sheet:null,sync:'local',meas:'bras',jdate:null,tips:{},periodic:null};
@@ -203,7 +203,7 @@ function insights(){
 /* ---------- stockage : compte Claude si disponible, sinon cet appareil ---------- */
 const LS='carnet-de-fonte-v1';
 let col=null;const gone=new Set();
-function normSettings(o){const s={...clone(DEF_SETTINGS),...(o||{})};s.profile={...DEF_SETTINGS.profile,...(o&&o.profile||{})};s.a11y={...DEF_A11Y,...(o&&o.a11y||{})};s.remind={...DEF_SETTINGS.remind,...(o&&o.remind||{})};
+function normSettings(o){const s={...clone(DEF_SETTINGS),...(o||{})};s.profile={...DEF_SETTINGS.profile,...(o&&o.profile||{})};s.a11y={...DEF_A11Y,...(o&&o.a11y||{})};s.remind={...DEF_SETTINGS.remind,...(o&&o.remind||{})};s.iosTimer={...DEF_SETTINGS.iosTimer,...(o&&o.iosTimer||{})};
   ['custom','templates','bw','fav'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});['uni','rr','plan','hints'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});return s}
 function normBody(o){const b={...clone(DEF_BODY),...(o||{})};if(!Array.isArray(b.measures))b.measures=[];if(!Array.isArray(b.photos))b.photos=[];if(!b.journal||typeof b.journal!=='object')b.journal={};return b}
 function lsLoad(){try{const r=localStorage.getItem(LS);if(r){const o=JSON.parse(r);S.workouts=o.workouts||{};S.settings=normSettings(o.settings);S.body=normBody(o.body);S.active=o.active||null}}catch(e){}}
@@ -347,17 +347,25 @@ function bgStart(sec,label){
 function bgStop(){bgOn=false;try{if(bgA){bgA.pause();bgA.removeAttribute('src');bgA.load()}}catch(e){}if(bgUrl){URL.revokeObjectURL(bgUrl);bgUrl=null}}
 
 let rest={end:0,total:0,over:0,label:''},lastCount=null,warned10=false;
+/* minuteur natif de l'iPhone via un raccourci : sonne même appli fermée et téléphone verrouillé */
+const iosTimerOn=()=>!inClaude()&&!!(S.settings.iosTimer&&S.settings.iosTimer.on);
+const iosShortcutName=()=>((S.settings.iosTimer&&S.settings.iosTimer.name)||'Repos Fonte').trim()||'Repos Fonte';
+function runIosTimer(sec){location.href=`shortcuts://run-shortcut?name=${encodeURIComponent(iosShortcutName())}&input=text&text=${Math.max(1,Math.round(sec))}`}
 function startRest(sec,label){rest.total=sec;rest.end=Date.now()+sec*1000;rest.over=0;rest.label=label||'';lastCount=null;warned10=sec<25;
+  rest.native=iosTimerOn();if(rest.native)runIosTimer(sec);
   if(S.settings.a11y.bigTimer)ui.restBig=true;
   restSync();keepAwake();renderRest();}
 function restSync(){
+  if(rest.end&&rest.native){swPost({type:'rest-cancel'});bgStop();return}
   if(rest.end){const left=Math.round((rest.end-Date.now())/1000);
     swPost({type:'rest',end:rest.end,label:rest.label,vibrate:S.settings.a11y.vibrate});bgStart(left,rest.label)}
   else{swPost({type:'rest-cancel'});bgStop()}}
 function restDone(){
   rest.end=0;rest.over=Date.now();
-  if(!bgOn)beep();bgOn=false;
+  const nat=rest.native;
+  if(!bgOn&&!nat)beep();bgOn=false;
   buzz([300,120,300,120,300]);
+  if(nat){announce('Repos terminé, série suivante.');return}
   say('Repos terminé. Série suivante'+(rest.label&&rest.label!=='Minuteur'?' : '+rest.label:'')+'.');
   announce('Repos terminé, série suivante.');
   if(document.hidden&&!(navigator.serviceWorker&&navigator.serviceWorker.controller))notifyNow('Repos terminé',rest.label&&rest.label!=='Minuteur'?`${rest.label} : c'est reparti pour la série suivante.`:'Le minuteur est terminé.','rest');
@@ -378,8 +386,8 @@ function renderRest(){
 setInterval(()=>{
   if(rest.end){const left=rest.end-Date.now(),s=Math.ceil(left/1000);
     if(left<=0)restDone();
-    else{if(S.settings.a11y.countdown&&s<=3&&s>=1&&lastCount!==s&&!bgOn){lastCount=s;tick()}
-      if(!warned10&&s<=10){warned10=true;say('Plus que 10 secondes.')}}
+    else{if(S.settings.a11y.countdown&&s<=3&&s>=1&&lastCount!==s&&!bgOn&&!rest.native){lastCount=s;tick()}
+      if(!warned10&&s<=10){warned10=true;if(!rest.native)say('Plus que 10 secondes.')}}
     renderRest()}
   else if(rest.over&&Date.now()-rest.over>8000){rest.over=0;ui.restBig=false;renderRest()}
   const c=$('#chrono');if(c&&S.active&&!S.active.editingId)c.textContent=fmtDur(Date.now()-S.active.startedAt);
@@ -449,7 +457,28 @@ function tplCard(t,preset){
     ${preset?'':`<button class="icon-btn" data-a="deltpl" data-id="${esc(t.id)}" aria-label="Supprimer le modèle ${esc(t.name)}">✕</button>`}</div>`;
 }
 function progActive(){const plan=S.settings.plan||{};return PROGRAMS.find(p=>JSON.stringify(Object.entries(plan).sort())===JSON.stringify(Object.entries(p.plan).map(([k,v])=>[k,v]).sort()))}
+function iosTimerCard(){
+  if(inClaude()||!(isIOS()||S.settings.iosTimer.on||/[?&]ios=1/.test(location.search)))return'';const t=S.settings.iosTimer;
+  return`<section class="card stack" id="ios-card"><h2>Minuteur de l'iPhone</h2>
+    <p class="small" style="margin:0">Quand tu valides une série, le carnet lance le <b>minuteur de l'app Horloge</b>. Il sonne à la fin du repos même si le carnet est fermé et le téléphone verrouillé.</p>
+    ${sw('ios-on',t.on,'Utiliser le minuteur de l\'iPhone',t.on?'Actif : l\'app Raccourcis s\'ouvre une seconde à chaque série, reviens avec « ◀ » en haut à gauche.':'Crée d\'abord le raccourci (2 minutes, une seule fois).')}
+    <label class="field"><span>Nom du raccourci</span><input id="ios-name" value="${esc(t.name||'Repos Fonte')}" autocomplete="off" autocapitalize="off"></label>
+    <div class="btn-row"><button class="btn ${t.on?'':'primary'}" data-a="iosguide">Créer le raccourci</button><button class="btn" data-a="iostest">Tester (10 s)</button></div></section>`}
+function sheetIosGuide(){const n=esc(iosShortcutName());
+  return`<ol class="steps">
+    <li>Ouvre l'app <b>Raccourcis</b> (déjà sur ton iPhone ; sinon, gratuite sur l'App Store).</li>
+    <li>Touche <b>+</b> en haut à droite pour créer un raccourci.</li>
+    <li>Touche le nom tout en haut, choisis <b>Renommer</b> et tape exactement : <b class="num">${n}</b></li>
+    <li>Touche <b>Ajouter une action</b>, cherche <b>minuteur</b> et choisis <b>Démarrer le minuteur</b> (app Horloge).</li>
+    <li>Dans l'action, touche la durée (« 30 minutes ») : efface le nombre, puis choisis <b>Entrée du raccourci</b> dans la barre au-dessus du clavier (ou <b>Sélectionner une variable</b> → <b>Entrée du raccourci</b>).</li>
+    <li>Touche l'unité et choisis <b>secondes</b>.</li>
+    <li>Touche <b>OK</b> en haut à droite. C'est prêt.</li>
+    <li>Reviens ici et touche <b>J'ai créé le raccourci : tester</b> juste en dessous. La première fois, l'iPhone peut demander l'autorisation d'ouvrir Raccourcis : accepte.</li></ol>
+  <p class="small" style="margin:0">Pendant la séance : coche ta série, Raccourcis s'ouvre une seconde et lance le minuteur, puis reviens au carnet avec <b>◀</b> en haut à gauche de l'écran. Pour couper le son à la fin, touche la notification ou ouvre Horloge.</p>
+  <p class="mini muted" style="margin:0">Le carnet garde aussi son propre compte à rebours à l'écran, sans bip pour ne pas sonner deux fois.</p>
+  <div class="btn-row"><button class="btn primary" data-a="iosready">J'ai créé le raccourci : tester</button><button class="btn" data-a="close">Plus tard</button></div>`}
 function installHintCard(){
+  if(isIOS()&&isStandalone()&&!inClaude()&&!S.settings.iosTimer.on&&!S.settings.hints.ios)return`<section class="card hint"><b>Un repos qui sonne même appli fermée</b><p>Branche le minuteur de l'iPhone : il sonne à la fin du repos même téléphone verrouillé.</p><div class="btn-row"><button class="btn sm primary" data-a="iosguide">Configurer (2 min)</button><button class="btn sm ghost" data-a="hint" data-v="ios">Plus tard</button></div></section>`;
   if(inClaude()||isStandalone()||S.settings.hints.install)return'';
   return`<section class="card hint"><b>Installe le carnet comme une appli</b><p>Une icône sur ton écran d'accueil, plein écran, sans connexion à la salle, et les notifications de fin de repos.</p><div class="btn-row">${installEvt?'<button class="btn sm primary" data-a="doinstall">Installer</button><button class="btn sm" data-a="install">Comment faire</button>':'<button class="btn sm primary" data-a="install">Comment faire</button>'}<button class="btn sm ghost" data-a="hint" data-v="install">Plus tard</button></div></section>`;
 }
@@ -764,6 +793,7 @@ function vOutils(){
       ${sw('a-rpe',a.rpe,'Colonne RPE','Masque-la pour avoir des cases plus grandes.')}
       ${sw('a-anim',a.anim!==false,'Animations des exercices','Démos en mouvement dans les fiches. Coupées si ton téléphone réduit les animations ; le bouton ▶ les lance quand même.')}
     </div></section>
+  ${iosTimerCard()}
   <section class="card stack"><h2>Minuteur</h2>
     <div class="timer-grid">${[30,45,60,90,120,180,240,300].map(s=>`<button class="btn" data-a="timer" data-v="${s}">${fmtSec(s)}</button>`).join('')}<button class="btn" data-a="timer" data-v="custom">Autre</button></div>
     <p class="mini" style="margin:0">Pour le cardio, le gainage ou un repos hors séance. Tu es prévenu à la fin comme pour les séries.</p></section>
@@ -844,6 +874,7 @@ function renderSheet(){
   else if(s.type==='paste')body=head('Coller des données')+`<p class="muted small" style="margin:0">Colle ici un export JSON du Carnet de Fonte (ancienne ou nouvelle version). Les séances déjà présentes ne sont pas dupliquées.</p><textarea id="paste-in" class="in" rows="8" placeholder='{"app":"Carnet de Fonte", …}'></textarea><button class="btn primary" data-a="pasteok">Importer</button>`;
   else if(s.type==='timer')body=head('Minuteur')+`<div class="row"><label class="field"><span>Minutes</span><input id="tm-m" inputmode="numeric" value="1"></label><label class="field"><span>Secondes</span><input id="tm-s" inputmode="numeric" value="30"></label></div><button class="btn primary" data-a="timergo">Démarrer</button>`;
   else if(s.type==='install')body=head("Installer l'appli")+installHelp();
+  else if(s.type==='iosguide')body=head("Créer le raccourci « Minuteur »")+sheetIosGuide();
   else if(s.type==='rr'){const r=repRange(s.name)||[8,12];body=head('Fourchette de répétitions')+`<p class="small" style="margin:0"><b>${esc(s.name)}</b> : quand toutes tes séries atteignent le haut de la fourchette, le carnet te propose d'augmenter la charge.</p>
     <div class="row"><label class="field"><span>Minimum</span><input id="rr-lo" inputmode="numeric" value="${r[0]}"></label><label class="field"><span>Maximum</span><input id="rr-hi" inputmode="numeric" value="${r[1]}"></label></div>
     <div class="btn-row">${[[5,8],[6,10],[8,12],[10,15],[12,20]].map(([a,bb])=>`<button class="btn sm" data-a="rrpreset" data-v="${a}-${bb}">${a}–${bb}</button>`).join('')}</div>
@@ -1045,6 +1076,9 @@ const A={
     sh.sel=sh.sel||[];const i=sh.sel.indexOf(n);if(i<0)sh.sel.push(n);else sh.sel.splice(i,1);
     document.querySelectorAll('#pk-list .pk').forEach(b=>{if(b.dataset.name===n)b.setAttribute('aria-pressed',i<0)});const f=$('#pk-foot');if(f)f.innerHTML=pkFoot()},
   pkadd:()=>{const names=(ui.sheet&&ui.sheet.sel||[]).slice();if(!names.length)return;addExercises(names)},
+  iosguide:()=>{ui.sheet={type:'iosguide'};renderSheet()},
+  iosready:()=>{S.settings.iosTimer={...S.settings.iosTimer,on:true};S.settings.hints.ios=1;persist('settings');ui.sheet=null;renderSheet();softRender();toast("Minuteur de l'iPhone activé : test de 10 secondes.");startRest(10,'Test')},
+  iostest:()=>{if(!S.settings.iosTimer.on){S.settings.iosTimer={...S.settings.iosTimer,on:true};persist('settings')}startRest(10,'Test');softRender()},
   demopp:el=>{const im=$('#demo-img');if(!im)return;const play=el.getAttribute('aria-pressed')!=='true',dm=im.dataset.dm;
     im.src=`demos/${dm}${play?'':'-s'}.webp`;el.setAttribute('aria-pressed',play);el.textContent=play?'❚❚ Pause':'▶ Animer';el.setAttribute('aria-label',play?'Mettre l’animation en pause':'Lancer l’animation');announce(play?'Animation lancée':'Animation en pause')},
   demodl:async el=>{if(!('caches' in window)){toast('Ton navigateur ne permet pas de garder les animations.');return}
@@ -1101,7 +1135,7 @@ const A={
   feel:el=>{S.active.feel=+el.dataset.v;touchActive();document.querySelectorAll('.feel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===el.dataset.v))},
   finish:()=>finish(),
   cancel:()=>askConfirm(S.active.editingId?'Annuler les modifications':'Abandonner la séance',S.active.editingId?'La séance enregistrée reste telle qu’elle était.':'Les séries notées dans cette séance seront perdues.',S.active.editingId?'Annuler les modifications':'Abandonner',()=>{S.active=null;touchActive();releaseAwake();rest={end:0,total:0,over:0,label:''};restSync();ui.sheet=null;ui.restBig=false;render()}),
-  restadd:el=>{const v=+el.dataset.v;rest.end+=v*1000;rest.total=Math.max(1,rest.total+v);if(rest.end<=Date.now()+500){rest={end:0,total:0,over:0,label:''};ui.restBig=false}else{lastCount=null;if(rest.end-Date.now()>10500)warned10=false}restSync();renderRest()},
+  restadd:el=>{const v=+el.dataset.v;if(rest.native&&!ui.iosAddWarned){ui.iosAddWarned=true;toast("Le minuteur de l'iPhone garde sa durée : change-le dans Horloge si besoin.")}rest.end+=v*1000;rest.total=Math.max(1,rest.total+v);if(rest.end<=Date.now()+500){rest={end:0,total:0,over:0,label:''};ui.restBig=false}else{lastCount=null;if(rest.end-Date.now()>10500)warned10=false}restSync();renderRest()},
   reststop:()=>{rest={end:0,total:0,over:0,label:''};ui.restBig=false;restSync();renderRest();announce('Repos arrêté.')},
   restbig:()=>{ui.restBig=!ui.restBig;const el=$('#rest');el.dataset.mode='';renderRest();const b=el.querySelector('.rest-t');if(b)b.focus()},
   timer:el=>{if(el.dataset.v==='custom'){ui.sheet={type:'timer'};renderSheet();return}startRest(+el.dataset.v,'Minuteur')},
@@ -1198,6 +1232,8 @@ document.addEventListener('change',e=>{
   if(t.id==='set-rest'||t.id==='set-restC'){S.settings[t.id.slice(4)]=+t.value;persist('settings');toast('Repos réglé.');return}
   if(t.id==='j-date'){ui.jdate=t.value&&t.value!==today()?t.value:null;render();return}
   if(/^j-(prot|kcal|water|sleep)$/.test(t.id)){render();return}
+  if(t.id==='ios-on'){S.settings.iosTimer={...S.settings.iosTimer,on:t.checked};persist('settings');if(t.checked&&!S.settings.hints.iosGuided){S.settings.hints.iosGuided=1;A.iosguide()}else softRender();return}
+  if(t.id==='ios-name'){S.settings.iosTimer={...S.settings.iosTimer,name:t.value.trim()||'Repos Fonte'};persist('settings');return}
   if(/^plan-\d$/.test(t.id)){const d=t.id.slice(5);S.settings.plan={...(S.settings.plan||{})};if(t.value)S.settings.plan[d]=t.value;else delete S.settings.plan[d];persist('settings');return}
   if(/^a-\w+$/.test(t.id)){const k=t.id.slice(2);S.settings.a11y={...S.settings.a11y,[k]:t.checked};persist('settings');applyA11y();
     if(k==='voice'&&t.checked)say('Annonces vocales activées.');if(k==='sound'&&t.checked)beep();if(k==='vibrate'&&t.checked)buzz(200);
