@@ -418,3 +418,7 @@ details.custom>div{display:flex;flex-direction:column;gap:10px;padding-top:8px}
 /* note de la dernière séance */
 .pnote{margin:0 14px 10px 18px;padding:7px 10px;border-radius:8px;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--surface));font-size:.9rem;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .pnote .eyebrow{display:block;color:var(--ink);font-size:.66rem;margin-bottom:2px}
+/* dégressives */
+.set.drop{border-top:1px dashed var(--line)}
+.set.drop .sn{color:var(--accent);border-color:var(--accent);font-size:1.05rem}
+.set.drop input{border-style:dashed}
