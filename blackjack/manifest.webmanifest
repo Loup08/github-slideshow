@@ -1,0 +1,16 @@
+{
+  "name": "Blackjack",
+  "short_name": "Blackjack",
+  "description": "Blackjack d'entraînement aux règles des casinos français, en solo ou à plusieurs avec un code de table.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#170e11",
+  "theme_color": "#0d5c3c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
