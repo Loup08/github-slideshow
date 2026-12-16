@@ -422,3 +422,6 @@ details.custom>div{display:flex;flex-direction:column;gap:10px;padding-top:8px}
 .set.drop{border-top:1px dashed var(--line)}
 .set.drop .sn{color:var(--accent);border-color:var(--accent);font-size:1.05rem}
 .set.drop input{border-style:dashed}
+.set-sum{margin:0;padding:0 0 6px 2.8rem;font-size:.78rem;color:var(--muted)}
+.set-sum b{color:var(--ink)}
+.set+.set.drop{border-top:0;margin-top:-2px}

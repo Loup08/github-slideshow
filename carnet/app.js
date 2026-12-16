@@ -78,6 +78,7 @@ function performed(s,t){if(!s)return false;if(t==='t')return Math.max(...secOf(s
 const e1kr=(kg,r)=>!kg||!r||r>12?0:r===1?kg:kg*(1+r/30);
 function e1(s){if(!s||!s.kg)return 0;return Math.max(0,...repsOf(s).map(r=>e1kr(s.kg,r)))}
 function setVol(s,t){return(t==='w'||t==='bw')?(s.kg||0)*sum(repsOf(s)):0}
+function setsLabel(sets,t){return sets.map((s,k)=>(k?(s.drop?' ↓ ':' · '):'')+setLabel({...s,drop:false},t)).join('')}
 function setLabel(s,t){if(s.drop)return'↓ '+setLabel({...s,drop:false},t);
   if(isUniSet(s)){const r=`${s.repsL??'–'}/${s.repsR??'–'}`;
     if(t==='t')return`G ${s.secL??'–'} s · D ${s.secR??'–'} s${s.kg?' +'+fmtN(s.kg,2)+'kg':''}`;
@@ -562,24 +563,27 @@ function exParts(ex,i,L){
   const best=info.t==='w'?Math.max(0,...hist.map(h=>h.e1)):0;
   const sug=a.editingId?null:suggest(ex.name,a.editingId),rr=repRange(ex.name);
   const who=L?' de '+esc(ex.name):'';
-  let n=0,prevRef=null,prevS=null;const lastW=last?last.sets.filter(x=>!x.drop):[],dstep=/haltère/i.test(ex.name)?2:(info.inc||2.5);
+  let n=0,prevRef=null,prevS=null,mainRef=null,serReps=0,serKg=[];const lastW=last?last.sets.filter(x=>!x.drop):[],dstep=/haltère/i.test(ex.name)?2:(info.inc||2.5);
   const rows=ex.sets.map((s,j)=>{
     const drop=!!s.drop&&!s.warm;if(!s.warm&&!drop)n++;
     let ref=null;
-    if(drop){const pk=prevS&&(prevS.kg??phVal(prevRef,'kg')),pr0=prevS&&(prevS.reps??phVal(prevRef,'reps'));ref={kg:pk?Math.max(0,roundTo(pk*0.8,dstep)):null,reps:pr0??null}}
+    const eReps=x=>x.reps??(x.repsL!=null||x.repsR!=null?Math.max(x.repsL||0,x.repsR||0):null);
+    if(drop){const pk=prevS&&(prevS.kg??phVal(prevRef,'kg')),tg=phVal(mainRef,'reps')??(rr?rr[0]:null),left=tg!=null&&serReps>0?tg-serReps:null;
+      ref={kg:pk?Math.max(0,roundTo(pk*0.8,dstep)):null,reps:left!=null&&left>0?left:null}}
     else if(!s.warm&&sug&&sug.reps!=null){const ls=lastW[n-1];ref={kg:sug.kg,reps:sug.reps,rpe:ls&&ls.rpe}}
     else if(!s.warm)ref=lastW[n-1]||ex.sets.slice(0,j).reverse().find(x=>!x.drop&&!x.warm)||null;
-    prevRef=ref;prevS=s;
-    const pr=info.t==='w'&&best>0&&e1(s)>best+0.01,lab=(s.warm?'échauffement':'série '+n+(drop?', dégressive':''))+who;
+    prevRef=ref;prevS=s;if(!s.warm){if(!drop){mainRef=ref;serReps=0;serKg=[]}serReps+=eReps(s)||0;if(s.kg)serKg.push(s.kg)}
+    const nxt=ex.sets[j+1],endSer=drop&&!(nxt&&nxt.drop&&!nxt.warm)&&serReps>0;
+    const pr=info.t==='w'&&best>0&&e1(s)>best+0.01,lab=(s.warm?'échauffement':drop?'fin de la série '+n+' en dégressive':'série '+n)+who;
     const nextState=s.warm?(j>0?'dégressive':'série de travail'):drop?'série de travail':'échauffement';
     return`<div class="set ${s.done?'done':''} ${s.warm?'warm':''} ${drop?'drop':''} ${pr?'pr':''}" data-si="${j}">
       <span class="prb tag pr">PR</span>
-      <button class="sn" data-a="warm" aria-label="${s.warm?'Échauffement':drop?'Dégressive de la série '+n:'Série '+n}${who} : passer en ${nextState}">${s.warm?'É':drop?'↓':(L||'')+n}</button>
+      <button class="sn" data-a="warm" aria-label="${s.warm?'Échauffement':drop?'Fin de la série '+n+' en dégressive':'Série '+n}${who} : passer en ${nextState}">${s.warm?'É':drop?(L||'')+n+'↓':(L||'')+n}</button>
       ${F.map(([k,l])=>`<input id="s-${i}-${j}-${k}" data-k="${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${fmtIn(s[k])}" placeholder="${fmtIn(phVal(ref,k))}" aria-label="${l} ${lab}${phVal(ref,k)!=null?', objectif '+fmtIn(phVal(ref,k)):''}">`).join('')}
       <button class="tick" data-a="done" aria-label="Valider ${lab}" aria-pressed="${!!s.done}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
       <button class="del" data-a="setdel" aria-label="Supprimer ${lab}">−</button>
-    </div>`});
-  const lastTxt=last?`Dernière fois (${esc(fmtDs(last.date))}) : <b>${last.sets.map(s=>setLabel(s,info.t)).join(' · ')}</b>${best?` · record 1RM est. <b>${fmtN(best)} kg</b>`:''}`:info.g==='mobilite'?'Respire lentement, sans forcer : tu dois sentir un étirement, jamais une douleur.':'Première fois sur cet exercice : trouve une charge que tu fais proprement dans la fourchette.';
+    </div>${endSer?`<p class="set-sum">Série ${n} : <b>${serReps} rép.</b> au total${serKg.length>1?` (${serKg.map(k=>fmtN(k,2)).join(' → ')} kg)`:''}</p>`:''}`});
+  const lastTxt=last?`Dernière fois (${esc(fmtDs(last.date))}) : <b>${setsLabel(last.sets,info.t)}</b>${best?` · record 1RM est. <b>${fmtN(best)} kg</b>`:''}`:info.g==='mobilite'?'Respire lentement, sans forcer : tu dois sentir un étirement, jamais une douleur.':'Première fois sur cet exercice : trouve une charge que tu fais proprement dans la fourchette.';
   const goal=sug&&!sug.first&&sug.reps!=null?`<p class="goal"><span class="eyebrow">Objectif</span><b>${sug.kg?fmtN(sug.kg,2)+' kg × ':''}${sug.reps} rép.</b>${sug.up?`<span class="tag up">+${fmtN(sug.up,2)} kg</span>`:''}${sug.down?'<span class="tag">allégé</span>':''}${sug.stall?'<span class="tag pr">stagnation</span>':''}<span class="mini" style="flex-basis:100%">${esc(sug.msg)}</span></p>`:'';
   const setH=`<div class="set-h" aria-hidden="true"><span>#</span>${F.map(f=>`<span>${f[1]}</span>`).join('')}<span>✓</span><span></span></div>`;
   const tools=ui.delEx===i?`<div class="del-ask"><span>Retirer ?</span><button class="btn sm danger" data-a="exdelyes">Oui</button><button class="btn sm" data-a="exdelno">Non</button></div>`
@@ -593,7 +597,7 @@ function exParts(ex,i,L){
   const nx=!L&&i<a.exercises.length-1?`<button class="btn sm" data-a="sslink" aria-label="Faire un superset avec l'exercice suivant : ${esc(a.exercises[i+1].name)}">⛓ Superset ↓</button>`:'';
   const canDrop=info.t==='w'||info.t==='bw';
   const foot=`<div class="ex-f" style="flex-wrap:wrap">${L?'':'<button class="btn sm" data-a="addset">+ Série</button>'}
-      ${canDrop?`<button class="btn sm" data-a="adddrop" aria-label="Ajouter une dégressive${who} : charge allégée, sans repos">↓ Dégressive</button>`:''}
+      ${canDrop?`<button class="btn sm" data-a="adddrop" aria-label="Finir la dernière série en dégressive${who} : charge allégée, dans la même série">↓ Dégressive</button>`:''}
       ${info.t==='w'&&info.k==='c'?'<button class="btn sm" data-a="warmup">Échauffement</button>':''}
       ${info.t!=='c'&&info.g!=='mobilite'?`<button class="btn sm ${uni?'on':''}" data-a="uni" aria-pressed="${uni}">Unilatéral</button>`:''}
       ${rr?`<button class="rr" data-a="rr" aria-label="Fourchette de répétitions : ${rr[0]} à ${rr[1]}. Modifier">${rr[0]}–${rr[1]} rép.</button>`:''}
@@ -989,7 +993,7 @@ function sheetWorkout(id){
   return`<div class="sheet-h"><div><div class="eyebrow">${esc(fmtD(w.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</div><h2 id="sh-t" style="font-size:1.6rem">${esc(w.name||'Séance')}</h2></div><button class="btn sm ghost" data-a="close">Fermer</button></div>
    <div class="stats"><div class="stat"><b>${s.sets}</b><span>Séries</span></div><div class="stat"><b>${kgFmt(s.vol)}</b><span>Tonnage</span></div><div class="stat"><b>${w.durationMin?w.durationMin+' min':'–'}</b><span>Durée</span></div>${w.feel?`<div class="stat"><b>${w.feel}/5</b><span>Énergie</span></div>`:''}</div>
    ${w.notes?`<p class="small" style="margin:0;white-space:pre-wrap">${esc(w.notes)}</p>`:''}
-   ${(()=>{const fl=ssFlags(w.exercises);return(w.exercises||[]).map((ex,k)=>{const i=exInfo(ex.name);return`<div class="dt-ex"><div class="ex-id">${pic(ex.name,'sm')}<div><span class="chip" style="--gc:var(--g-${i.g})">${GROUPS[i.g]}${ex.uni?' · G/D':''}${fl[k]?' · Superset':''}</span><strong>${esc(ex.name)}</strong></div></div><div class="dt-sets">${(ex.sets||[]).map(st=>`<span class="${st.warm?'w':''}">${st.warm?'É ':''}${setLabel(st,i.t)}${st.rpe?' @'+fmtN(st.rpe):''}</span>`).join('')}</div>${ex.note?`<span class="muted small">${esc(ex.note)}</span>`:''}</div>`}).join('')})()}
+   ${(()=>{const fl=ssFlags(w.exercises);return(w.exercises||[]).map((ex,k)=>{const i=exInfo(ex.name);return`<div class="dt-ex"><div class="ex-id">${pic(ex.name,'sm')}<div><span class="chip" style="--gc:var(--g-${i.g})">${GROUPS[i.g]}${ex.uni?' · G/D':''}${fl[k]?' · Superset':''}</span><strong>${esc(ex.name)}</strong></div></div><div class="dt-sets">${(ex.sets||[]).reduce((g,st)=>{if(st.drop&&g.length&&!st.warm)g[g.length-1].push(st);else g.push([st]);return g},[]).map(gr=>`<span class="${gr[0].warm?'w':''}">${gr[0].warm?'É ':''}${setsLabel(gr,i.t)}${gr[0].rpe?' @'+fmtN(gr[0].rpe):''}</span>`).join('')}</div>${ex.note?`<span class="muted small">${esc(ex.note)}</span>`:''}</div>`}).join('')})()}
    <div class="btn-row"><button class="btn" data-a="editw" data-id="${esc(id)}">Modifier</button><button class="btn" data-a="repeat" data-id="${esc(id)}">Refaire</button><button class="btn" data-a="tplfrom" data-id="${esc(id)}">Modèle</button><button class="btn danger" data-a="delw" data-id="${esc(id)}">Supprimer</button></div>`;
 }
 function sheetSummary(s){
@@ -1142,10 +1146,10 @@ const A={
     let at=ex.sets.length;for(let j=ex.sets.length-1;j>=0;j--)if(ex.sets[j].done){at=j+1;while(ex.sets[at]&&ex.sets[at].drop)at++;break}
     ex.sets.splice(at,0,{...blankSet(),drop:true});touchActive();rerenderCard(i);
     const z=document.querySelector(`${U.ss?'.ss-row':'article'}[data-ei="${i}"] [data-si="${at}"] input`);if(z){z.scrollIntoView({block:'nearest'});try{z.focus({preventScroll:true})}catch(e){}}
-    announce('Dégressive ajoutée : allège la charge et enchaîne sans repos.')},
+    announce('Dégressive : baisse la charge et finis la série, sans repos.')},
   setdel:el=>{const ex=card(el),i=cardIdx(el);ex.sets.splice(+el.closest('[data-si]').dataset.si,1);touchActive();rerenderCard(i,'[data-a="addset"]');announce('Série supprimée.')},
   warm:el=>{const s=rowSet(el),si=el.closest('[data-si]').dataset.si;if(s.warm){s.warm=false;s.drop=+si>0}else if(s.drop)s.drop=false;else s.warm=true;
-    announce(s.warm?'Échauffement':s.drop?'Dégressive : charge allégée, sans repos':'Série de travail');touchActive();rerenderCard(cardIdx(el),`[data-si="${si}"] .sn`)},
+    announce(s.warm?'Échauffement':s.drop?'Fin de la série précédente en dégressive':'Série de travail');touchActive();rerenderCard(cardIdx(el),`[data-si="${si}"] .sn`)},
   warmup:el=>{const ex=card(el),i=cardIdx(el),info=exInfo(ex.name),sug=suggest(ex.name,S.active.editingId);
     const first=ex.sets.find(s=>!s.warm&&s.kg);const target=(first&&first.kg)||(sug&&sug.kg)||null;
     if(!target){toast("Entre d'abord la charge de ta première série.");return}
@@ -1160,7 +1164,7 @@ const A={
       s.done=true;buzz(40);const u=unitOf(i),nd=ex.sets[+si+1];
       if(nd&&nd.drop&&!nd.warm&&!nd.done){touchActive();rerenderCard(i);const row=document.querySelector(`${u.ss?'.ss-row':'article'}[data-ei="${i}"] [data-si="${+si+1}"]`);
         if(row){try{row.querySelector('.tick').focus({preventScroll:true})}catch(e){}row.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'})}
-        announce('Dégressive : enlève du poids et enchaîne sans repos.');return}
+        announce('Baisse la charge et finis la série, sans repos.');return}
       if(u.ss){const E=S.active.exercises,ord=[];for(let k=i+1;k<=u.e;k++)ord.push(k);for(let k=u.s;k<i;k++)ord.push(k);
         const nx=ord.find(k=>E[k].sets[+si]&&!E[k].sets[+si].done);
         if(nx!=null){touchActive();rerenderCard(i);const row=document.querySelector(`.ss-row[data-ei="${nx}"] [data-si="${si}"]`);
