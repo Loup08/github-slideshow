@@ -555,6 +555,7 @@ function moveUnit(i,dir){const U=units(),k=U.findIndex(u=>i>=u.s&&i<=u.e),m=k+di
   const e=S.active.exercises,bl=U.map(u=>e.slice(u.s,u.e+1));[bl[k],bl[m]]=[bl[m],bl[k]];S.active.exercises=bl.flat();let p=0;for(let x=0;x<m;x++)p+=bl[x].length;return p}
 function unitHtml(u){return u.ss?ssCard(u):exCard(S.active.exercises[u.s],u.s)}
 function ssFlags(list){return(list||[]).map((ex,k,a)=>!!ex.ss&&((a[k-1]&&a[k-1].ss===ex.ss)||(a[k+1]&&a[k+1].ss===ex.ss)))}
+function lastNote(name,excl){for(const w of wList()){if(w.id===excl||w.demo)continue;const e=(w.exercises||[]).find(x=>x.name===name&&(x.note||'').trim());if(e)return{note:e.note.trim(),date:w.date}}return null}
 function exParts(ex,i,L){
   const info=exInfo(ex.name),F=fieldsFor(ex.name),a=S.active,uni=isUni(ex.name);
   const hist=exHistory(ex.name,a.editingId),last=hist[hist.length-1];
@@ -583,6 +584,7 @@ function exParts(ex,i,L){
   const head=`<div class="ex-h"><div class="ex-id">${L?`<span class="ss-l" aria-hidden="true">${L}</span>`:''}${pic(ex.name)}<div><button class="ex-name" data-a="exinfo" data-name="${esc(ex.name)}" aria-label="Fiche de l'exercice ${esc(ex.name)}"><h3>${esc(ex.name)}</h3></button><span class="chip" style="--gc:var(--g-${info.g})">${GROUPS[info.g]} · ${TYPES[info.t]}${uni&&info.t!=='c'?' · Unilatéral':''}</span></div></div>${tools}</div>
     ${anatHtml(ex.name)}
     <p class="last">${lastTxt}</p>
+    ${(()=>{const ln=lastNote(ex.name,a.editingId);return ln&&ln.note!==(ex.note||'').trim()?`<p class="pnote"><span class="eyebrow">Ta note du ${esc(fmtDs(ln.date))}</span>${esc(ln.note)}</p>`:''})()}
     ${goal}
     ${ui.tips[ex.name]&&(info.tip||anatOf(ex.name)[2])?`<p class="tip">${anatOf(ex.name)[2]?`<b>Pourquoi :</b> ${esc(anatOf(ex.name)[2])}<br>`:''}${info.tip?`<b>Technique :</b> ${esc(info.tip)}`:''}</p>`:''}`;
   const nx=!L&&i<a.exercises.length-1?`<button class="btn sm" data-a="sslink" aria-label="Faire un superset avec l'exercice suivant : ${esc(a.exercises[i+1].name)}">⛓ Superset ↓</button>`:'';
@@ -592,7 +594,7 @@ function exParts(ex,i,L){
       ${rr?`<button class="rr" data-a="rr" aria-label="Fourchette de répétitions : ${rr[0]} à ${rr[1]}. Modifier">${rr[0]}–${rr[1]} rép.</button>`:''}
       ${info.tip||anatOf(ex.name)[2]?`<button class="rr" data-a="tip" aria-pressed="${!!ui.tips[ex.name]}">Conseil</button>`:''}
       ${nx}
-      <input id="exn-${i}" data-exnote="${i}" value="${esc(ex.note||'')}" placeholder="Note (prise, réglage…)" aria-label="Note pour ${esc(ex.name)}" style="flex-basis:100%"></div>`;
+      <input id="exn-${i}" data-exnote="${i}" value="${esc(ex.note||'')}" placeholder="Note (réglage, prise…) : tu la reverras la prochaine fois" aria-label="Note pour ${esc(ex.name)}, tu la reverras à la prochaine séance" style="flex-basis:100%"></div>`;
   return{info,F,rows,setH,head,foot};
 }
 function exCard(ex,i){const p=exParts(ex,i);
