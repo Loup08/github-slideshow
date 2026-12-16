@@ -439,19 +439,23 @@ function hostStep(){if(!hosting||!T)return;let ch=false;
     if(T.banks[pid]==null)continue;
     const bt=inp.bets;if(T.phase==='bet'&&bt&&bt.r===T.rn&&Array.isArray(bt.v))T.boxes.forEach((b,i)=>{const want=+bt.v[i]||0,have=b.o===pid?b.bet:0;if(want!==have&&want>=0&&!setBet(pid,i,want))ch=true});
     const a=inp.a;if(a&&Number.isFinite(a.n)&&a.n>(T.ack[pid]||0)&&!busy){T.ack[pid]=a.n;ch=true;
-      if(a.r===T.rn){if(T.phase==='play'&&['H','S','D','P'].includes(a.k))play(pid,a.k);
-        else if(T.phase==='ins'&&['ins','even','no'].includes(a.k))insure(pid,a.k);
-        else if(a.k==='reload'&&T.phase==='bet'&&T.banks[pid]<T.set.min&&!T.boxes.some(b=>b.o===pid&&b.bet))T.banks[pid]+=T.set.start}}}
-  if(T.phase==='bet'&&!busy){const own=T.boxes.some(b=>b.bet>0),seat=ins.filter(([pid,inp])=>/^[a-z0-9]{4,24}$/.test(pid)&&inp&&typeof inp==='object'&&T.banks[pid]!=null);
+      if(a.k==='reload'){if(T.banks[pid]<T.set.min&&!T.boxes.some(b=>b.o===pid&&(b.bet||b.hands.length)))T.banks[pid]+=T.set.start}
+      else if(a.r===T.rn){if(T.phase==='play'&&['H','S','D','P'].includes(a.k))play(pid,a.k);
+        else if(T.phase==='ins'&&['ins','even','no'].includes(a.k))insure(pid,a.k)}}}
+  if(T.phase==='bet'&&!busy){const own=T.boxes.some(b=>b.bet>0),seat=ins.filter(([pid,inp])=>/^[a-z0-9]{4,24}$/.test(pid)&&inp&&typeof inp==='object'&&!inp.cg&&T.banks[pid]!=null);
     // départ avant la fin du temps seulement quand chaque joueur présent a dit « prêt » (ou « je passe »)
     if(own&&seat.length&&seat.every(([,inp])=>inp.ready===T.rn))deal()}
+  // salon à plusieurs : roulette, boule et punto banco partagés, gains des autres jeux
+  if(T.cz||ins.some(([,x])=>x&&typeof x==='object'&&(x.cg||x.cb||x.cd))){if(window.Casino){if(window.Casino.mp.step(T,ins,present(),Date.now()))ch=true}else loadCasino().catch(()=>{})}
   if(ch)render()}
 const enc=k=>k.id*64+k.c,dec=x=>({c:(x%64+64)%64%52,id:Math.floor(x/64)});
 function pub(){const t=T;return{v:1,sid:t.sid,ph:t.phase,rn:t.rn,st:t.set,
   bx:t.boxes.map(b=>({o:b.o,b:b.bet,i:b.ins,d:b.insD,h:b.hands.map(h=>({c:h.cards.map(enc),b:h.bet,f:(h.dbl?1:0)|(h.split?2:0)|(h.aces?4:0)|(h.done?8:0),r:h.res,w:h.win}))})),
-  dl:t.dealer.map(enc),bk:t.banks,rs:t.rs,sh:t.shoe.length,cut:t.cut,rc:t.rc,ds:t.disc,nd:t.need,nt:t.notice,ak:t.ack,cid:t.cid}}
-function publish(){if(!hosting||!room||!T)return;const o=pub(),s=JSON.stringify(o),now=Date.now(),tm=[T.tEnd,T.wu,T.phase].join();
+  dl:t.dealer.map(enc),bk:t.banks,rs:t.rs,sh:t.shoe.length,cut:t.cut,rc:t.rc,ds:t.disc,nd:t.need,nt:t.notice,ak:t.ack,cid:t.cid,
+  cz:t.cz&&window.Casino?window.Casino.mp.pub(t.cz):undefined,ca:t.cza&&Object.keys(t.cza).length?t.cza:undefined}}
+function publish(){if(!hosting||!room||!T)return;const o=pub(),s=JSON.stringify(o),now=Date.now(),tm=[T.tEnd,T.wu,T.phase,T.cz&&window.Casino?window.Casino.mp.tm(T.cz):''].join();
   if(s===lastPub&&tm===lastTm)return;lastPub=s;lastTm=tm;
+  if(o.cz)window.Casino.mp.timers(o.cz,T.cz,now);
   o.tl=T.phase==='bet'&&T.tEnd?T.tEnd-now:null;o.wl=(T.phase==='play'||T.phase==='ins')&&T.wu?T.wu-now:null;
   room.presence({tb:o}).catch(e=>console.warn('table',e))}
 const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
@@ -462,8 +466,11 @@ function unpub(x,at){if(!x||x.v!==1||!Array.isArray(x.bx))return null;try{const 
     boxes:x.bx.slice(0,5).map(b=>({o:typeof b.o==='string'?b.o:null,bet:num(b.b),ins:num(b.i),insD:one(b.d,['ins','even','no'],null),
       hands:(Array.isArray(b.h)?b.h:[]).slice(0,4).map(h=>({cards:(Array.isArray(h.c)?h.c:[]).slice(0,12).map(c=>dec(num(c))),bet:num(h.b),dbl:!!(h.f&1),split:!!(h.f&2),aces:!!(h.f&4),done:!!(h.f&8),res:RES[h.r]?h.r:null,win:num(h.w)}))})),
     dealer:(Array.isArray(x.dl)?x.dl:[]).slice(0,12).map(c=>dec(num(c))),banks:ob(x.bk),rs:ob(x.rs),sh:num(x.sh),cut:num(x.cut),rc:num(x.rc),disc:num(x.ds),need:!!x.nd,notice:String(x.nt||'').slice(0,200),ack:ob(x.ak),cid:num(x.cid),
-    tEnd:x.tl!=null?at+num(x.tl):null,wu:x.wl!=null?at+num(x.wl):null}}catch(e){return null}}
-function fromView(v){const t=JSON.parse(JSON.stringify(v));Object.assign(t,{multi:true,shoe:[],tEnd:null,dEnd:null,wk:'',wu:0,gone:0});delete t.sh;return t}
+    tEnd:x.tl!=null?at+num(x.tl):null,wu:x.wl!=null?at+num(x.wl):null,czr:x.cz&&typeof x.cz==='object'?x.cz:null,czat:at,cza:ob(x.ca)}}catch(e){return null}}
+function fromView(v){const t=JSON.parse(JSON.stringify(v));Object.assign(t,{multi:true,shoe:[],tEnd:null,dEnd:null,wk:'',wu:0,gone:0});delete t.sh;
+  let rn=0;if(t.czr)for(const g of CZG){const y=t.czr[g];if(!y||typeof y!=='object')continue;rn=Math.max(rn,num(y.rn));
+    if(y.ph!=='spin'&&y.st&&typeof y.st==='object')for(const[k,a]of Object.entries(y.st))if(t.banks[k]!=null&&Number.isFinite(+a)&&+a>0)t.banks[k]=Math.round((num(t.banks[k])+ +a)*100)/100}
+  t.cz=null;t.czrn=rn+1;t.cza=t.cza||{};delete t.czr;delete t.czat;return t}
 function elect(){if(mode!=='multi'||!room)return;const ps=parts(),key=p=>[num(p.presence.bj.t0),p.peer],me=[t0,myPeer||''];
   const older=(a,b)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1];
   const hosts=ps.filter(p=>p.presence.tb).sort((a,b)=>older(key(a),key(b))?-1:1);
@@ -530,7 +537,7 @@ function joinMulti(){if(!room){note('La table partagée n\'est pas disponible ic
   P.nick=n;for(let i=0;i<T.boxes.length;i++)if(T.phase==='bet')setBet('me',i,0);
   mode='multi';gen++;T=null;V=null;hosting=false;t0=Date.now();joinedAt=t0;I={bets:{r:0,v:[]},a:{n:0},ready:0};
   sendIn();render();$('felt-top')?.scrollIntoView?.()}
-function leaveMulti(){if(room)room.presence({bj:null,tb:null}).catch(()=>{});
+function leaveMulti(){if(casinoOpen&&window.Casino)window.Casino.forceClose();I.cg=null;if(room)room.presence({bj:null,tb:null}).catch(()=>{});
   if(PEER){const r=room;room=null;roomCode='';isHub=false;roomState='peer';if(r)setTimeout(()=>r.close(),300);try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}}
   mode='solo';hosting=false;gen++;V=null;T=P.solo;if(T.phase==='bet')armTimer();render();advance()}
 
@@ -563,7 +570,8 @@ const pending=v=>mode==='multi'?I.a.n>(num(v.ack[P.pid])):busy;
 
 // suivi local : dernières mises et statistiques de mes propres cases
 function observe(v){const me=ME(),key=v.sid+':'+v.rn,mine=v.boxes.filter(b=>b.o===me&&b.hands.length);
-  if(mode==='multi'&&v.banks[me]!=null){const mb=bankOf(v,me)+(v.phase==='bet'?v.boxes.reduce((s,b)=>s+(b.o===me?b.bet:0),0):0);if(mb!==P.mbank)P.mbank=mb}
+  if(mode==='multi'&&v.banks[me]!=null){let mb=bankOf(v,me)+(v.phase==='bet'?v.boxes.reduce((s,b)=>s+(b.o===me?b.bet:0),0):0)+czPending();
+    for(const g of CZG){const s=czState(g);if(s&&s.ph==='bet')mb+=num(s.st&&s.st[me])}mb=Math.round(mb*100)/100;if(mb!==P.mbank)P.mbank=mb}
   if(v.phase!=='bet'&&P.lk!==key&&mine.length){P.lk=key;const L=v.boxes.map(b=>b.o===me&&b.hands.length?b.bet:0);if(mode==='multi')P.mlast=L;else P.last=L}
   if(v.phase!=='done'||P.obs===key)return;P.obs=key;if(!mine.length)return;
   const st=P.stats,out=[];
@@ -610,6 +618,7 @@ function timerUi(v){const el=$('timer');let left=null,T0=0;
   $('tring').style.strokeDashoffset=119.4*(1-l/T0);$('tnum').textContent=Math.ceil(l/1000);el.classList.toggle('low',l<=5000)}
 
 function readyOf(v,id){if(!v||v.phase!=='bet')return false;if(id===P.pid)return I.ready===v.rn;const p=parts().find(p=>p.presence.bj.pid===id);return!!(p&&p.presence.bj.in&&p.presence.bj.in.ready===v.rn)}
+function inCz(id){if(id===P.pid)return!!I.cg;const p=parts().find(p=>p.presence.bj.pid===id);return!!(p&&p.presence.bj.in&&p.presence.bj.in.cg)}
 function renderMulti(v){const mul=mode==='multi';$('mp-solo').hidden=mul;$('mp-multi').hidden=!mul;
   const n=new Set(parts().map(p=>p.presence.bj.pid)).size;
   $('mpbtn').textContent=mul?'Table partagée':n?`Jouer à plusieurs · ${n} à la table`:'Jouer à plusieurs';
@@ -618,7 +627,7 @@ function renderMulti(v){const mul=mode==='multi';$('mp-solo').hidden=mul;$('mp-m
   $('mp-state').textContent=PEER?(roomState==='connecting'?'Connexion à la table…':''):roomState==='wait'?'Connexion à la salle en cours…':roomState==='none'?"La table partagée n'est pas disponible sur cette page pour le moment : il faut être connecté à Claude et avoir été invité sur la page (un lien public ne suffit pas).":n?`${n} joueur${n>1?'s':''} déjà à la table partagée.`:'Personne à la table partagée pour le moment.';
   if(!mul)return;
   const ids=[P.pid,...new Set(parts().map(p=>p.presence.bj.pid))].filter((x,i,a)=>a.indexOf(x)===i);
-  $('players').innerHTML=ids.map(id=>`<li class="${id===P.pid?'me':''}"><span><b>${esc(nameOf(id))}</b>${id===P.pid?' <em>vous</em>':''}${v&&((hosting&&id===P.pid)||(!hosting&&V&&parts().some(p=>p.presence.bj.pid===id&&p.presence.tb)))?' <em>tient le sabot</em>':''}${readyOf(v,id)?' <em class=rdy>prêt</em>':''}</span><span>${v?eur(bankOf(v,id)):''}</span></li>`).join('');
+  $('players').innerHTML=ids.map(id=>`<li class="${id===P.pid?'me':''}"><span><b>${esc(nameOf(id))}</b>${id===P.pid?' <em>vous</em>':''}${v&&((hosting&&id===P.pid)||(!hosting&&V&&parts().some(p=>p.presence.bj.pid===id&&p.presence.tb)))?' <em>tient le sabot</em>':''}${readyOf(v,id)?' <em class=rdy>prêt</em>':''}${inCz(id)?' <em>au salon</em>':''}</span><span>${v?eur(bankOf(v,id)):''}</span></li>`).join('');
   $('mp-info').textContent=PEER?(!v?'Connexion à la table…':isHub?"Tu as créé la table : le sabot est mélangé sur ton appareil. Si tu la quittes ou fermes l'appli, la table se ferme pour tout le monde.":"Le sabot est mélangé sur l'appareil du joueur qui a créé la table. 25 secondes pour décider, sinon ta main reste."):!v?'Recherche de la table…':hosting?"Ton navigateur tient le sabot : le mélange se fait chez toi. Si tu pars, un autre joueur reprend le sabot.":"Le sabot est mélangé par le navigateur du joueur qui le tient. 25 secondes pour décider, sinon le croupier considère que tu restes."}
 
 function render(){
@@ -733,11 +742,31 @@ function secretTap(need,el){const now=Date.now();taps=taps.filter(t=>now-t<1600*
   if(el){el.classList.remove('lit');void el.offsetWidth;el.classList.add('lit')}
   if(taps.length>=need){taps=[];openCasino()}}
 function loadCasino(){return window.Casino?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='casino.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+const CZG=['rou','bou','bac'];
+function czState(g){const v=view();if(!v||!window.Casino)return null;if(hosting)return T.cz?window.Casino.mp.view(T.cz)[g]:{ph:'wait'};return v.czr?window.Casino.mp.unpub(v.czr,v.czat)[g]:{ph:'wait'}}
+function czPending(){const v=view();if(!v||!I.cd||I.cd.s!==v.sid)return 0;const ak=hosting?T.cza:v.cza;return Math.round((num(I.cd.c)-num(ak&&ak[P.pid]))*100)/100}
+function czApi(){const r2=x=>Math.round(x*100)/100;return{me:P.pid,state:czState,
+  enter:g=>{if(I.cg!==g){I.cg=g;sendIn()}},
+  bet:(g,r,p)=>{I.cb=Object.assign({},I.cb,{[g]:{r,b:{...p.b},a:(p.a||[]).map(x=>({k:x.k,u:x.u}))}});sendIn()},
+  setReady:(g,r)=>{I.cy=Object.assign({},I.cy,{[g]:r});sendIn()},ready:g=>I.cy?I.cy[g]:null,
+  here:g=>{const out=[];if(I.cg===g)out.push({pid:P.pid,name:P.nick||'Vous',me:true,ready:I.cy&&I.cy[g]});
+    for(const p of parts()){const b=p.presence.bj;if(b.in&&b.in.cg===g&&!out.some(x=>x.pid===b.pid))out.push({pid:b.pid,name:String(b.nick||'Joueur').slice(0,16),me:false,ready:b.in.cy&&b.in.cy[g]})}return out}}}
 async function openCasino(){if(casinoOpen)return;
+  if(mode==='multi'){const v=view();if(!v)return note('Connexion à la table…'),render();const me=P.pid;
+    if(!['bet','done'].includes(v.phase)&&v.boxes.some(b=>b.o===me&&b.hands.length))return note('Termine ta main en cours, puis réessaie.'),render();
+    if(v.phase==='bet'&&v.boxes.some(b=>b.o===me&&b.bet))uiClear();
+    if(!I.cd||I.cd.s!==v.sid)I.cd={s:v.sid,c:0};I.cg='salon';sendIn()}
   if(mode==='solo'){if(busy||!['bet','done'].includes(T.phase))return note('Termine la donne en cours, puis réessaie.'),render();
     if(T.phase==='done')clearTable();T.boxes.forEach((b,i)=>setBet('me',i,0));T.tEnd=null}
   casinoOpen=true;render();
-  try{await loadCasino()}catch(e){casinoOpen=false;note('Le salon n\'a pas pu s\'ouvrir. Vérifie ta connexion.');render();return}
+  try{await loadCasino()}catch(e){casinoOpen=false;if(mode==='multi'){I.cg=null;sendIn()}note('Le salon n\'a pas pu s\'ouvrir. Vérifie ta connexion.');render();return}
+  if(mode==='multi'){const r2=x=>Math.round(x*100)/100;
+    window.Casino.open({mp:czApi(),
+      bank:()=>{const v=view();return v?r2(bankOf(v,P.pid)+czPending()):0},
+      add:d=>{const v=view();if(!v)return;if(!I.cd||I.cd.s!==v.sid)I.cd={s:v.sid,c:0};I.cd.c=r2(num(I.cd.c)+d);sendIn();render()},
+      reload:()=>{const v=view();if(!v)return 0;P.stats.reload++;I.a={n:Date.now(),k:'reload',r:v.rn};sendIn();return v.set.start},
+      data:()=>P.cas||(P.cas={}),save,
+      close:()=>{casinoOpen=false;I.cg=null;sendIn();render()}});return}
   const S=P.solo;if(S.banks.me==null)S.banks.me=S.set.start;
   window.Casino.open({
     bank:()=>+S.banks.me||0,
@@ -774,7 +803,7 @@ addEventListener('keydown',e=>{if(casinoOpen)return;if(!$('set').hidden){if(e.ke
 
 function clientTick(){const now=Date.now();
   if(mode==='multi'){elect();if(hosting){etick();hostStep();publish()}
-    const v=view();if(v&&v.phase==='bet'&&P.auto&&P.arn!==v.sid+':'+v.rn&&P.mlast.some(x=>x)){P.arn=v.sid+':'+v.rn;uiRebet(false);render()}}
+    const v=view();if(v&&v.phase==='bet'&&P.auto&&!casinoOpen&&P.arn!==v.sid+':'+v.rn&&P.mlast.some(x=>x)){P.arn=v.sid+':'+v.rn;uiRebet(false);render()}}
   else etick();
   timerUi(view());
   if(NOTE.u&&now>NOTE.u){NOTE.u=0;render()}}
