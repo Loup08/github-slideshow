@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackjack table française</title>
+<meta name="claude:search" content="Jeu de blackjack d'entraînement aux règles des casinos français : sabot de 6 jeux, croupier sans carte cachée qui tire à 16 et reste à 17, blackjack payé 3 pour 2, assurance et égalité. On mise sur jusqu'à trois cases avec des jetons puis on tire, reste, double ou sépare. Tapis vert, rail en bois, conseiller de stratégie de base, comptage Hi-Lo et statistiques. Aussi appelé vingt-et-un.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170e11;--panel:#22161a;--line:#3b2a2f;--ink:#f4ede3;--mut:#bfae9f;--gold:#e5bd55;--red:#e0584f;--grn:#5fcf8d;--cw:62px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;max-width:1320px;margin:0 auto;padding:16px 16px 10px}
+h1{font:700 34px/1.05 Cinzel,Georgia,serif;margin:0;color:var(--gold)}
+header p{margin:0;color:var(--mut);flex:1 1 260px}
+.wrap{display:grid;gap:18px;max-width:1320px;margin:0 auto;padding:0 16px 40px}
+@media(min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 310px}}
+
+/* table */
+.rail{padding:14px;border-radius:26px 26px 50% 50%/26px 26px 18% 18%;background:linear-gradient(#7a3f22,#4a2313 60%,#2e150b);box-shadow:0 18px 40px #000a,inset 0 2px 0 #b06a3d}
+.felt{position:relative;display:grid;grid-template-rows:auto auto 1fr;min-height:600px;padding:14px 14px 60px;border-radius:16px 16px 50% 50%/16px 16px 17% 17%;background:radial-gradient(ellipse at 50% 30%,#18865a,#0d5c3c 55%,#083e28);box-shadow:inset 0 0 60px #0008;overflow:hidden}
+.top{display:grid;grid-template-columns:90px minmax(0,1fr) 90px;align-items:start;gap:8px}
+.tray,.shoe{display:grid;justify-items:center;gap:4px;font-size:13px;color:#d8efe0;text-align:center}
+.tray .pile{width:46px;border-radius:4px;background:repeating-linear-gradient(0deg,#f4f1ea 0 2px,#cfc9bd 2px 3px);box-shadow:0 2px 4px #0006;transform:rotate(-8deg)}
+.shoe .sb{position:relative;width:70px;height:56px;background:#2b1a10;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);border-radius:4px}
+.shoe .sb::after{content:"";position:absolute;left:14px;top:10px;width:34px;height:40px;border-radius:3px;background:repeating-linear-gradient(45deg,#8e1b2a 0 4px,#a92b3c 4px 8px);border:3px solid #f6f3ec;transform:rotate(-14deg)}
+.pen{position:relative;width:70px;height:6px;border-radius:3px;background:#0006}
+.pen i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:#d8efe0}
+.pen u{position:absolute;top:-3px;width:3px;height:12px;background:#f5d33b}
+.cutmsg{color:#f5d33b;font-weight:700}
+.dealer{display:grid;justify-items:center;gap:6px;min-height:calc(var(--cw)*1.4 + 40px)}
+.dealer .who{font-size:13px;color:#d8efe0}
+.print{width:min(640px,100%);justify-self:center;margin-top:6px;fill:#f0d78ccc;font-family:Cinzel,Georgia,serif;pointer-events:none}
+.say{justify-self:center;margin-top:-6px;padding:8px 18px;border-radius:999px;background:#06281acc;color:#fff;font-weight:600;text-align:center;max-width:94%;min-height:40px}
+.boxes{display:flex;flex-direction:row-reverse;justify-content:space-around;align-items:flex-end;gap:10px;padding-top:16px}
+.box{display:grid;justify-items:center;gap:8px;flex:1 1 0}
+.box:nth-child(2){transform:translateY(34px)}
+.hands{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:center;gap:10px;min-height:calc(var(--cw)*1.4 + 30px);align-items:flex-end}
+.hand{position:relative;display:grid;justify-items:center;gap:4px;padding:6px;border-radius:10px;border:2px solid transparent}
+.hand.cur{border-color:var(--gold);background:#ffffff14;box-shadow:0 0 18px #e5bd5566}
+.cards{display:flex;padding-left:0}
+.meta{display:flex;gap:6px;align-items:center;font-size:13px;color:#d8efe0;white-space:nowrap}
+.tot{background:#000a;color:#fff;font-weight:800;border-radius:999px;padding:1px 9px;font-size:14px}
+.res{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:3;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px #0008}
+.res.win,.res.bj,.res.even{background:var(--gold);color:#2a1a05}
+.res.lose,.res.bust{background:#7d1620;color:#fff}
+.res.push{background:#e8e2d6;color:#222}
+.r-lose .cards,.r-bust .cards{opacity:.6}
+.spot{position:relative;width:82px;height:82px;border-radius:50%;border:2px solid #f0d78caa;background:#0003;display:grid;place-items:center;padding:0}
+.spot:not(:disabled):hover{background:#ffffff1f}
+.spot:disabled{cursor:default}
+.spot .empty{font-size:13px;color:#f0d78ccc}
+.pc{position:absolute;left:50%;margin-left:-23px;top:auto;bottom:0;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,var(--c) 0 47%,#fff9 48% 51%,var(--c) 52% 63%,transparent 64%),repeating-conic-gradient(#f5f1e8 0 12deg,var(--c) 12deg 45deg);box-shadow:0 2px 3px #0009}
+.spot .pcs{position:absolute;inset:18px 0 0}
+.lbl{font-size:13px;color:#e6f4ea;text-align:center}
+
+/* cards */
+.card{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:7px;background:#fbfaf6;color:#161616;box-shadow:-2px 2px 6px #0007;margin-left:calc(var(--cw)*-.56);font:800 calc(var(--cw)*.24)/1.02 Inter,sans-serif}
+.card:first-child{margin-left:0}
+.card.red{color:#c3172b}
+.card i{position:absolute;top:4px;left:5px;font-style:normal;text-align:center}
+.card i:last-of-type{top:auto;left:auto;bottom:4px;right:5px;transform:rotate(180deg)}
+.card b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.55);font-weight:700}
+.card b.f{font:700 calc(var(--cw)*.5)/1 Cinzel,Georgia,serif;border:2px solid currentColor;border-radius:4px;inset:22% 18%}
+.card.new{animation:deal .42s cubic-bezier(.2,.8,.3,1) both}
+@keyframes deal{from{transform:translate(260px,-260px) rotate(30deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.card.new{animation:none}}
+
+/* control bar */
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.bank small{display:block;color:var(--mut);font-size:13px}
+.bank b{font-size:26px;font-weight:800}
+.bank em{display:block;font-style:normal;font-size:13px;color:var(--mut)}
+.mid,.right{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{position:relative;width:52px;height:52px;border-radius:50%;border:0;color:#fff;font-weight:800;font-size:14px;background:radial-gradient(circle,var(--c) 0 47%,#fff9 48% 51%,var(--c) 52% 63%,transparent 64%),repeating-conic-gradient(#f5f1e8 0 12deg,var(--c) 12deg 45deg);box-shadow:0 3px 5px #0009;text-shadow:0 1px 2px #000}
+.chip.on{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold),0 8px 10px #000a}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid #5a454b;background:#33242a;font-weight:700}
+.btn:hover:not(:disabled){background:#43303a}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#2a1a05}
+.btn.pri:hover:not(:disabled){background:#f2cd6b}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.rec{box-shadow:0 0 0 3px var(--grn);position:relative}
+.btn.rec::after{content:"conseil";position:absolute;top:-10px;right:-6px;background:var(--grn);color:#062;font-size:11px;padding:0 6px;border-radius:6px}
+kbd{font:600 12px Inter;opacity:.65;margin-left:6px}
+.help{margin:8px 2px 0;font-size:13px;color:var(--mut)}
+
+/* side */
+aside{display:grid;gap:14px;align-content:start}
+.pnl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pnl h2{margin:0 0 10px;font-size:17px}
+.tog{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:44px;background:none;border:0;padding:0;text-align:start}
+.tog span:last-child{width:42px;height:24px;border-radius:12px;background:#4a3a3f;position:relative;flex:none;transition:background .2s}
+.tog span:last-child::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.tog[aria-pressed=true] span:last-child{background:var(--grn)}
+.tog[aria-pressed=true] span:last-child::after{left:21px}
+.coach{margin:8px 0 0;padding:10px 12px;border-radius:10px;font-size:15px;background:#2d3a2f}
+.coach.no{background:#4a1f24}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center}
+.cnt div{background:#00000033;border-radius:10px;padding:6px 4px}
+.cnt b{display:block;font-size:24px;font-weight:800}
+.cnt small{color:var(--mut);font-size:13px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:700;text-align:end}
+.wlp{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px;background:#0004}
+.wlp i:nth-child(1){background:var(--grn)}.wlp i:nth-child(2){background:#d9d2c4}.wlp i:nth-child(3){background:var(--red)}
+.small{font-size:13px;color:var(--mut)}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px;max-height:260px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.rules{margin:0;padding-left:18px;font-size:14px;display:grid;gap:5px;color:#e3d9cd}
+.link{background:none;border:0;padding:6px 0;color:var(--gold);text-decoration:underline;font-size:14px;min-height:36px}
+
+/* settings */
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000b;padding:16px}
+.modal[hidden]{display:none}
+.modal form{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px;max-height:100%;overflow:auto}
+.modal h2{margin:0;font-size:20px}
+.modal label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.modal select{font:16px Inter;padding:10px;border-radius:8px;background:#1a1114;color:var(--ink);border:1px solid #5a454b;min-height:44px}
+.modal .chk{display:flex;gap:10px;align-items:center;color:var(--ink)}
+.modal .chk input{width:20px;height:20px}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+@media(max-width:700px){
+:root{--cw:44px}
+h1{font-size:28px}
+.felt{min-height:520px;padding:10px 6px 56px;border-radius:12px 12px 50% 50%/12px 12px 10% 10%}
+.rail{padding:9px;border-radius:20px 20px 50% 50%/20px 20px 11% 11%}
+.top{grid-template-columns:62px minmax(0,1fr) 62px}
+.shoe .sb{width:54px;height:44px}.shoe .sb::after{width:26px;height:30px;left:12px;top:8px}
+.pen{width:54px}
+.spot{width:64px;height:64px}.pc{width:38px;height:38px;margin-left:-19px}.spot .pcs{inset:14px 0 0}
+.box:nth-child(2){transform:translateY(22px)}
+.chip{width:46px;height:46px;font-size:13px}
+.say{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Blackjack</h1>
+  <p id="sub">Table française</p>
+  <button class="btn" data-a="set">Réglages de la table</button>
+</header>
+<main class="wrap">
+  <section aria-label="Table de jeu">
+    <div class="rail"><div class="felt">
+      <div class="top">
+        <div class="tray" id="tray"></div>
+        <div class="dealer"><div class="cards" id="dealer"></div><div class="who" id="dtot"></div></div>
+        <div class="shoe" id="shoe"></div>
+      </div>
+      <svg class="print" viewBox="0 0 640 118" aria-hidden="true">
+        <path id="a1" d="M40 14 Q320 120 600 14" fill="none"/>
+        <path id="a2" d="M95 40 Q320 132 545 40" fill="none"/>
+        <path id="a3" d="M150 64 Q320 144 490 64" fill="none"/>
+        <text font-size="23" font-weight="700" letter-spacing="3"><textPath href="#a1" startOffset="50%" text-anchor="middle">BLACKJACK PAIE 3 CONTRE 2</textPath></text>
+        <text font-size="13" letter-spacing="1.5"><textPath href="#a2" startOffset="50%" text-anchor="middle">LE CROUPIER TIRE À 16 ET RESTE À 17</textPath></text>
+        <text font-size="12" letter-spacing="1.5"><textPath href="#a3" startOffset="50%" text-anchor="middle">ASSURANCE PAIE 2 CONTRE 1</textPath></text>
+      </svg>
+      <div class="say" id="say" aria-live="polite">Faites vos jeux</div>
+      <div class="boxes" id="boxes"></div>
+    </div></div>
+    <div class="bar" id="bar"></div>
+    <p class="help">Clavier : T tirer · R rester · D doubler · S séparer · Espace distribuer ou rejouer la même mise. Clic droit (ou appui long) sur une case pour reprendre sa mise.</p>
+  </section>
+  <aside>
+    <div class="pnl" id="train"></div>
+    <div class="pnl" id="stats"></div>
+    <div class="pnl"><h2>Dernières donnes</h2><ol class="log" id="log"></ol></div>
+    <div class="pnl"><h2>Règles de la table</h2><ul class="rules" id="rules"></ul></div>
+  </aside>
+</main>
+
+<div class="modal" id="set" hidden>
+  <form id="setf">
+    <h2>Réglages de la table</h2>
+    <label>Nombre de jeux dans le sabot<select id="s-decks"><option value="4">4 jeux</option><option value="6">6 jeux (standard)</option><option value="8">8 jeux</option></select></label>
+    <label>Doublement autorisé<select id="s-dbl"><option value="911">Sur 9, 10 ou 11 (règle française)</option><option value="any">Sur deux cartes quelconques</option></select></label>
+    <label>Séparations par case<select id="s-maxH"><option value="2">Jusqu'à 2 mains</option><option value="3">Jusqu'à 3 mains</option><option value="4">Jusqu'à 4 mains</option></select></label>
+    <label>Mise minimum<select id="s-min"><option value="5">5 €</option><option value="10">10 €</option><option value="25">25 €</option></select></label>
+    <label>Mise maximum par case<select id="s-max"><option value="500">500 €</option><option value="1000">1 000 €</option><option value="2500">2 500 €</option></select></label>
+    <label>Capital de départ<select id="s-start"><option value="500">500 €</option><option value="1000">1 000 €</option><option value="2500">2 500 €</option><option value="10000">10 000 €</option></select></label>
+    <label>Vitesse du croupier<select id="s-speed"><option value="lente">Lente</option><option value="normale">Normale</option><option value="rapide">Rapide</option></select></label>
+    <label class="chk"><input type="checkbox" id="s-reset">Remettre le capital et les statistiques à zéro</label>
+    <p class="small" id="s-note"></p>
+    <div class="row"><button type="button" class="btn" data-a="setx">Annuler</button><button class="btn pri">Appliquer</button></div>
+  </form>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const SU=['♠','♥','♦','♣'],RK=['A','2','3','4','5','6','7','8','9','10','V','D','R'];
+const CH=[[5,'#c62828'],[10,'#1f5fbf'],[25,'#178a4c'],[100,'#1b1b1b'],[500,'#6b2a9a']];
+const RES={bust:'Sauté',bj:'Blackjack',win:'Gagné',lose:'Perdu',push:'Égalité',even:'Payé 1 pour 1'};
+const NM={H:'Tirer',S:'Rester',D:'Doubler',P:'Séparer'};
+const SPD={lente:850,normale:520,rapide:240};
+const KEY='bj-casino-fr-v1';
+const DEF={decks:6,dbl:'911',das:true,maxH:3,min:5,max:500,start:1000,speed:'normale'};
+const nf=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+const eur=v=>nf.format(v);
+const seen=new Set();
+let S,busy=false;
+
+// Hasard : générateur cryptographique du navigateur, tirage sans biais (rejet)
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
+const cv=c=>{const r=c%13;return r===0?11:r>=9?10:r+1};
+const tot=cs=>{let t=0,a=0;for(const k of cs){const v=cv(k.c);t+=v;if(v===11)a++}while(t>21&&a){t-=10;a--}return{t,soft:a>0}};
+const isBJ=h=>!h.split&&h.cards.length===2&&tot(h.cards).t===21;
+const hilo=c=>{const v=cv(c);return v<=6?1:v>=10?-1:0};
+const all=()=>S.boxes.flatMap(b=>b.hands);
+const wait=()=>new Promise(r=>setTimeout(r,SPD[S.set.speed]||520));
+const nh=(bet,o={})=>Object.assign({cards:[],bet,dbl:false,split:false,aces:false,done:false,res:null,win:0},o);
+const trueC=()=>S.rc/Math.max(.5,S.shoe.length/52);
+const sgn=v=>(v>0?'+':'')+v.toLocaleString('fr-FR',{maximumFractionDigits:1});
+
+function fresh(set){return{v:1,set,bank:set.start,chip:25,shoe:[],cut:0,rc:0,disc:0,need:false,shoeNo:0,cid:0,phase:'bet',
+  boxes:[0,1,2].map(()=>({bet:0,hands:[],ins:0,insD:null})),dealer:[],last:[0,0,0],round:null,
+  stats:{rounds:0,hands:0,win:0,lose:0,push:0,bj:0,net:0,dec:0,ok:0,max:set.start,reload:0},log:[],
+  tr:{hint:false,coach:true,count:false},coach:null,notice:''}}
+
+function newShoe(){
+  const s=[];for(let d=0;d<S.set.decks;d++)for(let c=0;c<52;c++)s.push(c);
+  for(let i=s.length-1;i>0;i--){const j=rnd(i+1),x=s[i];s[i]=s[j];s[j]=x}
+  S.shoe=s;S.cut=Math.round(s.length*(.2+rnd(61)/1000)); // carte de coupe : 20 à 26 % du sabot avant la fin
+  S.shoe.pop();S.disc=1;S.rc=0;S.need=false;S.shoeNo++;
+  S.notice=`Nouveau sabot : ${S.set.decks} jeux mélangés, carte de coupe placée, première carte brûlée.`}
+
+function draw(){if(!S.shoe.length)newShoe();const c=S.shoe.pop();S.rc+=hilo(c);if(S.shoe.length<=S.cut)S.need=true;return{c,id:++S.cid}}
+
+const cur=()=>{if(!S)return null;for(let bi=0;bi<3;bi++){const b=S.boxes[bi];for(let hi=0;hi<b.hands.length;hi++)if(!b.hands[hi].done)return{bi,hi,b,h:b.hands[hi]}}return null};
+const pendIns=()=>S.boxes.find(b=>b.hands.length&&b.insD==null);
+const canD=h=>h.cards.length===2&&!h.aces&&!h.done&&S.bank>=h.bet&&(!h.split||S.set.das)&&(S.set.dbl==='any'||[9,10,11].includes(tot(h.cards).t));
+const canP=(b,h)=>h.cards.length===2&&cv(h.cards[0].c)===cv(h.cards[1].c)&&!h.aces&&b.hands.length<S.set.maxH&&S.bank>=h.bet;
+
+// Stratégie de base : sabot, croupier sans carte cachée, reste sur 17 souple, doublement après séparation
+function rec(b,h){
+  const up=cv(S.dealer[0].c),{t,soft}=tot(h.cards),cd=canD(h),any=S.set.dbl==='any';
+  if(canP(b,h)){const v=cv(h.cards[0].c);if({11:up<11,10:0,9:up<=9&&up!==7,8:up<=9,7:up<=7,6:up<=6,5:0,4:up===5||up===6,3:up<=7,2:up<=7}[v])return'P'}
+  if(soft&&t<21){
+    if(t>=19)return'S';
+    if(t===18){if(any&&cd&&up>=3&&up<=6)return'D';return up<=8?'S':'H'}
+    if(any&&cd&&(t===17&&up>=3&&up<=6||t>=15&&up>=4&&up<=6||t>=13&&up>=5&&up<=6))return'D';
+    return'H'}
+  if(t>=17)return'S';if(t>=13)return up<=6?'S':'H';if(t===12)return up>=4&&up<=6?'S':'H';
+  if(t===11||t===10)return cd&&up<=9?'D':'H';if(t===9)return cd&&up>=3&&up<=6?'D':'H';return'H'}
+
+function lbl(h){const{t,soft}=tot(h.cards),up=cv(S.dealer[0].c),U=up===11?'un As':up;
+  const pr=h.cards.length===2&&cv(h.cards[0].c)===cv(h.cards[1].c),v=cv(h.cards[0].c);
+  return`${pr?(v===11?"Paire d'As":`Paire de ${v}`):soft&&t<21?`${t} souple`:`${t} dur`} contre ${U}`}
+
+function judge(a,r,l){S.stats.dec++;if(a===r)S.stats.ok++;
+  S.coach={ok:a===r,t:a===r?`Bien joué. ${l} : la stratégie de base dit « ${NM[r]} ».`:`${l} : la stratégie de base dit « ${NM[r]} », vous avez choisi « ${NM[a]} ».`}}
+
+async function run(){for(;;){
+  const p=S.phase;
+  if(p==='deal'){
+    const bs=S.boxes.filter(b=>b.hands.length);let sl=null;
+    for(const n of[1,2]){for(const b of bs)if(!sl&&b.hands[0].cards.length<n)sl=b.hands[0].cards;if(!sl&&n===1&&!S.dealer.length)sl=S.dealer;if(sl)break}
+    if(sl){sl.push(draw());render();await wait();continue}
+    for(const h of all())if(isBJ(h))h.done=true;
+    S.phase=cv(S.dealer[0].c)===11?'ins':'play';continue}
+  if(p==='ins'){if(pendIns())return;S.phase='play';continue}
+  if(p==='play'){
+    const c=cur();if(!c){S.phase='dealer';render();await wait();continue}
+    const h=c.h;
+    if(h.cards.length<2){h.cards.push(draw());if(h.aces||tot(h.cards).t>=21)h.done=true;render();await wait();continue}
+    if(tot(h.cards).t>=21){h.done=true;continue}
+    return}
+  if(p==='dealer'){
+    const hs=all().filter(h=>h.res!=='even'&&tot(h.cards).t<=21),need=hs.some(h=>!isBJ(h)),ins=S.boxes.some(b=>b.ins>0);
+    if(need&&tot(S.dealer).t<17){S.dealer.push(draw());render();await wait();continue}
+    if(!need&&(hs.length||ins)&&S.dealer.length<2&&cv(S.dealer[0].c)>=10){S.dealer.push(draw());render();await wait();continue}
+    S.phase='settle';continue}
+  if(p==='settle'){settle();S.phase='done';return}
+  return}}
+
+async function advance(){if(busy)return;busy=true;try{await run()}catch(e){console.error(e)}busy=false;render()}
+
+function settle(){
+  const d=tot(S.dealer),dBJ=S.dealer.length===2&&d.t===21,dB=d.t>21,st=S.stats;let ret=0;const out=[];
+  for(const b of S.boxes){if(!b.hands.length)continue;
+    if(b.ins&&dBJ)ret+=b.ins*3;
+    for(const h of b.hands){st.hands++;
+      if(h.res==='even'){st.win++;st.bj++;out.push('BJ payé 1:1');continue}
+      const t=tot(h.cards).t,bj=isBJ(h);let r,w=0;
+      if(t>21)r='bust';else if(bj){st.bj++;if(dBJ){r='push';w=h.bet}else{r='bj';w=h.bet*2.5}}
+      else if(dBJ)r='lose';else if(dB||t>d.t){r='win';w=h.bet*2}else if(t===d.t){r='push';w=h.bet}else r='lose';
+      h.res=r;h.win=w;ret+=w;
+      if(r==='win'||r==='bj')st.win++;else if(r==='push')st.push++;else st.lose++;
+      out.push(`${bj?'BJ':t} ${RES[r].toLowerCase()}`)}}
+  S.bank+=ret;S.round.ret+=ret;const net=S.round.ret-S.round.stake;
+  st.net+=net;st.rounds++;st.max=Math.max(st.max,S.bank);
+  S.log.unshift({n:st.rounds,d:dTxt(),h:out.join(', '),net});S.log.length=Math.min(S.log.length,15)}
+
+function dTxt(){if(!S.dealer.length)return'';const d=tot(S.dealer);
+  if(S.dealer.length===1)return`Croupier ${d.t===11?'As':d.t} seul`;
+  if(S.dealer.length===2&&d.t===21)return'Blackjack croupier';return d.t>21?`Croupier saute (${d.t})`:`Croupier ${d.t}`}
+
+// actions joueur
+function bet(i){if(S.phase==='done')clearTable();if(S.phase!=='bet')return;const b=S.boxes[i],c=S.chip;
+  if(S.bank<c){S.notice='Capital insuffisant pour ce jeton.';return}
+  if(b.bet+c>S.set.max){S.notice=`Mise maximum : ${eur(S.set.max)} par case.`;return}
+  S.bank-=c;b.bet+=c;S.notice=''}
+function unbet(i){if(S.phase!=='bet')return;const b=S.boxes[i];S.bank+=b.bet;b.bet=0}
+function clearBets(){if(S.phase!=='bet')return;for(const b of S.boxes){S.bank+=b.bet;b.bet=0}}
+function clearTable(){if(S.phase!=='done')return;
+  S.disc+=S.dealer.length+all().reduce((n,h)=>n+h.cards.length,0);
+  for(const b of S.boxes){b.bet=0;b.hands=[];b.ins=0;b.insD=null}
+  S.dealer=[];S.phase='bet';S.notice='';
+  if(S.need){newShoe();S.notice='La carte de coupe est sortie : '+S.notice.charAt(0).toLowerCase()+S.notice.slice(1)}}
+function rebet(go){if(S.phase==='done')clearTable();if(S.phase!=='bet')return;clearBets();
+  S.last.forEach((v,i)=>{if(v&&S.bank>=v){S.bank-=v;S.boxes[i].bet=v}});if(go)deal()}
+function deal(){if(S.phase!=='bet'||busy)return;const bs=S.boxes.filter(b=>b.bet>0);
+  if(!bs.length){S.notice='Placez une mise sur au moins une case.';return}
+  if(bs.some(b=>b.bet<S.set.min)){S.notice=`Mise minimum : ${eur(S.set.min)} par case.`;return}
+  S.last=S.boxes.map(b=>b.bet);S.round={stake:bs.reduce((n,b)=>n+b.bet,0),ret:0};
+  for(const b of S.boxes){b.hands=b.bet?[nh(b.bet)]:[];b.ins=0;b.insD=null}
+  S.dealer=[];S.phase='deal';S.notice='';advance()}
+function play(a){if(busy||S.phase!=='play')return;const c=cur();if(!c)return;const{b,h}=c;
+  if(a==='D'&&!canD(h)||a==='P'&&!canP(b,h))return;
+  judge(a,rec(b,h),lbl(h));
+  if(a==='H'){h.cards.push(draw());if(tot(h.cards).t>=21)h.done=true}
+  else if(a==='S')h.done=true;
+  else if(a==='D'){S.bank-=h.bet;S.round.stake+=h.bet;h.bet*=2;h.dbl=true;h.cards.push(draw());h.done=true}
+  else{S.bank-=h.bet;S.round.stake+=h.bet;const ac=cv(h.cards[0].c)===11,k=h.cards.pop();h.split=true;h.aces=ac;
+    b.hands.splice(c.hi+1,0,nh(h.bet,{cards:[k],split:true,aces:ac}))}
+  advance()}
+function insure(a){if(busy||S.phase!=='ins')return;const b=pendIns();if(!b)return;
+  const h=b.hands[0],bj=isBJ(h),tc=trueC(),want=S.tr.count&&tc>=3,nm=bj?"l'égalité":"l'assurance";
+  if(a==='ins'&&(bj||S.bank<b.bet/2)||a==='even'&&!bj)return;
+  const took=a!=='no';S.stats.dec++;if(took===want)S.stats.ok++;
+  S.coach={ok:took===want,t:want?(took?`Bien vu : compte vrai ${sgn(Math.round(tc*10)/10)}, ${nm} devient rentable à partir de +3.`:`Compte vrai ${sgn(Math.round(tc*10)/10)} : à partir de +3, ${nm} est rentable.`)
+    :(took?`La stratégie de base refuse toujours ${nm} : c'est un pari perdant à long terme.`:`Bien joué : on refuse ${nm}.`)};
+  if(a==='ins'){const c=b.bet/2;S.bank-=c;b.ins=c;S.round.stake+=c}
+  if(a==='even'){h.res='even';h.win=h.bet*2;h.done=true;S.bank+=h.win;S.round.ret+=h.win}
+  b.insD=a;advance()}
+
+// affichage
+function card(k){const r=RK[k.c%13],s=SU[Math.floor(k.c/13)],f=k.c%13>=10,n=!seen.has(k.id);seen.add(k.id);
+  return`<div class="card${s==='♥'||s==='♦'?' red':''}${n?' new':''}" role="img" aria-label="${r} ${s}"><i>${r}<br>${s}</i><b${f?' class=f':''}>${f?r:s}</b><i>${r}<br>${s}</i></div>`}
+function hand(h,act){const{t,soft}=tot(h.cards);
+  const tt=!h.cards.length?'':isBJ(h)?'BJ':soft&&t<21?`${t-10}/${t}`:t;
+  const g=h.res==='lose'||h.res==='bust'?` −${eur(h.bet)}`:h.win>h.bet?` +${eur(h.win-h.bet)}`:'';
+  return`<div class="hand${act?' cur':''}${h.res?' r-'+h.res:''}">${h.res?`<span class="res ${h.res}">${RES[h.res]}${g}</span>`:''}<div class=cards>${h.cards.map(card).join('')}</div><div class=meta><span class=tot>${tt}</span><span>${eur(h.bet)}${h.dbl?' doublé':''}</span></div></div>`}
+function stack(v){if(!v)return'<span class=empty>Miser</span>';const cs=[];let r=v;
+  for(const[d,c]of[...CH].reverse())while(r>=d&&cs.length<7){cs.push(c);r-=d}
+  return`<span class=pcs>${cs.map((c,i)=>`<i class=pc style="--c:${c};bottom:${i*4}px"></i>`).join('')}</span>`}
+const btn=(a,t,dis,cls='',k='')=>`<button class="btn ${cls}" data-a="${a}"${dis?' disabled':''}>${t}${k?`<kbd>${k}</kbd>`:''}</button>`;
+
+function sayText(){const p=S.phase;
+  if(p==='bet')return S.notice||`Faites vos jeux · mises de ${eur(S.set.min)} à ${eur(S.set.max)}`;
+  if(p==='deal')return'Rien ne va plus';
+  if(p==='ins'){const b=pendIns();if(!b)return'';const i=S.boxes.indexOf(b)+1;return isBJ(b.hands[0])?`Case ${i} : blackjack face à un As. Égalité payée 1 pour 1 ?`:`Case ${i} : le croupier montre un As. Assurance ?`}
+  if(p==='play'){const c=cur();if(!c)return'';const{t,soft}=tot(c.h.cards);
+    return`Case ${c.bi+1}${c.b.hands.length>1?`, main ${c.hi+1}`:''} : ${soft&&t<21?`${t-10} ou ${t}`:t}. À vous.`}
+  if(p==='dealer'||p==='settle')return S.dealer.length<2?'Le croupier tire sa deuxième carte':`Le croupier a ${tot(S.dealer).t}`;
+  const n=S.round?S.round.ret-S.round.stake:0,live=all().some(h=>tot(h.cards).t<=21);
+  const d=!live?'Toutes vos mains ont sauté':S.dealer.length===1?'Donne terminée':dTxt().replace('Croupier','Le croupier');
+  return`${d} · ${n>0?`vous gagnez ${eur(n)}`:n<0?`vous perdez ${eur(-n)}`:'aucun gain ni perte'}`}
+
+function render(){
+  const p=S.phase,st=S.stats,anyBet=S.boxes.some(b=>b.bet>0);
+  $('sub').textContent=`Table française · sabot de ${S.set.decks} jeux · mises de ${eur(S.set.min)} à ${eur(S.set.max)}`;
+  $('dealer').innerHTML=S.dealer.map(card).join('');
+  const d=tot(S.dealer);
+  $('dtot').innerHTML=S.dealer.length?`<span class=tot>${S.dealer.length===2&&d.t===21?'BJ':d.soft&&d.t<17?`${d.t-10}/${d.t}`:d.t}</span> Croupier`:'Croupier';
+  const n=S.set.decks*52,used=(n-S.shoe.length)/n*100;
+  $('shoe').innerHTML=`<div class=sb></div><div class=pen><i style="width:${used}%"></i><u style="left:${(n-S.cut)/n*100}%"></u></div><span>Sabot · ${S.shoe.length}</span>${S.need?'<span class=cutmsg>Coupe sortie</span>':''}`;
+  $('tray').innerHTML=`<div class=pile style="height:${Math.max(3,S.disc/n*90)}px"></div><span>Défausse · ${S.disc}</span>`;
+  $('say').textContent=sayText();
+  const c=p==='play'?cur():null;
+  $('boxes').innerHTML=S.boxes.map((b,i)=>`<div class=box><div class=hands>${b.hands.map((h,j)=>hand(h,c&&c.bi===i&&c.hi===j)).join('')}</div><button class=spot data-a=spot data-v=${i}${p==='bet'||p==='done'?'':' disabled'} aria-label="Miser ${eur(S.chip)} sur la case ${i+1}">${stack(b.bet)}</button><div class=lbl>Case ${i+1}${b.bet?` · ${eur(b.bet)}`:''}${b.ins?` · assurance ${eur(b.ins)}`:''}</div></div>`).join('');
+
+  // barre de contrôle
+  const onT=S.boxes.reduce((s,b)=>s+(p==='bet'?b.bet:b.hands.reduce((x,h)=>x+(h.res?0:h.bet),0)+(p==='done'?0:b.ins)),0);
+  let mid='',right='';
+  if(p==='bet'||p==='done'){
+    mid=`<div class=mid role=group aria-label="Jetons">${CH.map(([v,col])=>`<button class="chip${S.chip===v?' on':''}" style="--c:${col}" data-a=chip data-v=${v} aria-pressed=${S.chip===v} aria-label="Jeton de ${v} €">${v}</button>`).join('')}</div>`;
+    if(p==='bet')right=(S.bank<S.set.min&&!anyBet?btn('reload',`Recharger ${eur(S.set.start)}`):'')+btn('clear','Effacer',!anyBet)+btn('rebet','Remiser',!S.last.some(x=>x))+btn('deal','Distribuer',!anyBet,'pri','Espace');
+    else right=btn('next','Nouvelle donne')+btn('again','Même mise',!S.last.some(x=>x),'pri','Espace');
+  }else if(p==='ins'){const b=pendIns();if(b){const bj=isBJ(b.hands[0]),r=S.tr.hint?(S.tr.count&&trueC()>=3?'y':'n'):'';
+    mid=bj?btn('even','Égalité 1 pour 1',busy,r==='y'?'rec':'','O')+btn('no','Non, jouer le 3 pour 2',busy,r==='n'?'rec':'','N')
+          :btn('ins',`Assurance ${eur(b.bet/2)}`,busy||S.bank<b.bet/2,r==='y'?'rec':'','O')+btn('no',"Pas d'assurance",busy,r==='n'?'rec':'','N')}}
+  else{const cc=p==='play'&&!busy?cur():null,r=cc&&S.tr.hint?rec(cc.b,cc.h):'';
+    mid=['H','S','D','P'].map(a=>btn(a,NM[a],!cc||a==='D'&&!canD(cc.h)||a==='P'&&!canP(cc.b,cc.h),r===a?'rec':'',{H:'T',S:'R',D:'D',P:'S'}[a])).join('')}
+  $('bar').innerHTML=`<div class=bank><small>Capital</small><b>${eur(S.bank)}</b><em>${onT?`En jeu : ${eur(onT)}`:'\u00a0'}</em></div><div class=mid>${mid}</div><div class=right>${right}</div>`;
+
+  // entraînement
+  const tc=trueC();
+  $('train').innerHTML=`<h2>Entraînement</h2>
+   ${[['hint','Montrer le conseil de stratégie'],['coach','Corriger mes décisions'],['count','Afficher le comptage Hi-Lo']].map(([k,t])=>`<button class=tog data-a=tog data-v=${k} aria-pressed=${!!S.tr[k]}><span>${t}</span><span></span></button>`).join('')}
+   ${S.tr.coach&&S.coach?`<p class="coach${S.coach.ok?'':' no'}">${S.coach.t}</p>`:''}
+   ${S.tr.count?`<div class=cnt><div><b>${sgn(S.rc)}</b><small>Compte courant</small></div><div><b>${sgn(Math.round(tc*10)/10)}</b><small>Compte vrai</small></div><div><b>${(S.shoe.length/52).toLocaleString('fr-FR',{maximumFractionDigits:1})}</b><small>Jeux restants</small></div></div><p class=small>Hi-Lo : 2 à 6 = +1, 7 à 9 = 0, 10 et figures et As = −1. La carte brûlée n'est pas comptée.</p>`:''}`;
+  const h=st.hands||1,acc=st.dec?Math.round(st.ok/st.dec*100):null;
+  $('stats').innerHTML=`<h2>Statistiques</h2>
+   <dl class=kv><dt>Donnes jouées</dt><dd>${st.rounds}</dd><dt>Mains</dt><dd>${st.hands}</dd><dt>Blackjacks</dt><dd>${st.bj}</dd>
+   <dt>Résultat net</dt><dd class="${st.net>0?'pos':st.net<0?'neg':''}">${st.net>0?'+':''}${eur(st.net)}</dd>
+   <dt>Précision stratégie</dt><dd>${acc==null?'–':acc+' %'} <span class=small>(${st.ok}/${st.dec})</span></dd>
+   <dt>Capital le plus haut</dt><dd>${eur(st.max)}</dd>${st.reload?`<dt>Recharges</dt><dd>${st.reload}</dd>`:''}</dl>
+   <div class=wlp><i style="width:${st.win/h*100}%"></i><i style="width:${st.push/h*100}%"></i><i style="width:${st.lose/h*100}%"></i></div>
+   <p class="small" style="margin:0">Gagnées ${Math.round(st.win/h*100)} % · égalités ${Math.round(st.push/h*100)} % · perdues ${Math.round(st.lose/h*100)} %</p>
+   <button class=link data-a=rstats>Remettre les statistiques à zéro</button>`;
+  $('log').innerHTML=S.log.length?S.log.map(l=>`<li><span>#${l.n} · ${l.d} · ${l.h}</span><b class="${l.net>0?'pos':l.net<0?'neg':''}">${l.net>0?'+':''}${eur(l.net)}</b></li>`).join(''):'<li class=small>Aucune donne pour l\'instant.</li>';
+  $('rules').innerHTML=[
+    `Sabot de ${S.set.decks} jeux de 52 cartes, mélangés à chaque nouveau sabot. Carte de coupe placée au hasard à environ 1,5 jeu de la fin, première carte brûlée.`,
+    "Le croupier ne reçoit qu'une carte avant que vous jouiez, sans carte cachée. S'il fait blackjack, vous perdez toutes vos mises, doublements et séparations compris.",
+    'Le croupier tire à 16 et reste sur tous les 17, y compris 17 souple.',
+    "Blackjack payé 3 pour 2. Assurance payée 2 pour 1 (moitié de la mise). Face à un As, l'égalité (1 pour 1) est proposée sur blackjack.",
+    S.set.dbl==='911'?'Doublement sur 9, 10 ou 11 uniquement, une seule carte reçue.':'Doublement sur deux cartes quelconques, une seule carte reçue.',
+    `Séparation de deux cartes de même valeur jusqu'à ${S.set.maxH} mains par case, doublement permis ensuite. As séparés : une carte chacun. Un 21 après séparation n'est pas un blackjack.`,
+    "Pas d'abandon. Jusqu'à trois cases par joueur, jouées de droite à gauche.",
+    'Hasard : chaque sabot est mélangé par Fisher-Yates avec le générateur cryptographique du navigateur (crypto.getRandomValues), sans biais ni triche.'
+  ].map(t=>`<li>${t}</li>`).join('');
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+
+// réglages
+function openSet(){for(const k of['decks','dbl','maxH','min','max','start','speed'])$('s-'+k).value=S.set[k];$('s-reset').checked=false;
+  const ok=S.phase==='bet'||S.phase==='done';$('s-note').textContent=ok?'Changer le nombre de jeux mélange un nouveau sabot.':'Terminez la donne en cours pour changer les réglages (la vitesse peut changer tout de suite).';
+  $('set').hidden=false;$('s-decks').focus()}
+$('setf').addEventListener('submit',e=>{e.preventDefault();const v=k=>$('s-'+k).value;
+  const ok=S.phase==='bet'||S.phase==='done';S.set.speed=v('speed');
+  if(ok){clearTable();clearBets();const od=S.set.decks;
+    Object.assign(S.set,{decks:+v('decks'),dbl:v('dbl'),maxH:+v('maxH'),min:+v('min'),max:+v('max'),start:+v('start')});
+    if($('s-reset').checked){const t=S.tr;Object.assign(S,fresh(S.set),{tr:t,shoeNo:S.shoeNo});newShoe()}
+    else if(od!==S.set.decks)newShoe()}
+  $('set').hidden=true;render()});
+
+// événements
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,v=t.dataset.v;
+  switch(a){
+    case'chip':S.chip=+v;break;case'spot':bet(+v);break;case'clear':clearBets();break;case'rebet':rebet(false);break;
+    case'deal':deal();break;case'again':rebet(true);break;case'next':clearTable();break;
+    case'H':case'S':case'D':case'P':play(a);return;case'ins':case'even':case'no':insure(a);return;
+    case'tog':S.tr[v]=!S.tr[v];break;case'set':openSet();return;case'setx':$('set').hidden=true;return;
+    case'reload':S.bank+=S.set.start;S.stats.reload++;S.notice='Capital rechargé.';break;
+    case'rstats':S.stats={rounds:0,hands:0,win:0,lose:0,push:0,bj:0,net:0,dec:0,ok:0,max:S.bank,reload:0};S.log=[];break;
+    default:return}
+  render()});
+document.addEventListener('contextmenu',e=>{const t=e.target.closest('.spot');if(!t)return;e.preventDefault();unbet(+t.dataset.v);render()});
+addEventListener('keydown',e=>{if(!$('set').hidden){if(e.key==='Escape')$('set').hidden=true;return}
+  if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,select,textarea'))return;
+  const k=e.key.toLowerCase(),p=S.phase;
+  if((k===' '||k==='enter')&&e.target.tagName==='BUTTON')return;
+  if(p==='play'&&{t:1,r:1,d:1,s:1}[k]){e.preventDefault();play({t:'H',r:'S',d:'D',s:'P'}[k]);return}
+  if(p==='ins'&&(k==='o'||k==='n')){const b=pendIns();if(b)insure(k==='n'?'no':isBJ(b.hands[0])?'even':'ins');return}
+  if(k===' '||k==='enter'){e.preventDefault();if(p==='bet'){S.boxes.some(b=>b.bet)?deal():rebet(true)}else if(p==='done')rebet(true);render()}});
+
+function start(d){let s=d&&d.v===1?d:null;
+  if(!s)try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)s=j}catch(e){}
+  S=s||fresh({...DEF});S.set={...DEF,...S.set};
+  if(!S.shoe.length)newShoe();
+  for(const k of[...S.dealer,...all().flatMap(h=>h.cards)])seen.add(k.id);
+  window.claude?.hot?.snapshot?.(()=>S);
+  render();advance()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
