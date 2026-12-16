@@ -527,6 +527,11 @@ const PRESETS=[
  P('p-bwb','Maison B',[['Pompes diamant',3],['Tractions',4],['Fentes arrière',3],['Nordic curl',3],['Dips banc',3],['Dead bug',3]],'Sans salle'),
  P('p-dba','Haltères A',[['Goblet squat',4],['Développé couché haltères',4],['Rowing haltère',4],['Développé haltères assis',3],['Curl haltères',3],['Extension triceps au-dessus de la tête',3]],'Sans salle'),
  P('p-dbb','Haltères B',[['Soulevé de terre roumain haltères',4],['Développé incliné haltères',3],['Rowing haltères buste appuyé',3],['Fentes haltères',3],['Élévations latérales',3],['Curl marteau',3]],'Sans salle'),
+ P('p-pusha','Push A · pecs triceps',[['Développé couché',4],['Développé incliné haltères',3],['Dips',3],['Fly poulie vers le haut',3],['Extension triceps poulie',3],['Extension triceps corde au-dessus de la tête',3]],'Salle'),
+ P('p-pushb','Push B · pecs triceps',[['Développé couché haltères',4],['Presse pectorale machine',3],['Développé couché prise serrée',3],['Fly poulie vers le haut',3],['Extension triceps corde',3],['Élévations latérales',3]],'Salle'),
+ P('p-pulla','Pull A · dos biceps',[['Tractions',4],['Rowing barre',4],['Tirage vertical',3],['Face pull',3],['Curl barre EZ',3],['Curl marteau',3]],'Salle'),
+ P('p-pullb','Pull B · dos biceps',[['Tirage vertical prise serrée',4],['Rowing haltère',3],['Rowing assis machine',3],['Pull-over poulie',3],['Curl incliné haltères',3],['Extension lombaire banc 45°',3]],'Salle'),
+ P('p-legsx','Legs complet',[['Squat',4],['Soulevé de terre roumain',4],['Presse à cuisses',3],['Leg extension',3],['Leg curl assis',3],['Mollets debout',4],['Relevé de jambes',3]],'Salle'),
  P('p-warm','Échauffement 10 min',[['Vélo',1],['Cercles de bras',1],['Écartés élastique (pull-apart)',2],['Pont fessier',2],['Squat au poids du corps',2]],'Mobilité'),
  P('p-mob','Mobilité 15 min',[['Chat-vache',2],['Fente avec rotation',2],['Hanches 90/90',2],['Rotation thoracique',2],['Étirement des pectoraux au mur',2],['Étirement des ischios',2],['Posture de l’enfant',1]],'Mobilité')
 ];
@@ -541,6 +546,7 @@ const PROGRAMS=[
  {id:'ppl5',name:'Push Pull Legs + Push Pull',lvl:'Intermédiaire',desc:"Push, Pull, Legs, un jour de repos, puis Push et Pull. Haut du corps 2 fois par semaine, jambes une fois.",plan:{1:'p-push',2:'p-pull',3:'p-legs',5:'p-push',6:'p-pull'}},
  {id:'glute4',name:'Bas du corps prioritaire 4 jours',lvl:'Intermédiaire',desc:"Fessiers et jambes deux fois par semaine, haut du corps deux fois.",plan:{1:'p-glutes',2:'p-upa',4:'p-quads',5:'p-upa'}},
  {id:'split5',name:'Split 5 jours',lvl:'Avancé',desc:"Un groupe par jour : Pecs, Dos, Jambes, Épaules, Bras. Beaucoup de volume par muscle, une fois par semaine.",plan:{1:'p-chest',2:'p-back',3:'p-quads',4:'p-shoul',5:'p-arms'}},
+ {id:'ppsl6',name:'Push Pull Épaules Legs 6 jours',lvl:'Avancé',desc:"Push, Pull, Épaules, Legs, puis Push et Pull encore, dimanche repos. Les épaules ont leur propre jour, donc les Push visent surtout pecs et triceps ; deux variantes A et B pour ne pas refaire la même séance.",plan:{1:'p-pusha',2:'p-pulla',3:'p-shoul',4:'p-legsx',5:'p-pushb',6:'p-pullb'}},
  {id:'ppl6',name:'Push Pull Legs 6 jours',lvl:'Avancé',desc:"Le cycle deux fois par semaine. Beaucoup de volume : demande sommeil et nutrition au top.",plan:{1:'p-push',2:'p-pull',3:'p-legs',4:'p-push',5:'p-pull',6:'p-legs'}}
 ];
 /* DEMOS:start — animations des exercices (demos/<nom>.webp) */
