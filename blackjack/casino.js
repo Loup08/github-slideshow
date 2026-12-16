@@ -71,6 +71,7 @@ const GAMES={
   baccarat:{n:'Punto Banco',d:'Joueur, Banque ou Égalité. Sabot de 8 jeux, tirage selon le tableau officiel.',art:'<span class="art-cd"><i>9<small>♦</small></i><i class=k>8<small>♠</small></i></span>'},
   vpoker:{n:'Vidéo poker',d:'Valets ou mieux, table de paiement 9/6. Garde tes cartes et tire une fois.',art:'<span class="art-vp">'+['A','R','D','V','10'].map((x,i)=>`<i style="--i:${i}">${x}</i>`).join('')+'</span>'},
   stud:{n:'Stud Poker',d:'Cinq cartes contre la banque. La banque se qualifie avec As-Roi.',art:'<span class="art-st"><i></i><i></i><i></i><b>♠</b></span>'},
+  billard:{n:'Coin billard',d:'Bille 8 contre l\'ordinateur ou à deux. Effets, rétro et bandes comme en vrai.',art:'<span class="art-bi"><i class=q></i><i class=w></i><i class=r></i><i class=y></i><i class=k></i></span>'},
   bj:{n:'Blackjack',d:'Retour à ta table de blackjack, avec le même capital.',art:'<span class="art-cd"><i>A<small>♠</small></i><i class=k>R<small>♥</small></i></span>'}
 };
 
@@ -86,7 +87,7 @@ const SHARED={roulette:'rou',boule:'bou',baccarat:'bac'};
 function lobby(){if(stop){stop();stop=null}H={};gid='';ctx=null;if(A.mp)A.mp.enter('salon');$('cz-h').textContent='Salon privé';$('cz-backt').textContent='Blackjack';
   const D=A.data(),net=D.net||{},nb=D.n||{},tot=Object.values(net).reduce((a,b)=>a+b,0);
   const m=$('cz-main');m.className='cz-main lobby';
-  const MP=A.mp,tag=k=>{if(!MP||k==='bj')return'';if(!SHARED[k])return'<i class=lb-solo>Chacun de son côté</i>';const n=MP.here(SHARED[k]).length;return`<i class=lb-mp>Avec tes potes${n?` · ${n} à la table`:''}</i>`};
+  const MP=A.mp,tag=k=>{if(!MP||k==='bj')return'';if(k==='billard')return'<i class=lb-solo>Sur ce téléphone · sans mise</i>';if(!SHARED[k])return'<i class=lb-solo>Chacun de son côté</i>';const n=MP.here(SHARED[k]).length;return`<i class=lb-mp>Avec tes potes${n?` · ${n} à la table`:''}</i>`};
   m.innerHTML=`<div class=lb-hero><p class=lb-k>${MP?'Table partagée':'Accès réservé'}</p><h3>Les jeux du casino</h3><p>${MP?"Tu joues avec ton capital de la table partagée. À la roulette, à la boule et au punto banco, tout le monde mise sur le même tirage, fait par l'appareil qui tient le sabot. La machine à sous et les pokers se jouent chacun de son côté.":"Le capital est le même qu'à ta table de blackjack en solo. Chaque tirage est fait au hasard par le générateur cryptographique de ton appareil, sans aucune triche."}</p></div>
    <div class=lb-grid>${Object.entries(GAMES).map(([k,g],i)=>`<button class="lb-tile t-${k}" data-z=go data-v=${k} style="--d:${i*70}ms"><span class=lb-art>${g.art}</span><span class=lb-tx><b>${g.n}</b><span>${g.d}</span>${tag(k)}${nb[k]?`<em class="${net[k]>0?'pos':net[k]<0?'neg':''}">${nb[k]} coup${nb[k]>1?'s':''} · ${net[k]>0?'+':''}${eur(net[k])}</em>`:''}</span></button>`).join('')}</div>
    ${Object.keys(nb).length?`<p class=lb-net>Bilan au salon : <b class="${tot>0?'pos':tot<0?'neg':''}">${tot>0?'+':''}${eur(tot)}</b></p>`:''}
@@ -587,7 +588,16 @@ function mpCtl(g,o){const me=A.mp.me;let seen=-1,anim=-1,shown=-1,alive=true;A.m
     ready:()=>{const s=S();if(!canBet())return;A.mp.setReady(g,s.rn);tick()},
     stop(){alive=false;clearInterval(iv);if(canBet()&&o.stake())A.mp.bet(g,S().rn,{b:{},a:[]});delete H.bank;A.mp.enter('salon')}}}
 
-const G={roulette:G_roulette,boule:G_boule,slots:G_slots,baccarat:G_baccarat,vpoker:G_vpoker,stud:G_stud};
+// ---------- coin billard (module à part, chargé à la demande)
+let bilP=null;
+function loadBil(){if(window.Billard)return Promise.resolve();if(bilP)return bilP;
+  bilP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='billard.js';sc.onload=ok;sc.onerror=()=>{bilP=null;ko()};document.head.appendChild(sc)});return bilP}
+function G_billard(m){const h=H;let un=null,dead=false;m.innerHTML='<div class=bl-load>Préparation de la table…</div>';
+  loadBil().then(()=>{if(dead||H!==h)return;un=window.Billard.mount(m,{say,toast,data:()=>A.data(),save:()=>A.save(),H:h})})
+    .catch(()=>{if(!dead)m.innerHTML='<div class=bl-load>Impossible de charger le billard. Vérifie ta connexion puis réessaie.</div>'});
+  return()=>{dead=true;if(un)un()}}
+
+const G={roulette:G_roulette,boule:G_boule,slots:G_slots,baccarat:G_baccarat,vpoker:G_vpoker,stud:G_stud,billard:G_billard};
 
 // =====================================================================
 function css(){if(document.getElementById('cz-css'))return;const s=document.createElement('style');s.id='cz-css';s.textContent=`
@@ -823,6 +833,39 @@ ${[1,2,3,4,5,6,7,8,9].map((n,i)=>`.art-bo .b${n}{transform:rotate(${i*40}deg) tr
 .st-spot small{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#d8efe0}.st-spot .cz-slot{top:18px}
 .st-pt table{width:100%;border-collapse:collapse;font-size:14px}.st-pt th{text-align:start;font-weight:600;padding:3px 0}.st-pt td{text-align:end;color:var(--g2)}
 .st-pt tr{border-bottom:1px solid #ffffff12}.st-pt tr.hit{background:#e5bd5533}
+.art-bi{position:relative;width:72px;height:56px;border-radius:9px;background:radial-gradient(ellipse,#2a78ad,#123e5f);box-shadow:0 0 0 5px #5a2a10,0 0 0 6px var(--g)}
+.art-bi i{position:absolute;width:15px;height:15px;border-radius:50%;box-shadow:inset -3px -3px 5px #0007,0 2px 2px #0008}
+.art-bi .w{left:12px;top:26px;background:radial-gradient(circle at 35% 30%,#fff,#d8d2c4)}.art-bi .r{left:50px;top:18px;background:radial-gradient(circle at 35% 30%,#ff6b5b,#a5150f)}
+.art-bi .y{left:56px;top:34px;background:radial-gradient(circle at 35% 30%,#ffe27a,#c08f05)}.art-bi .k{left:44px;top:30px;background:radial-gradient(circle at 35% 30%,#555,#000)}
+.art-bi .q{left:-30px;top:31px;width:44px;height:4px;border-radius:2px;background:linear-gradient(90deg,#3a1a08,#f3d7a3 70%,#fff 92%,#2b6fd0);box-shadow:0 2px 2px #0008;transform:rotate(-4deg);animation:bicue 2.2s ease-in-out infinite}
+@keyframes bicue{0%,60%,100%{transform:translateX(0) rotate(-4deg)}40%{transform:translateX(-9px) rotate(-4deg)}}
+.cz-main.g-billard{padding-bottom:12px}
+.bl-load{padding:60px 10px;text-align:center;color:var(--mut)}
+.bl{display:grid;gap:10px;max-width:1180px;margin:0 auto}
+.bl-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:10px;align-items:center}
+.bl-p{display:grid;gap:2px;padding:7px 12px;border-radius:14px;background:#0006;border:1px solid #ffffff14;min-height:44px;font-size:14px;transition:border-color .3s,box-shadow .3s}
+.bl-p:empty{visibility:hidden}.bl-p b{font-size:15px}.bl-p>span{color:var(--mut);font-size:12px}
+.bl-p.on{border-color:var(--g);box-shadow:0 0 18px #e5bd5544}.bl-p.r{text-align:end;justify-items:end}
+.bl-row{display:flex;flex-wrap:wrap;gap:3px}
+.bl-b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:800 9px/1 Inter,sans-serif;font-style:normal;color:#111;background:radial-gradient(circle,#fff 0 36%,var(--c) 38%);box-shadow:inset -2px -2px 3px #0006}
+.bl-b[data-s]{background:radial-gradient(circle,#fff 0 36%,transparent 38%),linear-gradient(#f5f1e6 0 22%,var(--c) 22% 78%,#f5f1e6 78%)}
+.bl-b[data-out]{background:#ffffff10;color:#ffffff40;box-shadow:none;text-decoration:line-through}
+.bl-wrap{position:relative;display:grid;place-items:center;min-height:240px}
+#bl-cv{display:block;touch-action:none;border-radius:14px;box-shadow:0 18px 40px #000c,0 0 0 1px #000;cursor:crosshair}
+.bl-modes{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:16px;text-align:center;background:#0a0507cc;backdrop-filter:blur(3px);border-radius:14px;animation:czup .4s}
+.bl-modes[hidden]{display:none}.bl-modes h3{margin:0;font:700 clamp(24px,5vw,34px) Cinzel,serif;color:var(--g2)}.bl-modes p{margin:0;max-width:420px}
+.bl-modes .cz-btn{min-width:250px}
+.bl-ctl{position:relative;display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.bl-spin{position:relative;flex:none;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#d9d3c5 60%,#a79f90);box-shadow:0 3px 8px #000a;touch-action:none;cursor:pointer}
+.bl-spin small{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:11px;color:var(--mut)}
+#bl-tip{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#2b6fd0;box-shadow:0 0 0 2px #fff,0 0 6px #2b6fd0;pointer-events:none}
+.bl-pow{position:relative;flex:1 1 260px;max-width:460px;height:48px;border-radius:999px;background:#0008;border:1px solid #e5bd5555;overflow:hidden;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#bl-pf{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#2f9d62,#e5bd55 55%,#e0584f)}
+#bl-pt{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}
+.bl-fine{display:flex;gap:6px}.bl-fine .cz-btn{min-width:48px;font-size:22px;touch-action:none}
+.bl-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:3;display:grid;min-width:220px;padding:6px;border-radius:14px;background:#1d0a10;border:1px solid #e5bd5566;box-shadow:0 10px 30px #000c}
+.bl-menu[hidden]{display:none}.bl-menu button{padding:11px 14px;border:0;background:none;text-align:start;border-radius:9px}.bl-menu button:hover{background:#ffffff12}.bl-menu button[hidden]{display:none}
+@media(max-width:700px){.bl-top{grid-template-columns:1fr 1fr}.bl-top .cz-say{grid-column:1/-1;order:-1;border-radius:16px}.bl-ctl{gap:8px}.bl-pow{flex-basis:100%;order:-1;max-width:none}}
 @media(max-width:700px){.cz{--cw:50px}.cz-main{padding:10px 10px calc(20px + env(safe-area-inset-bottom))}.cz-bar{margin:12px -10px -20px;padding:10px}
   .cz-chip{width:40px;height:40px;font-size:12px}.cz-btn{min-height:44px;padding:0 12px;font-size:15px}.cz-acts{width:100%}.cz-acts .cz-btn{flex:1}
   .lb-tile{grid-template-columns:76px minmax(0,1fr)}.lb-art{width:76px;height:76px}.lb-art>span{transform:scale(.85)}
