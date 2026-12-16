@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blackjack table française</title>
-<meta name="claude:search" content="Jeu de blackjack d'entraînement aux règles des casinos français : sabot de 6 jeux, croupier sans carte cachée qui tire à 16 et reste à 17, blackjack payé 3 pour 2, assurance et égalité. On mise sur jusqu'à trois cases avec des jetons puis on tire, reste, double ou sépare. Tapis vert, rail en bois, conseiller de stratégie de base, comptage Hi-Lo et statistiques. Aussi appelé vingt-et-un.">
+<title>Blackjack</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="Jeu de blackjack d'entraînement aux règles des casinos français : sabot de 6 jeux, croupier sans carte cachée qui tire à 16 et reste à 17, blackjack payé 3 pour 2, assurance et égalité. On mise sur jusqu'à trois cases avec des jetons puis on tire, reste, double ou sépare. Tapis vert, rail en bois, conseiller de stratégie de base, comptage Hi-Lo et statistiques, avec une table partagée pour jouer à plusieurs en direct et une partie sauvegardée sur le compte. Aussi appelé vingt-et-un.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -587,7 +588,8 @@ function render(){
    <dt>Capital le plus haut</dt><dd>${eur(st.max)}</dd>${st.reload?`<dt>Recharges</dt><dd>${st.reload}</dd>`:''}</dl>
    <div class=wlp><i style="width:${st.win/h*100}%"></i><i style="width:${st.push/h*100}%"></i><i style="width:${st.lose/h*100}%"></i></div>
    <p class="small" style="margin:0">Gagnées ${Math.round(st.win/h*100)} % · égalités ${Math.round(st.push/h*100)} % · perdues ${Math.round(st.lose/h*100)} %</p>
-   <button class=link data-a=rstats>Remettre les statistiques à zéro</button>`;
+   <p class=small id=savest></p><button class=link data-a=rstats>Remettre les statistiques à zéro</button>`;
+  showSave();
   $('log').innerHTML=P.log.length?P.log.map(l=>`<li><span>#${l.n} · ${esc(l.d)} · ${esc(l.h)}</span><b class="${l.net>0?'pos':l.net<0?'neg':''}">${l.net>0?'+':''}${eur(l.net)}</b></li>`).join(''):'<li class=small>Aucune donne pour l\'instant.</li>';
   $('rules').innerHTML=[
     `Sabot de ${v.set.decks} jeux de 52 cartes, mélangés à chaque nouveau sabot. Carte de coupe placée au hasard à environ 1,5 jeu de la fin, première carte brûlée.`,
@@ -601,7 +603,28 @@ function render(){
     'Hasard : chaque sabot est mélangé par Fisher-Yates avec le générateur cryptographique du navigateur (crypto.getRandomValues), sans biais ni triche.'
   ].map(t=>`<li>${t}</li>`).join('');
   save();if(hosting)publish()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+// sauvegarde : dans le navigateur, et sur le compte Claude (data/users/<id>/save, privé)
+let loadedAt=0,lastSave='',dbDoc=null,dbOn=false,dbBusy=false,dirty=false,dbT=0,saveState='wait';
+function save(){const{at,...rest}=P,s=JSON.stringify(rest);if(s===lastSave)return;lastSave=s;P.at=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}
+  if(dbOn){dirty=true;if(!dbT)dbT=setTimeout(flush,2500)}}
+async function flush(){clearTimeout(dbT);dbT=0;if(!dbOn||dbBusy||!dirty)return;dbBusy=true;dirty=false;
+  try{await dbDoc.set({v:2,at:P.at,p:JSON.parse(JSON.stringify(P))});if(saveState!=='cloud'){saveState='cloud';showSave()}}
+  catch(e){if(e&&(e.code==='invalid_argument'||e.code==='revoked'||e.code==='not_granted')){dbOn=false;saveState='local';showSave()}else dirty=true}
+  dbBusy=false;if(dirty&&dbOn&&!dbT)dbT=setTimeout(flush,4000)}
+function showSave(){const el=$('savest');if(el)el.textContent=saveState==='cloud'?'Partie sauvegardée sur ton compte Claude : tu la retrouves en rouvrant la page, même depuis l\'écran d\'accueil ou un autre appareil.':saveState==='local'?'Partie sauvegardée seulement dans ce navigateur : connecte-toi à Claude pour la garder quand tu fermes l\'appli.':'Connexion à la sauvegarde de ton compte…'}
+function adopt(src){if(mode!=='solo'||!src||src.v!==2)return;gen++;P=Object.assign(freshP(),src);if(!P.solo)P.solo=freshTable(DEF,3,false);
+  T=P.solo;T.set={...DEF,...T.set};if(T.banks.me==null)T.banks.me=T.set.start;if(!T.shoe.length)newShoe();
+  for(const k of[...T.dealer,...all(T).flatMap(h=>h.cards)])seen.add(k.id);$('nick').value=P.nick||'';lastSave='';
+  if(T.phase==='bet')armTimer();render();advance()}
+async function cloud(){try{const[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+    const id=db&&user?await user.id():null;if(!id){saveState='local';showSave();return}
+    dbDoc=db.doc('data/users/'+id+'/save');const snap=await dbDoc.get(),d=snap.exists?snap.data():null;
+    if(d&&d.p&&num(d.at)>loadedAt)adopt(d.p);
+    dbOn=true;saveState='cloud';showSave();if(!d||num(d.at)<num(P.at)){dirty=true;flush()}}
+  catch(e){console.warn('sauvegarde',e);saveState='local';showSave()}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){save();if(dirty)flush()}});
+addEventListener('pagehide',()=>{save();if(dirty)flush()});
 
 // réglages
 function openSet(){const v=view()||P.solo,can=mode==='solo'||hosting;
@@ -653,13 +676,13 @@ function clientTick(){const now=Date.now();
 function start(d){let src=d&&(d.v===2||d.v===1)?d:null;
   if(!src)try{src=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   P=src&&src.v===2?Object.assign(freshP(),src):src&&src.v===1?migrate(src):freshP();
-  if(!P.solo)P.solo=freshTable(DEF,3,false);
+  if(!P.solo)P.solo=freshTable(DEF,3,false);loadedAt=num(P.at);
   T=P.solo;T.set={...DEF,...T.set};if(T.banks.me==null)T.banks.me=T.set.start;if(!T.shoe.length)newShoe();
   for(const k of[...T.dealer,...all(T).flatMap(h=>h.cards)])seen.add(k.id);
   $('nick').value=P.nick||'';
   window.claude?.hot?.snapshot?.(()=>P);
   if(T.phase==='bet')armTimer();
-  render();advance();setInterval(clientTick,200);
+  render();advance();setInterval(clientTick,200);cloud();
   (async()=>{try{room=await window.claude?.use?.('room')}catch(e){room=null}
     roomState=room?'ok':'none';
     if(room)room.onPeers(()=>{const me=room.peers().find(p=>p.isMe&&p.sameTab);if(me)myPeer=me.peer;if(mode==='multi'){elect();if(hosting)hostStep()}render()},
