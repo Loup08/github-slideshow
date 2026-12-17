@@ -110,6 +110,7 @@ header p{margin:0;color:var(--mut);flex:1 1 260px}
 .btn.pri{background:var(--gold);border-color:var(--gold);color:#2a1a05}
 .btn.pri:hover:not(:disabled){background:#f2cd6b}
 .btn:disabled{opacity:.4;cursor:default}
+.btn.rst{width:100%;margin-top:12px}
 .btn.rec{box-shadow:0 0 0 3px var(--grn);position:relative}
 .btn.rec::after{content:"conseil";position:absolute;top:-10px;right:-6px;background:var(--grn);color:#062;font-size:11px;padding:0 6px;border-radius:6px}
 kbd{font:600 12px Inter;opacity:.65;margin-left:6px}
@@ -143,9 +144,11 @@ aside{display:grid;gap:14px;align-content:start}
 .link{background:none;border:0;padding:6px 0;color:var(--gold);text-decoration:underline;font-size:14px;min-height:36px}
 
 /* multi */
-.gem{position:absolute;left:50%;bottom:16px;width:12px;height:12px;margin-left:-6px;padding:0;border:1px solid #f0d78c55;background:#f0d78c1c;transform:rotate(45deg);border-radius:2px;opacity:.55}
+.gem{position:relative;justify-self:center;align-self:center;width:15px;height:15px;margin:12px 0 4px;padding:0;border:1px solid #f0d78caa;background:linear-gradient(135deg,#f6dc8c55,#f0d78c14);transform:rotate(45deg);border-radius:2px;opacity:.8;box-shadow:0 0 8px #f0d78c33;animation:gemg 7s ease-in-out infinite}
+@keyframes gemg{0%,86%,100%{box-shadow:0 0 8px #f0d78c33}92%{box-shadow:0 0 16px #f5d76e99}}
 .gem::after{content:"";position:absolute;inset:-14px}
 .gem.lit{animation:gem .5s ease}
+@media(prefers-reduced-motion:reduce){.gem{animation:none}}
 @keyframes gem{50%{background:#f5d76e;box-shadow:0 0 18px #f5d76e;opacity:1}}
 .boxes.five .spot{width:68px;height:68px}.boxes.five .pc{width:40px;height:40px;margin-left:-20px}.boxes.five .spot .pcs{inset:14px 0 0}
 .box.mine .lbl{color:var(--gold);font-weight:700}
@@ -211,8 +214,8 @@ h1{font-size:28px}
         <text font-size="12" letter-spacing="1.5"><textPath href="#a3" startOffset="50%" text-anchor="middle">ASSURANCE PAIE 2 CONTRE 1</textPath></text>
       </svg>
       <div class="sayrow"><div class="timer" id="timer" role="timer" aria-label="Temps restant"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="tring" cx="22" cy="22" r="19"/></svg><b id="tnum"></b></div><div class="say" id="say" aria-live="polite">Faites vos jeux</div></div>
-      <div class="boxes" id="boxes"></div>
       <button class="gem" id="gem" aria-label="Losange"></button>
+      <div class="boxes" id="boxes"></div>
     </div></div>
     <div class="bar" id="bar"></div>
     <p class="help">Clavier : T tirer · R rester · D doubler · S séparer · Espace pour distribuer sans attendre (à plusieurs : « Je suis prêt » ; les cartes partent quand tous les joueurs sont prêts, ou à la fin du temps). Misez pendant le compte à rebours : les cartes partent toutes seules à zéro, et sans mise la donne se joue sans vous. Clic droit (ou appui long) sur une case pour reprendre sa mise.</p>
@@ -439,7 +442,7 @@ function hostStep(){if(!hosting||!T)return;let ch=false;
     if(T.banks[pid]==null)continue;
     const bt=inp.bets;if(T.phase==='bet'&&bt&&bt.r===T.rn&&Array.isArray(bt.v))T.boxes.forEach((b,i)=>{const want=+bt.v[i]||0,have=b.o===pid?b.bet:0;if(want!==have&&want>=0&&!setBet(pid,i,want))ch=true});
     const a=inp.a;if(a&&Number.isFinite(a.n)&&a.n>(T.ack[pid]||0)&&!busy){T.ack[pid]=a.n;ch=true;
-      if(a.k==='reload'){if(T.banks[pid]<T.set.min&&!T.boxes.some(b=>b.o===pid&&(b.bet||b.hands.length)))T.banks[pid]+=T.set.start}
+      if(a.k==='reload'){if(T.banks[pid]<T.set.start&&!T.boxes.some(b=>b.o===pid&&(b.bet||b.hands.some(h=>!h.res))))T.banks[pid]=T.set.start}
       else if(a.r===T.rn){if(T.phase==='play'&&['H','S','D','P'].includes(a.k))play(pid,a.k);
         else if(T.phase==='ins'&&['ins','even','no'].includes(a.k))insure(pid,a.k)}}}
   if(T.phase==='bet'&&!busy){const own=T.boxes.some(b=>b.bet>0),seat=ins.filter(([pid,inp])=>/^[a-z0-9]{4,24}$/.test(pid)&&inp&&typeof inp==='object'&&!inp.cg&&T.banks[pid]!=null);
@@ -537,7 +540,7 @@ function joinMulti(){if(!room){note('La table partagée n\'est pas disponible ic
   P.nick=n;for(let i=0;i<T.boxes.length;i++)if(T.phase==='bet')setBet('me',i,0);
   mode='multi';gen++;T=null;V=null;hosting=false;t0=Date.now();joinedAt=t0;I={bets:{r:0,v:[]},a:{n:0},ready:0};
   sendIn();render();$('felt-top')?.scrollIntoView?.()}
-function leaveMulti(){if(casinoOpen&&window.Casino)window.Casino.forceClose();I.cg=null;if(room)room.presence({bj:null,tb:null}).catch(()=>{});
+function leaveMulti(){if(casinoOpen&&window.Casino)window.Casino.forceClose();I.cg=null;clearTimeout(pzT);pzT=0;pzPend=null;if(room)room.presence({bj:null,tb:null,sv:null,bl:null}).catch(()=>{});
   if(PEER){const r=room;room=null;roomCode='';isHub=false;roomState='peer';if(r)setTimeout(()=>r.close(),300);try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}}
   mode='solo';hosting=false;gen++;V=null;T=P.solo;if(T.phase==='bet')armTimer();render();advance()}
 
@@ -565,7 +568,9 @@ function uiPlay(a){const v=view();if(!v||v.phase!=='play')return;const c=cur(v),
 function uiIns(a){const v=view();if(!v||v.phase!=='ins')return;const b=pendIns(v),me=ME();if(!b||b.o!==me||pending(v))return;
   const bj=isBJ(b.hands[0]);if(a==='ins'&&(bj||bankOf(v,me)<b.bet/2)||a==='even'&&!bj)return;
   judgeIns(v,b,a);if(mode==='solo')insure(me,a);else{I.a={n:Date.now(),k:a,r:v.rn};sendIn()}}
-function uiReload(){const v=view();if(!v)return;P.stats.reload++;if(mode==='solo'){T.banks.me+=T.set.start;note('Capital rechargé.')}else{I.a={n:Date.now(),k:'reload',r:v.rn};sendIn()}}
+function canReset(v){const me=ME();return['bet','done'].includes(v.phase)&&!v.boxes.some(b=>b.o===me&&(v.phase==='bet'?b.bet:b.hands.some(h=>!h.res)))&&bankOf(v,me)<v.set.start}
+function uiReload(){const v=view();if(!v)return;if(!canReset(v))return note(bankOf(v,ME())>=v.set.start?`Ton capital est déjà d'au moins ${eur(v.set.start)}.`:'Retire tes mises et attends la fin de la donne pour remettre ton capital.'),render();
+  P.stats.reload++;if(mode==='solo'){T.banks.me=T.set.start;note(`Capital remis à ${eur(T.set.start)}.`);save()}else{I.a={n:Date.now(),k:'reload',r:v.rn};sendIn();note(`Capital remis à ${eur(v.set.start)}.`)}render()}
 const pending=v=>mode==='multi'?I.a.n>(num(v.ack[P.pid])):busy;
 
 // suivi local : dernières mises et statistiques de mes propres cases
@@ -655,7 +660,7 @@ function render(){
   const pend=pending(v);let mid='',right='';
   if(p==='bet'||p==='done'&&!mul){
     mid=`<div class=mid role=group aria-label="Jetons">${CH.map(([x,col])=>`<button class="chip${P.chip===x?' on':''}" style="--c:${col}" data-a=chip data-v=${x} aria-pressed=${P.chip===x} aria-label="Jeton de ${x} €">${x}</button>`).join('')}</div>`;
-    if(p==='bet')right=(bank<v.set.min&&!anyBet?btn('reload',`Recharger ${eur(v.set.start)}`):'')+btn('clear','Effacer',!anyBet)+btn('rebet','Remiser',!last.some(x=>x))
+    if(p==='bet')right=((bank<v.set.min||bank<v.set.start/2)&&!anyBet?btn('reload',`Remettre à ${eur(v.set.start)}`,false,'pri'):'')+btn('clear','Effacer',!anyBet)+btn('rebet','Remiser',!last.some(x=>x))
       +(mul?btn('deal',I.ready===v.rn?'Prêt, en attente des autres…':anyBet?'Je suis prêt':'Je passe cette donne',I.ready===v.rn,anyBet?'pri':'','Espace'):btn('deal','Distribuer maintenant',!anyBet,'pri','Espace'));
     else right=btn('next','Nouvelle donne')+btn('again','Même mise',!last.some(x=>x),'pri','Espace');
   }else if(p==='done')mid=`<span class=waitmsg>La prochaine donne s'ouvre dans quelques secondes.</span>`;
@@ -678,7 +683,8 @@ function render(){
    <dl class=kv><dt>Donnes jouées</dt><dd>${st.rounds}</dd><dt>Mains</dt><dd>${st.hands}</dd><dt>Blackjacks</dt><dd>${st.bj}</dd>
    <dt>Résultat net</dt><dd class="${st.net>0?'pos':st.net<0?'neg':''}">${st.net>0?'+':''}${eur(st.net)}</dd>
    <dt>Précision stratégie</dt><dd>${acc==null?'–':acc+' %'} <span class=small>(${st.ok}/${st.dec})</span></dd>
-   <dt>Capital le plus haut</dt><dd>${eur(st.max)}</dd>${st.reload?`<dt>Recharges</dt><dd>${st.reload}</dd>`:''}</dl>
+   <dt>Capital le plus haut</dt><dd>${eur(st.max)}</dd>${st.reload?`<dt>Remises à zéro</dt><dd>${st.reload}</dd>`:''}</dl>
+   ${bankOf(v,me)<v.set.start?`<button class="btn rst" data-a=reload${canReset(v)?'':' disabled'}>Remettre mon capital à ${eur(v.set.start)}</button>${canReset(v)?'':'<p class=small>Possible entre deux donnes, sans mise sur la table.</p>'}`:''}
    <div class=wlp><i style="width:${st.win/h*100}%"></i><i style="width:${st.push/h*100}%"></i><i style="width:${st.lose/h*100}%"></i></div>
    <p class="small" style="margin:0">Gagnées ${Math.round(st.win/h*100)} % · égalités ${Math.round(st.push/h*100)} % · perdues ${Math.round(st.lose/h*100)} %</p>
    <p class=small id=savest></p><button class=link data-a=rstats>Remettre les statistiques à zéro</button>`;
@@ -745,7 +751,13 @@ function loadCasino(){return window.Casino?Promise.resolve():new Promise((ok,ko)
 const CZG=['rou','bou','bac'];
 function czState(g){const v=view();if(!v||!window.Casino)return null;if(hosting)return T.cz?window.Casino.mp.view(T.cz)[g]:{ph:'wait'};return v.czr?window.Casino.mp.unpub(v.czr,v.czat)[g]:{ph:'wait'}}
 function czPending(){const v=view();if(!v||!I.cd||I.cd.s!==v.sid)return 0;const ak=hosting?T.cza:v.cza;return Math.round((num(I.cd.c)-num(ak&&ak[P.pid]))*100)/100}
-function czApi(){const r2=x=>Math.round(x*100)/100;return{me:P.pid,state:czState,
+// écrans partagés au salon (sv : ce que tu as à l'écran, bl : billard en ligne), envoyés groupés
+let pzPend=null,pzT=0;
+function pzPut(k,v){if(!room||mode!=='multi'||!['sv','bl'].includes(k))return;pzPend=Object.assign(pzPend||{},{[k]:v==null?null:v});
+  if(!pzT)pzT=setTimeout(()=>{pzT=0;const o=pzPend;pzPend=null;if(o&&room&&mode==='multi')room.presence(o).catch(e=>console.warn('écran',e))},110)}
+function pzOthers(){const out=[],seenP=new Set([P.pid]);for(const p of parts()){const b=p.presence.bj;if(seenP.has(b.pid))continue;seenP.add(b.pid);
+  out.push({pid:b.pid,name:String(b.nick||'Joueur').slice(0,16),cg:b.in&&typeof b.in.cg==='string'?b.in.cg:null,sv:p.presence.sv&&typeof p.presence.sv==='object'?p.presence.sv:null,bl:p.presence.bl&&typeof p.presence.bl==='object'?p.presence.bl:null})}return out}
+function czApi(){const r2=x=>Math.round(x*100)/100;return{me:P.pid,myName:P.nick||'Moi',state:czState,put:pzPut,others:pzOthers,
   enter:g=>{if(I.cg!==g){I.cg=g;sendIn()}},
   bet:(g,r,p)=>{I.cb=Object.assign({},I.cb,{[g]:{r,b:{...p.b},a:(p.a||[]).map(x=>({k:x.k,u:x.u}))}});sendIn()},
   setReady:(g,r)=>{I.cy=Object.assign({},I.cy,{[g]:r});sendIn()},ready:g=>I.cy?I.cy[g]:null,
@@ -764,14 +776,16 @@ async function openCasino(){if(casinoOpen)return;
     window.Casino.open({mp:czApi(),
       bank:()=>{const v=view();return v?r2(bankOf(v,P.pid)+czPending()):0},
       add:d=>{const v=view();if(!v)return;if(!I.cd||I.cd.s!==v.sid)I.cd={s:v.sid,c:0};I.cd.c=r2(num(I.cd.c)+d);sendIn();render()},
-      reload:()=>{const v=view();if(!v)return 0;P.stats.reload++;I.a={n:Date.now(),k:'reload',r:v.rn};sendIn();return v.set.start},
+      reload:()=>{const v=view();if(!v)return 0;const b=bankOf(v,P.pid)+czPending();P.stats.reload++;I.a={n:Date.now(),k:'reload',r:v.rn};sendIn();return Math.max(0,r2(v.set.start-b))},
+      start:()=>{const v=view();return v?v.set.start:1000},
       data:()=>P.cas||(P.cas={}),save,
-      close:()=>{casinoOpen=false;I.cg=null;sendIn();render()}});return}
+      close:()=>{casinoOpen=false;I.cg=null;pzPut('sv',null);pzPut('bl',null);sendIn();render()}});return}
   const S=P.solo;if(S.banks.me==null)S.banks.me=S.set.start;
   window.Casino.open({
     bank:()=>+S.banks.me||0,
     add:d=>{S.banks.me=Math.round(((+S.banks.me||0)+d)*100)/100;save()},
-    reload:()=>{S.banks.me=(+S.banks.me||0)+S.set.start;P.stats.reload++;save();return S.set.start},
+    reload:()=>{const x=Math.max(0,S.set.start-(+S.banks.me||0));S.banks.me=Math.max(+S.banks.me||0,S.set.start);P.stats.reload++;save();return Math.round(x*100)/100},
+    start:()=>S.set.start,
     data:()=>P.cas||(P.cas={}),save,
     close:()=>{casinoOpen=false;if(mode==='solo'&&T.phase==='bet')armTimer();render()}})}
 
