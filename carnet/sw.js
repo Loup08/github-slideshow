@@ -1,7 +1,7 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
-const VERSION='cdf-v3.5.1';
+const VERSION='cdf-v3.6.0';
 const STATE='cdf-state';
-const SHELL=['./','index.html','style.css','lib.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png'];
+const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
