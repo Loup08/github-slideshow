@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Double Jeu</title>
+<meta name="description" content="Double Jeu : un FPS coopératif à deux, chacun sur son téléphone. Braquages, casse du siècle et canards dorés cachés.">
+<meta name="theme-color" content="#0b0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Double Jeu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="icon" href="img/icon-192.png">
+<meta property="og:title" content="Double Jeu — le casse à deux">
+<meta property="og:image" content="img/thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4efe6;--dim:#a9a8b6;--bg:#0b0f1c;--red:#e0372b;--blue:#2f86ff;--gold:#ffc928;--ok:#38e08a;--pan:rgba(10,12,22,.78);
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,h3{font-family:"Archivo Black",system-ui,sans-serif;font-weight:400;margin:0;line-height:1.05}
+button{font:700 18px/1 "Barlow Condensed",system-ui,sans-serif;color:var(--ink);background:#1d2236;border:2px solid #39405e;border-radius:10px;padding:12px 18px;min-height:46px;cursor:pointer;letter-spacing:.02em}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.main{background:var(--red);border-color:#ff6a5e}
+button.alt{background:var(--blue);border-color:#6aaaff}
+button:disabled{opacity:.45}
+input{font:700 22px "Barlow Condensed",system-ui;background:#0d1020;color:var(--ink);border:2px solid #39405e;border-radius:10px;padding:10px 12px;min-height:46px;text-transform:uppercase;letter-spacing:.3em;width:8.2em;text-align:center}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:none;overflow:auto;touch-action:pan-y;padding:calc(18px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl))}
+.screen.on{display:block}
+/* écran titre */
+#title{background:#05070d url(img/title.jpg) center/cover no-repeat}
+#title::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(5,7,13,.1) 0%,rgba(5,7,13,.25) 45%,rgba(5,7,13,.92) 100%);pointer-events:none}
+.tbox{position:relative;max-width:1100px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.logo{font-size:clamp(46px,9vw,104px);color:#fff;text-shadow:4px 4px 0 var(--red),8px 8px 0 #000;letter-spacing:.01em}
+.logo span{color:var(--gold)}
+.tag{font-size:20px;color:#e8e2d6;max-width:40em;text-shadow:0 2px 6px #000}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.err{color:#ff8a80;min-height:1.4em;font-weight:700}
+.duo{display:flex;gap:12px}
+.duo img{width:64px;height:64px;border-radius:10px;border:2px solid #000;object-fit:cover}
+/* lobby */
+#lobby,#brief,#end{background:radial-gradient(1200px 600px at 70% 0%,#1d2440 0%,#0b0f1c 60%)}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.code{font:400 clamp(40px,7vw,64px)/1 "Archivo Black";color:var(--gold);letter-spacing:.12em}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pc{display:flex;gap:12px;align-items:center;background:var(--pan);border:2px solid #2a3150;border-radius:14px;padding:10px}
+.pc img{width:72px;height:72px;border-radius:10px;object-fit:cover}
+.pc b{font:400 24px "Archivo Black"}
+.pc.nox b{color:#ff6a5e}.pc.vega b{color:#6aaaff}
+.st{color:var(--dim)}.st.ok{color:var(--ok)}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.mc{position:relative;border-radius:14px;overflow:hidden;border:3px solid #2a3150;background:#111;cursor:pointer;aspect-ratio:16/10;padding:0;text-align:left}
+.mc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mc .lbl{position:absolute;left:0;right:0;bottom:0;padding:8px 10px;background:linear-gradient(transparent,rgba(0,0,0,.9))}
+.mc .lbl small{display:block;color:var(--gold);font-size:14px}
+.mc .lbl strong{font:400 19px "Archivo Black"}
+.mc.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,201,40,.35)}
+.mc.lock img{filter:grayscale(1) brightness(.35)}
+.mc .duck{position:absolute;top:8px;right:8px;font:700 15px "Barlow Condensed";background:rgba(0,0,0,.7);padding:3px 8px;border-radius:20px;color:var(--gold)}
+.ducks{color:var(--gold)}
+/* briefing */
+.bgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.bgrid img{width:100%;border-radius:14px;border:3px solid #000;display:block}
+.btext p{font-size:19px;margin:0 0 10px}
+@media(max-width:520px){.bgrid{grid-template-columns:1fr}.players{grid-template-columns:1fr}}
+@media(max-height:520px){.pc{padding:6px}.pc img{width:46px;height:46px}.pc b{font-size:18px}.code{font-size:38px}.wrap{gap:10px}.missions{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.mc .lbl strong{font-size:15px}.btext p{font-size:16px}.bgrid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.bgrid img{max-height:60vh;object-fit:cover}.tbox{gap:8px}.logo{font-size:52px}.tag{font-size:16px}}
+/* HUD */
+#hud{position:fixed;inset:0;display:none;pointer-events:none}
+#hud.on{display:block}
+.hp{position:absolute;left:calc(14px + var(--sl));top:calc(12px + var(--st));width:min(42vw,420px)}
+#obj{background:var(--pan);border-left:4px solid var(--gold);padding:7px 10px;border-radius:6px;font-size:17px;font-weight:700}
+#obj small{display:block;color:var(--gold);font-size:13px;letter-spacing:.06em}
+#inv{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#inv span{background:rgba(0,0,0,.55);border:1px solid #444;border-radius:20px;padding:2px 9px;font-size:14px}
+#cash{margin-top:6px;color:#7dff9e;font:400 18px "Archivo Black";text-shadow:0 2px 0 #000}
+#mini{position:absolute;right:calc(12px + var(--sr));top:calc(12px + var(--st));width:128px;height:128px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45)}
+#bMenu{position:absolute;z-index:2;right:calc(148px + var(--sr));top:calc(12px + var(--st));pointer-events:auto;min-height:44px;padding:8px 14px;background:var(--pan)}
+#mate{position:absolute;right:calc(12px + var(--sr));top:calc(148px + var(--st));width:128px;background:var(--pan);border-radius:10px;padding:6px 8px;font-size:15px;display:none}
+#mate.on{display:block}
+#mate b{font:400 15px "Archivo Black"}
+.bar{height:7px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--ok);width:100%}
+#me{position:absolute;left:calc(14px + var(--sl));bottom:calc(14px + var(--sb));width:min(34vw,280px)}
+#me .bar{height:12px}
+#me .ar i{background:#7ab8ff}
+#me .lab{font:400 15px "Archivo Black";text-shadow:0 2px 0 #000}
+#ammo{position:absolute;right:calc(16px + var(--sr));bottom:calc(14px + var(--sb));text-align:right;text-shadow:0 2px 0 #000}
+#ammo b{font:400 34px "Archivo Black"}
+#ammo span{display:block;color:var(--dim);font-size:15px}
+#alarm{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);background:#c41a12;color:#fff;font:400 16px "Archivo Black";padding:5px 14px;border-radius:6px;display:none;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.35}}
+#boss{position:absolute;left:50%;top:calc(46px + var(--st));transform:translateX(-50%);width:min(46vw,460px);display:none;text-align:center;font:400 15px "Archivo Black";text-shadow:0 2px 0 #000}
+#boss .bar{height:10px}#boss .bar i{background:var(--gold)}
+#xh{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+#xh::before,#xh::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#xh::before{left:10px;top:0;width:2px;height:22px}#xh::after{top:10px;left:0;height:2px;width:22px}
+#xh.hit::before,#xh.hit::after{background:#ff4040}
+#hm{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff;border-radius:50%;opacity:0;transition:opacity .15s}
+#hm.on{opacity:1;transition:none}#hm.kill{border-color:#ff3030}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,0,0,.75) 100%);opacity:0}
+#down{position:absolute;inset:0;background:rgba(60,0,0,.45);display:none;align-items:center;justify-content:center;text-align:center;font:400 26px "Archivo Black";text-shadow:0 3px 0 #000}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:var(--pan);padding:6px 12px;border-radius:8px;font-weight:700;display:none;white-space:nowrap}
+#hold{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;display:none}
+#mark{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:none;text-align:center;font:700 14px "Barlow Condensed";color:var(--gold);text-shadow:0 2px 2px #000}
+#mark::before{content:"";display:block;margin:0 auto 2px;width:16px;height:16px;border:3px solid var(--gold);transform:rotate(45deg);background:rgba(255,201,40,.25)}
+#radio{position:absolute;left:50%;top:calc(52px + var(--st));transform:translateX(-50%);width:min(46vw,560px);display:none;gap:10px;align-items:center;background:var(--pan);border-radius:12px;padding:8px 12px;border:1px solid #333a58}
+#radio .av{flex:none;width:48px;height:48px;border-radius:50%;background:#333 center/cover;display:grid;place-items:center;font:400 20px "Archivo Black";border:2px solid #000}
+#radio b{font:400 14px "Archivo Black";color:var(--gold)}
+#radio p{margin:0;font-size:16px;line-height:1.25}
+#toasts{position:absolute;left:50%;top:34%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;width:min(86vw,640px)}
+#toasts div{background:var(--pan);padding:7px 14px;border-radius:8px;font-weight:700;text-align:center;animation:tin .25s}
+#toasts div.gold{background:#3b2c00;color:var(--gold);border:2px solid var(--gold);font-size:19px}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+#dirs{position:absolute;left:50%;top:50%}
+#dirs i{position:absolute;left:-40px;top:-110px;width:80px;height:24px;background:radial-gradient(ellipse at center,rgba(255,40,40,.85),transparent 70%);transform-origin:40px 110px}
+/* tactile */
+#touch{position:absolute;inset:0;pointer-events:auto;display:none;z-index:1}
+.tb{position:absolute;z-index:2;pointer-events:auto;border-radius:50%;background:rgba(20,24,40,.5);border:2px solid rgba(255,255,255,.35);color:#fff;font:700 15px "Barlow Condensed";display:none;align-items:center;justify-content:center;text-align:center;padding:4px;touch-action:none}
+.touch .tb,.touch #touch{display:flex}
+#bFire{right:calc(26px + var(--sr));bottom:calc(64px + var(--sb));width:96px;height:96px;background:rgba(200,40,30,.55);font-size:18px}
+#bUse{right:calc(134px + var(--sr));bottom:calc(104px + var(--sb));width:82px;height:82px;font-size:14px;line-height:1.05}
+#bUse.on{background:rgba(255,201,40,.7);color:#000;border-color:#fff}
+#bReload{right:calc(132px + var(--sr));bottom:calc(18px + var(--sb));width:62px;height:62px}
+#bSwap{right:calc(206px + var(--sr));bottom:calc(18px + var(--sb));width:62px;height:62px}
+.touch #ammo{left:calc(14px + var(--sl));right:auto;bottom:calc(190px + var(--sb));text-align:left}
+.touch #ammo b{font-size:26px}.touch #ammo span{display:inline;margin-left:6px}
+.touch #me{bottom:calc(150px + var(--sb))}
+.touch #prompt{display:none!important}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);display:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+#joyHint{position:absolute;left:calc(40px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);display:none;align-items:center;justify-content:center;color:rgba(255,255,255,.5);font-size:14px;text-align:center}
+.touch #joyHint{display:flex}
+/* fenêtres */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5;touch-action:pan-y}
+.modal.on{display:flex}
+.card{background:#131729;border:2px solid #39405e;border-radius:16px;padding:18px;max-width:560px;width:100%;max-height:100%;overflow:auto}
+.card h3{font-size:24px;margin-bottom:10px}
+#note .card{background:#f3ead2;color:#2a2116;border-color:#8a7650}
+#note pre{white-space:pre-wrap;font:700 20px/1.4 "Barlow Condensed",system-ui;margin:0 0 12px}
+#kpD{font:400 34px "Archivo Black";letter-spacing:.3em;text-align:center;background:#050;color:#6f6;border-radius:8px;padding:8px;margin-bottom:10px;min-height:56px}
+#kpG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#kpG button{font-size:24px;min-height:56px}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+input[type=range]{width:55%;letter-spacing:0;padding:0;min-height:0}
+select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);border:2px solid #39405e;border-radius:8px;padding:8px;min-height:44px}
+#rot{position:fixed;inset:0;background:#0b0f1c;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font:400 22px "Archivo Black"}
+@media (orientation:portrait) and (pointer:coarse){body.playing #rot{display:flex}}
+#load{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0b0f1c;z-index:8;font:400 22px "Archivo Black"}
+.ending p{font-size:20px;max-width:46em}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stats div{background:var(--pan);border-radius:12px;padding:10px}
+.stats b{display:block;font:400 28px "Archivo Black";color:var(--gold)}
+@media (max-height:520px){
+  #obj{font-size:14px;padding:5px 8px}#obj small{font-size:11px}.hp{width:min(36vw,380px)}
+  #mini{width:96px;height:96px}#bMenu{right:calc(116px + var(--sr))}#mate{top:calc(114px + var(--st));width:96px;font-size:13px}
+  #radio{top:auto;bottom:calc(8px + var(--sb));width:min(36vw,440px);padding:6px 8px}#radio .av{width:34px;height:34px;font-size:15px}#radio p{font-size:13px}#radio b{font-size:12px}
+  #inv span{font-size:12px}#cash{font-size:15px}#toasts div{font-size:15px}#toasts div.gold{font-size:16px}
+  .touch #me{bottom:calc(150px + var(--sb));width:min(30vw,240px)}
+  #bFire{width:84px;height:84px;bottom:calc(52px + var(--sb))}#bUse{width:74px;height:74px;right:calc(122px + var(--sr));bottom:calc(92px + var(--sb));font-size:12px}
+  #bReload{right:calc(122px + var(--sr));width:54px;height:54px;bottom:calc(12px + var(--sb))}#bSwap{right:calc(184px + var(--sr));width:54px;height:54px;bottom:calc(12px + var(--sb))}
+  #boss{top:calc(40px + var(--st))}
+}
+@media (prefers-reduced-motion:reduce){#alarm{animation:none}#toasts div{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section id="title" class="screen on">
+  <div class="tbox">
+    <h1 class="logo">DOUBLE <span>JEU</span></h1>
+    <div class="tag">Deux voleurs, deux téléphones, un seul plan. Braquez la banque, le casino, le musée… et faites tomber le Baron. Cherchez bien : des canards dorés cachés vous feront gagner du temps.</div>
+    <div class="row duo"><img src="img/nox.jpg" alt="NOX"><img src="img/vega.jpg" alt="VEGA"></div>
+    <div class="row">
+      <button class="main" id="bHost">Créer une partie (NOX)</button>
+      <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Code de la partie">
+      <button class="alt" id="bJoin">Rejoindre (VEGA)</button>
+      <button id="bSolo">Jouer seul</button>
+    </div>
+    <div class="err" id="terr"></div>
+    <div class="st">Chacun sur son téléphone, en mode paysage. L'un crée la partie et donne le code à 4 lettres à l'autre.</div>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="st" id="lInfo">Code de la partie</div><div class="code" id="lCode">····</div></div>
+      <div class="row"><span class="ducks" id="lDucks"></span><button id="bLeave">Quitter</button></div>
+    </div>
+    <div class="players">
+      <div class="pc nox"><img src="img/nox.jpg" alt=""><div><b>NOX</b><div class="st ok" id="p0s">Connecté</div></div></div>
+      <div class="pc vega"><img src="img/vega.jpg" alt=""><div><b>VEGA</b><div class="st" id="p1s">En attente…</div></div></div>
+    </div>
+    <h2 style="font-size:26px">Missions</h2>
+    <div class="missions" id="mlist"></div>
+    <div class="row"><button class="main" id="bGo">Voir le briefing</button><span class="st" id="lHint"></span></div>
+  </div>
+</section>
+
+<section id="brief" class="screen">
+  <div class="wrap">
+    <div class="st" id="bNum">Mission</div>
+    <h2 style="font-size:clamp(30px,5vw,48px)" id="bTitle">—</h2>
+    <div class="bgrid">
+      <img id="bImg" alt="">
+      <div class="btext"><div id="bText"></div>
+        <div class="row"><button class="main" id="bReady">Prêt !</button><button id="bBack">Retour</button></div>
+        <div class="st" id="bRdy"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <div class="wrap">
+    <div class="st" id="eNum">Mission terminée</div>
+    <h2 style="font-size:clamp(30px,5vw,48px)" id="eTitle">—</h2>
+    <div class="stats" id="eStats"></div>
+    <div class="ending" id="eText"></div>
+    <div class="row"><button class="main" id="eGo">Continuer</button><span class="st" id="eHint"></span></div>
+  </div>
+</section>
+
+<div id="hud">
+  <div class="hp"><div id="obj"><small>OBJECTIF</small><span id="objT"></span></div><div id="inv"></div><div id="cash"></div></div>
+  <canvas id="mini" width="256" height="256"></canvas>
+  <button id="bMenu" aria-label="Menu">☰</button>
+  <div id="mate"><b>VEGA</b> <span id="mateS"></span><div class="bar"><i id="mateHp"></i></div></div>
+  <div id="alarm">ALARME</div>
+  <div id="boss"><span id="bossN">LE BARON</span><div class="bar"><i id="bossHp"></i></div></div>
+  <div id="vig"></div>
+  <div id="dirs"></div>
+  <div id="mark"><span id="markD"></span></div>
+  <div id="xh"></div><div id="hm"></div>
+  <svg id="hold" viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" fill="rgba(0,0,0,.4)" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle id="holdC" cx="38" cy="38" r="32" fill="none" stroke="#ffc928" stroke-width="6" stroke-dasharray="201" stroke-dashoffset="201" transform="rotate(-90 38 38)"/></svg>
+  <div id="prompt"></div>
+  <div id="radio"><div class="av" id="rAv"></div><div><b id="rWho"></b><p id="rTxt"></p></div></div>
+  <div id="toasts"></div>
+  <div id="me"><div class="lab" id="meN">NOX</div><div class="bar"><i id="meHp"></i></div><div class="bar ar" id="meArB"><i id="meAr"></i></div></div>
+  <div id="ammo"><b id="ammoN">12</b> <span id="ammoW">Pistolet</span></div>
+  <div id="down">À TERRE !<br><small id="downT">Ton partenaire peut te réanimer</small></div>
+  <div id="touch"><div id="joy"><i></i></div></div>
+  <div id="joyHint">Glisse ici pour avancer</div>
+  <div class="tb" id="bFire">TIR</div>
+  <div class="tb" id="bUse">UTILISER</div>
+  <div class="tb" id="bReload">RECH.</div>
+  <div class="tb" id="bSwap">ARME</div>
+</div>
+
+<div class="modal" id="pause"><div class="card">
+  <h3>Pause</h3>
+  <div class="st" id="pInfo"></div>
+  <label>Sensibilité <input type="range" id="sens" min="0.3" max="2.5" step="0.1"></label>
+  <label>Graphismes <select id="qual"><option value="0">Rapides</option><option value="1">Normaux</option><option value="2">Beaux</option></select></label>
+  <label>Musique <select id="mus"><option value="1">Oui</option><option value="0">Non</option></select></label>
+  <div class="st">Ordinateur : ZQSD (ou WASD) pour bouger, souris pour viser, clic pour tirer, E utiliser, R recharger, A, molette ou 1-4 pour changer d'arme, Maj pour courir.</div>
+  <div class="row" style="margin-top:12px"><button class="main" id="pResume">Reprendre</button><button id="pQuit">Abandonner la mission</button></div>
+</div></div>
+
+<div class="modal" id="note"><div class="card"><h3 id="nT"></h3><pre id="nX"></pre><button id="nOk">Fermer</button></div></div>
+
+<div class="modal" id="keypad"><div class="card" style="max-width:340px">
+  <h3>Clavier du coffre</h3><div id="kpD"></div><div id="kpG"></div>
+  <div class="row" style="margin-top:10px"><button class="main" id="kpOk">Valider</button><button id="kpX">Fermer</button></div>
+</div></div>
+
+<div class="modal" id="lost"><div class="card"><h3>Connexion perdue</h3><p id="lostT">La connexion avec ton partenaire a été coupée.</p>
+  <div class="row"><button class="main" id="lostR">Se reconnecter</button><button id="lostM">Menu principal</button></div></div></div>
+
+<div id="rot">Tourne ton téléphone<br>en mode paysage ↻</div>
+<div id="load">Chargement…</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
