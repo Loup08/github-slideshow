@@ -1409,6 +1409,7 @@ function vNutri(){
     <div class="adapt">${ad?`<p class="small" style="margin:0"><b>Dépense réelle estimée : ${kc(ad.tdee)} kcal par jour.</b> Calculée sur ${ad.days} jours de journal (${kc(ad.intake)} kcal en moyenne) et l'évolution de ton poids (${ad.kgWeek>0?'+':''}${fmtN(ad.kgWeek,2)} kg par semaine).${tg&&tg.formula?` La formule donnait ${kc(tg.formula)} kcal.`:''}</p>${sw('n-adapt',N.adapt,'Utiliser ma dépense estimée','Plus juste que la formule : elle suit ton vrai métabolisme')}`
       :`<p class="mini" style="margin:0"><b>Dépense réelle estimée :</b> disponible après 10 jours de journal et 4 pesées sur 2 semaines. Le carnet compare ce que tu manges à l'évolution de ton poids pour trouver ta vraie dépense.</p>`}</div>`}
     ${sw('n-train',N.train.on,"Plus de glucides les jours d'entraînement",'Les jours de séance (faite ou prévue dans ta semaine type)')}
+    ${aiKey()?`<div class="adapt"><p class="small" style="margin:0"><b>Analyse photo :</b> clé API enregistrée sur ce téléphone.</p><button class="btn sm" data-a="phkeydel">Effacer la clé</button></div>`:''}
     ${N.train.on?`<label class="field"><span>Bonus des jours d'entraînement</span><select id="n-trainkcal">${[100,150,200,250,300,400].map(v=>`<option value="${v}" ${v===N.train.kcal?'selected':''}>+${v} kcal (≈ ${Math.round(v/4)} g de glucides)</option>`).join('')}</select></label>`:''}
   </section>
   </div>`;
@@ -1430,6 +1431,7 @@ function foodList(){const s=ui.sheet,q=(s.q||'').trim();s.items=[];s.rq=[];let h
 function sheetFood(s,head){const tab=s.tab||'rec';
   return head(`Ajouter ${MEAL_ART[s.m]}`)+`<div class="fd-s"><input id="fd-q" type="search" class="in" placeholder="Chercher : riz, skyr, poulet…" value="${esc(s.q||'')}" aria-label="Chercher un aliment" autocomplete="off" enterkeyhint="search">
     <button class="btn" data-a="fscan" aria-label="Scanner un code-barres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div>
+    ${s.q?'':`<button class="btn block ph-open" data-a="fphoto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo du plat : calcul automatique</button>`}
     ${s.q?'':`<div class="seg" role="group" aria-label="Listes">${[['rec','Récents'],['fav','Favoris'],['mine','Mes aliments'],['rcp','Mes repas']].map(([k,l])=>`<button data-a="ftab" data-v="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`}
     <div id="fd-list">${foodList()}</div>
     <div class="btn-row"><button class="btn sm" data-a="fquick">Ajout rapide (kcal)</button>${tab!=='mine'||s.q?'<button class="btn sm" data-a="fnew">Créer un aliment</button>':''}</div>`}
@@ -1547,6 +1549,153 @@ function nutriChange(e){const t=e.target,s=ui.sheet;
   return false}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fd-q'){e.preventDefault();A.foff()}if(e.key==='Enter'&&e.target.id==='sc-code'){e.preventDefault();A.fcode()}if(e.key==='Enter'&&e.target.id==='fq-n'){e.preventDefault();A.fqok()}});
 Object.assign(A,NA);
+/* ---------- photo du plat : analyse par Claude ---------- */
+/* La photo part chez Anthropic seulement quand on touche « Analyser ». La clé API reste sur ce téléphone
+   (hors des données du carnet : jamais exportée ni synchronisée). */
+const AIK='cdf-anthropic-key',AIM='cdf-anthropic-model';
+const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return''}};
+function loadSdk(){return window.AnthropicSDK?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/anthropic-sdk.js';sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})}
+/* le modèle Opus le plus récent proposé par l'API, retenu une semaine */
+async function aiModel(client){
+  try{const c=JSON.parse(localStorage.getItem(AIM)||'null');if(c&&c.id&&Date.now()-c.t<7*864e5)return c.id}catch(e){}
+  const L=[];for await(const m of client.models.list({limit:100}))L.push(m);
+  const op=L.filter(m=>/^claude-opus-/.test(m.id)).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  if(!op.length)throw new Error('nomodel');
+  try{localStorage.setItem(AIM,JSON.stringify({id:op[0].id,t:Date.now()}))}catch(e){}return op[0].id}
+/* réduit la photo (bord long 1600 px, JPEG) : assez pour reconnaître le plat, moins cher et plus rapide à envoyer */
+function shrinkPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.85))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+const PER100=['kcal','prot','carb','sugar','fat','sat','fiber','salt'];
+const AI_SCHEMA={type:'object',additionalProperties:false,required:['dish','items','questions','notes'],properties:{
+  dish:{type:'string'},notes:{type:'string'},questions:{type:'array',items:{type:'string'}},
+  items:{type:'array',items:{type:'object',additionalProperties:false,required:['name','ref','grams','grams_min','grams_max','per100','confidence','hidden','basis'],properties:{
+    name:{type:'string'},ref:{type:'integer'},grams:{type:'number'},grams_min:{type:'number'},grams_max:{type:'number'},
+    per100:{type:'object',additionalProperties:false,required:PER100,properties:Object.fromEntries(PER100.map(k=>[k,{type:'number'}]))},
+    confidence:{type:'string',enum:['faible','moyenne','haute']},hidden:{type:'boolean'},basis:{type:'string'}}}}}};
+const AI_RULES=`Tu es diététicien. On te montre la photo d'un repas (parfois 2 angles) et tu estimes ce qu'il contient, aliment par aliment, pour un journal alimentaire. Réponds en français.
+Méthode :
+1. Décompose le plat en composants séparés (féculent, viande, légumes, sauce, fromage, pain, boisson…). Un plat composé (lasagnes, pizza, burger) peut rester un seul élément s'il est homogène.
+2. Pour chaque composant, estime le poids tel que servi (cuit si c'est cuit) en grammes. Appuie-toi sur des repères visibles et dis lequel dans "basis" : assiette plate standard ≈ 26–27 cm, assiette creuse ≈ 22 cm, fourchette ≈ 19 cm, cuillère à soupe ≈ 15 ml, main, canette 33 cl, emballage. Donne une fourchette réaliste grams_min–grams_max.
+3. Ajoute les matières grasses probables mais invisibles (huile de cuisson, beurre, sauce absorbée, vinaigrette) comme éléments séparés avec hidden=true, seulement si le mode de cuisson le rend probable (poêlé, frit, rôti, gratiné, sauté). N'en invente pas pour un plat vapeur ou cru.
+4. ref : numéro de l'aliment le plus proche dans la liste de référence ci-dessous, dans le MÊME état (cuit/cru, égoutté, avec ou sans peau). S'il n'y a pas d'équivalent fidèle, mets -1. Ne force jamais une correspondance approximative.
+5. per100 : valeurs nutritionnelles pour 100 g de CE composant tel que servi (kcal, protéines, glucides, dont sucres, lipides, dont saturés, fibres, sel en g). Remplis-les toujours, même quand ref n'est pas -1.
+6. Les précisions écrites par l'utilisateur sont prioritaires sur ce que tu vois (quantités, ingrédients, cuisson).
+7. questions : au plus 3 questions courtes dont la réponse changerait le plus l'estimation (ex. « Le riz est-il cuit à l'huile ? »). Liste vide si rien d'important.
+8. Si l'image ne montre pas de nourriture, renvoie items vide et explique-le dans notes.
+Sois honnête sur l'incertitude : confidence faible si le composant est caché, mélangé ou mal éclairé.`;
+function aiRefList(){return FOODS.map((f,i)=>`${i}|${f.n}`).join('\n')}
+function sane(p){const g=k=>{const v=+p[k];return isFinite(v)&&v>0?v:0};
+  let v=[Math.min(g('kcal'),900),Math.min(g('prot'),100),Math.min(g('carb'),100),Math.min(g('sugar'),100),Math.min(g('fat'),100),Math.min(g('sat'),100),Math.min(g('fiber'),100),Math.min(g('salt'),50)];
+  if(v[3]>v[2])v[3]=v[2];if(v[5]>v[4])v[5]=v[4];
+  const k2=v[1]*4+v[2]*4+v[4]*9+v[6]*2;if(k2>0&&Math.abs(v[0]-k2)>Math.max(v[0],k2)*0.25)v[0]=Math.round(k2);
+  return v.map((x,i)=>i===0?Math.round(x):Math.round(x*10)/10)}
+/* transforme la réponse en lignes vérifiées : valeurs de la table du carnet quand la correspondance tient, sinon l'estimation */
+function aiItems(r){return(r.items||[]).filter(x=>x&&x.name&&+x.grams>0).slice(0,15).map(x=>{
+  const own=sane(x.per100||{}),base=Number.isInteger(x.ref)&&x.ref>=0&&FOODS[x.ref]?FOODS[x.ref]:null;
+  const agree=base&&own[0]>0?Math.abs(base.v[0]-own[0])<=Math.max(base.v[0],own[0])*0.4:!!base;
+  const g=Math.min(2000,Math.round(+x.grams)),lo=Math.max(0,Math.round(+x.grams_min||g*0.8)),hi=Math.max(g,Math.round(+x.grams_max||g*1.2));
+  return{n:String(x.name).slice(0,80),base:agree?base:null,v:agree?base.v:own,g,lo:Math.min(lo,g),hi,conf:x.confidence||'moyenne',hidden:!!x.hidden,basis:String(x.basis||'').slice(0,120),on:true}})}
+async function analyzePhoto(){
+  const s=ui.sheet,key=aiKey();if(!s||!s.imgs||!s.imgs.length)return;
+  s.st='busy';s.err=null;renderSheet();const t0=Date.now();
+  try{
+    await loadSdk();const A=window.AnthropicSDK,client=new A({apiKey:key,dangerouslyAllowBrowser:true,maxRetries:1,timeout:150000});
+    const model=await aiModel(client);
+    const content=[...s.imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d.split(',')[1]}})),
+      {type:'text',text:`Repas : ${MEALS[s.m].toLowerCase()}.${s.hint&&s.hint.trim()?`\nPrécisions de l'utilisateur : ${s.hint.trim().slice(0,600)}`:''}\nAnalyse ce repas.`}];
+    const msg=await client.beta.messages.create({model,max_tokens:16000,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      output_config:{effort:'high',format:{type:'json_schema',schema:AI_SCHEMA}},
+      system:[{type:'text',text:AI_RULES+'\n\nListe de référence (numéro|aliment, valeurs pour 100 g connues du carnet) :\n'+aiRefList(),cache_control:{type:'ephemeral'}}],
+      messages:[{role:'user',content}]});
+    if(ui.sheet!==s)return;
+    if(msg.stop_reason==='refusal')throw Object.assign(new Error('refus'),{ui:'Claude a refusé d’analyser cette photo. Essaie une autre photo, ou ajoute les aliments à la main.'});
+    if(msg.stop_reason==='max_tokens')throw Object.assign(new Error('trop long'),{ui:'La réponse a été coupée. Réessaie avec une photo plus simple.'});
+    const tb=msg.content.find(b=>b.type==='text');if(!tb)throw Object.assign(new Error('vide'),{ui:'Réponse vide. Réessaie.'});
+    const r=JSON.parse(tb.text);s.res={dish:String(r.dish||'').slice(0,80),notes:String(r.notes||'').slice(0,400),questions:(r.questions||[]).slice(0,3).map(q=>String(q).slice(0,160)),items:aiItems(r)};
+    s.st='review';s.secs=Math.round((Date.now()-t0)/1000);renderSheet();announce(`${s.res.items.length} aliments reconnus.`)
+  }catch(e){if(ui.sheet!==s)return;s.st='pick';s.err=aiErr(e);renderSheet()}
+}
+function aiErr(e){const A=window.AnthropicSDK;if(e&&e.ui)return e.ui;
+  if(e&&e.message==='lib')return'Le module d’analyse ne s’est pas chargé (réseau ?). Réessaie.';
+  if(e&&e.message==='nomodel')return'Aucun modèle disponible pour cette clé.';
+  if(A){if(e instanceof A.AuthenticationError)return'Clé API refusée : vérifie-la (elle commence par « sk-ant- »).';
+    if(e instanceof A.PermissionDeniedError)return'Cette clé n’a pas le droit d’utiliser l’API. Vérifie ton compte sur platform.claude.com.';
+    if(e instanceof A.RateLimitError)return'Trop de demandes d’un coup. Attends une minute et réessaie.';
+    if(e instanceof A.BadRequestError)return/credit|balance|billing/i.test(e.message)?'Plus de crédit sur ton compte API : recharge-le sur platform.claude.com (Billing).':'Demande refusée par l’API : '+String(e.message).slice(0,140);
+    if(e instanceof A.APIConnectionError)return navigator.onLine===false?'Pas de réseau : l’analyse photo a besoin d’internet.':'Connexion impossible avec l’API. Réessaie.';
+    if(e instanceof A.APIError)return'L’API ne répond pas correctement pour le moment ('+(e.status||'?')+'). Réessaie dans un instant.'}
+  if(e instanceof SyntaxError)return'Réponse illisible. Réessaie.';
+  return'Analyse impossible : '+String(e&&e.message||e).slice(0,120)}
+/* sans clé : passer par l'app Claude (abonnement), puis coller la réponse */
+const AI_APP_PROMPT=AI_RULES.replace(/4\. ref :[^\n]*\n/,'4. ref : mets toujours -1.\n')+`\n\nRéponds uniquement avec un bloc JSON de cette forme, sans texte autour :\n{"dish":"…","notes":"…","questions":["…"],"items":[{"name":"…","ref":-1,"grams":0,"grams_min":0,"grams_max":0,"per100":{"kcal":0,"prot":0,"carb":0,"sugar":0,"fat":0,"sat":0,"fiber":0,"salt":0},"confidence":"moyenne","hidden":false,"basis":"…"}]}`;
+function parsePasted(t){t=String(t||'');const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f)t=f[1];const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new SyntaxError('json');return JSON.parse(t.slice(a,b+1))}
+function photoTotals(items){const on=items.filter(x=>x.on),k=x=>x.v[0]/100;return{k:sum(on.map(x=>x.g*k(x))),lo:sum(on.map(x=>x.lo*k(x))),hi:sum(on.map(x=>x.hi*k(x))),p:sum(on.map(x=>x.g*x.v[1]/100)),c:sum(on.map(x=>x.g*x.v[2]/100)),f:sum(on.map(x=>x.g*x.v[4]/100)),n:on.length}}
+function photoRows(items){return items.map((x,i)=>`<li class="pi ${x.on?'':'off'}">
+  <label class="pi-c"><input type="checkbox" data-pi="${i}" ${x.on?'checked':''} aria-label="Garder ${esc(x.n)}"></label>
+  <div class="pi-m"><span class="fn">${esc(x.n)}</span>
+    <span class="mini">${x.hidden?'<b>supposé</b> · ':''}${x.base?'valeurs de la table du carnet':'valeurs estimées'} · confiance ${esc(x.conf)}${x.basis?' · '+esc(x.basis):''}</span>
+    <div class="pi-q"><button class="icon-btn" data-a="pistep" data-i="${i}" data-v="-1" aria-label="Moins de ${esc(x.n)}">−</button><input id="pi-g-${i}" data-pig="${i}" inputmode="numeric" value="${x.g}" aria-label="Grammes de ${esc(x.n)}"><span>g</span><button class="icon-btn" data-a="pistep" data-i="${i}" data-v="1" aria-label="Plus de ${esc(x.n)}">+</button><span class="mini">(${x.lo}–${x.hi} g)</span></div></div>
+  <span class="fk num" id="pi-k-${i}">${kc(x.g*x.v[0]/100)}</span></li>`).join('')}
+function photoSum(items){const t=photoTotals(items);return`<div><b class="num">${kc(t.k)} kcal</b> <span class="muted small">(entre ${kc(t.lo)} et ${kc(t.hi)})</span></div><div class="small">P ${fmtN(t.p,0)} g · G ${fmtN(t.c,0)} g · L ${fmtN(t.f,0)} g</div>`}
+function sheetPhoto(s,head){const key=aiKey();
+  if(s.st==='busy')return head('Photo du plat')+`<div class="ph-busy" role="status"><span class="spin" aria-hidden="true"></span><p style="margin:0"><b>Analyse en cours…</b><br><span class="small muted">Claude identifie chaque aliment et estime les quantités. Compte 15 à 60 secondes.</span></p></div>`;
+  if(s.st==='review'){const r=s.res;return head(r.items.length?'Vérifie avant d’ajouter':'Rien de reconnu')+
+    (r.items.length?`<p class="small" style="margin:0"><b>${esc(r.dish||'Ton plat')}</b>. Ajuste les grammes si besoin : c’est ce qui compte le plus pour la précision.</p>
+    <ul class="pil">${photoRows(r.items)}</ul>
+    <div class="fq-p" id="pi-sum">${photoSum(r.items)}</div>
+    ${r.questions.length?`<div class="ins warn" style="border-top:0;padding:0"><i></i><div><b>Pour être plus précis</b><span>${r.questions.map(esc).join('<br>')}</span><span class="mini" style="display:block;margin-top:4px">Réponds dans « Précisions » puis relance l’analyse, ou corrige les grammes toi-même.</span></div></div>`:''}
+    ${r.notes?`<p class="mini" style="margin:0">${esc(r.notes)}</p>`:''}
+    <label class="field"><span>Repas</span><select id="pi-m">${MEALS.map((mn,i)=>`<option value="${i}" ${i===s.m?'selected':''}>${mn}</option>`).join('')}</select></label>
+    <div class="btn-row"><button class="btn" data-a="phretry">Corriger et relancer</button><button class="btn primary" data-a="phok" style="flex:1">Ajouter</button></div>
+    <p class="mini muted" style="margin:0">Estimation à partir d’une photo : compte environ 20 % d’écart, surtout sur l’huile et les sauces. Pèse de temps en temps pour te recaler.</p>`
+    :`<p class="small" style="margin:0">${esc(r.notes||'Aucun aliment reconnu sur cette photo.')}</p><button class="btn" data-a="phretry">Réessayer</button>`)}
+  if(s.st==='paste')return head('Réponse de Claude')+`<p class="small" style="margin:0">Dans l’app Claude, envoie la photo avec la consigne (déjà copiée : colle-la si elle n’apparaît pas). Puis copie toute la réponse et colle-la ici.</p>
+    <textarea id="ph-paste" class="in" rows="7" placeholder='{"dish": …}'></textarea>${s.err?`<p class="small" role="alert" style="margin:0;color:var(--accent)">${esc(s.err)}</p>`:''}<button class="btn primary" data-a="phpasteok">Lire la réponse</button>`;
+  return head('Photo du plat',!!s.prev)+`
+    <div class="ph-imgs">${(s.imgs||[]).map((d,i)=>`<figure><img src="${d}" alt="Photo ${i+1} du plat"><button class="icon-btn" data-a="phdelimg" data-i="${i}" aria-label="Retirer la photo ${i+1}">✕</button></figure>`).join('')}</div>
+    ${(s.imgs||[]).length<2?`<div class="btn-row"><button class="btn ${(s.imgs||[]).length?'':'primary'}" data-a="phcam">${(s.imgs||[]).length?'+ 2e angle (de côté)':'Prendre une photo'}</button><button class="btn" data-a="phlib">Galerie</button></div>`:''}
+    ${(s.imgs||[]).length?'':`<ul class="mini steps" style="margin:0;padding-left:18px"><li>Tout le plat dans le cadre, vu d’au-dessus et un peu de biais, bien éclairé.</li><li>Laisse un repère à côté : fourchette, main, canette ou emballage.</li><li>Une 2e photo de côté aide à juger la hauteur (riz, pâtes, purée).</li></ul>`}
+    <label class="field"><span>Précisions (facultatif mais très utile)</span><textarea id="ph-hint" class="in" rows="2" placeholder="Ex. 2 œufs au beurre, 150 g de riz cuit, sauce soja">${esc(s.hint||'')}</textarea></label>
+    ${s.err?`<p class="small" role="alert" style="margin:0;color:var(--accent)">${esc(s.err)}</p>`:''}
+    ${key?`<button class="btn primary block" data-a="phgo" ${(s.imgs||[]).length?'':'disabled'}>Analyser la photo</button><p class="mini muted" style="margin:0">La photo est envoyée à Claude (Anthropic) avec ta clé, seulement maintenant. Coût : quelques centimes par photo sur ton compte API.</p>`
+    :`<div class="card-in stack"><b>Analyse automatique</b><p class="small" style="margin:0">Il faut une clé de l’API Claude (compte séparé de l’abonnement, payé à l’usage : quelques centimes par photo). Crée-la sur <b>platform.claude.com</b>, rubrique <b>API keys</b>, après avoir ajouté du crédit dans <b>Billing</b>. Elle reste sur ce téléphone, jamais dans tes exports.</p>
+      <label class="field"><span>Clé API</span><input id="ph-key" type="password" autocomplete="off" placeholder="sk-ant-…" spellcheck="false"></label><button class="btn primary" data-a="phkey">Enregistrer la clé</button></div>`}
+    ${(s.imgs||[]).length?`<button class="btn ${key?'ghost':''} block" data-a="phapp">${key?'Ou p':'P'}asser par l’app Claude (sans clé)</button>`:''}`}
+NSHEETS.fphoto=sheetPhoto;
+function pickPhoto(cam){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cam)inp.setAttribute('capture','environment');inp.style.display='none';
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();const s=ui.sheet;if(!f||!s||s.type!=='fphoto')return;
+    try{const d=await shrinkPhoto(f);s.imgs=[...(s.imgs||[]),d].slice(0,2);s.err=null;s._focus=false;renderSheet();s._focus=true}catch(e){toast('Photo illisible. Essaie une autre.')}};
+  document.body.appendChild(inp);inp.click()}
+function syncPhotoForm(){const s=ui.sheet,h=$('#ph-hint');if(s&&h)s.hint=h.value}
+Object.assign(A,{
+  fphoto:()=>{const s=ui.sheet;ui.sheet={type:'fphoto',m:s?s.m:0,imgs:[],hint:'',st:'pick',prev:s&&s.type==='food'?{...s,q:''}:null};renderSheet()},
+  phcam:()=>{syncPhotoForm();pickPhoto(true)},phlib:()=>{syncPhotoForm();pickPhoto(false)},
+  phdelimg:el=>{syncPhotoForm();ui.sheet.imgs.splice(+el.dataset.i,1);ui.sheet._focus=false;renderSheet();ui.sheet._focus=true},
+  phkey:()=>{const v=($('#ph-key').value||'').trim();if(!/^sk-ant-[\w-]{20,}$/.test(v)){toast('Ça ne ressemble pas à une clé API (elle commence par « sk-ant- »).');return}
+    syncPhotoForm();try{localStorage.setItem(AIK,v);localStorage.removeItem(AIM)}catch(e){}ui.sheet._focus=false;renderSheet();ui.sheet._focus=true;toast('Clé enregistrée sur ce téléphone.')},
+  phkeydel:()=>{askConfirm('Effacer la clé API ?','L’analyse photo automatique sera désactivée sur ce téléphone.','Effacer',()=>{try{localStorage.removeItem(AIK);localStorage.removeItem(AIM)}catch(e){}ui.sheet=null;renderSheet();render();toast('Clé effacée.')})},
+  phgo:()=>{syncPhotoForm();analyzePhoto()},
+  phretry:()=>{const s=ui.sheet;s.st='pick';s.res=null;renderSheet();const h=$('#ph-hint');if(h)h.focus()},
+  pistep:el=>{const it=ui.sheet.res.items[+el.dataset.i],d=+el.dataset.v,st=it.g<60?5:it.g<200?10:25;it.g=Math.max(0,it.g+d*st);const inp=$('#pi-g-'+el.dataset.i);if(inp)inp.value=it.g;updPhoto(+el.dataset.i)},
+  phok:()=>{const s=ui.sheet,m=+$('#pi-m').value,L=s.res.items.filter(x=>x.on&&x.g>0);if(!L.length){toast('Aucun aliment coché.');return}
+    L.forEach(x=>addEntry(x.base?{k:'db:'+x.base.n,n:x.base.n,v:x.base.v,p:x.base.p,src:'db'}:{k:'ai:'+nrm(x.n),n:x.n,v:x.v,src:'photo'},m,x.g));
+    const t=photoTotals(L.map(x=>({...x,on:true})));ui.sheet=null;renderSheet();render();buzz(30);toast(`${L.length} aliment${L.length>1?'s':''} ajouté${L.length>1?'s':''} ${MEAL_ART[m]} : ${kc(t.k)} kcal.`)},
+  phapp:async()=>{const s=ui.sheet;syncPhotoForm();const txt=AI_APP_PROMPT+(s.hint&&s.hint.trim()?`\n\nPrécisions : ${s.hint.trim()}`:'');
+    try{await navigator.clipboard.writeText(txt)}catch(e){}
+    try{const files=await Promise.all(s.imgs.map(async(d,i)=>new File([await(await fetch(d)).blob()],`plat-${i+1}.jpg`,{type:'image/jpeg'})));
+      if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,text:txt})}catch(e){if(e&&e.name==='AbortError')return}
+    s.st='paste';s.err=null;renderSheet()},
+  phpasteok:()=>{const s=ui.sheet;try{const r=parsePasted($('#ph-paste').value);(r.items||[]).forEach(x=>{if(x)x.ref=-1});
+      s.res={dish:String(r.dish||'').slice(0,80),notes:String(r.notes||'').slice(0,400),questions:(r.questions||[]).slice(0,3).map(String),items:aiItems(r)};s.st='review';renderSheet()}
+    catch(e){s.err='Je n’arrive pas à lire cette réponse. Copie toute la réponse de Claude (le bloc qui commence par « { »).';renderSheet()}},
+});
+function updPhoto(i){const s=ui.sheet,it=s.res.items[i],k=$('#pi-k-'+i);if(k)k.textContent=kc(it.g*it.v[0]/100);const sm=$('#pi-sum');if(sm)sm.innerHTML=photoSum(s.res.items)}
+document.addEventListener('input',e=>{const t=e.target,s=ui.sheet;if(!s||s.type!=='fphoto'||!s.res)return;
+  if(t.dataset.pig!=null){const it=s.res.items[+t.dataset.pig],v=pn(t.value);it.g=v&&v>0?Math.min(3000,Math.round(v)):0;updPhoto(+t.dataset.pig)}});
+document.addEventListener('change',e=>{const t=e.target,s=ui.sheet;if(!s||s.type!=='fphoto'||!s.res)return;
+  if(t.dataset.pi!=null){s.res.items[+t.dataset.pi].on=t.checked;t.closest('.pi').classList.toggle('off',!t.checked);updPhoto(+t.dataset.pi)}});
 
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{

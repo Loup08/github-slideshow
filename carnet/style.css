@@ -503,3 +503,25 @@ details.custom>div{display:flex;flex-direction:column;gap:10px;padding-top:8px}
 .scan-l{position:absolute;left:10%;right:10%;top:50%;height:2px;background:var(--accent);box-shadow:0 0 0 1px rgba(255,255,255,.4)}
 .rest-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:6px}
 .rr.on{border-style:solid;border-color:var(--ink);color:var(--ink)}
+/* photo du plat */
+.ph-open{display:flex;align-items:center;justify-content:center;gap:8px}
+.ph-imgs{display:flex;gap:8px}
+.ph-imgs:empty{display:none}
+.ph-imgs figure{position:relative;margin:0;flex:1;max-width:50%}
+.ph-imgs img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;border:var(--bw) solid var(--line)}
+.ph-imgs .icon-btn{position:absolute;top:4px;right:4px;background:var(--surface);border-color:var(--line)}
+.card-in{background:var(--surface-2);border:var(--bw) solid var(--line);border-radius:8px;padding:12px}
+.ph-busy{display:flex;align-items:center;gap:14px;padding:18px 4px}
+.spin{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:4px solid var(--surface-2);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:3s}}
+.pil{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;border-top:1px solid var(--line);padding:10px 0}
+.pi.off .pi-m,.pi.off .fk{opacity:.45}
+.pi-c input{width:22px;height:22px;margin:2px 0 0}
+.pi-m{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pi .fn{font-weight:600;font-size:.92rem;overflow-wrap:anywhere}
+.pi .fk{font-family:var(--f-num);font-size:.9rem;padding-top:2px}
+.pi-q{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pi-q input{width:4.2rem;border:var(--bw) solid var(--line);border-radius:6px;padding:5px 6px;font-size:16px;text-align:center;background:var(--surface);color:var(--ink);font-family:var(--f-num)}
+.pi-q .icon-btn{border-color:var(--line);background:var(--surface-2);font-size:1.1rem}
