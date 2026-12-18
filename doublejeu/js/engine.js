@@ -190,7 +190,7 @@
       const amb = L.amb;
       for (let c = 0; c < 3; c++) {
         const v = (s(i0, j0, c) * (1 - tx) + s(i1, j0, c) * tx) * (1 - tz) + (s(i0, j1, c) * (1 - tx) + s(i1, j1, c) * tx) * tz;
-        const k = (amb + v * 0.9) / amb;
+        const k = Math.min(2.2, (amb + v * 0.8) / amb);
         if (c === 0) outC.r = k; else if (c === 1) outC.g = k; else outC.b = k;
       }
       return outC;
@@ -524,7 +524,7 @@
           const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2;
           const tr = 0.35;
           const p = [[x + Math.cos(a0) * tr, y, z + Math.sin(a0) * tr, 1], [x + Math.cos(a0) * r, y - h, z + Math.sin(a0) * r, 0], [x + Math.cos(a1) * r, y - h, z + Math.sin(a1) * r, 0], [x + Math.cos(a0) * tr, y, z + Math.sin(a0) * tr, 1], [x + Math.cos(a1) * r, y - h, z + Math.sin(a1) * r, 0], [x + Math.cos(a1) * tr, y, z + Math.sin(a1) * tr, 1]];
-          for (const [px, py, pz, a] of p) { pos.push(px, py, pz); col.push((lc.r * 0.55 + 0.45) * 0.1 * a, (lc.g * 0.55 + 0.45) * 0.1 * a, (lc.b * 0.55 + 0.45) * 0.1 * a); }
+          for (const [px, py, pz, a] of p) { pos.push(px, py, pz); col.push((lc.r * 0.55 + 0.45) * 0.055 * a, (lc.g * 0.55 + 0.45) * 0.055 * a, (lc.b * 0.55 + 0.45) * 0.055 * a); }
         }
       }
       const g = new T.BufferGeometry();
@@ -532,7 +532,7 @@
       g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
       g.computeBoundingSphere();
       const cm = new T.Mesh(g, new T.ShaderMaterial({
-        vertexShader: 'attribute vec3 color;varying vec3 vC;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);float d=distance(w.xyz,cameraPosition);vF=smoothstep(1.2,4.5,d)*(1.-smoothstep(30.,60.,d));vC=color;gl_Position=projectionMatrix*viewMatrix*w;}',
+        vertexShader: 'attribute vec3 color;varying vec3 vC;varying float vF;void main(){vec4 w=modelMatrix*vec4(position,1.);float d=distance(w.xyz,cameraPosition);vF=smoothstep(2.,7.,d)*(1.-smoothstep(30.,60.,d));vC=color;gl_Position=projectionMatrix*viewMatrix*w;}',
         fragmentShader: 'varying vec3 vC;varying float vF;void main(){gl_FragColor=vec4(vC*vF,1.);}',
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
       cm.renderOrder = 5;

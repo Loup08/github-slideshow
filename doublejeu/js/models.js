@@ -38,7 +38,7 @@
   const glow = (hex, k = 3) => glowM[hex + '_' + k] || (glowM[hex + '_' + k] = new T.MeshBasicMaterial({ color: new T.Color(hex).multiplyScalar(k) }));
   MD.glow = glow;
   const shadowG = new T.CircleGeometry(0.5, 14);
-  const shadowM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.38, depthWrite: false });
+  const shadowM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.6, depthWrite: false, alphaMap: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#888'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })() });
   function blob(g, r) { const s = new T.Mesh(shadowG, shadowM); s.rotation.x = -Math.PI / 2; s.position.y = 0.02; s.scale.setScalar(r || 1); s.renderOrder = 1; g.add(s); return s; }
 
   /* ------------------------------------------------------------ apparences */

@@ -185,6 +185,7 @@
     marks.length = 0;
     if (laserG) laserG.visible = false;
     AU.stopAll();
+    radioQ.length = 0; radioT = 0; $('radio').style.display = 'none';
     flash.intensity = 0; flash2.intensity = 0;
   }
 
@@ -2799,5 +2800,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
 
   // Débogage (console) : DJG.debug
-  G.debug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)) };
+  G.debug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
 })();
