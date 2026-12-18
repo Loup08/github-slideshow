@@ -42,8 +42,19 @@
 <div class="sr" id="live" aria-live="assertive" aria-atomic="true"></div>
 <input type="file" id="imp-file" accept="application/json,.json,text/plain" hidden>
 <input type="file" id="ph-file" accept="image/*" hidden>
-<script src="lib.js"></script>
-<script src="foods.js"></script>
-<script src="app.js"></script>
+<script>
+/* chargement du code + garde-fou de mise à jour : si le code chargé est plus ancien que cette page
+   (cache du téléphone), on vide le cache et on recharge le code sous une nouvelle adresse */
+window.CDF_V='3.8.0';
+(function(){var V=window.CDF_V,K='cdf-upd-'+V,b='',n=0;
+  try{b=sessionStorage.getItem('cdf-bust')||'';n=+(sessionStorage.getItem(K)||0)}catch(e){}
+  var q='?v='+V+(b?'&b='+b:'');
+  document.write('<script src="lib.js'+q+'"><\/script><script src="foods.js'+q+'"><\/script><script src="app.js'+q+'"><\/script>');
+  function fix(){if(n>=2)return;try{sessionStorage.setItem(K,String(n+1));sessionStorage.setItem('cdf-bust',String(Date.now()))}catch(e){return}
+    var go=function(){location.reload()};
+    if(window.caches)caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return/^cdf-v/.test(k)}).map(function(k){return caches.delete(k)}))}).then(go,go);else go()}
+  window.addEventListener('load',function(){if(window.CDF_APP_V!==V)fix()});
+})();
+</script>
 </body>
 </html>

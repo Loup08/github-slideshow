@@ -1,5 +1,6 @@
 (function(){
 "use strict";
+window.CDF_APP_V='3.8.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -407,7 +408,9 @@ function render(keepSheet){
 function renderNow(keepSheet){
   {const ae=document.activeElement,v=$('#view');if(ae&&v&&v.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))ae.blur()}
   applyA11y();
-  $('#view').innerHTML=({seance:vSeance,histo:vHisto,prog:vProg,nutri:vNutri,corps:vCorps,outils:vOutils})[ui.tab]();
+  const V={seance:vSeance,histo:vHisto,prog:vProg,nutri:vNutri,corps:vCorps,outils:vOutils};if(!V[ui.tab])ui.tab='seance';
+  try{$('#view').innerHTML=V[ui.tab]()}
+  catch(err){console.error(err);$('#view').innerHTML=`<section class="card stack" role="alert"><h2>Cet écran a planté</h2><p class="small" style="margin:0">Tes données ne sont pas touchées. Recharge l’appli ; si ça recommence, envoie ce message à qui t’aide : <span class="num">${esc(String(err&&err.message||err).slice(0,160))}</span></p><button class="btn primary" data-a="hardreload">Recharger l’appli</button></section>`}
   document.querySelectorAll('#tabs button').forEach(bt=>{if(bt.dataset.tab===ui.tab)bt.setAttribute('aria-current','page');else bt.removeAttribute('aria-current');
     const dot=bt.querySelector('.dot');if(bt.dataset.tab==='seance'&&S.active&&ui.tab!=='seance'){if(!dot)bt.insertAdjacentHTML('beforeend','<span class="dot" aria-label="Séance en cours"></span>')}else if(dot)dot.remove()});
   if(!(keepSheet&&ui.sheet))renderSheet();renderRest();
@@ -1549,6 +1552,7 @@ function nutriChange(e){const t=e.target,s=ui.sheet;
   return false}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fd-q'){e.preventDefault();A.foff()}if(e.key==='Enter'&&e.target.id==='sc-code'){e.preventDefault();A.fcode()}if(e.key==='Enter'&&e.target.id==='fq-n'){e.preventDefault();A.fqok()}});
 Object.assign(A,NA);
+A.hardreload=()=>{lsSaveNow();const go=()=>location.reload();if(window.caches)caches.keys().then(ks=>Promise.all(ks.filter(k=>/^cdf-v/.test(k)).map(k=>caches.delete(k)))).then(go,go);else go()};
 /* ---------- photo du plat : analyse par Claude ---------- */
 /* La photo part chez Anthropic seulement quand on touche « Analyser ». La clé API reste sur ce téléphone
    (hors des données du carnet : jamais exportée ni synchronisée). */

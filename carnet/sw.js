@@ -1,19 +1,28 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
-const VERSION='cdf-v3.7.0';
+/* VERSION : même numéro que CDF_V dans index.html et CDF_APP_V dans app.js */
+const VERSION='cdf-v3.8.0';
 const STATE='cdf-state';
 const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';
 
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k!==VERSION&&k!==STATE&&k!=='cdf-fonts'&&k!=='cdf-demos')await caches.delete(k);
   await self.clients.claim();await checkReminder();})())});
 
+/* le code de l'appli : réseau d'abord (toujours la dernière version), cache si hors ligne ou réseau trop lent */
+function netFirst(e,r){
+  const fromCache=()=>caches.match(r,{ignoreSearch:true});
+  const net=fetch(r,{cache:'no-cache'}).then(res=>{if(res.ok){const cp=res.clone();e.waitUntil(caches.open(VERSION).then(c=>c.put(r,cp)))}return res});
+  return new Promise(resolve=>{let done=false;const fin=x=>{if(!done&&x){done=true;resolve(x)}};
+    net.then(fin,()=>fromCache().then(h=>{if(h)fin(h);else if(!done){done=true;resolve(Response.error())}}));
+    setTimeout(()=>fromCache().then(fin),4000)})}
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
     if(u.pathname.includes('/demos/')){e.respondWith(caches.open('cdf-demos').then(c=>c.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
-    if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
+    if(r.mode==='navigate'){e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
+    if(/\/(?:index\.html|app\.js|lib\.js|foods\.js|style\.css)$/.test(u.pathname)){e.respondWith(netFirst(e,r));return}
     e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{const net=fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(r,cp))}return res}).catch(()=>hit);return hit||net}));return}
   if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){
     e.respondWith(caches.open('cdf-fonts').then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{c.put(r,res.clone());return res}))))}
