@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Widget météo animé</title>
+<meta name="claude:search" content="Un widget météo animé en forme de carte carrée : la nuit se lève sur une aube, le soleil monte en arc, la température grimpe de 3° à 18°, les nuages et les prévisions de la semaine arrivent. On peut lire, mettre en pause, rejouer, faire défiler la timeline et activer le son. Motion design de type widget d'écran d'accueil, avec sa fiche de réalisation plan par plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9ecff,#0f0d24);--ink:light-dark(#0f1b33,#eef0ff);--mute:light-dark(#3a4866,#a9acd0);--panel:light-dark(#ffffff,#1a1738);--line:light-dark(#b4d2ee,#2e2a5a);--acc:#ffb703}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Fredoka,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 50% 30%,light-dark(#fff6,#3b2f7a55),transparent 70%)}
+.wrap{position:relative;max-width:1100px;margin:0 auto;padding:28px 16px 56px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:600;margin:0 0 8px;text-align:center}
+.lede{margin:0 auto 24px;max-width:56ch;text-align:center;color:var(--mute)}
+.stage{width:100%;display:flex;justify-content:center}
+.fit{position:relative}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:520px;margin:18px auto 0}
+button{font:500 16px Fredoka,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1200}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;gap:12px;align-items:center;width:100%}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+#t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.note{text-align:center;font-size:13px;color:var(--mute);margin:8px 0 0}
+h2{font-size:28px;line-height:1.1;font-weight:600;margin:48px 0 6px}
+.sub{color:var(--mute);margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:18px;overflow:hidden;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+td:first-child{white-space:nowrap;font-weight:600}
+tr:last-child td{border-bottom:0}
+
+/* --- the widget (fixed 400px stage, scaled to fit) --- */
+.card{position:absolute;left:0;top:0;width:400px;height:400px;transform:scale(var(--k,1));transform-origin:0 0;border-radius:36px;overflow:hidden;box-shadow:0 30px 60px -20px #0b0820aa,0 0 0 1px #ffffff22 inset;color:#fff;isolation:isolate}
+.cam,.shake{position:absolute;inset:-14px}
+.cam{transform-origin:60% 40%}
+.sky{position:absolute;inset:0}
+.night{background:linear-gradient(#0c0a2c,#2a2166 68%,#4b3b8c)}
+.dawn{background:linear-gradient(#3a2e7c,#df5f7f 58%,#ffb48a)}
+.day{background:linear-gradient(#2c8ae6,#66c1ff 62%,#c4ebff)}
+.star{position:absolute;border-radius:50%;background:#fff}
+.moon{position:absolute;left:286px;top:80px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fffdf3,#e4e0ff 72%);box-shadow:0 0 34px 8px #d9d4ff66}
+.moon i{position:absolute;border-radius:50%;background:#cfc9f0}
+.sun{position:absolute;left:262px;top:88px;width:86px;height:86px}
+.glow{position:absolute;inset:-110px;border-radius:50%;background:radial-gradient(#ffd75acc,#ffab3c44 38%,transparent 68%);mix-blend-mode:screen;opacity:0}
+.rays{position:absolute;inset:-36px;width:158px;height:158px;opacity:0}
+.body{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fffbd6,#ffd23f 52%,#ffa21a);box-shadow:0 0 24px 4px #ffcf4a99;transform-origin:50% 100%}
+.cloud{position:absolute}
+.hills{position:absolute;left:-10px;bottom:0;width:440px;height:150px}
+.txt{position:absolute;inset:0;z-index:3;text-shadow:0 2px 18px #0005}
+.city{position:absolute;left:26px;top:22px;font-size:17px;font-weight:500;display:flex;gap:6px;align-items:center;opacity:.95}
+#temp{position:absolute;left:20px;top:46px;font-size:108px;font-weight:600;line-height:1;letter-spacing:-2px;transform-origin:0 100%;color:#ddd9ff}
+#deg{font-weight:500}
+.cond{position:absolute;left:28px;top:162px;height:30px;font-size:21px;font-weight:500;overflow:hidden;width:220px}
+.cond span{display:inline-block}
+.cond>div{position:absolute;left:0;top:0;white-space:nowrap}
+.fc{position:absolute;left:14px;right:14px;bottom:14px;height:96px;z-index:3;border-radius:24px;background:#ffffff30;border:1px solid #ffffff50;text-shadow:0 1px 8px #0004;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;opacity:0}
+.d{display:grid;justify-items:center;gap:2px;font-size:14px;font-weight:500}
+.d b{font-size:17px;font-weight:600}
+.d svg{width:30px;height:30px}
+.veil{position:absolute;inset:0;background:#0c0a2c;opacity:0;z-index:5;pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff3c8;mix-blend-mode:screen;opacity:0;z-index:4;pointer-events:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(7em + 12px);text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:500}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Widget météo animé</h1>
+  <p class="lede">Une aube en treize secondes, réalisée plan par plan : la lune se couche, le soleil se lève en arc, la température monte et la semaine s'affiche.</p>
+
+  <div class="stage" id="stage">
+    <div class="fit" id="fit">
+      <div class="card" id="card" role="img" aria-label="Widget météo : Paris, 18 degrés, ensoleillé, prévisions sur cinq jours">
+        <div class="cam" id="cam"><div class="shake" id="shake">
+          <div class="sky night"></div>
+          <div class="sky dawn"></div>
+          <div class="sky day"></div>
+          <div id="stars"></div>
+          <div class="moon" id="moon"><i style="left:14px;top:18px;width:11px;height:11px"></i><i style="left:32px;top:30px;width:7px;height:7px"></i><i style="left:22px;top:38px;width:5px;height:5px"></i></div>
+          <div class="sun" id="sun">
+            <div class="glow" id="glow"></div>
+            <svg class="rays" id="rays" viewBox="0 0 158 158" aria-hidden="true"><g id="rayg" fill="#ffd23f" opacity=".85"></g></svg>
+            <div class="body" id="sunb"></div>
+          </div>
+          <div id="clouds"></div>
+          <svg class="hills" id="hillB" viewBox="0 0 440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92 C70 58 130 64 200 86 S330 60 440 80 V150 H0Z" fill="#3e9a63"/></svg>
+          <svg class="hills" id="hillF" viewBox="0 0 440 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 118 C90 90 160 96 240 112 S370 94 440 106 V150 H0Z" fill="#2f7d4f"/></svg>
+        </div></div>
+        <div class="txt">
+          <div class="city"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Paris</div>
+          <div id="temp"><span id="tv">3</span><span id="deg">°</span></div>
+          <div class="cond"><div id="c1">Nuit claire</div><div id="c2">Ensoleillé</div></div>
+        </div>
+        <div class="fc" id="fc"></div>
+        <div class="flash" id="flash"></div>
+        <div class="veil" id="veil"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <button id="play" type="button">Pause</button>
+    <button id="again" type="button">Rejouer</button>
+    <button id="snd" type="button" aria-pressed="false">Son coupé</button>
+    <div class="bar"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans l'animation"><span id="t">0,0 s / 12,8 s</span></div>
+  </div>
+  <p class="note">Météo d'exemple. Le son est synthétisé en direct dans le navigateur.</p>
+
+  <h2>Fiche de réalisation</h2>
+  <p class="sub">Un changement par plan, une lumière qui raconte, une caméra qui respire, un son sur chaque impact.</p>
+  <table class="stack">
+    <thead><tr><th>Temps</th><th>À l'écran</th><th>Mouvement</th><th>Lumière</th><th>Caméra</th><th>Son</th></tr></thead>
+    <tbody id="sheet"></tbody>
+  </table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- direction sheet ---------- */
+const sheet = [
+  ['0–2 s','Nuit, lune, 3°','Étoiles qui scintillent, lune qui flotte','Nuit froide, lune seule source claire','Poussée lente 1 → 1,05','Nappe douce'],
+  ['2–3 s','La lune se couche','Petit saut d\'anticipation puis chute en arc','Le ciel vire au corail','Poussée continue','Whoosh'],
+  ['3–4,5 s','Le soleil se lève','Écrasement, étirement en montée, écrasement à l\'arrivée, rebond amorti','Éclat sur l\'arrivée, halo additif','Secousse de 5 px sur l\'impact','Montée, silence, impact grave'],
+  ['4–6 s','3° → 18°, « Ensoleillé »','Compteur qui décélère, lettres qui glissent dans un masque, le chiffre saute','Le degré prend la couleur du soleil','Punch-in 1,07 → 1','Ticks, pop et carillon'],
+  ['6–8,6 s','Nuages et prévisions','Nuages en décalé avec léger dépassement, icônes qui oscillent','Jour plein, panneau givré','Parallaxe 3 plans','Whoosh léger, clics'],
+  ['8,6–12,8 s','Tenue, puis la nuit revient','Soleil qui respire, nuages qui dérivent','Lumière stable puis fondu au noir','Poussée très lente','Nappe, whoosh de sortie']
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#sheet').innerHTML = sheet.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('');
+
+/* ---------- seeded randomness ---------- */
+let seed = 20261220;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ---------- build scene ---------- */
+const stars = Array.from({length: 46}, () => ({x: rnd() * 420, y: rnd() * 240, s: rnd() < .18 ? 3 : 2, d: rnd() * .7}));
+$('#stars').innerHTML = stars.map(s => `<i class="star" style="left:${s.x.toFixed(1)}px;top:${s.y.toFixed(1)}px;width:${s.s}px;height:${s.s}px"></i>`).join('');
+
+$('#rayg').innerHTML = Array.from({length: 12}, (_, i) => `<rect x="76" y="2" width="6" height="22" rx="3" transform="rotate(${i * 30} 79 79)"/>`).join('');
+
+const cloudPath = 'M26 52 C8 52 4 30 22 27 C22 10 46 6 54 20 C62 4 92 8 92 30 C108 30 110 52 94 52 Z';
+const clouds = [
+  {l: 232, t: 40, w: 76, o: .7, from: -320},
+  {l: 214, t: 168, w: 116, o: .92, from: 280},
+  {l: 300, t: 206, w: 128, o: 1, from: 320}
+];
+$('#clouds').innerHTML = clouds.map((c, i) => `<svg class="cloud" id="cl${i}" viewBox="0 0 112 56" style="left:${c.l}px;top:${c.t}px;width:${c.w}px;opacity:${c.o}" aria-hidden="true"><path d="${cloudPath}" fill="#fff"/></svg>`).join('');
+
+const ic = {
+  sun: '<circle cx="16" cy="16" r="7" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round"><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>',
+  cloud: '<path d="M9 25c-4 0-6-3-5-6 1-2 3-3 5-3 0-5 5-8 9-6 2-3 8-3 10 1 3 0 5 3 4 6 0 5-3 8-6 8Z" fill="#fff"/>',
+  rain: '<path d="M9 19c-4 0-6-3-5-6 1-2 3-3 5-3 0-5 5-8 9-6 2-3 8-3 10 1 3 0 5 3 4 6 0 5-3 8-6 8Z" fill="#e8f2ff"/><g stroke="#8fd0ff" stroke-width="2.5" stroke-linecap="round"><path d="M11 24l-2 5M17 24l-2 5M23 24l-2 5"/></g>',
+  part: '<circle cx="20" cy="12" r="6" fill="#ffd23f"/><path d="M8 27c-4 0-6-3-5-6 1-2 3-3 5-3 0-5 5-8 9-6 2-3 8-3 10 1 3 0 5 3 4 6 0 5-3 8-6 8Z" fill="#fff"/>'
+};
+const days = [['Lun','sun',19],['Mar','cloud',16],['Mer','rain',14],['Jeu','part',17],['Ven','sun',20]];
+$('#fc').innerHTML = days.map(([d, k, t]) => `<div class="d"><span>${d}</span><svg viewBox="0 0 32 32" aria-hidden="true">${ic[k]}</svg><b>${t}°</b></div>`).join('');
+
+const split = el => { el.innerHTML = [...el.textContent].map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join(''); };
+split($('#c1')); split($('#c2'));
+
+/* ---------- fit the 400px stage ---------- */
+const fit = $('#fit'), card = $('#card');
+const resize = () => { const s = Math.min($('#stage').clientWidth, 480); fit.style.width = fit.style.height = s + 'px'; card.style.setProperty('--k', s / 400); };
+const ro = new ResizeObserver(resize); ro.observe($('#stage'));
+
+/* ---------- sound (synthesised, no files) ---------- */
+let ac = null, out, pad, nb, soundOn = false, scrubbing = false;
+const initAudio = () => {
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+  pad = ac.createGain(); pad.gain.value = 0;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
+  lp.connect(pad); pad.connect(out);
+  [196, 246.94, 293.66, 392].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = i % 2 ? 7 : -7; g.gain.value = .25; o.connect(g).connect(lp); o.start(); });
+};
+const PAD = .07; // about -23 dB
+const padTo = (v, d) => { if (!ac) return; const t = ac.currentTime; pad.gain.cancelScheduledValues(t); pad.gain.setTargetAtTime(soundOn ? v : 0, t, d); };
+const env = (g, t, a, p, r) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + r); };
+const noise = (t, d) => { const s = ac.createBufferSource(); s.buffer = nb; s.start(t, rnd(), d + .05); return s; };
+const osc = (type, t, f0, f1, d) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d); o.start(t); o.stop(t + d + .05); return o; };
+const sfx = {
+  whoosh(d = .55, f0 = 400, f1 = 2400, v = .3) { const t = ac.currentTime, b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.Q.value = 1.3; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, t, d * .6, v, d * .4); noise(t, d).connect(b).connect(g).connect(out); },
+  riser(d = 1.2) { const t = ac.currentTime, h = ac.createBiquadFilter(), g = ac.createGain(); h.type = 'highpass'; h.frequency.setValueAtTime(200, t); h.frequency.exponentialRampToValueAtTime(5000, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + d); g.gain.linearRampToValueAtTime(.0001, t + d + .03); noise(t, d).connect(h).connect(g).connect(out);
+    const g2 = ac.createGain(); g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.05, t + d); g2.gain.linearRampToValueAtTime(.0001, t + d + .03); osc('sawtooth', t, 110, 440, d).connect(g2).connect(out); },
+  thud() { const t = ac.currentTime, g = ac.createGain(); env(g, t, .005, .9, .5); osc('sine', t, 150, 40, .5).connect(g).connect(out);
+    const l = ac.createBiquadFilter(), g2 = ac.createGain(); l.type = 'lowpass'; l.frequency.value = 500; env(g2, t, .002, .4, .15); noise(t, .2).connect(l).connect(g2).connect(out); },
+  tick() { const t = ac.currentTime, g = ac.createGain(); env(g, t, .001, .05, .03); osc('square', t, 2300, 0, .04).connect(g).connect(out); },
+  pop(v = .3) { const t = ac.currentTime, g = ac.createGain(); env(g, t, .004, v, .12); osc('sine', t, 520, 980, .1).connect(g).connect(out); },
+  click() { const t = ac.currentTime, g = ac.createGain(); env(g, t, .002, .14, .06); osc('triangle', t, 1300, 900, .06).connect(g).connect(out); },
+  chime() { const t = ac.currentTime; [880, 1318.5, 1760].forEach((f, i) => { const g = ac.createGain(); env(g, t + i * .04, .01, .1, 1.3); osc('sine', t + i * .04, f, 0, 1.4).connect(g).connect(out); }); }
+};
+
+/* ---------- master timeline ---------- */
+const D = 12.8;
+const tl = gsap.timeline({paused: true, onUpdate: sync, onComplete: loop});
+const live = () => soundOn && ac && !scrubbing && tl.isActive();
+const S = (n, ...a) => () => { if (live()) sfx[n](...a); };
+
+gsap.set('.dawn,.day', {opacity: 0});
+gsap.set('#sun', {x: -70, y: 330});
+gsap.set('#sunb', {scaleX: 1, scaleY: 1});
+gsap.set('#hillB,#hillF', {filter: 'brightness(.32) saturate(.5)'});
+clouds.forEach((c, i) => gsap.set('#cl' + i, {x: c.from}));
+gsap.set('#fc', {y: 30});
+gsap.set('.d', {y: 36, opacity: 0, scale: .6});
+gsap.set('#c2 span', {yPercent: 115});
+
+// Beat 1 — night, idle life, slow push in
+tl.to('#cam', {scale: 1.05, duration: 3, ease: 'sine.inOut'}, 0)
+  .to('#moon', {y: -5, duration: 1, yoyo: true, repeat: 1, ease: 'sine.inOut'}, 0)
+  .call(() => padTo(PAD, .4), null, 0);
+$$('.star').forEach((el, i) => tl.to(el, {opacity: .2, duration: .4, yoyo: true, repeat: 3, ease: 'sine.inOut'}, stars[i].d));
+
+// Beat 2 — moon anticipates, then sets on an arc
+tl.to('#moon', {y: -13, scale: 1.05, duration: .25, ease: 'power1.out'}, 2)
+  .to('#moon', {x: 150, duration: .8, ease: 'power1.in'}, 2.25)
+  .to('#moon', {y: 270, scale: .9, duration: .8, ease: 'power3.in'}, 2.25)
+  .call(S('whoosh', .6, 600, 2000, .25), null, 2.25)
+  .to('.dawn', {opacity: 1, duration: 1.2, ease: 'sine.inOut'}, 2.3)
+  .to('.star', {opacity: 0, duration: .5, stagger: .012, ease: 'power2.in'}, 2.4)
+  .to('#hillB,#hillF', {filter: 'brightness(1) saturate(1)', duration: 1.8, ease: 'sine.inOut'}, 2.6)
+  .call(S('riser', 1.2), null, 2.66);
+
+// Beat 3 — sun: anticipation, stretch on the rise, squash on landing, damped settle
+tl.call(() => { if (live()) padTo(.0001, .08); }, null, 3.3)           // silence before the climax
+  .to('#sun', {y: 342, duration: .2, ease: 'power1.out'}, 3.0)
+  .to('#sunb', {scaleX: 1.2, scaleY: .8, duration: .2, ease: 'power2.out'}, 3.0)
+  .to('#sun', {y: 0, duration: .62, ease: 'expo.out'}, 3.2)
+  .to('#sun', {x: 0, duration: .66, ease: 'power2.out'}, 3.2)
+  .to('#sunb', {scaleX: .84, scaleY: 1.22, duration: .18, ease: 'power2.out'}, 3.2)
+  .to('#sunb', {scaleX: 1.15, scaleY: .87, duration: .14, ease: 'power2.in'}, 3.72)
+  .to('#sunb', {scaleX: 1, scaleY: 1, duration: .7, ease: 'elastic.out(1,.35)'}, 3.86)
+  .to('#glow', {opacity: .55, scale: .9, duration: .6}, 3.2)
+  .fromTo('#glow', {opacity: 1, scale: 1.6}, {opacity: .85, scale: 1, duration: 1.1, ease: 'expo.out', immediateRender: false}, 3.86)
+  .fromTo('#flash', {opacity: .45}, {opacity: 0, duration: .6, ease: 'power2.out', immediateRender: false}, 3.86)
+  .fromTo('#rays', {opacity: 0, scale: .4, rotation: 0}, {opacity: 1, scale: 1, duration: .8, ease: 'back.out(2)', immediateRender: false}, 3.86)
+  .to('#rays', {rotation: 75, duration: D - 4.7, ease: 'sine.inOut'}, 4.66)
+  .to('#shake', {keyframes: {x: [0, 5, -4, 3, -2, 0], y: [0, -3, 3, -2, 1, 0]}, duration: .26, ease: 'power1.out'}, 3.86)
+  .to('.day', {opacity: 1, duration: 1.1, ease: 'sine.inOut'}, 3.5)
+  .call(S('thud'), null, 3.86)
+  .call(() => { if (live()) padTo(PAD, .05); }, null, 3.86);
+
+// Beat 4 — the number climbs, the word swaps, the number jumps
+const tv = $('#tv'), cnt = {v: 3};
+tl.to(cnt, {v: 18, duration: 1.5, ease: 'power2.out', onUpdate() { const n = Math.round(cnt.v); if (+tv.textContent !== n) { tv.textContent = n; if (live()) sfx.tick(); } }}, 4.0)
+  .to('#temp', {color: '#ffffff', duration: 1, ease: 'sine.inOut'}, 4.0)
+  .to('#c1 span', {yPercent: -115, duration: .35, ease: 'power2.in', stagger: .025}, 4.2)
+  .to('#c2 span', {yPercent: 0, duration: .6, ease: 'expo.out', stagger: .03}, 4.45)
+  .to('#temp', {scaleX: 1.06, scaleY: .9, duration: .12, ease: 'power2.out'}, 5.38)
+  .to('#temp', {y: -10, scaleX: .95, scaleY: 1.08, duration: .18, ease: 'power2.out'}, 5.5)
+  .to('#temp', {y: 0, scaleX: 1, scaleY: 1, duration: .7, ease: 'elastic.out(1,.4)'}, 5.68)
+  .to('#deg', {color: '#ffd23f', duration: .3}, 5.5)
+  .fromTo('#cam', {scale: 1.07}, {scale: 1, duration: .6, ease: 'expo.out', immediateRender: false}, 5.5)
+  .call(S('pop'), null, 5.5)
+  .call(S('chime'), null, 5.52);
+
+// Beat 5 — clouds in three depths, then the week
+tl.call(S('whoosh', .7, 300, 1400, .16), null, 5.95);
+clouds.forEach((c, i) => tl.to('#cl' + i, {x: 0, duration: 1.8 - i * .2, ease: 'back.out(1.2)'}, 5.9 + i * .15));
+tl.to('#fc', {opacity: 1, y: 0, duration: .6, ease: 'expo.out'}, 7.2)
+  .to('.d', {y: 0, opacity: 1, scale: 1, duration: .7, ease: 'back.out(2.2)', stagger: .09}, 7.4)
+  .fromTo('.d svg', {rotation: -20}, {rotation: 0, duration: 1.1, ease: 'elastic.out(1.1,.32)', stagger: .09, immediateRender: false}, 7.48);
+days.forEach((_, i) => tl.call(S('click'), null, 7.48 + i * .09));
+
+// Beat 6 — hold with idle life and parallax drift, then night falls
+tl.to('#cam', {scale: 1.025, duration: 6, ease: 'sine.inOut'}, 6.1)
+  .to('#sunb', {scale: 1.025, duration: 1.2, yoyo: true, repeat: 5, ease: 'sine.inOut'}, 4.6)
+  .to('#glow', {opacity: .7, duration: 1.2, yoyo: true, repeat: 5, ease: 'sine.inOut'}, 4.96)
+  .to('#cl0', {x: -8, duration: 4.4, ease: 'sine.inOut'}, 7.8)
+  .to('#cl1', {x: -18, duration: 4.4, ease: 'sine.inOut'}, 7.8)
+  .to('#cl2', {x: -30, duration: 4.4, ease: 'sine.inOut'}, 7.8)
+  .to('#hillF', {x: -8, duration: 6, ease: 'sine.inOut'}, 6.2)
+  .to('#hillB', {x: -3, duration: 6, ease: 'sine.inOut'}, 6.2)
+  .to('#veil', {opacity: 1, duration: .6, ease: 'power2.in'}, 12.2)
+  .call(S('whoosh', .55, 2200, 300, .14), null, 12.2)
+  .call(() => padTo(.02, .3), null, 12.2);
+
+/* ---------- transport ---------- */
+const playBtn = $('#play'), scrub = $('#scrub'), tOut = $('#t');
+const fmt = s => s.toFixed(1).replace('.', ',') + ' s';
+function sync() { if (!scrubbing) scrub.value = Math.round(tl.progress() * 1000); tOut.textContent = `${fmt(tl.time())} / ${fmt(D)}`; }
+function loop() { tl.pause(0); gsap.fromTo('#veil', {opacity: 1}, {opacity: 0, duration: .6, ease: 'power2.out'}); tl.play(0); setBtn(); }
+const setBtn = () => { playBtn.textContent = tl.paused() ? 'Lecture' : 'Pause'; };
+
+playBtn.addEventListener('click', () => { if (tl.paused()) { if (tl.progress() >= 1) tl.play(0); else tl.play(); } else { tl.pause(); padTo(.0001, .1); } if (!tl.paused()) padTo(PAD, .2); setBtn(); });
+$('#again').addEventListener('click', () => { gsap.set('#veil', {opacity: 0}); tl.play(0); padTo(PAD, .2); setBtn(); });
+$('#snd').addEventListener('click', async e => {
+  try { if (!ac) initAudio(); await ac.resume(); } catch (err) { e.currentTarget.textContent = 'Son indisponible'; return; }
+  soundOn = !soundOn;
+  e.currentTarget.setAttribute('aria-pressed', soundOn);
+  e.currentTarget.textContent = soundOn ? 'Son activé' : 'Son coupé';
+  padTo(soundOn && !tl.paused() ? PAD : .0001, .2);
+});
+scrub.addEventListener('input', () => { scrubbing = true; tl.pause(); gsap.set('#veil', {opacity: 0}); tl.progress(scrub.value / 1000); padTo(.0001, .1); setBtn(); });
+scrub.addEventListener('change', () => { scrubbing = false; });
+addEventListener('keydown', e => { if (e.target.closest('button,input')) return; if (e.code === 'Space') { e.preventDefault(); playBtn.click(); } });
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tl.time(10).pause(); }
+else tl.play(0);
+setBtn(); sync();
+}
+</script>
+</body>
+</html>
