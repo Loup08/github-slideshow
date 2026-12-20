@@ -1,0 +1,121 @@
+{
+ "episode": "partie-1",
+ "lines": [
+  {
+   "id": "l01",
+   "role": "lea",
+   "say": "Maman ?|Tu es rentrée ?",
+   "sub": "Maman ? Tu es rentrée ?",
+   "pause": 0.5
+  },
+  {
+   "id": "l02",
+   "role": "lea",
+   "say": "Un message...",
+   "sub": "Un message…"
+  },
+  {
+   "id": "l03",
+   "role": "robot",
+   "say": "Vous avez un nouveau message.",
+   "sub": "Vous avez un nouveau message."
+  },
+  {
+   "id": "l04",
+   "role": "robot",
+   "say": "Reçu aujourd'hui, à vingt-trois heures quarante-sept.",
+   "sub": "Reçu aujourd’hui, à 23 h 47."
+  },
+  {
+   "id": "l05",
+   "role": "lea",
+   "say": "Quarante-sept ?|Mais il est quarante-quatre...",
+   "sub": "47 ? Mais il est 44…",
+   "pause": 0.45
+  },
+  {
+   "id": "l06",
+   "role": "msg",
+   "say": "Léa.|C'est moi.|Enfin...|c'est toi.",
+   "sub": "Léa. C’est moi. Enfin… c’est toi.",
+   "pause": 0.5
+  },
+  {
+   "id": "l07",
+   "role": "msg",
+   "say": "Ne monte pas l'escalier.|Quoi qu'il arrive,|ne monte pas.",
+   "sub": "Ne monte pas l’escalier. Quoi qu’il arrive, ne monte pas.",
+   "pause": 0.42
+  },
+  {
+   "id": "l08",
+   "role": "msg",
+   "say": "Il connaît...|ta voix.",
+   "sub": "Il connaît ta voix.",
+   "pause": 0.5
+  },
+  {
+   "id": "l09",
+   "role": "chose",
+   "say": "Léa...|Viens.|Monte.",
+   "sub": "Léa… Viens. Monte.",
+   "pause": 0.4
+  },
+  {
+   "id": "l10",
+   "role": "lea",
+   "say": "Non.|Non, non, non...|Je ne monte pas.",
+   "sub": "Non. Non, non, non… Je ne monte pas.",
+   "speed": 1.08,
+   "pause": 0.3
+  },
+  {
+   "id": "l11",
+   "role": "lea",
+   "say": "Léa.|C'est moi.|Enfin...|c'est toi.",
+   "sub": "Léa. C’est moi. Enfin… c’est toi.",
+   "speed": 1.02,
+   "pause": 0.38
+  },
+  {
+   "id": "l12",
+   "role": "lea",
+   "say": "Ne monte pas l'escalier...",
+   "sub": "Ne monte pas l’escalier…",
+   "speed": 1.02
+  },
+  {
+   "id": "l13",
+   "role": "chose",
+   "say": "Trop...|tard.",
+   "sub": "Trop tard.",
+   "pause": 0.25
+  },
+  {
+   "id": "l14",
+   "role": "robot",
+   "say": "Message enregistré.",
+   "sub": "Message enregistré."
+  },
+  {
+   "id": "l16",
+   "role": "robot",
+   "say": "Reçu aujourd'hui, à vingt-trois heures cinquante et une.",
+   "sub": "Reçu aujourd’hui, à 23 h 51."
+  },
+  {
+   "id": "l17",
+   "role": "maman",
+   "say": "Léa ?|C'est maman...",
+   "sub": "Léa ? C’est maman…",
+   "pause": 0.4
+  },
+  {
+   "id": "l18",
+   "role": "maman",
+   "say": "N'ouvre pas la porte.|Ce n'est pas moi.",
+   "sub": "N’ouvre pas la porte. Ce n’est pas moi.",
+   "pause": 0.5
+  }
+ ]
+}
