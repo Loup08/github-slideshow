@@ -1,0 +1,23 @@
+{
+ "note": "Voix ElevenLabs générées via Higgsfield (text2speech_v2) : une prise par voix, découpée ici réplique par réplique. Léa : Elodie, répondeur : Arthur, maman : Giselle.",
+ "sources": {"lea": "voix/sources/partie-1/lea.mp3", "robot": "voix/sources/partie-1/robot.mp3", "maman": "voix/sources/partie-1/maman.mp3"},
+ "cuts": [
+  {"id": "l01", "src": "lea",   "start": 0.00,  "end": 2.20,  "role": "lea",   "sub": "Maman ? Tu es rentrée ?"},
+  {"id": "l02", "src": "lea",   "start": 2.85,  "end": 3.91,  "role": "lea",   "sub": "Un message…"},
+  {"id": "l05", "src": "lea",   "start": 4.71,  "end": 8.10,  "role": "lea",   "sub": "47 ? Mais il est 44…"},
+  {"id": "l06", "src": "lea",   "start": 8.54,  "end": 12.34, "role": "msg",   "sub": "Léa. C’est moi. Enfin… c’est toi."},
+  {"id": "l07", "src": "lea",   "start": 12.84, "end": 16.98, "role": "msg",   "sub": "Ne monte pas l’escalier. Quoi qu’il arrive, ne monte pas."},
+  {"id": "l08", "src": "lea",   "start": 17.51, "end": 18.88, "role": "msg",   "sub": "Il connaît ta voix."},
+  {"id": "l09", "src": "lea",   "start": 19.64, "end": 22.69, "role": "chose", "sub": "Léa… Viens. Monte."},
+  {"id": "l10", "src": "lea",   "start": 22.99, "end": 26.10, "role": "lea",   "sub": "Non. Non, non, non… Je ne monte pas."},
+  {"id": "l11", "src": "lea",   "start": 8.54,  "end": 12.34, "role": "lea",   "sub": "Léa. C’est moi. Enfin… c’est toi."},
+  {"id": "l12", "src": "lea",   "start": 26.79, "end": 28.46, "role": "lea",   "sub": "Ne monte pas l’escalier…"},
+  {"id": "l13", "src": "lea",   "start": 29.22, "end": 30.40, "role": "chose", "sub": "Trop tard."},
+  {"id": "l03", "src": "robot", "start": 0.00,  "end": 2.04,  "role": "robot", "sub": "Vous avez un nouveau message."},
+  {"id": "l04", "src": "robot", "start": 2.72,  "end": 6.38,  "role": "robot", "sub": "Reçu aujourd’hui, à 23 h 47."},
+  {"id": "l14", "src": "robot", "start": 6.76,  "end": 8.27,  "role": "robot", "sub": "Message enregistré."},
+  {"id": "l16", "src": "robot", "start": 8.83,  "end": 12.12, "role": "robot", "sub": "Reçu aujourd’hui, à 23 h 51."},
+  {"id": "l17", "src": "maman", "start": 0.00,  "end": 2.25,  "role": "maman", "sub": "Léa ? C’est maman…"},
+  {"id": "l18", "src": "maman", "start": 3.28,  "end": 5.33,  "role": "maman", "sub": "N’ouvre pas la porte. Ce n’est pas moi."}
+ ]
+}

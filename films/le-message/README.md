@@ -7,21 +7,23 @@ Série de courts-métrages d'horreur animés, au format vertical pour TikTok. Il
 | `BIBLE.md` | L'univers, les règles, les personnages et le style. À lire avant chaque nouvel épisode. |
 | `engine.js` | Le moteur commun : décor, Léa, la chose, lumière, sous-titres, bibliothèque de sons, lecteur, export. |
 | `partie-1.js` | L'épisode : pistes de temps, caméra, sons, répliques. |
-| `partie-1.voix.json` | Le texte des répliques. Le signe « \| » découpe une réplique avec une pause. |
-| `voix/partie-1/` | Les voix générées (MP3) et leurs durées (`index.json`). |
+| `partie-1.voix.json` | Le texte des répliques (il sert aussi aux sous-titres). Le signe « \| » marque une pause. |
+| `voix/sources/partie-1/` | Les prises brutes : une par voix (Léa, répondeur, maman), générées avec ElevenLabs via Higgsfield. |
+| `partie-1.decoupe.json` | Où commence et finit chaque réplique dans les prises brutes, et quel personnage la dit. |
+| `voix/partie-1/` | Les répliques finales (MP3) et leurs durées (`index.json`). |
 | `index.html` | Le lecteur de la partie 1. |
-| `tools/voices.py` | Génère les voix avec Kokoro (voix française `ff_siwis`) et ffmpeg. |
+| `tools/decoupe.py` | Découpe les prises brutes en répliques et applique les effets de chaque personnage (ffmpeg seul). |
+| `tools/voices.py` | Ancienne méthode, gardée en secours : voix Kokoro générées en local (moins naturelles). |
 | `tools/render.js` | Exporte le MP4 TikTok : 1080 × 1920, 30 i/s, son mixé. |
 
 ## Commandes
 
 ```bash
-# 1. Les voix (il faut kokoro-onnx, soundfile, ffmpeg et les fichiers du modèle dans ./tts)
-pip install kokoro-onnx soundfile
-mkdir -p tts && cd tts
-curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
-curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-cd .. && python tools/voices.py partie-1
+# 1. Les voix : découper les prises brutes en répliques (il faut seulement ffmpeg)
+python tools/decoupe.py partie-1
+
+# Pour trouver les temps de coupe d'une nouvelle prise : les silences entre les phrases
+ffmpeg -i voix/sources/partie-1/lea.mp3 -af silencedetect=n=-35dB:d=0.3 -f null - 2>&1 | grep silence_
 
 # 2. Regarder : servir le dossier, puis ouvrir index.html
 npx serve .
@@ -40,9 +42,10 @@ Le plus simple : demander à Claude « Fais la partie 2 du Message », dans une 
 À la main :
 
 1. Copier `partie-1.voix.json` en `partie-2.voix.json`, et y écrire les nouvelles répliques.
-2. Lancer `python tools/voices.py partie-2`. Les durées s'affichent : elles fixent le montage.
-3. Copier `partie-1.js` en `partie-2.js`. Garder la structure (répliques, lumière, Léa, la chose, caméra, `frame`, `sound`), changer les temps et l'histoire. Mettre `voices:'voix/partie-2/'`.
-4. Copier `index.html` en `partie-2.html`, et charger `partie-2.js` à la place de `partie-1.js`.
-5. Lancer `node tools/render.js partie-2.html export/le-message-partie-2.mp4`.
+2. Générer une prise par voix avec ElevenLabs sur Higgsfield (Elodie pour Léa, Arthur pour le répondeur, Giselle pour maman) : toutes les répliques d'un personnage dans un seul texte, séparées par des points de suspension. Une prise par voix coûte moins cher et garde le même ton. La chose et le message n'ont pas de prise : ce sont des répliques de Léa, transformées par `decoupe.py`. On peut aussi enregistrer sa propre voix.
+3. Ranger les prises dans `voix/sources/partie-2/`, écrire `partie-2.decoupe.json` sur le modèle de la partie 1, puis lancer `python tools/decoupe.py partie-2`. Les durées s'affichent : elles fixent le montage.
+4. Copier `partie-1.js` en `partie-2.js`. Garder la structure (répliques, lumière, Léa, la chose, caméra, `frame`, `sound`), changer les temps et l'histoire. Mettre `voices:'voix/partie-2/'`.
+5. Copier `index.html` en `partie-2.html`, et charger `partie-2.js` à la place de `partie-1.js`.
+6. Lancer `node tools/render.js partie-2.html export/le-message-partie-2.mp4`.
 
 Un nouveau décor ou un nouveau personnage se dessine dans `engine.js`, pour que les épisodes suivants en profitent aussi.

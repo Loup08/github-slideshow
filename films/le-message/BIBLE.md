@@ -39,13 +39,13 @@ Pistes possibles : la partie 2 démarre à 23:47 derrière la porte, du point de
 
 ## Les personnages
 
-| Personnage | Apparence | Voix (`tools/voices.py`) |
+| Personnage | Apparence | Voix (ElevenLabs via Higgsfield, effets dans `tools/decoupe.py`) |
 | --- | --- | --- |
-| Léa | Sweat bleu-gris `#59607a`, jean `#3c4766`, queue de cheval brune qui suit chaque mouvement | `ff_siwis`, vitesse 0,96, petite pièce |
+| Léa | Sweat bleu-gris `#59607a`, jean `#3c4766`, queue de cheval brune qui suit chaque mouvement | Elodie, écho léger de petite pièce |
 | Le message | (voix seulement) | Voix de Léa, bande téléphone, cassette usée |
-| La chose | Silhouette noire très grande et maigre, tête allongée, bras jusqu'aux genoux, doigts longs, yeux pâles | Voix de Léa à 0,6 de la hauteur normale, doublée d'une octave fantôme, écho |
-| Le répondeur | Boîtier gris, voyant rouge, compteur vert | Voix plus grave aux formants décalés, numérique |
-| Maman | Pas encore montrée à l'écran | `ff_siwis` à 0,9 de la hauteur, au téléphone |
+| La chose | Silhouette noire très grande et maigre, tête allongée, bras jusqu'aux genoux, doigts longs, yeux pâles | Voix de Léa (Elodie) à 0,62 de la hauteur normale, doublée d'une octave fantôme, écho |
+| Le répondeur | Boîtier gris, voyant rouge, compteur vert | Arthur, bande étroite, léger grain numérique |
+| Maman | Pas encore montrée à l'écran | Giselle, bande téléphone |
 
 Pour montrer maman à l'image, ajouter une fonction `drawMaman` dans `engine.js`, sur le modèle de `drawLea`.
 
