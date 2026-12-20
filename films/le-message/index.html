@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le message · Partie 1</title>
+<meta name="claude:search" content="Court-métrage d'horreur animé au format vertical TikTok, partie 1 d'une série : une jeune femme seule dans une maison sombre écoute sur son répondeur un message laissé avec sa propre voix, trois minutes dans le futur. Voix de synthèse, sous-titres mot par mot, éclairs, lampe qui vacille, créature dans l'escalier, cliffhanger vers la partie 2. On le lance, on le met en pause et on le parcourt avec une barre de lecture ; la fiche de réalisation est en dessous.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,500;1,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080b;--panel:#11141b;--line:#232836;--ink:#e9e7e2;--dim:#9ba1ad;--red:#ff3b30;--cold:#a9c1e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 56px}
+h1,h2{font-family:"Special Elite",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin:0 0 10px}
+.top{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:28px;align-items:start}
+.player{width:min(100%,calc(82vh * 9 / 16),460px);margin:0 auto}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:9/16;box-shadow:0 20px 70px #000;border:1px solid #1c2029}
+canvas{display:block;width:100%;height:100%}
+#go{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;display:flex;align-items:center;gap:12px;padding:16px 24px;border:1px solid #ff3b3066;border-radius:999px;background:#120507d9;color:#ffd9d6;font:22px "Special Elite",Georgia,serif;cursor:pointer;box-shadow:0 0 40px #ff3b3033}
+#go svg{width:20px;height:20px;color:var(--red)}
+#go[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px;padding:8px 10px;background:var(--panel);border-radius:12px}
+.bar button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#181c26;color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.bar button:hover{border-color:var(--red)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+#seek{flex:1 1 100%;accent-color:var(--red);height:36px;order:9}
+#time{font-variant-numeric:tabular-nums;color:var(--dim);margin-inline-start:auto}
+.bar label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:var(--dim)}
+.bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.side p{color:var(--dim);max-width:62ch;margin:8px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:22px 0}
+.facts div{background:var(--panel);border-radius:12px;padding:12px 14px}
+.facts b{display:block;font:30px/1.1 VT323,monospace;color:var(--red)}
+.facts span{font-size:14px;color:var(--dim)}
+.side ol{margin:10px 0 0;padding-inline-start:22px;color:var(--dim)}
+.side ol li{margin:4px 0}
+.side code{color:var(--ink);background:#171b24;padding:1px 6px;border-radius:6px}
+section{margin-top:48px}
+.lead{color:var(--dim);margin:0 0 14px;max-width:70ch}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{text-align:start;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--dim);background:#161a23}
+td:first-child{font-weight:700;white-space:nowrap}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<div class="top">
+<div class="player">
+<div class="stage">
+<canvas id="stage" aria-label="Court-métrage vertical : Léa écoute un message sur son répondeur dans une maison sombre"></canvas>
+<button id="go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Lancer, avec le son</button>
+</div>
+<div class="bar">
+<button id="play" type="button" aria-label="Lecture">Lecture</button>
+<button id="again" type="button">Rejouer</button>
+<label><input id="snd" type="checkbox" checked> Son</label>
+<span id="time">0,0 s</span>
+<input id="seek" type="range" min="0" max="97.5" step="0.01" value="0" aria-label="Position dans le film">
+</div>
+</div>
+<div class="side">
+<h1>Le message</h1>
+<p>Partie 1. Léa rentre seule un soir d'orage. Sur le répondeur, un message reçu à 23 h 47, alors qu'il est 23 h 44. Et c'est sa propre voix. Mets un casque.</p>
+<div class="facts">
+<div><b>9:16</b><span>1080 × 1920, 30 images par seconde</span></div>
+<div><b>1 min 37</b><span>Accroche de 4,5 s, puis l'histoire</span></div>
+<div><b>5 voix</b><span>Léa, le message, le répondeur, la chose, maman</span></div>
+</div>
+<h2>Pour TikTok</h2>
+<ol>
+<li>La vidéo MP4 verticale est livrée à part, avec la musique, les bruitages et les voix déjà mixés.</li>
+<li>Les sous-titres sont incrustés au milieu de l'écran, hors des zones couvertes par les boutons et la légende de TikTok.</li>
+<li>Elle s'ouvre sur la fin au ralenti, puis « Trois minutes plus tôt » : de quoi retenir dès la première seconde.</li>
+<li>Elle se termine sur un cliffhanger et un carton « Partie 2 ».</li>
+</ol>
+</div>
+</div>
+
+<section>
+<h2>Fiche de réalisation</h2>
+<p class="lead">Écrite avant le code, comme l'impose le skill Director. Les temps sont ceux du film.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Beat</th><th>Temps</th><th>À l'écran</th><th>Mouvement</th><th>Lumière</th><th>Caméra</th><th>Son</th></tr></thead>
+<tbody id="sheet"></tbody>
+</table>
+</div>
+</section>
+</main>
+<script>
+{
+const SHEET=[
+['0 · Accroche','0 – 4,5 s','La fin au ralenti : la chose derrière Léa. Puis « 23:44 — Trois minutes plus tôt ».','Ralenti × 0,44, bras qui se tendent','Éclair, puis noir et chiffres rouges','Gros plan serré, coupe au noir','« Trop… tard. », impact, tic-tac, machine à écrire'],
+['1 · Arrivée','4,5 – 12,5 s','La porte s’ouvre, Léa en contre-jour. Titre « Le message · Partie 1 ».','Porte qui s’entrouvre puis s’ouvre, marche prudente','Couloir chaud, voyant rouge, éclair lointain','Plan vertical large, légère dérive','Pluie, grincement, pas, « Maman ? »'],
+['2 · Le répondeur','12,5 – 23 s','Léa allume la lampe et appuie sur le bouton.','Arrivée qui décélère, bras qui recule avant d’appuyer','La lampe devient le point focal','Suit Léa, avancée lente','Clics, voix du répondeur'],
+['3 · L’heure','23 – 29 s','Le réveil : 23:44.','Tête qui se baisse, pause','Seuls les chiffres brillent','Coupe sur gros plan, punch-in','Note aiguë, puis silence'],
+['4 · La voix','29 – 43 s','Le message : la voix de Léa elle-même.','Immobile, respiration','Lampe stable, éclair sur l’escalier vide','Lente avancée','Bip, grésillement, ambiance qui baisse sous la voix'],
+['5 · En haut','43 – 52 s','Des pas à l’étage, une voix l’appelle, l’éclair révèle la silhouette.','Sursaut, regard vers le haut','Noir, puis éclair à 125 %','Panoramique vers le haut de l’escalier, secousse','Pas avec écho, voix grave, impact'],
+['6 · Elle descend','52 – 61 s','Léa recule, la lampe vacille, les yeux descendent marche par marche.','Recul, bras serrés','Lampe qui grésille, yeux pâles','Plan large, caméra portée','Cœur qui accélère, marches qui grincent'],
+['7 · L’appel','61 – 71 s','Léa décroche, compose, se détourne et prononce les mots du message.','Frappes synchronisées sur les tonalités','Réveil à 23:47, voyant d’enregistrement','Avancée vers Léa et ce qui approche','Tonalités, montée, 0,6 s de silence'],
+['8 · Trop tard','71 – 76 s','La chose est derrière elle. Noir.','Bras tendus','Éclair final, noir total','Secousse, coupe au noir','Chuchotement, impact, silence'],
+['9 · Cliffhanger','76 – 97,5 s','Un nouveau message, reçu à 23 h 51 : maman. « N’ouvre pas la porte. » On frappe. « À suivre · Partie 2 ».','Pieds qui coupent la lumière sous la porte','Voyant rouge seul, puis trait de lumière sous la porte','Gros plan sur le bas de la porte','Bip, voix au téléphone, trois coups, impact']
+];
+document.getElementById('sheet').innerHTML=SHEET.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+}
+</script>
+<script src="engine.js"></script>
+<script src="partie-1.js"></script>
+<script>F.boot(EPISODE);</script>
+</body>
+</html>

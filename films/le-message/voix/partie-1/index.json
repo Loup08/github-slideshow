@@ -1,0 +1,87 @@
+{
+ "l01": {
+  "role": "lea",
+  "sub": "Maman ? Tu es rentrée ?",
+  "dur": 2.38
+ },
+ "l02": {
+  "role": "lea",
+  "sub": "Un message…",
+  "dur": 1.02
+ },
+ "l03": {
+  "role": "robot",
+  "sub": "Vous avez un nouveau message.",
+  "dur": 1.54
+ },
+ "l04": {
+  "role": "robot",
+  "sub": "Reçu aujourd’hui, à 23 h 47.",
+  "dur": 2.64
+ },
+ "l05": {
+  "role": "lea",
+  "sub": "47 ? Mais il est 44…",
+  "dur": 3.13
+ },
+ "l06": {
+  "role": "msg",
+  "sub": "Léa. C’est moi. Enfin… c’est toi.",
+  "dur": 4.94
+ },
+ "l07": {
+  "role": "msg",
+  "sub": "Ne monte pas l’escalier. Quoi qu’il arrive, ne monte pas.",
+  "dur": 4.7
+ },
+ "l08": {
+  "role": "msg",
+  "sub": "Il connaît ta voix.",
+  "dur": 2.35
+ },
+ "l09": {
+  "role": "chose",
+  "sub": "Léa… Viens. Monte.",
+  "dur": 5.46
+ },
+ "l10": {
+  "role": "lea",
+  "sub": "Non. Non, non, non… Je ne monte pas.",
+  "dur": 3.06
+ },
+ "l11": {
+  "role": "lea",
+  "sub": "Léa. C’est moi. Enfin… c’est toi.",
+  "dur": 3.92
+ },
+ "l12": {
+  "role": "lea",
+  "sub": "Ne monte pas l’escalier…",
+  "dur": 1.38
+ },
+ "l13": {
+  "role": "chose",
+  "sub": "Trop tard.",
+  "dur": 2.9
+ },
+ "l14": {
+  "role": "robot",
+  "sub": "Message enregistré.",
+  "dur": 1.31
+ },
+ "l16": {
+  "role": "robot",
+  "sub": "Reçu aujourd’hui, à 23 h 51.",
+  "dur": 2.87
+ },
+ "l17": {
+  "role": "maman",
+  "sub": "Léa ? C’est maman…",
+  "dur": 2.06
+ },
+ "l18": {
+  "role": "maman",
+  "sub": "N’ouvre pas la porte. Ce n’est pas moi.",
+  "dur": 2.87
+ }
+}
