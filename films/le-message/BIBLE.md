@@ -1,6 +1,6 @@
 # Le message · bible de la série
 
-Tout ce qu'il faut garder identique d'un épisode à l'autre. À lire avant d'écrire la partie 2.
+Tout ce qu'il faut garder identique d'un épisode à l'autre. À lire avant d'écrire la partie 3.
 
 ## Le pitch
 
@@ -13,9 +13,11 @@ Ne jamais les contredire.
 1. Le répondeur annonce l'heure d'enregistrement d'un message. Cette heure est toujours **dans le futur**, de quelques minutes.
 2. Un message du futur dit vrai sur ce qui va arriver, mais sans tout dire.
 3. La chose imite toutes les voix qu'elle a entendues. Sa vraie voix, c'est celle de Léa, ralentie et très grave.
+   Elle ne peut dire **que des phrases déjà entendues**, mot pour mot, avec la même intonation. C'est ce qui la trahit (partie 2).
 4. On ne voit jamais la chose en pleine lumière. On la devine dans le noir (ses yeux pâles) ou à contre-jour pendant un éclair.
 5. Elle n'apparaît pas quand on la regarde en face. Elle avance quand on lui tourne le dos.
 6. L'heure compte. Elle s'affiche en rouge sur le réveil, à la minute près.
+7. Le temps boucle. À la fin de la partie 2, le réveil revient de 23:51 à 23:44 et le répondeur reçoit de nouveau le message de 23 h 47. Léa, elle, se souvient de tout.
 
 ## Ce qui s'est passé dans la partie 1
 
@@ -28,14 +30,27 @@ Ne jamais les contredire.
 | 23:47 | Léa enregistre, sans le savoir, le message qu'elle a écouté. La chose est derrière elle : « Trop tard. » Noir. |
 | après | « Message enregistré. » Puis un nouveau message, reçu « à 23 h 51 ». La voix de maman : « N'ouvre pas la porte. Ce n'est pas moi. » On frappe trois coups à la porte d'entrée. À suivre. |
 
-## Les questions ouvertes pour la partie 2
+## Ce qui s'est passé dans la partie 2 · « La porte »
 
-- Léa est-elle vivante ? Le noir ne dit rien.
-- Qui frappe à la porte : maman, ou la chose avec la voix de maman ?
-- Le message de 23 h 51 est-il vraiment de maman ? Ou est-ce la chose, qui connaît sa voix ?
-- Le répondeur peut-il recevoir des messages encore plus loin dans le futur ?
+| Heure | Événement |
+| --- | --- |
+| 23:48 | La lampe revient. Léa est vivante, seule, le combiné à la main. La chose a disparu. |
+| 23:48 | On frappe. Derrière la porte, la voix de maman : « Léa ? C'est maman… ». Léa s'approche, se souvient du message et retire sa main. « Ce n'est pas elle. » |
+| 23:49 | On refrappe. La même phrase, exactement la même. « Tu as tes clés… Pourquoi tu frappes ? » Silence. |
+| 23:50 | Derrière la porte, la voix de Léa elle-même : « Maman ? Tu es rentrée ? » (ses premiers mots de la partie 1). Léa recule. |
+| 23:51 | Le téléphone sonne. Le répondeur décroche : maman laisse, en direct, le message de la partie 1. « Message enregistré. » Léa ne lui tourne pas le dos. |
+| 23:51 | Les pieds quittent le bas de la porte. Le couloir s'éteint. |
+| 23:51 → 23:44 | Tout se rembobine. Le réveil revient à 23:44. « Vous avez un nouveau message. Reçu à 23 h 47. » Léa : « Non… Pas encore. » |
+| 23:44 | En haut de l'escalier, deux yeux. « Léa… Viens. Monte. » Noir. À suivre. |
 
-Pistes possibles : la partie 2 démarre à 23:47 derrière la porte, du point de vue de maman. Ou bien Léa se réveille à 23:44, dans une boucle, avec ce qu'elle sait.
+## Les questions ouvertes pour la partie 3
+
+- Léa est dans la boucle, mais elle se souvient. Peut-elle changer ce qui arrive, alors que les messages du futur disent toujours vrai ?
+- Qui frappait à la porte ? La chose, qui avait entendu le message de maman sur le répondeur. Mais alors, combien sont-elles ? Une à l'étage, une dehors ?
+- Maman est vraiment au téléphone à 23 h 51. Où est-elle ? Elle sait quelque chose (« Ce n'est pas moi »).
+- Qui a enregistré le premier message de 23 h 47, au tout premier tour de la boucle ?
+
+Pistes possibles : Léa ne monte pas, et cette fois c'est elle qui enregistre un autre message, pour se prévenir de la porte. Ou bien elle décroche avant que le répondeur ne parte, et parle à maman.
 
 ## Les personnages
 

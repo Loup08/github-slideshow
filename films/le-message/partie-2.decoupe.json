@@ -1,0 +1,19 @@
+{
+ "note": "Partie 2. La chose ne dit que ce qu'elle a déjà entendu : beaucoup de répliques reprennent les prises de la partie 1. Seule prise nouvelle : voix/sources/partie-2/lea.mp3 (Elodie, ElevenLabs via Higgsfield).",
+ "sources": {"lea1": "voix/sources/partie-1/lea.mp3", "robot": "voix/sources/partie-1/robot.mp3", "maman": "voix/sources/partie-1/maman.mp3", "lea2": "voix/sources/partie-2/lea.mp3"},
+ "cuts": [
+  {"id": "m01", "src": "lea1",  "start": 0.00,  "end": 0.70,  "role": "lea",      "sub": "Maman ?"},
+  {"id": "m02", "src": "lea2",  "start": 0.00,  "end": 1.12,  "role": "lea",      "sub": "Ce n’est pas elle."},
+  {"id": "m03", "src": "lea2",  "start": 1.98,  "end": 4.62,  "role": "lea",      "sub": "Tu as tes clés… Pourquoi tu frappes ?"},
+  {"id": "m04", "src": "lea2",  "start": 5.50,  "end": 7.16,  "role": "lea",      "sub": "Non… Pas encore."},
+  {"id": "p01", "src": "maman", "start": 0.00,  "end": 2.25,  "role": "porte",    "sub": "Léa ? C’est maman…"},
+  {"id": "p02", "src": "lea1",  "start": 0.00,  "end": 2.20,  "role": "porte",    "sub": "Maman ? Tu es rentrée ?"},
+  {"id": "s01", "src": "maman", "start": 3.28,  "end": 5.33,  "role": "souvenir", "sub": "N’ouvre pas la porte. Ce n’est pas moi."},
+  {"id": "t01", "src": "maman", "start": 0.00,  "end": 2.25,  "role": "maman",    "sub": "Léa ? C’est maman…"},
+  {"id": "t02", "src": "maman", "start": 3.28,  "end": 5.33,  "role": "maman",    "sub": "N’ouvre pas la porte. Ce n’est pas moi."},
+  {"id": "r01", "src": "robot", "start": 6.76,  "end": 8.27,  "role": "robot",    "sub": "Message enregistré."},
+  {"id": "r02", "src": "robot", "start": 0.00,  "end": 2.04,  "role": "robot",    "sub": "Vous avez un nouveau message."},
+  {"id": "r03", "src": "robot", "start": 2.72,  "end": 6.38,  "role": "robot",    "sub": "Reçu aujourd’hui, à 23 h 47."},
+  {"id": "c01", "src": "lea1",  "start": 19.64, "end": 22.69, "role": "chose",    "sub": "Léa… Viens. Monte."}
+ ]
+}

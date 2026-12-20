@@ -210,7 +210,7 @@ const thingEyes=(x,y,s)=>{const hx=x+8*s,hy=y-606*s;return[[hx-13*s,hy],[hx+15*s
    La scène est peinte en couleurs « éclairées », puis multipliée par une carte de lumière.
    st : {lamp 0..1, flash, door 0..1, eyes, eyesA} */
 function lightMap(C,st){
-  const{lamp,flash:F,door:o,eyes,eyesA}=st;
+  const{lamp,flash:F,door:o,eyes,eyesA,under=0}=st;
   L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';
   L.fillStyle=col(13+80*F,16+95*F,27+140*F);L.fillRect(0,0,L.canvas.width,L.canvas.height);
   setCam(L,C);L.globalCompositeOperation='lighter';
@@ -222,16 +222,23 @@ function lightMap(C,st){
     L.fillStyle=rad(L,840,FL-200,850,[[0,col(210,160,105,o)],[1,'#000']]);L.fillRect(-100,-900,2000,1800);
     L.fillStyle=col(255,225,185,o);L.fillRect(760,FL-430,160*(1-Math.cos(o*1.32)),430);
   }
+  if(under>0){
+    L.fillStyle=rad(L,840,FL+10,340,[[0,col(150,110,70,under)],[1,'#000']]);L.fillRect(480,FL-340,720,700);
+    L.fillStyle=rad(L,800,FL-60,720,[[0,col(92,68,46,under)],[.55,col(40,30,22,under)],[1,'#000']]);L.fillRect(60,FL-800,1500,1500);
+  }
   L.fillStyle=col(70+185*F,90+165*F,130+125*F);L.fillRect(230,-390,280,360);
   if(F>0){L.fillStyle=rad(L,370,-200,1700,[[0,col(190,205,255,F)],[1,'#000']]);L.fillRect(-1900,-1700,4200,3500)}
   if(eyes&&eyesA>0){const[e1]=eyes;L.fillStyle=rad(L,e1[0]+14,e1[1],160,[[0,col(120,115,95,eyesA)],[1,'#000']]);L.fillRect(e1[0]-150,e1[1]-150,330,300)}
   c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='multiply';c.drawImage(L.canvas,0,0);c.globalCompositeOperation='source-over';
 }
 /* éléments qui émettent leur propre lumière, dessinés après la multiplication
-   st : {t, led 0/1, clock texte|null, clockBoost, count (chiffre du répondeur), lamp, flash, eyes, eyesA} */
+   st : {t, led 0/1, clock texte|null, clockBoost, count (chiffre du répondeur), lamp, flash, eyes, eyesA,
+         under 0..1 (lumière du couloir sous la porte), feet {a 0..1, dx} (deux pieds derrière la porte)} */
 function emissive(C,st){
-  const{t,led,clock,clockBoost=1,count,lamp,flash:F,eyes,eyesA}=st;
-  setCam(c,C);c.globalCompositeOperation='lighter';
+  const{t,led,clock,clockBoost=1,count,lamp,flash:F,eyes,eyesA,under=0,feet=null}=st;
+  setCam(c,C);
+  if(under>0)underDoor(t,under,feet);
+  c.globalCompositeOperation='lighter';
   const[lx,ly]=SET.led;
   if(led){c.fillStyle=rad(c,lx,ly,40,[[0,'rgba(255,40,30,.8)'],[1,'rgba(255,40,30,0)']]);c.fillRect(lx-42,ly-42,84,84);c.fillStyle='#ff4a3a';c.beginPath();c.arc(lx,ly,4.5,0,7);c.fill()}
   if(count){c.font='26px VT323, monospace';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(120,255,160,.85)';c.fillText(count,-217,FL-182)}
@@ -258,6 +265,20 @@ function emissive(C,st){
   c.globalCompositeOperation='source-over';
 }
 
+/* le couloir est allumé : un trait de lumière sous la porte d'entrée. Deux pieds le coupent. */
+function underDoor(t,a,feet){
+  c.globalCompositeOperation='lighter';
+  const g=c.createLinearGradient(0,FL-30,0,FL);g.addColorStop(0,'rgba(255,190,120,0)');g.addColorStop(1,`rgba(255,200,140,${.9*a})`);
+  c.fillStyle=g;c.fillRect(766,FL-30,148,30);
+  c.fillStyle=`rgba(255,214,160,${a})`;c.fillRect(766,FL-5,148,5);
+  c.fillStyle=rad(c,840,FL+4,150,[[0,`rgba(255,200,140,${.12*a})`],[1,'rgba(255,200,140,0)']]);c.fillRect(690,FL-40,300,120);
+  c.globalCompositeOperation='source-over';
+  if(feet&&feet.a>0){
+    c.fillStyle=`rgba(0,0,0,${feet.a})`;const d=feet.dx||0;
+    for(const[fx,ph]of[[800,0],[858,1]]){const x=fx+d+Math.sin(t*1.7+ph)*2.5;if(x>760&&x<914)c.fillRect(x,FL-6,Math.min(26,914-x),8)}
+  }
+}
+
 /* ---------- écran : vignette, grain, textes ---------- */
 const GR=[0,1,2].map(i=>{const g=document.createElement('canvas');g.width=g.height=200;const x=g.getContext('2d'),im=x.createImageData(200,200),r=rng(100+i);for(let p=0;p<im.data.length;p+=4){const v=r()*255|0;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}x.putImageData(im,0,0);return g});
 function screenFX(t){
@@ -267,9 +288,23 @@ function screenFX(t){
   const f=Math.floor(t*24);c.save();c.globalAlpha=.06;c.globalCompositeOperation='overlay';
   c.translate((f*37)%200,(f*53)%200);c.fillStyle=c.createPattern(GR[f%3],'repeat');c.fillRect(-200,-200,W+400,H+400);c.restore();
 }
+/* bande qui se rembobine : tranches décalées, lignes de balayage, bande de bruit qui défile */
+function glitch(t,a){
+  if(a<=0)return;
+  const cv=c.canvas,w=cv.width,h=cv.height,f=Math.floor(t*24);
+  c.setTransform(1,0,0,1,0,0);
+  const n=4+Math.floor(a*12);
+  for(let i=0;i<n;i++){const y=hash(f*13+i*7)*h,hh=Math.max(2,(.008+hash(f*7+i)*.05)*h),dx=(hash(f*3+i*11)-.5)*a*.22*w;c.drawImage(cv,0,y,w,hh,dx,y,w,hh)}
+  c.globalCompositeOperation='lighter';
+  const by=((t*2.3)%1)*h;c.fillStyle=`rgba(230,230,255,${.16*a})`;c.fillRect(0,by,w,h*.035);
+  c.fillStyle=`rgba(255,40,30,${.05*a})`;c.fillRect(0,0,w,h);
+  c.globalCompositeOperation='source-over';
+  c.fillStyle=`rgba(0,0,0,${.18*a})`;for(let y=0;y<h;y+=Math.max(3,h/480))c.fillRect(0,y,w,1);
+}
 function whiteFlash(a){if(a<=0)return;screen(c);c.fillStyle=`rgba(220,230,255,${a})`;c.fillRect(0,0,W,H)}
 /* sous-titres façon TikTok : mot par mot, centrés, au-dessus de la zone des légendes */
-const SUBF={lea:['800 58px Inter, system-ui, sans-serif','#ffffff'],msg:['italic 700 56px Inter, system-ui, sans-serif','#b9d0f5'],chose:['64px "Special Elite", Georgia, serif','#f1e6bb'],robot:['600 50px Inter, system-ui, sans-serif','#b3b9c2'],maman:['italic 700 56px Inter, system-ui, sans-serif','#f5c9b9']};
+const SUBF={lea:['800 58px Inter, system-ui, sans-serif','#ffffff'],msg:['italic 700 56px Inter, system-ui, sans-serif','#b9d0f5'],chose:['64px "Special Elite", Georgia, serif','#f1e6bb'],robot:['600 50px Inter, system-ui, sans-serif','#b3b9c2'],maman:['italic 700 56px Inter, system-ui, sans-serif','#f5c9b9'],
+  porte:['italic 600 54px Inter, system-ui, sans-serif','#cbbfae'],souvenir:['italic 700 54px Inter, system-ui, sans-serif','rgba(245,201,185,.72)']};
 function subtitle(cue,t,y=1505){
   if(!cue)return;
   const{start:a,dur,role,sub}=cue,b=a+dur,[font,color]=SUBF[role]||SUBF.lea;
@@ -281,7 +316,7 @@ function subtitle(cue,t,y=1505){
     const tot=ln.reduce((s,i)=>s+ws[i]+sp,-sp);let x=W/2-tot/2;const yy=y+li*74-(lines.length-1)*37;
     for(const i of ln){
       const u=clamp((t-a-i*per)/.12),pop=1+.12*(1-E.p2out(clamp((t-a-i*per)/.25)));
-      const jx=role==='chose'?Math.sin(t*40+i*3)*3:0,jy=role==='chose'?Math.cos(t*33+i)*2.5:0;
+      const jit=role==='chose'?1:role==='porte'?.45:0,jx=jit*Math.sin(t*40+i*3)*3,jy=jit*Math.cos(t*33+i)*2.5;
       c.save();c.globalAlpha=u*fade;c.translate(x+ws[i]/2+jx,yy+jy);c.scale(pop,pop);
       c.lineWidth=12;c.strokeStyle='rgba(0,0,0,.85)';c.lineJoin='round';c.strokeText(words[i],-ws[i]/2,0);
       c.fillStyle=color;c.fillText(words[i],-ws[i]/2,0);c.restore();
@@ -327,6 +362,16 @@ function makeSound(ac){
     },
     impact(b,at){osc('sine',env(b,at,1,.003,1.8),at,1.9,100,25,1.4);noise(filt(env(b,at,.5,.002,.8),'lowpass',2400,200,at,.8),at,.9)},
     tick(b,at,p=.035){osc('sine',env(b,at,p,.002,.05),at,.06,1900)},
+    /* sonnerie de vieux téléphone : un trille de cloche, à travers le petit haut-parleur */
+    ring(b,at,dur=1.2){const bp=filt(gain(b,1),'bandpass',1500,0,at,0,1.1);for(let i=0;i<dur*24;i++){const x=at+i/24;for(const f of[1180,1460])osc('triangle',env(bp,x,.07,.003,.034),x,.045,f)}},
+    /* la bande qui se rembobine : sifflement qui monte, scintillement */
+    rewind(b,at,dur){
+      const g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(.09,at+.15);g.gain.setValueAtTime(.09,at+dur-.1);g.gain.linearRampToValueAtTime(.0001,at+dur);g.connect(b);
+      const o=osc('sawtooth',filt(g,'bandpass',600,3800,at,dur,3),at,dur,90,1400,dur);
+      const lfo=ac.createOscillator();lfo.frequency.value=13;const lg=ac.createGain();lg.gain.value=40;lfo.connect(lg);lg.connect(o.frequency);lfo.start(at);lfo.stop(at+dur);
+      noise(filt(g,'highpass',2500,6000,at,dur),at,dur);
+    },
+    glitch(b,at){const r=hash(Math.round(at*1000));noise(filt(env(b,at,.18,.002,.07),'bandpass',600+r*3000,0,at,0,4),at,.1);osc('square',env(b,at,.03,.002,.05),at,.06,200+r*900)},
     type(b,at){noise(filt(env(b,at,.12,.001,.03),'bandpass',2600,0,at,0,2),at,.05)},
     /* nappe continue : bruit filtré en boucle entre t0 et t1 (temps du contexte) */
     rain(b,t0,t1,v=.09){const g=ac.createGain();g.gain.setValueAtTime(v,t0);g.gain.setValueAtTime(v,t1-.02);g.gain.linearRampToValueAtTime(0,t1);g.connect(b);noise(filt(filt(g,'lowpass',5200,0,t0,0),'highpass',700,0,t0,0),t0,t1-t0,true)},
@@ -401,5 +446,5 @@ function boot(EP){
 
 window.F={W,H,FL,SET,rng,hash,clamp,E,track,wob,arc,col,flashAt,shot,lerpShot,setCam,screen,
   ctx:()=>c,drawRoom,drawStairs,drawDoor,drawTable,drawCord,drawFore,leaPose,drawLea,drawThing,thingEyes,
-  lightMap,emissive,screenFX,whiteFlash,subtitle,textAt,typed,makeSound,boot};
+  lightMap,emissive,screenFX,glitch,whiteFlash,subtitle,textAt,typed,makeSound,boot};
 })();

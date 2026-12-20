@@ -14,6 +14,10 @@ CHAINS = {
     "msg":   "highpass=f=330,lowpass=f=3300,acrusher=bits=10:mix=0.25:mode=log,aecho=0.8:0.3:22:0.1,loudnorm=I=-18:TP=-1.5:LRA=9",
     "robot": "highpass=f=200,lowpass=f=4200,acrusher=bits=9:mix=0.15:mode=lin,loudnorm=I=-18:TP=-1.5:LRA=9",
     "maman": "highpass=f=320,lowpass=f=3300,acrusher=bits=10:mix=0.2:mode=log,loudnorm=I=-18:TP=-1.5:LRA=9",
+    # une voix entendue à travers la porte d'entrée : étouffée, avec la résonance du couloir
+    "porte": "highpass=f=140,lowpass=f=950,aecho=0.8:0.5:19|41:0.32|0.2,volume=1.4,loudnorm=I=-19:TP=-1.5:LRA=9",
+    # un message qui revient en mémoire : bande téléphone et long écho
+    "souvenir": "highpass=f=320,lowpass=f=3300,acrusher=bits=10:mix=0.2:mode=log,aecho=0.8:0.7:240|500:0.45|0.28,loudnorm=I=-19:TP=-1.5:LRA=9",
     # la voix de Léa, très descendue, doublée d'une octave fantôme, avec écho
     "chose": "[0:a]aresample=24000,asplit=2[a][b];[a]asetrate=24000*0.62,aresample=24000[low];"
              "[b]asetrate=24000*0.62,aresample=24000,rubberband=pitch=2.4,volume=0.2[hi];"
