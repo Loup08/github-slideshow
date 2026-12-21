@@ -66,6 +66,7 @@ tr:last-child td{border-bottom:0}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="salon3d.js"></script>
 <script>
 {
 /* ================= direction sheet ================= */
@@ -78,7 +79,7 @@ const SHEET = [
   ['17,2–22,5 s', 'Table partagée : 5 places, Léa, Max, Toi, Inès, Yanis, « prêt », jetons, donne, « Blackjack ! »', 'La table bascule en place, piles de jetons qui tombent, cartes glissées depuis le sabot', 'Lampe de table, vignette', 'Légère orbite, plongée', 'Whoosh, pops, cliquetis, cartes, carillon'],
   ['22,5–26 s', 'Noir, puis deux portes laquées « SALON · PRIVÉ » avec un filet de lumière. « Et ce n\'est pas tout… Quelque part dans le jeu, un coin caché. On ne te dira pas où. »', 'Fondu au noir, approche lente vers les portes', 'Presque noir, lumière qui fuit entre les portes', 'Poussée lente', 'Battements de cœur, souffles, grincement'],
   ['26–28 s', 'Les portes s\'ouvrent : « Bienvenue au Salon privé »', 'Inspiration des portes, puis ouverture ; la caméra traverse', 'Flot de lumière dorée', 'Traversée jusqu\'à la roulette', 'Coup sourd, souffle, carillon, groove lounge'],
-  ['28–42,8 s', 'Visite des 7 jeux : roulette française (17 noir), la boule (7 rouge), machine à sous (jackpot trois diamants), punto banco, vidéo poker (quinte flush royale), stud poker (couleur), coin billard (casse)', 'Un jeu par plan, panoramiques filés, la bille, les rouleaux, les cartes et la casse vivent chacun leur geste', 'Salon sombre, rayons art déco, bokeh doré', 'Panoramiques filés avec flou et traînées', 'Cliquetis de bille, rouleaux, pièces, bips, casse au billard'],
+  ['27–42,8 s', 'Visite du casino en 3D, comme dans le jeu : roulette, boule, machines à sous, punto banco, vidéo poker, stud, billard, blackjack, chacun sur son estrade sous son enseigne ; la carte du jeu en bas, comme dans l\'appli', 'La caméra glisse d\'un jeu à l\'autre ; un doigt balaie l\'écran les deux premières fois ; la roue, les rouleaux et l\'écran du vidéo poker tournent', 'La salle du jeu : moquette, colonnes, lustre, cônes de lumière', 'Glissés en arc d\'un jeu à l\'autre, puis la caméra monte au-dessus de la salle', 'Glissés doux, clic à chaque arrivée'],
   ['42,8–45,4 s', '« 8 jeux. Un seul capital. » et les 8 tuiles', 'Tuiles qui sautent une à une', 'Salon', 'Tenue', 'Clics, montée'],
   ['45,4–46,8 s', 'Silence, puis explosion de jetons', 'Tout se fige, puis éclate', 'Baisse, puis flash', 'Zoom sec', 'Silence, gros impact'],
   ['46,8–51,5 s', 'Le jeton retombe sur BLACKJACK, « Joue maintenant »', 'Lettres une à une, jeton qui s\'écrase et rebondit', 'Tapis vert, vignette', 'Poussée lente, tenue', 'Accord final']
@@ -756,7 +757,7 @@ function stageSalon(T) {
   const op = k(T, 26.0, 26.9, E.o3) - .03 * k(T, 25.8, 26.0, E.o2) * (1 - k(T, 26.0, 26.2));
   doorL.rotation.y = 1.75 * op; doorR.rotation.y = -1.75 * op;
   const cx = camX(T);
-  stations.forEach((s, i) => { s.visible = Math.abs(cx - i * SX) < SX * .95 || (i === 0 && T < ST[0]); });
+  stations.forEach((s, i) => { s.visible = !ROOM && Math.abs(cx - i * SX) < SX * .95 || (i === 0 && T < ST[0]); });
   recapG.visible = Math.abs(cx - 7 * SX) < SX * .95;
   // roulette: wheel turns, the ball runs against it and drops into 17
   if (stations[0].visible) { const w = .9 + (T - 26) * 1.25; wheel.rotation.y = w; spinBall(rBall, {t: T, a: 26.9}, 29.1, w, pocketVec(WHEEL.indexOf(17), 37, .55), .93, .55, .09, .065, 4); }
@@ -843,12 +844,12 @@ function overlaySalon(g, T) {
   if (wp > 0 && wo < 1) { g.save(); g.globalAlpha *= (1 - wo); g.translate(W / 2, 960); const sc = mix(1.18, 1, wp) + wo * .2; g.scale(sc, sc); g.textAlign = 'center'; g.shadowColor = '#000c'; g.shadowBlur = 30;
     g.globalAlpha *= wp; const sh = g.createRadialGradient(0, -10, 40, 0, -10, 560); sh.addColorStop(0, 'rgba(20,6,8,.55)'); sh.addColorStop(1, 'rgba(20,6,8,0)'); g.fillStyle = sh; g.fillRect(-600, -400, 1200, 800);
     g.fillStyle = C.cream; g.font = '700 40px Inter, sans-serif'; g.fillText('B I E N V E N U E   A U', 0, -90); g.fillStyle = '#ffe7a8'; g.font = '700 140px Cinzel, Georgia, serif'; g.fillText('Salon privé', 0, 50); g.restore(); }
-  // whip streaks
-  const v = Math.abs(camX(T + .01) - camX(T)) / .01; if (v > 4) { const a = clamp((v - 4) / 30, 0, .5), sr = rng(Math.floor(T * 30)); g.save(); g.globalCompositeOperation = 'lighter';
+  // whip streaks (only when the 3D room could not be drawn)
+  const v = ROOM ? 0 : Math.abs(camX(T + .01) - camX(T)) / .01; if (v > 4) { const a = clamp((v - 4) / 30, 0, .5), sr = rng(Math.floor(T * 30)); g.save(); g.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 18; i++) { const y = sr() * H, len = 300 + sr() * 900, x = sr() * W; g.fillStyle = `rgba(255,236,190,${a * (.3 + sr() * .7)})`; g.fillRect(x - len / 2, y, len, 2 + sr() * 3); } g.restore(); }
-  if (T >= ST[0] - .1 && T < REC + .2) for (let i = 0; i < 7; i++) stationCard(g, T, i);
+  if (ROOM) visitHUD(g, T); else if (T >= ST[0] - .1 && T < REC + .2) for (let i = 0; i < 7; i++) stationCard(g, T, i);
   // recap
-  if (T > REC - .4) { const off = -(camX(T) - 7 * SX) / SX * W * 1.15; g.save(); g.translate(off, 0); g.textAlign = 'center';
+  if (T > REC - .4) { const off = ROOM ? 0 : -(camX(T) - 7 * SX) / SX * W * 1.15; g.save(); g.translate(off, 0); g.textAlign = 'center';
     const hp = k(T, REC + .05, REC + .6, E.expo); g.save(); g.beginPath(); g.rect(0, 250, W, 150); g.clip(); g.fillStyle = C.gold; g.font = '700 128px Cinzel, Georgia, serif'; g.shadowColor = '#000a'; g.shadowBlur = 20; g.fillText('8 jeux.', W / 2, 370 + (1 - hp) * 150); g.restore();
     const sp = k(T, REC + .3, REC + .8, E.o3); g.globalAlpha = sp; g.fillStyle = C.cream; g.font = '700 60px Inter, sans-serif'; g.fillText('Un seul capital.', W / 2, 470 + (1 - sp) * 20); g.globalAlpha = 1;
     const names = ['Blackjack', ...GAMES.map(x => x[0])], order = [7, 0, 1, 2, 3, 4, 5, 6];
@@ -913,10 +914,81 @@ function overlay(g, t) {
   const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${t > 5.3 && t < 12.15 ? .12 : .4})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
 }
 
+
+/* ================= the 3D visit: the game's own room (salon3d.js), one pose per frame ================= */
+// the camera stops in front of each game at VA, after a glide of VG seconds; then it rises above the room for the recap
+const VKEYS = ['roulette', 'boule', 'slots', 'baccarat', 'vpoker', 'stud', 'billard', 'bj'];
+const VGAMES = [['Roulette française', 'Un seul zéro, annonces Voisins, Tiers et Orphelins.'],
+  ['La Boule', 'Le jeu né dans les casinos français : neuf numéros, le 5 joue le rôle du zéro.'],
+  ['Machine à sous', 'Trois rouleaux, cinq lignes, jackpot sur trois diamants.'],
+  ['Punto Banco', 'Joueur, Banque ou Égalité. Sabot de 8 jeux, tableau de tirage officiel.'],
+  ['Vidéo poker', 'Valets ou mieux, table de paiement 9/6. Garde tes cartes et tire une fois.'],
+  ['Stud Poker', 'Cinq cartes contre la banque. La banque se qualifie avec As-Roi.'],
+  ['Coin billard', 'Bille 8 contre l\'ordinateur ou à deux. Effets, rétro et bandes.'],
+  ['Blackjack', 'Retour à ta table de blackjack, avec le même capital.']];
+const VA = [28.0, 29.75, 31.5, 33.25, 35.0, 36.75, 38.5, 40.25], VG = .8, V0 = 26.85, VUP = VA[7] + .9, HUDH = 560;
+let roomQ = .5;
+const ROOM = (() => { try { return window.Salon3D && window.Salon3D.supported() ? window.Salon3D.mount(document.createElement('div'), {manual: true, size: [W / 2, H / 2], keys: VKEYS, names: Object.fromEntries(VKEYS.map((k, i) => [k, VGAMES[i][0]])), inset: () => HUDH * roomQ}) : null; } catch (e) { return null; } })();
+const visitAt = T => VA.reduce((u, a, i) => i ? u + k(T, a - VG, a, E.sine) : u, 0);   // which game, as a float 0..7
+const glideOf = T => { for (let i = 1; i < 8; i++) if (T > VA[i] - VG && T < VA[i]) return (T - VA[i] + VG) / VG; return 0; };
+function roomPose(T) {
+  const u = visitAt(T), phi = u / 8 * Math.PI * 2, gp = glideOf(T), dw = T - VA[Math.min(7, Math.floor(u + .001))];
+  const P = {phi, r: 2.35 - .9 * Math.sin(Math.PI * gp), yaw: .045 * Math.sin(dw * 1.7) * (gp ? 0 : 1)};
+  if (T < VA[0]) { const p = k(T, V0, VA[0], E.o3); Object.assign(P, {r: mix(-1.6, 2.35, p), eye: mix(3.9, 2.7, p), ly: mix(2.2, 1.5, p), yaw: .18 * (1 - p)}); }
+  if (T > VUP) { const p = k(T, VUP, VUP + 1.4, E.io); Object.assign(P, {phi: phi + (T - VUP) * .22, r: mix(2.35, -2.4, p), eye: mix(2.7, 3.3, p), ly: mix(1.5, 1.45, p), yaw: 0}); }
+  return P;
+}
+function drawRoom(g, T) {
+  if (!ROOM || T < V0 || T >= Te + .45) return;
+  ROOM.draw(T, roomPose(T));
+  const a = k(T, V0, V0 + .5, E.sine) * (1 - k(T, Te, Te + .3, E.o2));
+  g.save(); g.globalAlpha = a; g.drawImage(ROOM.canvas, 0, 0, W, H); g.restore();
+  const flash = .75 * k(T, V0 - .25, V0 + .1, E.o2) * (1 - k(T, V0 + .15, V0 + .8, E.i2));   // the light of the open doors hides the cut
+  if (flash > 0) { const f = g.createRadialGradient(W / 2, H * .48, 0, W / 2, H * .48, 1100); f.addColorStop(0, `rgba(255,244,214,${flash})`); f.addColorStop(.6, `rgba(229,189,85,${flash * .5})`); f.addColorStop(1, 'rgba(229,189,85,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H); }
+  const wash = .6 * k(T, VUP + .4, REC + .2, E.sine); if (wash > 0) { g.fillStyle = `rgba(14,5,8,${wash})`; g.fillRect(0, 0, W, H); }
+}
+// the card of the game at the bottom, the hint, the finger: as in the app
+function visitHUD(g, T) {
+  if (T < VA[0] - .5 || T > VUP + .5) return;
+  const show = k(T, VA[0] - .5, VA[0] - .05, E.o3) * (1 - k(T, VUP, VUP + .45, E.i2)); if (show <= 0) return;
+  let j = 0; for (let i = 1; i < 8; i++) if (T >= VA[i] - VG) j = i;
+  const flip = j ? k(T, VA[j] - VG, VA[j] - VG + .45, E.o3) : 1;
+  g.save(); g.globalAlpha = show; g.translate(0, (1 - show) * 80); g.textBaseline = 'alphabetic';
+  // hint, top left
+  const hp = k(T, VA[0] - .2, VA[0] + .3, E.o3) * (1 - k(T, VA[2], VA[2] + .5)); if (hp > 0) { g.save(); g.globalAlpha *= hp; g.font = '500 31px Inter, sans-serif'; const tx = 'Glisse pour passer d\'un jeu à l\'autre', tw = g.measureText(tx).width;
+    rr(g, 34, 150, tw + 56, 64, 32); g.fillStyle = '#000000aa'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#e5bd5544'; g.stroke(); g.fillStyle = '#c4b29b'; g.textAlign = 'left'; g.fillText(tx, 62, 193); g.restore(); }
+  // the card
+  const x0 = 34, w = W - 68, y0 = H - 70 - 500, h = 500;
+  rr(g, x0, y0, w, h, 54); const bg = g.createLinearGradient(x0, y0, x0 + w * .4, y0 + h); bg.addColorStop(0, '#2b0f17f0'); bg.addColorStop(1, '#140709f4'); g.fillStyle = bg; g.fill(); g.lineWidth = 3; g.strokeStyle = '#e5bd5566'; g.stroke();
+  for (const [cx, ch] of [[x0 + 92, '‹'], [x0 + w - 92, '›']]) { g.beginPath(); g.arc(cx, y0 + 150, 58, 0, Math.PI * 2); g.fillStyle = '#00000066'; g.fill(); g.strokeStyle = '#e5bd5599'; g.lineWidth = 3; g.stroke(); g.fillStyle = C.cream; g.font = '400 72px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(ch, cx, y0 + 172); }
+  const [name, desc] = VGAMES[j];
+  g.save(); g.globalAlpha *= flip; g.translate(0, (1 - flip) * 18); g.textAlign = 'center';
+  g.fillStyle = C.gold; g.font = '700 30px Inter, sans-serif'; g.fillText(`${j + 1}  /  8`, W / 2, y0 + 70);
+  let fs = 66; g.font = `700 ${fs}px Cinzel, Georgia, serif`; while (g.measureText(name).width > w - 300) { fs -= 2; g.font = `700 ${fs}px Cinzel, Georgia, serif`; }
+  g.fillStyle = '#f6dc8c'; g.fillText(name, W / 2, y0 + 150);
+  g.fillStyle = '#c4b29b'; g.font = '400 33px Inter, sans-serif'; wrap(g, desc, w - 300).slice(0, 2).forEach((ln, i) => g.fillText(ln, W / 2, y0 + 205 + i * 44));
+  g.restore();
+  const by = y0 + 300, press = Math.sin(Math.PI * k(T, 39.0, 39.3)); g.save(); g.translate(W / 2, by + 60); g.scale(1 - .03 * press, 1 - .03 * press); g.translate(-W / 2, -(by + 60));
+  rr(g, x0 + 34, by, w - 68, 122, 38); const bt = g.createLinearGradient(0, by, 0, by + 122); bt.addColorStop(0, '#f6dc8c'); bt.addColorStop(1, '#d4a63c'); g.fillStyle = bt; g.fill();
+  g.fillStyle = '#2a1a05'; g.font = '800 46px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(j === 7 ? 'Retour à la table' : 'Jouer', W / 2, by + 77); g.restore();
+  for (let i = 0; i < 8; i++) { const on = i === j, dx = W / 2 + (i - 3.5) * 62; g.fillStyle = on ? C.gold : '#e5bd5544'; rr(g, dx - (on ? 26 : 10), y0 + 455 - 10, on ? 52 : 20, 20, 10); g.fill(); }
+  // the finger swipes the first two times, then taps "Jouer" at the billiards
+  for (const i of [1, 2]) { const t0 = VA[i] - VG - .12, p = k(T, t0, t0 + .42, E.sine), al = k(T, t0 - .15, t0, E.o2) * (1 - k(T, t0 + .42, t0 + .62)); if (al <= 0) continue;
+    const fx = mix(820, 260, p), fy = 980 - 30 * Math.sin(Math.PI * p);
+    const tr = g.createLinearGradient(fx, 0, fx + 360 * p, 0); tr.addColorStop(0, `rgba(255,255,255,${.35 * al})`); tr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = tr; rr(g, fx, fy - 22, 360 * p, 44, 22); g.fill();
+    finger(g, fx, fy, al); }
+  { const al = k(T, 38.75, 38.95, E.o2) * (1 - k(T, 39.45, 39.7)); if (al > 0) { const rp = k(T, 39.15, 39.6, E.o2); g.beginPath(); g.arc(W / 2 + 120, by + 64, 40 + 90 * rp, 0, Math.PI * 2); g.strokeStyle = `rgba(255,255,255,${.6 * (1 - rp) * al})`; g.lineWidth = 5; g.stroke(); finger(g, W / 2 + 120, by + 64 + 20 * (1 - k(T, 38.75, 39.1, E.o3)), al); } }
+  g.restore();
+  // two lines of words, high in the frame
+  words(g, [{y: 1185, size: 64, font: '800 64px Inter, sans-serif', color: C.cream, words: [{t: 'Visite'}, {t: 'le'}, {t: 'salon'}]}, {y: 1275, size: 72, font: '700 72px Cinzel, Georgia, serif', color: C.gold, words: [{t: 'en'}, {t: '3D.'}]}], VA[0] - .1, VA[1] - VG - .2);
+  words(g, [{y: 1185, size: 60, font: '800 60px Inter, sans-serif', color: C.cream, words: [{t: 'Touche'}, {t: 'un'}, {t: 'jeu,'}]}, {y: 1275, size: 72, font: '700 72px Cinzel, Georgia, serif', color: C.gold, words: [{t: 'tu'}, {t: 'joues.'}]}], VA[6] - .05, VA[7] - VG - .15);
+}
+function finger(g, x, y, a) { g.save(); g.globalAlpha *= a; g.shadowColor = '#0008'; g.shadowBlur = 18; g.beginPath(); g.arc(x, y, 42, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, 54, 0, Math.PI * 2); g.stroke(); g.restore(); }
+
 /* ================= frame ================= */
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
 let q = .5;
-const resize = q2 => { q = q2; R.setSize(Math.round(W * q), Math.round(H * q), false); cv.width = Math.round(W * q); cv.height = Math.round(H * q); };
+const resize = q2 => { q = q2; R.setSize(Math.round(W * q), Math.round(H * q), false); cv.width = Math.round(W * q); cv.height = Math.round(H * q); if (ROOM) { roomQ = q2; ROOM.resize(Math.round(W * q), Math.round(H * q)); } };
 resize(.5);
 function draw(T) {
   T = clamp(T, 0, DUR);
@@ -926,8 +998,9 @@ function draw(T) {
   stageMid(T); stageSalon(T); R.render(scene, cam);
   g.setTransform(q, 0, 0, q, 0, 0);
   if (T >= TT - .4 && T < Te + .45) bgSalon(g, T); else if (t === null) bgMid(g, T); else bg(g, t);
-  const whip = T > ST[0] && T < Te ? Math.abs(camX(T + .01) - camX(T)) / .01 : 0;   // motion blur on the whip pans
+  const whip = !ROOM && T > ST[0] && T < Te ? Math.abs(camX(T + .01) - camX(T)) / .01 : 0;   // motion blur on the whip pans
   if (whip > 3) g.filter = `blur(${(Math.min(9, whip * .2) * q).toFixed(2)}px)`; g.drawImage(R.domElement, 0, 0, W, H); g.filter = 'none';
+  drawRoom(g, T);
   overlayMid(g, T); overlaySalon(g, T); if (t === null) vignette(g, .4); else overlay(g, t);
 }
 
@@ -999,17 +1072,9 @@ function score(S, out, from, base) {
   for (let b = 0; ; b++) { const t0 = 26.4 + b * 2, end = Te - .5; if (t0 >= end) break; at(t0, x => S.pad(mus, x, LB[b % 4], Math.min(2, end - t0), .035)); }
   for (let t = 26.4, n = 0; t < Te - .6; t += .5, n++) { const r = LR[Math.floor((t - 26.4) / 2) % 4] + [0, 7, 12, 10][n % 4], kk = n % 2 === 0;
     at(t, x => S.bass(mus, x, r, .3)); at(t, kk ? x => S.kick(mus, x, .45) : x => S.snap(mus, x)); at(t, x => S.hat(mus, x, .07)); at(t + .333, x => S.hat(mus, x, .05)); }
-  WHIP.forEach(a => at(a - .42, x => S.whoosh(out, x, .45, 700, 4200, .32)));
-  for (let t = 27.3, gap = .05; t < 29.0; t += gap, gap *= 1.09) at(t, x => S.tick(out, x));
-  [29.1, 29.17, 29.23, 29.28, 29.32].forEach((t, i) => at(t, x => S.clack(out, x, .09 - i * .012))); at(29.4, x => S.pop(out, x));
-  at(29.95, x => S.roll(out, x, 1.0)); [31.05, 31.12, 31.18].forEach(t => at(t, x => S.thud(out, x, .25))); at(31.3, x => S.pop(out, x));
-  at(31.8, x => S.click(out, x)); for (let t = 32.05; t < 32.95; t += .045) at(t, x => S.tick(out, x)); SLOT_STOP.forEach(t => at(t, x => S.thud(out, x, .35)));
-  at(33.0, x => S.chime(out, x)); { const c2 = rng(3); for (let i = 0; i < 26; i++) { const t = 33.0 + c2() * 1.2; at(t, x => S.coin(out, x)); } }
-  PB.forEach(c => at(c.at, x => S.flick(out, x))); at(34.75, x => S.pop(out, x));
-  for (let i = 0; i < 5; i++) at(35.75 + i * .08, x => S.blip(out, x, 880)); for (let i = 0; i < 4; i++) at(36.2 + i * .1, x => S.click(out, x)); at(36.7, x => S.click(out, x)); at(36.85, x => S.blip(out, x, 990));
-  [1046, 1318, 1568, 2093].forEach((f, i) => at(37.0 + i * .09, x => S.blip(out, x, f)));
-  STC.forEach(c => { if (c.at) at(c.at, x => S.flick(out, x)); }); at(38.95, x => S.pop(out, x));
-  at(SIM0, x => S.strike(out, x)); { let last = -1, cnt = 0; sim.events.forEach(e => { const t = SIM0 + e.t; if (e.k === 'pot') at(t, x => S.thud(out, x, .3)); else if (e.k === 'hit' && t - last > .02 && cnt < 40) { last = t; cnt++; const v = clamp(e.s / 6, .03, .2); at(t, x => S.clack(out, x, v)); } else if (e.k === 'rail' && e.s > 1) at(t, x => S.tick(out, x)); }); }
+  // the 3D visit: a soft glide to each game, a click when it lands, a tick when the finger swipes
+  VA.forEach((a, i) => { if (i) at(a - VG, x => S.whoosh(out, x, .8, 300, 1800, .2)); at(a - .02, x => S.click(out, x)); }); [1, 2].forEach(i => at(VA[i] - VG - .04, x => S.tick(out, x)));
+  at(VA[7] + .9, x => S.whoosh(out, x, 1.2, 200, 1400, .22));
   for (let j = 0; j < 8; j++) at(REC + .4 + j * .08, x => S.click(out, x)); at(REC + .05, x => S.pop(out, x));
   at(Tb - 1.1, x => S.riser(out, x, 1.1)); at(M(12.6), x => S.impact(out, x)); boom.forEach((_, i) => at(M(12.64 + i * .03), x => S.clack(out, x, .1)));
   at(M(14.15), x => S.chime(out, x)); at(M(14.8), x => S.thud(out, x, .7)); at(M(14.82), x => S.clack(out, x, .22)); at(M(15.4), x => S.pop(out, x));
@@ -1038,7 +1103,7 @@ again.addEventListener('click', () => { stop(); t = 0; start(); });
 seek.addEventListener('input', () => { go.hidden = true; if (playing) stop(); t = +seek.value; draw(t); ui(); });
 snd.addEventListener('change', () => { if (playing) { stop(); start(); } });
 addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : start(); } });
-const fontsIn = Promise.all([document.fonts.ready, ...['700 60px Cinzel', '800 60px Inter', '600 30px Inter'].map(f => document.fonts.load(f).catch(() => {}))]).then(() => { redrawAll(); draw(t); });
+const fontsIn = Promise.all([document.fonts.ready, ...['700 60px Cinzel', '800 60px Inter', '600 30px Inter'].map(f => document.fonts.load(f).catch(() => {}))]).then(() => { redrawAll(); if (ROOM) ROOM.repaint(); draw(t); });
 draw(0); ui();
 
 /* MP4 download: a plain link when the page is opened from the repo; inside the artifact viewer, through the downloads capability */
