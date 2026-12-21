@@ -1,0 +1,7 @@
+# Fichiers générés par le vérificateur du widget iPhone
+*.svg
+.rounds.json
+kept/
+index.html
+preview.json
+start.js
