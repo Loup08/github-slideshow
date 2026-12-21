@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blackjack · la pub</title>
-<meta name="claude:search" content="Une publicité animée verticale de 17 secondes pour un jeu de blackjack mobile, façon motion design de marque : jeton en gros plan, as et roi qui volent, jetons en gerbe, ruban de tapis vert, téléphone qui présente l'appli et son conseiller, panneaux de fonctions, explosion de jetons et titre doré. On la lit, la met en pause et la fait défiler, avec le son. Pub produit, reel, spot, motion graphics 3D.">
+<meta name="claude:search" content="Une publicité animée verticale de 28 secondes pour un jeu de blackjack mobile, façon motion design de marque : jeton en gros plan, as et roi qui volent, jetons en gerbe, ruban de tapis vert, téléphone qui présente l'appli et son conseiller, panneaux de fonctions, comptage Hi-Lo carte par carte, table partagée à cinq places, explosion de jetons et titre doré. On la lit, la met en pause et la fait défiler, avec le son. Pub produit, reel, spot, motion graphics 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -50,12 +50,12 @@ tr:last-child td{border-bottom:0}
       <button id="again" type="button">Rejouer</button>
       <label class="snd"><input type="checkbox" id="snd" checked> Son</label>
       <a class="dl" href="pub-blackjack.mp4" download>Télécharger le MP4</a>
-      <div class="bar"><input id="seek" type="range" min="0" max="17" step="0.01" value="0" aria-label="Position dans la pub"><span id="time">0,0 / 17,0 s</span></div>
+      <div class="bar"><input id="seek" type="range" min="0" max="28.5" step="0.01" value="0" aria-label="Position dans la pub"><span id="time">0,0 / 28,5 s</span></div>
     </div>
   </div>
   <div>
     <h1>Blackjack · la pub</h1>
-    <p class="lede">Un spot vertical de 17 secondes pour ton jeu, dans l'esprit des pubs produit en 3D : jetons, cartes, ruban de tapis, téléphone qui présente l'appli, puis le titre. Tout est dessiné en code, image par image, avec un son fait sur mesure.</p>
+    <p class="lede">Un spot vertical de 28 secondes pour ton jeu, dans l'esprit des pubs produit en 3D : jetons, cartes, ruban de tapis, téléphone qui présente l'appli, comptage des cartes, table à plusieurs, puis le titre. Tout est dessiné en code, image par image, avec un son fait sur mesure.</p>
     <h2>Fiche de réalisation</h2>
     <table class="stack">
       <thead><tr><th>Temps</th><th>À l'écran</th><th>Mouvement</th><th>Lumière</th><th>Caméra</th><th>Son</th></tr></thead>
@@ -73,14 +73,18 @@ const SHEET = [
   ['0–2,4 s', 'Gros plan d\'un jeton rouge « 21 »', 'Rotation lente, recul d\'anticipation, puis il file en haut', 'Fond bordeaux, halo doré derrière le jeton', 'Poussée lente', 'Basse profonde, nappe, whoosh'],
   ['2,4–5,4 s', 'As et Roi, gerbe de jetons, « Blackjack paie 3 pour 2. »', 'Cartes en arc qui se retournent, écrasement à l\'arrivée', 'Éclat à l\'arrivée des cartes', 'Poussée, petite secousse', 'Cartes, coup sourd, cliquetis, rythme'],
   ['5,4–8,6 s', 'Ruban de tapis, téléphone, l\'appli distribue, « Doubler »', 'Le ruban balaie, le téléphone plonge puis jaillit et pivote', 'Passage en studio clair par le ruban', 'Suit le ruban', 'Whooshs, cartes, pop'],
-  ['8,6–12,2 s', 'Panneaux de fonctions, écran des stats', 'Panneaux décalés avec dépassement, compteurs', 'Studio stable', 'Dérive, parallaxe', 'Clics, tics, montée'],
-  ['12,2–13,6 s', 'Silence, puis explosion de jetons', 'Tout se fige, puis éclate', 'Baisse, puis flash', 'Zoom sec', 'Silence, gros impact'],
-  ['13,6–17 s', 'Le jeton retombe sur BLACKJACK, « Joue maintenant »', 'Lettres une à une, jeton qui s\'écrase et rebondit', 'Tapis vert, vignette', 'Poussée lente, tenue', 'Accord final']
+  ['8,6–11,9 s', 'Panneaux de fonctions, écran des stats', 'Panneaux décalés avec dépassement, compteurs', 'Studio stable', 'Dérive, parallaxe', 'Clics, tics, montée'],
+  ['11,9–17,2 s', 'Comptage Hi-Lo : 7 cartes en éventail, +1 / 0 / −1, compteur qui monte à +3, vrai compte', 'Le décor part en deux, cartes distribuées une à une, étiquettes qui sautent', 'Retour au bordeaux, halo doré', 'Poussée lente', 'Whoosh, cartes, bips qui montent avec le compte'],
+  ['17,2–22,5 s', 'Table partagée : 5 places, Léa, Max, Toi, Inès, Yanis, « prêt », jetons, donne, « Blackjack ! »', 'La table bascule en place, piles de jetons qui tombent, cartes glissées depuis le sabot', 'Lampe de table, vignette', 'Légère orbite, plongée', 'Whoosh, pops, cliquetis, cartes, carillon'],
+  ['22,5–23,9 s', 'Silence, puis explosion de jetons', 'Tout se fige, puis éclate', 'Baisse, puis flash', 'Zoom sec', 'Silence, gros impact'],
+  ['23,9–28,5 s', 'Le jeton retombe sur BLACKJACK, « Joue maintenant »', 'Lettres une à une, jeton qui s\'écrase et rebondit', 'Tapis vert, vignette', 'Poussée lente, tenue', 'Accord final']
 ];
 document.getElementById('sheet').innerHTML = SHEET.map(r => '<tr>' + r.map(c => `<td>${c.replace(/[&<>]/g, x => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[x]))}</td>`).join('') + '</tr>').join('');
 
 /* ================= helpers ================= */
-const W = 1080, H = 1920, DUR = 17;
+const W = 1080, H = 1920, DUR = 28.5;
+// the 17 s cut is played as is up to P, then two new shots (count, shared table), then the original ending resumes at BO
+const P = 11.9, BO = 12.15, Tb = 22.5, OFF = Tb - BO;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, p) => a + (b - a) * p;
 const E = {
@@ -236,6 +240,34 @@ const ace = card('A', 's'), king = card('R', 'h');
 const br = rng(11), burst = Array.from({length: 9}, (_, i) => { const a = -.32 + i / 8 * (Math.PI + .64) + (br() - .5) * .2; return {g: chip(CHIPS[i % 5], '', .34 + br() * .12), a, d: 1.5 + br() * 1.1, z: -2.2 + br() * 1.3, spin: (br() - .5) * 6, tilt: br() * Math.PI}; });
 const er = rng(23), boom = Array.from({length: 22}, (_, i) => { const a = er() * Math.PI * 2, el = er() - .5; return {g: chip(CHIPS[i % 5], '', .26 + er() * .16), dir: new THREE.Vector3(Math.cos(a), Math.sin(a) * .9 + .2, el * 1.4).normalize(), d: 1.7 + er() * 1.9, spin: (er() - .5) * 9, tilt: er() * Math.PI}; });
 
+/* ---- shot: Hi-Lo count (7 cards in a fan) ---- */
+const COUNT = [['5', 'h', 1], ['R', 's', -1], ['3', 'd', 1], ['9', 'c', 0], ['2', 's', 1], ['6', 'h', 1], ['8', 'd', 0]];
+const ccards = COUNT.map(([r, st]) => card(r, st)), CC0 = 12.45, CCs = .42;
+/* ---- shot: shared table, five seats ---- */
+const SEATS = [['Léa', '#1f5fbf', ['9', 'c'], ['7', 'd']], ['Max', '#6b2a9a', ['D', 'h'], ['8', 's']], ['Toi', '#c62828', ['A', 's'], ['R', 'h']], ['Inès', '#178a4c', ['5', 'd'], ['6', 'c']], ['Yanis', '#2a2a2a', ['2', 'h'], ['9', 's']]];
+const TW = 5.6, TH = 2.8, TS = TW / 1024, seatAng = i => Math.PI / 2 + (2 - i) * .33;
+const onTable = (r, a) => [r * Math.cos(a) * TS, TH / 2 - r * Math.sin(a) * TS];
+const tableTex = liveTex(1024, 512, c => {
+  c.beginPath(); c.moveTo(6, 0); c.ellipse(512, 0, 506, 506, 0, 0, Math.PI); c.closePath(); c.fillStyle = '#3a1f14'; c.fill();
+  const fg = c.createRadialGradient(512, 60, 30, 512, 60, 480); fg.addColorStop(0, '#1b9a66'); fg.addColorStop(.6, '#0e6343'); fg.addColorStop(1, '#083e28');
+  c.beginPath(); c.moveTo(30, 0); c.ellipse(512, 0, 482, 482, 0, 0, Math.PI); c.closePath(); c.fillStyle = fg; c.fill();
+  c.strokeStyle = '#e5bd5580'; c.lineWidth = 3; c.beginPath(); c.ellipse(512, 0, 405, 405, 0, .18, Math.PI - .18); c.stroke();
+  c.fillStyle = '#f0d78cbb'; c.textAlign = 'center'; c.font = '600 28px Cinzel, Georgia, serif'; c.fillText('BLACKJACK PAIE 3 CONTRE 2', 512, 178);
+  c.font = '600 17px Cinzel, Georgia, serif'; c.fillText('LE CROUPIER TIRE À 16 ET RESTE À 17', 512, 210);
+  for (let i = 0; i < 5; i++) { const a = seatAng(i); c.save(); c.translate(512 + 330 * Math.cos(a), 330 * Math.sin(a)); c.rotate(a - Math.PI / 2); rr(c, -44, -44, 88, 88, 14); c.lineWidth = 3; c.strokeStyle = '#e5bd5599'; c.stroke(); c.restore(); }
+  rr(c, 392, 6, 240, 46, 10); c.fillStyle = '#1a0f0c'; c.fill(); CHIPS.forEach((col, i) => { c.fillStyle = col; rr(c, 402 + i * 45, 12, 38, 34, 6); c.fill(); c.fillStyle = '#ffffff40'; for (let j = 0; j < 4; j++) c.fillRect(402 + i * 45, 18 + j * 7, 38, 2); });
+});
+const tableG = new THREE.Group(), tableM = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshStandardMaterial({map: tableTex, transparent: true, alphaTest: .5, roughness: .85}));
+tableG.add(tableM); scene.add(tableG);
+const SHOE = [1.25, 1.12], DEAL0 = 19.0, DEALs = .16, DEALER_AT = 19.8;
+const seatCards = [], seatChips = [];
+SEATS.forEach(([, col, c1, c2], i) => {
+  const a = seatAng(i);
+  [c1, c2].forEach((cd, r) => { const g = card(cd[0], cd[1]); tableM.add(g); const [x, y] = onTable(245, a); seatCards.push({g, at: r === 0 ? DEAL0 + i * DEALs : DEALER_AT + DEALs * (1 + i), x: x + r * .1 * Math.sin(a), y: y + r * -.06, rz: a - Math.PI / 2 + (r ? -.12 : .1), lay: r}); });
+  for (let j = 0; j < 4; j++) { const g = chip(j === 3 ? CHIPS[(i + 2) % 5] : col, '', .15); tableM.add(g); const [x, y] = onTable(330, a); seatChips.push({g, at: 18.0 + i * .14 + j * .07, x, y, z: .016 + j * .0262, i}); }
+});
+{ const g = card('6', 'c'); tableM.add(g); seatCards.push({g, at: DEALER_AT, x: 0, y: .78, rz: 0, lay: 0}); }
+
 /* ================= screen UI (the app on the phone) ================= */
 function drawScreen(t) {
   const c = screenTex.__cv.getContext('2d'), u = t - 5.8, push = k(t, 9.6, 10.2, E.expo);
@@ -344,6 +376,104 @@ function stage(t) {
   dustMat.opacity = t > 5.3 && t < 12.6 ? .25 : .75;
 }
 
+/* ================= the two added shots (absolute time T) ================= */
+const tagAt = i => CC0 + i * CCs + .45;
+const runCount = T => COUNT.reduce((n, c, i) => n + (T >= tagAt(i) ? c[2] : 0), 0);
+function camTable(T) { cam.fov = 35; cam.updateProjectionMatrix(); cam.position.set(.22 * Math.sin((T - 17) * .45), mix(-.2, 1.0, k(T, 17.0, 18.0, E.o3)), mix(9.7, 9.0, k(T, 17.0, Tb + .45, E.sine))); cam.lookAt(0, -.15, 0); }
+function stageMid(T) {
+  const inI = T >= P && T < Tb, preImpact = T >= Tb && T < Tb + .45;
+  // count cards: dealt in arcs into a fan, flip, squash; leave upward
+  ccards.forEach((g, i) => {
+    const a = CC0 + i * CCs; g.visible = T >= a && T < 17.7; if (!g.visible) return;
+    const th = (i - 3) * .11, R0 = 3.6, tx = R0 * Math.sin(th), ty = .2 - 3.6 + R0 * Math.cos(th) + .0, tz = .04 * i;
+    const p = k(T, a, a + .6, E.expo), px = k(T, a, a + .6, E.o2), land = a + .45, sq = T > land ? 1 - k(T, land, land + .5, E.el) : 0, ex = k(T, 16.9 + i * .05, 17.5 + i * .05, E.i3);
+    set(g, mix(3.4, tx, px), mix(4.6, ty, p) + .025 * Math.sin((T - a) * 1.7 + i) + ex * 4.6, mix(-1, tz, p) - ex * 2);
+    g.rotation.set(-.08 + ex, mix(Math.PI * 1.1, 0, k(T, a + .05, a + .5, E.o3)), mix(-th + 1.3, -th, p));
+    const sc = .56; g.scale.set(sc * (1 + .07 * sq), sc * (1 - .07 * sq), sc);
+  });
+  // shared table: tilts into place, chips drop into the boxes, cards slide from the shoe; thrown away by the impact
+  tableG.visible = T >= 17.0 && T < Tb + .95;
+  if (tableG.visible) {
+    const inn = k(T, 17.0, 17.95, E.expo), out = k(T, Tb + .45, Tb + .9, E.i3);
+    tableG.position.set(0, mix(-5, -.45, inn) - out * 5, mix(-1, 0, inn)); tableG.scale.setScalar(.95); tableM.rotation.x = mix(-.1, -.6, inn) - out * .6;
+    seatChips.forEach(c => { c.g.visible = T >= c.at; const p = k(T, c.at, c.at + .22, E.i2), bounce = T > c.at + .22 ? .012 * Math.max(0, 1 - (T - c.at - .22) / .2) * Math.sin((T - c.at - .22) * 30) : 0;
+      c.g.position.set(c.x, c.y, mix(.9, c.z, p) + Math.abs(bounce)); c.g.rotation.set(0, 0, c.i + c.z * 40); });
+    seatCards.forEach(c => { c.g.visible = T >= c.at; if (!c.g.visible) return; const p = k(T, c.at, c.at + .38, E.o3);
+      c.g.position.set(mix(SHOE[0], c.x, p), mix(SHOE[1], c.y, p), .013 + c.lay * .004 + Math.sin(p * Math.PI) * .22);
+      c.g.rotation.set(0, mix(Math.PI, 0, k(T, c.at + .04, c.at + .34, E.o2)), mix(.9, c.rz, p)); c.g.scale.setScalar(.3); });
+  }
+  if (!inI && !preImpact) return;
+  // the studio set splits away (phone left, panels right, ribbon off) as the count starts
+  if (inI) {
+    const sw = k(T, P, P + .55, E.i3);
+    phone.position.x -= sw * 5; phone.rotation.y -= sw * .8; panels.forEach(m => { m.position.x += sw * 5; });
+    ribbon.position.x += sw * 15; if (T > P + .6) { phone.visible = false; ribbon.visible = false; panels.forEach(m => m.visible = false); }
+    key.intensity = 1.15; amb.intensity = .65; rim.intensity = .7; fill.intensity = .3 + .4 * k(T, P, P + .6);
+    const dp = dustGeo.attributes.position; dustBase.forEach(([x, y, z, s0], i) => { const yy = ((y + T * s0 * .35 + 4.5) % 9 + 9) % 9 - 4.5; dp.setXYZ(i, x + .15 * Math.sin(T * s0 + i), yy, z); }); dp.needsUpdate = true;
+    dustMat.opacity = mix(.25, .7, k(T, P, P + .6));
+  }
+  if (T >= 17.0) camTable(T);
+  else { cam.fov = 35; cam.updateProjectionMatrix(); cam.position.set(.1 * Math.sin((T - P) * .5), 0, mix(9.95, 9.45, k(T, P, 17, E.sine))); cam.lookAt(0, .05, 0); }
+}
+function bgMid(g, T) {
+  const dim = T >= Tb ? k(T, Tb, Tb + .3, E.o2) : 0;
+  const night = () => { const gr = g.createRadialGradient(W / 2, H * .42, 50, W / 2, H * .5, H * .75); gr.addColorStop(0, '#3d1820'); gr.addColorStop(1, '#0d0507'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const lamp = T > 17 ? .22 * k(T, 17, 17.8) : .16, p = g.createRadialGradient(W / 2, H * (T > 17 ? .62 : .45), 0, W / 2, H * (T > 17 ? .62 : .45), 760); p.addColorStop(0, `rgba(229,189,85,${lamp})`); p.addColorStop(1, 'rgba(229,189,85,0)'); g.fillStyle = p; g.fillRect(0, 0, W, H); };
+  const wipe = k(T, P, P + .6, E.o3);
+  if (wipe < 1) { const gr = g.createRadialGradient(W * .55, H * .45, 100, W / 2, H / 2, H * .8); gr.addColorStop(0, '#f6f1e8'); gr.addColorStop(1, '#d6ccbc'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.save(); g.beginPath(); const x = mix(W * 1.9, -W * .9, wipe); g.moveTo(x + 300, 0); g.lineTo(x + 2400, 0); g.lineTo(x + 2400, H); g.lineTo(x - 300, H); g.closePath(); g.clip(); night(); g.restore(); }
+  else night();
+  if (dim > 0) { g.fillStyle = `rgba(0,0,0,${dim * .5})`; g.fillRect(0, 0, W, H); }
+}
+const scr = (obj, x, y, z) => { const v = new THREE.Vector3(x, y, z); obj.localToWorld(v); v.project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+const sgn = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '0';
+function pill(g, x, y, text, font, fg, bgc, border, sc = 1, padX = 30, h = 76) {
+  g.save(); g.translate(x, y); g.scale(sc, sc); g.font = font; const w = g.measureText(text).width + padX * 2;
+  rr(g, -w / 2, -h / 2, w, h, h / 2); g.fillStyle = bgc; g.fill(); if (border) { g.lineWidth = 4; g.strokeStyle = border; g.stroke(); }
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 2); g.restore(); g.textBaseline = 'alphabetic';
+}
+function overlayMid(g, T) {
+  if (T < P || T > Tb + .5) return;
+  tCur = T; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const dim = T >= Tb ? k(T, Tb, Tb + .3, E.o2) : 0; g.save(); g.globalAlpha = 1 - .6 * dim;
+  // count: tags over the cards, running count, true count
+  if (T > CC0 && T < 17.5) {
+    const fade = 1 - k(T, 16.9, 17.3, E.i2);
+    ccards.forEach((cg, i) => { const t0 = tagAt(i); if (T < t0) return; const sp = k(T, t0, t0 + .3, E.back), v = COUNT[i][2], [x, y] = scr(cg, 0, 1.22, 0);
+      g.save(); g.globalAlpha *= fade; pill(g, x, y - (1 - sp) * 20, sgn(v), '800 40px Inter, sans-serif', v > 0 ? '#0b2e1f' : v < 0 ? C.cream : C.ink, v > 0 ? '#5fcf8d' : v < 0 ? '#e0584f' : C.cream, null, sp, 18, 62); g.restore(); });
+    const lab = k(T, 12.3, 12.8, E.o3); g.save(); g.globalAlpha *= lab * fade; g.textAlign = 'center'; g.fillStyle = '#f4ede3b0'; g.font = '700 34px Inter, sans-serif'; g.fillText('C O M P T E   H I - L O', W / 2, 250 + (1 - lab) * 20);
+    let last = 0; COUNT.forEach((_, i) => { if (T >= tagAt(i) && COUNT[i][2] !== 0) last = tagAt(i); });
+    const n = runCount(T), prev = runCount(last - .001), rp = last ? k(T, last, last + .35, E.expo) : 1;
+    g.save(); g.beginPath(); g.rect(0, 280, W, 175); g.clip(); g.font = '700 170px Cinzel, Georgia, serif'; g.fillStyle = C.gold; g.shadowColor = '#0008'; g.shadowBlur = 20;
+    if (rp < 1) g.fillText(sgn(prev), W / 2, 430 - rp * 175); g.fillText(sgn(n), W / 2, 430 + (1 - rp) * 175); g.restore();
+    const tp = k(T, 15.45, 15.8, E.back); if (tp > 0) pill(g, W / 2, 505, 'Vrai compte +0,6 · 5 jeux restants', '600 32px Inter, sans-serif', C.cream, '#2a1b20', C.gold, tp);
+    g.restore();
+    words(g, [{y: 1400, size: 72, font: '800 72px Inter, sans-serif', color: C.cream, words: [{t: 'Compte'}, {t: 'les'}, {t: 'cartes'}]},
+      {y: 1520, size: 100, font: '700 100px Cinzel, Georgia, serif', color: C.gold, words: [{t: 'comme'}, {t: 'un'}, {t: 'pro.'}]}], 13.0, 16.8);
+  }
+  // table: names with "prêt", the blackjack bubble
+  if (T > 17.8 && tableG.visible && T < Tb + .45) {
+    SEATS.forEach(([name, col], i) => { const t0 = 17.9 + i * .14, sp = k(T, t0, t0 + .32, E.back); if (sp <= 0) return; const [lx, ly] = onTable(330, seatAng(i)), [x, y0] = scr(tableM, lx, ly, .02), y = y0 + 118, me = name === 'Toi';
+      g.save(); g.translate(x, y); g.scale(sp, sp); g.font = '700 30px Inter, sans-serif'; const tw = g.measureText(name).width, ready = k(T, 18.65 + i * .1, 18.85 + i * .1, E.back), w = 60 + tw + 26 + ready * 40;
+      rr(g, -w / 2, -30, w, 60, 30); g.fillStyle = me ? C.gold : '#1d1316e6'; g.fill(); if (!me) { g.lineWidth = 2; g.strokeStyle = '#ffffff30'; g.stroke(); }
+      g.beginPath(); g.arc(-w / 2 + 30, 0, 21, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = C.cream; g.stroke();
+      g.fillStyle = C.cream; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 22px Inter, sans-serif'; g.fillText(name[0], -w / 2 + 30, 1);
+      g.font = '700 30px Inter, sans-serif'; g.textAlign = 'left'; g.fillStyle = me ? '#1b1200' : C.cream; g.fillText(name, -w / 2 + 60, 2);
+      if (ready > 0) { const cx = w / 2 - 30; g.save(); g.translate(cx, 0); g.scale(ready, ready); g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fillStyle = '#5fcf8d'; g.fill(); g.beginPath(); g.moveTo(-7, 0); g.lineTo(-2, 5); g.lineTo(7, -5); g.lineWidth = 4; g.strokeStyle = '#0b2e1f'; g.stroke(); g.restore(); }
+      g.restore(); g.textBaseline = 'alphabetic'; });
+    const lb = k(T, 17.7, 18.2, E.o3); g.save(); g.globalAlpha *= lb; g.textAlign = 'center'; g.fillStyle = '#f4ede3b0'; g.font = '700 34px Inter, sans-serif'; g.fillText('T A B L E   P A R T A G É E', W / 2, 250 + (1 - lb) * 20);
+    g.fillStyle = C.gold; g.fillRect(W / 2 - 90 * lb, 285, 180 * lb, 3); g.restore();
+    const bp = k(T, 20.72, 21.05, E.back);
+    if (bp > 0) { const [lx, ly] = onTable(245, seatAng(2)), [x, y] = scr(tableM, lx, ly, .05);
+      g.save(); const glow = g.createRadialGradient(x, y, 0, x, y, 170); glow.addColorStop(0, `rgba(229,189,85,${.35 * bp})`); glow.addColorStop(1, 'rgba(229,189,85,0)'); g.fillStyle = glow; g.fillRect(x - 170, y - 170, 340, 340); g.restore();
+      pill(g, x, y - 150 - (1 - bp) * 30, 'Blackjack ! Payé 3 pour 2', '800 36px Inter, sans-serif', '#1b1200', C.gold, null, bp); }
+    words(g, [{y: 1600, size: 70, font: '800 70px Inter, sans-serif', color: C.cream, words: [{t: 'Joue'}, {t: 'avec'}, {t: 'tes'}, {t: 'potes.'}]},
+      {y: 1710, size: 74, font: '700 74px Cinzel, Georgia, serif', color: C.gold, words: [{t: '5'}, {t: 'places'}, {t: 'à'}, {t: 'la'}, {t: 'table.'}]}], 17.55, 22.05);
+  }
+  g.restore();
+}
+function vignette(g, a) { const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+
 /* ================= 2D layers: background, words, flash ================= */
 function bg(g, t) {
   const lit = (1 - (t > 12.15 && t < 12.6 ? k(t, 12.15, 12.45, E.o2) * .55 : 0));
@@ -381,7 +511,7 @@ function overlay(g, t) {
     {y: 1570, size: 118, font: cin(118), color: C.gold, words: [{t: '3'}, {t: 'pour'}, {t: '2.'}]}], 3.45, 5.1);
   words(g, [{y: 360, size: 66, font: inter(66), color: C.ink, words: [{t: 'Un'}, {t: 'conseiller'}, {t: 'qui'}]},
     {y: 450, size: 66, font: inter(66), color: C.ink, words: [{t: 'te'}, {t: 'souffle'}, {t: 'le', color: C.felt}, {t: 'bon', color: C.felt}, {t: 'coup.', color: C.felt}]}], 6.35, 8.45);
-  words(g, [{y: 360, size: 66, font: inter(66), color: C.ink, words: [{t: 'Fait'}, {t: 'pour'}, {t: 't\'entraîner.'}]}], 9.0, 12.1);
+  words(g, [{y: 360, size: 66, font: inter(66), color: C.ink, words: [{t: 'Fait'}, {t: 'pour'}, {t: 't\'entraîner.'}]}], 9.0, 11.5);
   // title: letter by letter, gold rule, subtitle, call to action
   if (t > 14.1) {
     const word = 'BLACKJACK', size = 128; g.font = cin(size); g.textAlign = 'left';
@@ -391,11 +521,11 @@ function overlay(g, t) {
       g.fillStyle = C.gold; g.shadowColor = '#0006'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillText(ch, x, y + (1 - p) * size * 1.1); g.restore(); x += ws[i] + sp; });
     const lp = k(t, 14.85, 15.35, E.o3); g.fillStyle = C.gold; g.fillRect(W / 2 - 300 * lp, y + 46, 600 * lp, 4);
     const sp2 = k(t, 15.0, 15.5, E.expo); g.globalAlpha = sp2; g.fillStyle = C.cream; g.textAlign = 'center'; g.font = '600 44px Inter, sans-serif'; g.fillText('Règles françaises · de 1 à 5 joueurs', W / 2, y + 130 + (1 - sp2) * 30); g.globalAlpha = 1;
-    const cp = k(t, 15.35, 15.8, E.back); if (cp > 0) { g.save(); g.translate(W / 2, y + 270); g.scale(cp, cp); rr(g, -230, -54, 460, 108, 54); g.fillStyle = C.cream; g.fill(); g.fillStyle = C.felt; g.font = '800 44px Inter, sans-serif'; g.fillText('Joue maintenant', 0, 16); g.restore(); }
+    const cp = k(t, 15.35, 15.8, E.back); if (cp > 0) { g.save(); g.translate(W / 2, y + 270); const br = cp * (1 + (t > 16.2 ? .03 * Math.sin((t - 16.2) * 4.2) : 0)); g.scale(br, br); rr(g, -230, -54, 460, 108, 54); g.fillStyle = C.cream; g.fill(); g.fillStyle = C.felt; g.font = '800 44px Inter, sans-serif'; g.fillText('Joue maintenant', 0, 16); g.restore(); }
   }
   // flash on the impact, vignette always
   const fl = t >= 12.6 ? Math.max(0, 1 - (t - 12.6) / .45) : 0; if (fl > 0) { g.fillStyle = `rgba(255,248,225,${fl * .85})`; g.fillRect(0, 0, W, H); }
-  const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${t > 5.3 && t < 12.6 ? .12 : .4})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${t > 5.3 && t < 12.15 ? .12 : .4})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
 }
 
 /* ================= frame ================= */
@@ -403,9 +533,16 @@ const cv = document.getElementById('cv'), g = cv.getContext('2d');
 let q = .5;
 const resize = q2 => { q = q2; R.setSize(Math.round(W * q), Math.round(H * q), false); cv.width = Math.round(W * q); cv.height = Math.round(H * q); };
 resize(.5);
-function draw(t) {
-  t = clamp(t, 0, DUR); stage(t); R.render(scene, cam);
-  g.setTransform(q, 0, 0, q, 0, 0); bg(g, t); g.drawImage(R.domElement, 0, 0, W, H); overlay(g, t);
+function draw(T) {
+  T = clamp(T, 0, DUR);
+  const t = T < P ? T : T >= Tb ? T - OFF : null;   // time in the original cut, or null inside the added shots
+  stage(t === null ? P : t);
+  if (T >= Tb) { phone.visible = false; ribbon.visible = false; panels.forEach(m => m.visible = false); }
+  stageMid(T); R.render(scene, cam);
+  g.setTransform(q, 0, 0, q, 0, 0);
+  if (t === null || t < 12.6 && T >= Tb) bgMid(g, T); else bg(g, t);
+  g.drawImage(R.domElement, 0, 0, W, H);
+  overlayMid(g, T); if (t === null) vignette(g, .4); else overlay(g, t);
 }
 
 /* ================= sound (synthesised; same code live and offline) ================= */
@@ -431,6 +568,7 @@ function makeSound(ac) {
     tick: (o, at) => osc(o, at, 'square', 2300, 0, .03, .04),
     riser: (o, at, d) => { noise(o, at, .02, 'highpass', 200, 7000, .3, d); osc(o, at, 'sawtooth', 110, 660, .02, .07, d); },
     impact: (o, at) => { osc(o, at, 'sine', 120, 28, 1.4, .7, .002); noise(o, at, 1.4, 'lowpass', 5000, 300, .42, .002); noise(o, at, 2.2, 'highpass', 3000, 0, .18, .01); },
+    blip: (o, at, f) => { osc(o, at, 'sine', f, 0, .12, .2); osc(o, at, 'triangle', f * 2, 0, .06, .05); },
     chime: (o, at) => [880, 1318.5, 1760, 2637].forEach((f, i) => osc(o, at + i * .05, 'sine', f, 0, 1.6, .07, .01))
   };
 }
@@ -440,10 +578,11 @@ function score(S, out, from, base) {
   // music: 120 bpm, A minor; silence 12.2-12.6 before the climax
   const BARS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], ROOT = [45, 41, 36, 43];
   at(0, x => S.pad(mus, x, [57, 64, 69], 2.4, .05));
-  for (let b = 0; b < 5; b++) { const t0 = 2.4 + b * 2; if (t0 >= 12.2) break; const d = Math.min(2, 11.75 - t0); at(t0, x => S.pad(mus, x, BARS[b % 4], d, .045)); }
-  for (let t = 2.5; t < 11.9; t += .5) { at(t, x => S.kick(mus, x, .55)); at(t, x => S.bass(mus, x, ROOT[Math.floor((t - 2.4) / 2) % 4], .35)); if (t > 5.2) at(t + .25, x => S.hat(mus, x)); }
-  at(12.6, x => S.pad(mus, x, [45, 57, 60, 64, 71], 2.7, .055)); for (let t = 13.6; t < 15.3; t += 1) at(t, x => S.kick(mus, x, .45));
-  at(15.35, x => S.pad(mus, x, [48, 60, 64, 67, 72], 1.9, .06));
+  const M = t => t + OFF;   // original ending, moved after the added shots
+  for (let b = 0; ; b++) { const t0 = 2.4 + b * 2, end = Tb - .45; if (t0 >= end) break; const d = Math.min(2, end - t0); at(t0, x => S.pad(mus, x, BARS[b % 4], d, .045)); }
+  for (let t = 2.5; t < Tb - .6; t += .5) { const r = ROOT[Math.floor((t - 2.4) / 2) % 4]; at(t, x => S.kick(mus, x, .55)); at(t, x => S.bass(mus, x, r, .35)); if (t > 5.2) at(t + .25, x => S.hat(mus, x)); if (t > 17.9) { at(t + .125, x => S.hat(mus, x, .05)); at(t + .375, x => S.hat(mus, x, .05)); } }
+  at(M(12.6), x => S.pad(mus, x, [45, 57, 60, 64, 71], 2.7, .055)); for (let t = 13.6; t < 15.3; t += 1) at(M(t), x => S.kick(mus, x, .45));
+  at(M(15.35), x => S.pad(mus, x, [48, 60, 64, 67, 72], 3.0, .06));
   // sound effects, each on the frame of its hit
   at(0, x => S.boom(out, x)); at(2.15, x => S.whoosh(out, x, .55)); at(2.5, x => S.flick(out, x)); at(2.66, x => S.flick(out, x));
   at(3.05, x => S.thud(out, x, .8)); at(3.21, x => S.thud(out, x, .55)); burst.forEach((_, i) => at(3.22 + i * .035, x => S.clack(out, x, .14)));
@@ -451,8 +590,16 @@ function score(S, out, from, base) {
   [6.4, 6.7, 7.0].forEach(t => at(t, x => S.flick(out, x))); at(7.5, x => S.pop(out, x));
   [9.0, 9.18, 9.36].forEach(t => at(t + .1, x => S.click(out, x))); at(9.6, x => S.whoosh(out, x, .4, 1200, 4000, .18));
   for (let i = 0; i < 9; i++) at(10 + i * .1, x => S.tick(out, x));
-  at(11.0, x => S.riser(out, x, 1.1)); at(12.6, x => S.impact(out, x)); boom.forEach((_, i) => at(12.64 + i * .03, x => S.clack(out, x, .1)));
-  at(14.15, x => S.chime(out, x)); at(14.8, x => S.thud(out, x, .7)); at(14.82, x => S.clack(out, x, .22)); at(15.4, x => S.pop(out, x));
+  // added shots: the set splits, cards counted one by one, then the shared table
+  at(P, x => S.whoosh(out, x, .6, 300, 2400, .4));
+  COUNT.forEach((c, i) => { at(CC0 + i * CCs, x => S.flick(out, x)); at(tagAt(i), x => S.blip(out, x, c[2] > 0 ? 1320 : c[2] < 0 ? 660 : 990)); });
+  at(15.45, x => S.pop(out, x)); at(16.9, x => S.whoosh(out, x, .7, 500, 3000, .3));
+  at(17.0, x => S.whoosh(out, x, .9, 200, 1500, .42));
+  SEATS.forEach((_, i) => { at(17.9 + i * .14, x => S.pop(out, x)); at(18.65 + i * .1, x => S.click(out, x)); });
+  seatChips.forEach(c => at(c.at + .22, x => S.clack(out, x, .09))); seatCards.forEach(c => at(c.at, x => S.flick(out, x)));
+  at(20.72, x => S.chime(out, x));
+  at(Tb - 1.1, x => S.riser(out, x, 1.1)); at(M(12.6), x => S.impact(out, x)); boom.forEach((_, i) => at(M(12.64 + i * .03), x => S.clack(out, x, .1)));
+  at(M(14.15), x => S.chime(out, x)); at(M(14.8), x => S.thud(out, x, .7)); at(M(14.82), x => S.clack(out, x, .22)); at(M(15.4), x => S.pop(out, x));
   ev.forEach(([t, f]) => { if (t >= from - .001) f(base + t - from); });
 }
 
