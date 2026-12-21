@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackjack · la pub</title>
+<meta name="claude:search" content="Une publicité animée verticale de 17 secondes pour un jeu de blackjack mobile, façon motion design de marque : jeton en gros plan, as et roi qui volent, jetons en gerbe, ruban de tapis vert, téléphone qui présente l'appli et son conseiller, panneaux de fonctions, explosion de jetons et titre doré. On la lit, la met en pause et la fait défiler, avec le son. Pub produit, reel, spot, motion graphics 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe7dc,#120a0c);--ink:light-dark(#22161a,#f4ede3);--mute:light-dark(#5e4a43,#bfae9f);--gold:#e5bd55;--panel:light-dark(#fffaf2,#1d1316);--line:light-dark(#d9cbbb,#3b2a2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 56px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.player{position:sticky;top:16px;justify-self:center;width:100%;max-width:420px}
+.screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#120709;box-shadow:0 30px 60px -24px #000a}
+canvas{display:block;width:100%;height:100%}
+#go{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:#e5bd55;color:#1b1200;font:800 15px Inter,sans-serif;cursor:pointer;box-shadow:0 10px 30px #0008}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button,.snd,.dl{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.dl{text-decoration:none;background:var(--gold);color:#1b1200;border-color:transparent}
+.snd input{width:18px;height:18px;accent-color:var(--gold)}
+button:focus-visible,input:focus-visible,.dl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{display:flex;gap:10px;align-items:center;width:100%}
+input[type=range]{flex:1;accent-color:var(--gold);height:44px}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Cinzel,Georgia,serif;margin:0 0 10px}
+.lede{color:var(--mute);margin:0 0 24px;max-width:60ch}
+h2{font-size:20px;margin:28px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+td:first-child{font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:calc(6.5em + 10px);white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="player">
+    <div class="screen"><canvas id="cv" aria-label="Publicité animée du jeu Blackjack"></canvas><button id="go" type="button">Lecture</button></div>
+    <div class="ctl">
+      <button id="play" type="button">Lecture</button>
+      <button id="again" type="button">Rejouer</button>
+      <label class="snd"><input type="checkbox" id="snd" checked> Son</label>
+      <a class="dl" href="pub-blackjack.mp4" download>Télécharger le MP4</a>
+      <div class="bar"><input id="seek" type="range" min="0" max="17" step="0.01" value="0" aria-label="Position dans la pub"><span id="time">0,0 / 17,0 s</span></div>
+    </div>
+  </div>
+  <div>
+    <h1>Blackjack · la pub</h1>
+    <p class="lede">Un spot vertical de 17 secondes pour ton jeu, dans l'esprit des pubs produit en 3D : jetons, cartes, ruban de tapis, téléphone qui présente l'appli, puis le titre. Tout est dessiné en code, image par image, avec un son fait sur mesure.</p>
+    <h2>Fiche de réalisation</h2>
+    <table class="stack">
+      <thead><tr><th>Temps</th><th>À l'écran</th><th>Mouvement</th><th>Lumière</th><th>Caméra</th><th>Son</th></tr></thead>
+      <tbody id="sheet"></tbody>
+    </table>
+    <p class="note">Le MP4 (1080 × 1920, 30 i/s, avec le son) est prêt à poster en reel ou en story. Pour le refaire après une retouche : <code>node tools/render.js</code> dans le dossier <code>films/pub-blackjack</code>.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= direction sheet ================= */
+const SHEET = [
+  ['0–2,4 s', 'Gros plan d\'un jeton rouge « 21 »', 'Rotation lente, recul d\'anticipation, puis il file en haut', 'Fond bordeaux, halo doré derrière le jeton', 'Poussée lente', 'Basse profonde, nappe, whoosh'],
+  ['2,4–5,4 s', 'As et Roi, gerbe de jetons, « Blackjack paie 3 pour 2. »', 'Cartes en arc qui se retournent, écrasement à l\'arrivée', 'Éclat à l\'arrivée des cartes', 'Poussée, petite secousse', 'Cartes, coup sourd, cliquetis, rythme'],
+  ['5,4–8,6 s', 'Ruban de tapis, téléphone, l\'appli distribue, « Doubler »', 'Le ruban balaie, le téléphone plonge puis jaillit et pivote', 'Passage en studio clair par le ruban', 'Suit le ruban', 'Whooshs, cartes, pop'],
+  ['8,6–12,2 s', 'Panneaux de fonctions, écran des stats', 'Panneaux décalés avec dépassement, compteurs', 'Studio stable', 'Dérive, parallaxe', 'Clics, tics, montée'],
+  ['12,2–13,6 s', 'Silence, puis explosion de jetons', 'Tout se fige, puis éclate', 'Baisse, puis flash', 'Zoom sec', 'Silence, gros impact'],
+  ['13,6–17 s', 'Le jeton retombe sur BLACKJACK, « Joue maintenant »', 'Lettres une à une, jeton qui s\'écrase et rebondit', 'Tapis vert, vignette', 'Poussée lente, tenue', 'Accord final']
+];
+document.getElementById('sheet').innerHTML = SHEET.map(r => '<tr>' + r.map(c => `<td>${c.replace(/[&<>]/g, x => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[x]))}</td>`).join('') + '</tr>').join('');
+
+/* ================= helpers ================= */
+const W = 1080, H = 1920, DUR = 17;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, p) => a + (b - a) * p;
+const E = {
+  lin: x => x, sine: x => -(Math.cos(Math.PI * x) - 1) / 2, o2: x => 1 - (1 - x) ** 2, i2: x => x * x, o3: x => 1 - (1 - x) ** 3,
+  i3: x => x * x * x, expo: x => x >= 1 ? 1 : 1 - 2 ** (-10 * x), back: x => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2,
+  el: x => x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin((x * 10 - .75) * 2 * Math.PI / 3) + 1
+};
+const k = (t, a, b, e = E.lin) => e(clamp((t - a) / (b - a), 0, 1));
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const C = {wine: '#170e11', felt: '#0e6343', felt2: '#18865a', gold: '#e5bd55', cream: '#fbf7ee', navy: '#1c2340', red: '#b3182d', ink: '#22161a'};
+const CHIPS = ['#c62828', '#1f5fbf', '#178a4c', '#1b1b1b', '#6b2a9a'];
+
+/* ================= 2D drawing kit (cards, suits, chips) ================= */
+function suit(c, type, x, y, s, col) {
+  c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.fillStyle = col; c.beginPath();
+  if (type === 'h' || type === 's') {
+    c.save(); if (type === 's') c.rotate(Math.PI);
+    c.moveTo(0, 38); c.bezierCurveTo(-60, -5, -48, -58, -2, -32); c.lineTo(0, -30); c.lineTo(2, -32); c.bezierCurveTo(48, -58, 60, -5, 0, 38); c.fill(); c.restore();
+    if (type === 's') { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(-4, 40, -20, 50); c.lineTo(20, 50); c.quadraticCurveTo(4, 40, 0, 8); c.fill(); }
+  } else if (type === 'd') { c.moveTo(0, -48); c.quadraticCurveTo(18, -16, 36, 0); c.quadraticCurveTo(18, 16, 0, 48); c.quadraticCurveTo(-18, 16, -36, 0); c.quadraticCurveTo(-18, -16, 0, -48); c.fill(); }
+  else { for (const [cx, cy] of [[0, -22], [-22, 8], [22, 8]]) { c.moveTo(cx + 20, cy); c.arc(cx, cy, 20, 0, Math.PI * 2); } c.fill(); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-4, 36, -18, 46); c.lineTo(18, 46); c.quadraticCurveTo(4, 36, 0, 0); c.fill(); }
+  c.restore();
+}
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+function cardFace(c, x, y, w, rank, st) {
+  const h = w * 1.4, col = st === 'h' || st === 'd' ? C.red : C.navy;
+  rr(c, x, y, w, h, w * .09); c.fillStyle = C.cream; c.fill();
+  c.strokeStyle = col + '44'; c.lineWidth = Math.max(1, w * .012); rr(c, x + w * .05, y + w * .05, w * .9, h - w * .1, w * .06); c.stroke();
+  c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${w * .2}px Cinzel, Georgia, serif`;
+  const corner = () => { c.fillText(rank, w * .16, w * .26); suit(c, st, w * .16, w * .38, w * .13, col); };
+  c.save(); c.translate(x, y); corner(); c.translate(w, h); c.rotate(Math.PI); corner(); c.restore();
+  if (rank === 'A') {
+    c.beginPath(); c.arc(x + w / 2, y + h / 2, w * .28, 0, Math.PI * 2); c.lineWidth = w * .018; c.strokeStyle = C.gold; c.stroke();
+    suit(c, st, x + w / 2, y + h / 2 + w * .02, w * .36, col);
+  } else if (rank === 'R' || rank === 'D' || rank === 'V') {
+    const fx = x + w * .26, fy = y + h * .2, fw = w * .48, fh = h * .6;
+    c.save(); c.beginPath(); c.moveTo(fx, fy + fh); c.lineTo(fx, fy + fw * .5); c.arc(fx + fw / 2, fy + fw * .5, fw / 2, Math.PI, 0); c.lineTo(fx + fw, fy + fh); c.closePath();
+    c.lineWidth = w * .014; c.strokeStyle = col; c.stroke(); c.clip(); c.strokeStyle = col + '30';
+    for (let i = -20; i < 40; i++) { c.beginPath(); c.moveTo(fx + i * w * .03, fy); c.lineTo(fx + i * w * .03 + fh, fy + fh); c.stroke(); }
+    c.restore(); c.fillStyle = C.cream; c.fillRect(x + w * .36, y + h * .43, w * .28, w * .3);
+    c.fillStyle = col; c.font = `700 ${w * .3}px Cinzel, Georgia, serif`; c.fillText(rank, x + w / 2, y + h * .43 + w * .26);
+    suit(c, st, x + w / 2, y + h * .72, w * .14, col);
+  } else {
+    const n = +rank || 2, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols);
+    for (let i = 0; i < n; i++) { const cx = cols === 1 ? .5 : i % 2 ? .66 : .34, cy = .24 + (rows > 1 ? Math.floor(i / cols) / (rows - 1) : .26) * .52; suit(c, st, x + w * cx, y + h * cy, w * .17, col); }
+  }
+}
+function cardBack(c, x, y, w) {
+  const h = w * 1.4; rr(c, x, y, w, h, w * .09); c.fillStyle = '#6b1a2a'; c.fill();
+  c.save(); rr(c, x + w * .06, y + w * .06, w * .88, h - w * .12, w * .05); c.clip(); c.strokeStyle = '#e5bd5555'; c.lineWidth = w * .008;
+  for (let i = -30; i < 30; i++) { c.beginPath(); c.moveTo(x + i * w * .08, y); c.lineTo(x + i * w * .08 + h, y + h); c.stroke(); c.beginPath(); c.moveTo(x + i * w * .08 + h, y); c.lineTo(x + i * w * .08, y + h); c.stroke(); }
+  c.restore(); c.lineWidth = w * .02; c.strokeStyle = C.gold; rr(c, x + w * .06, y + w * .06, w * .88, h - w * .12, w * .05); c.stroke();
+  c.beginPath(); c.arc(x + w / 2, y + h / 2, w * .2, 0, Math.PI * 2); c.fillStyle = '#6b1a2a'; c.fill(); c.stroke();
+  c.fillStyle = C.gold; c.textAlign = 'center'; c.font = `700 ${w * .17}px Cinzel, Georgia, serif`; c.fillText('21', x + w / 2, y + h / 2 + w * .06);
+}
+function chipFlat(c, x, y, r, col, label) {
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+  c.fillStyle = C.cream; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.beginPath(); c.arc(x, y, r * .97, a - .17, a + .17); c.arc(x, y, r * .78, a + .17, a - .17, true); c.fill(); }
+  c.beginPath(); c.arc(x, y, r * .62, 0, Math.PI * 2); c.lineWidth = r * .05; c.strokeStyle = C.gold; c.stroke();
+  c.setLineDash([r * .08, r * .06]); c.beginPath(); c.arc(x, y, r * .7, 0, Math.PI * 2); c.lineWidth = r * .025; c.strokeStyle = C.cream + 'aa'; c.stroke(); c.setLineDash([]);
+  if (label) { c.fillStyle = C.cream; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${r * .42}px Cinzel, Georgia, serif`; c.fillText(label, x, y + r * .03); c.textBaseline = 'alphabetic'; }
+}
+
+/* ================= three.js scene ================= */
+const R = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+R.setPixelRatio(1); R.outputEncoding = THREE.sRGBEncoding; R.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, W / H, .1, 100);
+const amb = new THREE.AmbientLight(0xffffff, .45), key = new THREE.DirectionalLight(0xfff1dc, 1.1), rim = new THREE.DirectionalLight(0x9fe6c4, .7), fill = new THREE.PointLight(0xe5bd55, .6, 12);
+key.position.set(-3, 5, 6); rim.position.set(3, 1, -5); fill.position.set(0, -1, 4); scene.add(amb, key, rim, fill);
+const canvasTex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4; tx.__cv = cv; return tx; };
+const texs = [], redrawAll = () => texs.forEach(f => f());   // redrawn once fonts are in
+const liveTex = (w, h, draw) => { const tx = canvasTex(w, h, draw); texs.push(() => { const c = tx.__cv.getContext('2d'); c.clearRect(0, 0, w, h); draw(c, w, h); tx.needsUpdate = true; }); return tx; };
+
+// chips
+const chipGeo = new THREE.CylinderGeometry(1, 1, .17, 64, 1);
+const chipMats = {};
+function chipMat(col, label = '') {
+  const id = col + label; if (chipMats[id]) return chipMats[id];
+  const side = canvasTex(1024, 32, (c, w, h) => { for (let i = 0; i < 24; i++) { c.fillStyle = i % 3 === 0 ? C.cream : col; c.fillRect(i * w / 24, 0, w / 24 + 1, h); } });
+  const face = liveTex(512, 512, c => chipFlat(c, 256, 256, 255, col, label));
+  const m = o => new THREE.MeshStandardMaterial({roughness: .42, metalness: .05, ...o});
+  return chipMats[id] = [m({map: side}), m({map: face}), m({map: face})];
+}
+const chip = (col, label, r = 1) => { const g = new THREE.Group(), m = new THREE.Mesh(chipGeo, chipMat(col, label)); m.rotation.x = Math.PI / 2; m.scale.setScalar(r); g.add(m); g.userData.m = m; scene.add(g); return g; };
+
+// cards
+const cardGeo = new THREE.BoxGeometry(1.3, 1.82, .02);
+const clear = new THREE.MeshBasicMaterial({transparent: true, opacity: 0});
+const backTex = liveTex(512, 717, (c, w) => cardBack(c, 0, 0, w));
+function card(rank, st) {
+  const front = liveTex(512, 717, (c, w) => cardFace(c, 0, 0, w, rank, st));
+  const m = o => new THREE.MeshStandardMaterial({roughness: .5, transparent: true, alphaTest: .5, ...o});
+  const mesh = new THREE.Mesh(cardGeo, [clear, clear, clear, clear, m({map: front}), m({map: backTex})]);
+  const g = new THREE.Group(); g.add(mesh); g.userData.m = mesh; scene.add(g); return g;
+}
+
+// phone
+const PW = 1.62, PH = 3.34;
+const rShape = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+const phone = new THREE.Group(); scene.add(phone);
+{
+  const body = new THREE.ExtrudeGeometry(rShape(PW, PH, .26), {depth: .12, bevelEnabled: true, bevelThickness: .04, bevelSize: .04, bevelSegments: 5, curveSegments: 14}); body.center();
+  phone.add(new THREE.Mesh(body, new THREE.MeshStandardMaterial({color: 0x2a272d, metalness: .55, roughness: .3})));
+}
+const SW = 600, SH = 1290;
+const screenTex = canvasTex(SW, SH, () => {});
+{
+  const sg = new THREE.ShapeGeometry(rShape(PW - .1, PH - .1, .22), 12), uv = sg.attributes.uv, pos = sg.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / (PW - .1) + .5, pos.getY(i) / (PH - .1) + .5);
+  const s = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({map: screenTex, toneMapped: false})); s.position.z = .102; phone.add(s);
+}
+
+// feature panels
+const FEAT = [['Stratégie de base', 'Règles françaises, sans carte cachée', 'card'], ['Comptage Hi-Lo', 'Vrai compte et conseil d\'assurance', 'chip'], ['À plusieurs', 'Jusqu\'à 5 joueurs en direct', 'people']];
+const panels = FEAT.map(([a, b, ic]) => {
+  const tx = liveTex(820, 340, (c) => {
+    c.shadowColor = '#3a20182e'; c.shadowBlur = 30; c.shadowOffsetY = 12; rr(c, 24, 16, 772, 290, 44); c.fillStyle = '#fffaf2'; c.fill(); c.shadowColor = 'transparent';
+    c.beginPath(); c.arc(126, 161, 66, 0, Math.PI * 2); c.fillStyle = '#0e6343'; c.fill();
+    if (ic === 'card') { c.save(); c.translate(126, 161); c.rotate(-.18); cardFace(c, -30, -42, 60, 'A', 's'); c.restore(); }
+    else if (ic === 'chip') chipFlat(c, 126, 161, 44, '#c62828', '+2');
+    else { c.fillStyle = C.cream; for (const [dx, s] of [[-22, .8], [22, .8], [0, 1]]) { c.beginPath(); c.arc(126 + dx, 140, 15 * s, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(126 + dx, 186, 26 * s, 20 * s, 0, Math.PI, 0); c.fill(); } }
+    c.fillStyle = C.ink; c.textAlign = 'left'; c.font = '800 46px Inter, sans-serif'; c.fillText(a, 222, 150);
+    c.fillStyle = '#6b5a55'; c.font = '600 33px Inter, sans-serif'; c.fillText(b, 222, 204);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .75), new THREE.MeshBasicMaterial({map: tx, transparent: true, toneMapped: false}));
+  scene.add(m); return m;
+});
+
+// ribbon of felt
+const RIB = new THREE.PlaneGeometry(14, 1.3, 280, 1), ribBase = Float32Array.from(RIB.attributes.position.array);
+const ribbon = new THREE.Group(); scene.add(ribbon);
+ribbon.add(new THREE.Mesh(RIB, new THREE.MeshStandardMaterial({color: 0x12875a, roughness: .55, side: THREE.FrontSide})));
+ribbon.add(new THREE.Mesh(RIB, new THREE.MeshStandardMaterial({color: 0xf2ece0, roughness: .6, side: THREE.BackSide})));
+function bendRibbon(t) {
+  const p = RIB.attributes.position, f = t * 1.25;
+  for (let i = 0; i < p.count; i++) {
+    const x = ribBase[i * 3], v = ribBase[i * 3 + 1], th = .95 * Math.sin(.42 * x - f * .6) + .5;
+    p.setXYZ(i, x, .55 * Math.sin(.85 * x + f) + v * Math.cos(th), .6 * Math.sin(.5 * x + f * .7) + v * Math.sin(th));
+  }
+  p.needsUpdate = true; RIB.computeVertexNormals();
+}
+
+// gold dust (seeded)
+const DUST = 240, dr = rng(7), dustBase = Array.from({length: DUST}, () => [dr() * 7 - 3.5, dr() * 9 - 4.5, dr() * 5 - 3.5, .2 + dr() * .5]);
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DUST * 3), 3));
+const dustMat = new THREE.PointsMaterial({color: 0xe5bd55, size: .045, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending,
+  map: canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, '#ffffff88'); gr.addColorStop(1, '#fff0'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); })});
+scene.add(new THREE.Points(dustGeo, dustMat));
+
+// cast
+const hero = chip('#c62828', '21', 1);
+const ace = card('A', 's'), king = card('R', 'h');
+const br = rng(11), burst = Array.from({length: 9}, (_, i) => { const a = -.32 + i / 8 * (Math.PI + .64) + (br() - .5) * .2; return {g: chip(CHIPS[i % 5], '', .34 + br() * .12), a, d: 1.5 + br() * 1.1, z: -2.2 + br() * 1.3, spin: (br() - .5) * 6, tilt: br() * Math.PI}; });
+const er = rng(23), boom = Array.from({length: 22}, (_, i) => { const a = er() * Math.PI * 2, el = er() - .5; return {g: chip(CHIPS[i % 5], '', .26 + er() * .16), dir: new THREE.Vector3(Math.cos(a), Math.sin(a) * .9 + .2, el * 1.4).normalize(), d: 1.7 + er() * 1.9, spin: (er() - .5) * 9, tilt: er() * Math.PI}; });
+
+/* ================= screen UI (the app on the phone) ================= */
+function drawScreen(t) {
+  const c = screenTex.__cv.getContext('2d'), u = t - 5.8, push = k(t, 9.6, 10.2, E.expo);
+  c.fillStyle = C.wine; c.fillRect(0, 0, SW, SH);
+  c.fillStyle = C.cream; c.font = '600 26px Inter, sans-serif'; c.textAlign = 'left'; c.fillText('21:00', 56, 62);
+  c.fillStyle = '#000'; rr(c, SW / 2 - 80, 30, 160, 44, 22); c.fill();
+  c.strokeStyle = C.cream; c.lineWidth = 2; rr(c, 500, 44, 44, 22, 6); c.stroke(); c.fillStyle = C.cream; c.fillRect(504, 48, 30, 14);
+  c.fillStyle = C.gold; c.textAlign = 'center'; c.font = '700 50px Cinzel, Georgia, serif'; c.fillText('Blackjack', SW / 2, 152);
+  c.save(); c.translate(-SW * push, 0);
+  // table view
+  const fg = c.createRadialGradient(SW / 2, 300, 40, SW / 2, 480, 420); fg.addColorStop(0, '#1b9a66'); fg.addColorStop(.6, '#0e6343'); fg.addColorStop(1, '#083e28');
+  rr(c, 30, 196, 540, 620, 44); c.fillStyle = fg; c.fill(); c.lineWidth = 10; c.strokeStyle = '#3a1f14'; c.stroke();
+  c.fillStyle = '#f0d78cbb'; c.font = '600 22px Cinzel, Georgia, serif'; c.fillText('BLACKJACK PAIE 3 CONTRE 2', SW / 2, 470);
+  c.font = '600 15px Cinzel, Georgia, serif'; c.fillText('LE CROUPIER TIRE À 16 ET RESTE À 17', SW / 2, 500);
+  const deal = (rank, st, x, y, at, rot) => { const p = k(u, at, at + .45, E.expo); if (p <= 0) return; const w = 112, fx = mix(560, x, p), fy = mix(-60, y, p);
+    c.save(); c.translate(fx + w / 2, fy + w * .7); c.rotate(mix(.6, rot, p)); c.scale(Math.abs(Math.cos((1 - p) * Math.PI / 2)) * (p < .5 ? -1 : 1) || .01, 1);
+    c.shadowColor = '#0008'; c.shadowBlur = 16; c.shadowOffsetY = 6; p < .5 ? cardBack(c, -w / 2, -w * .7, w) : cardFace(c, -w / 2, -w * .7, w, rank, st); c.restore(); };
+  deal('6', 'h', SW / 2 - 56, 236, .6, 0);
+  deal('5', 's', 222, 560, .9, -.08); deal('6', 'd', 280, 566, 1.2, .07);
+  const tp = k(u, 1.35, 1.6, E.back);
+  if (tp > 0) { c.save(); c.translate(450, 606); c.scale(tp, tp); c.beginPath(); c.arc(0, 0, 36, 0, Math.PI * 2); c.fillStyle = C.cream; c.fill(); c.fillStyle = C.ink; c.font = '800 32px Inter, sans-serif'; c.fillText('11', 0, 11); c.restore(); }
+  const pp = k(u, 1.7, 2.15, E.back);
+  if (pp > 0) { c.save(); c.translate(SW / 2, 905); c.scale(.6 + .4 * pp, .6 + .4 * pp); c.globalAlpha = clamp(pp * 2, 0, 1);
+    rr(c, -240, -46, 480, 92, 46); c.fillStyle = '#2a1b20'; c.fill(); c.lineWidth = 3; c.strokeStyle = C.gold; c.stroke();
+    c.font = '600 30px Inter, sans-serif'; c.fillStyle = C.cream; c.textAlign = 'right'; c.fillText('Conseil :', 40, 11); c.font = '800 34px Inter, sans-serif'; c.fillStyle = C.gold; c.textAlign = 'left'; c.fillText(' Doubler', 40, 12); c.restore(); c.textAlign = 'center'; }
+  ['Tirer', 'Rester', 'Doubler', 'Séparer'].forEach((b, i) => { const x = 36 + i * 134, hot = b === 'Doubler' && u > 1.85, pulse = hot ? .75 + .25 * Math.sin((u - 1.85) * 6) : 0;
+    rr(c, x, 1000, 124, 76, 18); c.fillStyle = hot ? `rgba(229,189,85,${pulse})` : '#2a1b20'; c.fill(); c.fillStyle = hot ? '#1b1200' : C.cream; c.font = '700 26px Inter, sans-serif'; c.fillText(b, x + 62, 1047); });
+  [5, 10, 25, 100, 500].forEach((v, i) => chipFlat(c, 78 + i * 111, 1170, 44, CHIPS[i], String(v)));
+  // stats view
+  c.translate(SW, 0);
+  c.fillStyle = C.cream; c.textAlign = 'left'; c.font = '800 44px Inter, sans-serif'; c.fillText('Tes stats', 44, 262);
+  const sv = t - 10;
+  const row = (y, lab, val, bar) => { rr(c, 30, y, 540, 150, 28); c.fillStyle = '#22161a'; c.fill(); c.fillStyle = '#bfae9f'; c.font = '600 26px Inter, sans-serif'; c.fillText(lab, 60, y + 52); c.fillStyle = C.gold; c.font = '800 54px Inter, sans-serif'; c.fillText(val, 60, y + 116);
+    if (bar != null) { rr(c, 330, y + 92, 210, 16, 8); c.fillStyle = '#ffffff22'; c.fill(); if (bar > 0) { rr(c, 330, y + 92, 210 * bar, 16, 8); c.fillStyle = '#5fcf8d'; c.fill(); } } };
+  const pct = Math.round(92 * k(sv, 0, .9, E.o3)), cap = Math.round(1000 + 250 * k(sv, .2, 1.2, E.o3));
+  row(310, 'Décisions justes', pct + ' %', pct / 100); row(482, 'Vrai compte', '+2,4'); row(654, 'Capital', cap.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ') + ' €');
+  rr(c, 30, 826, 540, 300, 28); c.fillStyle = '#22161a'; c.fill(); c.fillStyle = '#bfae9f'; c.font = '600 26px Inter, sans-serif'; c.fillText('Capital sur 30 mains', 60, 878);
+  const pts = [0, .1, .06, .2, .18, .32, .28, .45, .52, .48, .66, .74, .9, 1], lp = k(sv, .3, 1.5, E.o2);
+  c.beginPath(); pts.forEach((v, i) => { const x = 60 + i / (pts.length - 1) * 480, y = 1090 - v * 170; if (i / (pts.length - 1) <= lp + .001) i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = C.gold; c.stroke();
+  c.restore();
+  // home bar
+  c.fillStyle = '#fbf7ee88'; rr(c, SW / 2 - 90, SH - 34, 180, 10, 5); c.fill();
+  screenTex.needsUpdate = true;
+}
+
+/* ================= the master timeline: everything is a function of t ================= */
+const set = (o, x, y, z) => o.position.set(x, y, z);
+function shake(t) { let x = 0, y = 0; for (const [ti, a] of [[3.22, .016], [12.6, .022], [14.8, .012]]) { const d = t - ti; if (d >= 0 && d < .28) { const f = (1 - d / .28) ** 2 * a; x += f * Math.sin(d * 95); y += f * Math.cos(d * 77); } } return [x, y]; }
+function stage(t) {
+  // light
+  const flare = Math.max(0, 1 - Math.abs(t - 3.25) / .5) * .6 + (t > 12.6 ? Math.max(0, 1 - (t - 12.6) / .7) * 1.2 : 0);
+  const dim = t > 12.15 && t < 12.6 ? k(t, 12.15, 12.45, E.o2) : 0;
+  key.intensity = (mix(.7, 1.15, k(t, 0, 2.4, E.sine)) + flare) * (1 - .65 * dim); amb.intensity = (t > 5.3 && t < 12.6 ? .65 : .42) * (1 - .6 * dim);
+  rim.intensity = t > 13 ? .9 : .7; fill.intensity = t < 5.3 ? .7 : t > 13 ? .8 : .3;
+  // camera
+  let cz = 10, fov = 35;
+  if (t < 2.4) cz = mix(10, 9.6, k(t, 0, 2.2, E.sine));
+  else if (t < 5.3) cz = mix(10, 9.35, k(t, 2.4, 5.3, E.sine));
+  else if (t < 12.6) cz = mix(10, 9.5, k(t, 11.6, 12.55, E.i2));
+  else cz = mix(10, 9.55, k(t, 13.4, 17, E.sine));
+  if (t >= 12.6) fov = mix(29, 35, k(t, 12.6, 13.3, E.expo));
+  const [sx, sy] = shake(t), drift = t > 8.6 && t < 12.6 ? .18 * Math.sin((t - 8.6) * .5) : 0;
+  cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(sx + drift, sy, cz); cam.lookAt(drift * .6, 0, 0);
+  // hero chip: close-up, anticipation, whip out; comes back to land on the title
+  hero.visible = t < 2.75 || t > 13.85;
+  if (t < 2.75) {
+    const ant = k(t, 1.9, 2.15, E.o2), out = k(t, 2.15, 2.7, E.i3);
+    set(hero, mix(0, 3.2, out), .25 + ant * -.08 + mix(0, 5.5, out), mix(4.7, 5.25, k(t, 0, 1.9, E.sine)) - .35 * ant - mix(0, 3, out));
+    hero.rotation.set(-.32 + .06 * Math.sin(t * 1.3) - .3 * ant + 2.5 * out, .25 * Math.sin(t * .7), .2 * Math.sin(t * .9) + 2 * out);
+    hero.userData.m.rotation.y = t * .55 + out * 8; hero.scale.setScalar(1);
+  } else if (t > 13.85) {
+    const p = k(t, 13.9, 14.8, E.expo), land = k(t, 14.8, 15.6, E.el), sq = t < 14.8 ? 0 : 1 - land;
+    set(hero, 0, mix(5.2, .78, p) + .05 * Math.sin((t - 14.8) * 2) * (t > 14.8 ? 1 : 0), mix(-2, .4, p));
+    hero.rotation.set(mix(3.6, -.4, p), 0, mix(1.4, -.12, p)); hero.userData.m.rotation.y = mix(-6, 0, p) + Math.max(0, t - 15) * .35;
+    hero.scale.set(.82 * (1 + .14 * sq), .82 * (1 - .2 * sq), .82 * (1 + .14 * sq));
+  }
+  // the two cards: arcs, flip, squash on landing, float, exit up and back
+  const cardsOn = t > 2.35 && t < 6;
+  for (const [g, a, fx, fy, tx, ty, tz, rz] of [[ace, 2.5, -3.2, 3.8, -.5, .62, 1.2, -.13], [king, 2.66, 3.3, 4.4, .5, .5, 1.35, .14]]) {
+    g.visible = cardsOn; if (!cardsOn) continue;
+    const p = k(t, a, a + .72, E.expo), px = k(t, a, a + .72, E.o2), land = a + .55, sq = t > land ? (1 - k(t, land, land + .55, E.el)) : 0, ex = k(t, 5.25, 5.85, E.i3), bob = Math.sin((t - a) * 1.6) * .04;
+    set(g, mix(fx, tx, px) + ex * tx * 2, mix(fy, ty, p) + bob + ex * 3.2, mix(-2, tz, p) - ex * 4);
+    g.rotation.set(-.12 + .05 * Math.sin(t), mix(Math.PI * 1.15, 0, k(t, a + .05, a + .6, E.o3)) + .06 * Math.sin(t * .8 + a), mix(rz * 4, rz, p));
+    g.scale.set(1 + .07 * sq, 1 - .07 * sq, 1);
+  }
+  // chip burst behind the cards (the "coffee beans")
+  burst.forEach((b, i) => { b.g.visible = t > 3.2 && t < 6; if (!b.g.visible) return; const p = k(t, 3.2 + i * .012, 4.4, E.expo), ex = k(t, 5.2, 5.8, E.i2), d = b.d * p + ex * 3 + .12 * (t - 3.2);
+    set(b.g, Math.cos(b.a) * d, .45 + Math.sin(b.a) * d * 1.15 - .1 * (t - 3.2), b.z - ex * 2); b.g.rotation.set(b.tilt + t * .8, b.spin * p + t * .4, t * .3 * b.spin); b.g.scale.setScalar(mix(.2, 1, p)); });
+  // ribbon sweeps in following the motion, stays as the backdrop, flies off on the impact
+  ribbon.visible = t > 5.0 && t < 12.95;
+  if (ribbon.visible) { bendRibbon(t); const ein = k(t, 5.0, 6.1, E.expo), eout = k(t, 12.6, 12.95, E.i2);
+    set(ribbon, mix(-15, 0, ein) + eout * 15, mix(-1.4, -.2, ein) + .1 * Math.sin(t * .6), t < 8.6 ? mix(.6, -1.2, k(t, 5.6, 7, E.sine)) : -1.2); ribbon.rotation.set(.15, 0, -.42); }
+  // phone: dips (anticipation), springs up through the ribbon, turns; later turns to the panels
+  phone.visible = t > 5.5 && t < 13.2;
+  if (phone.visible) { const ant = k(t, 5.55, 5.8, E.o2), up = k(t, 5.8, 6.75, E.expo), turn = k(t, 5.8, 7.1, E.o3), side = k(t, 8.6, 9.5, E.o3), out = k(t, 12.6, 13.15, E.i3);
+    set(phone, mix(0, -.86, side) - out * 1.5, mix(-5.4, -.15, up) - .25 * ant * (1 - up) + .05 * Math.sin((t - 6) * 1.1) - out * .6, mix(0, -.15, side) - out * 5);
+    phone.rotation.set(mix(.25, .04, turn) + .02 * Math.sin(t * .9), mix(.95, .22, turn) + mix(0, .2, side), mix(-.08, .02, turn)); drawScreen(t); }
+  // feature panels: staggered, overshoot, parallax float, blown away by the impact
+  panels.forEach((m, i) => { const a = 9.0 + i * .18, p = k(t, a, a + .75, E.back), out = k(t, 12.6, 13.0, E.i3); m.visible = t > a && t < 13.1;
+    set(m, mix(4.4, .8, p) + out * 4 + .04 * Math.sin((t - a) * 1.3 + i), 1.05 - i * 1.02 + .05 * Math.sin((t - a) * 1.1 + i * 2), .55 + i * .1 - out * 2); m.rotation.set(0, -.28, mix(.2, 0, p)); });
+  // impact: chips explode outward, then float down behind the title
+  boom.forEach(b => { b.g.visible = t > 12.6; if (!b.g.visible) return; const p = k(t, 12.6, 13.7, E.expo), fall = Math.max(0, t - 13.4), d = b.d * p + .45 * fall;
+    set(b.g, b.dir.x * d, b.dir.y * d - .18 * fall * fall * .3 - .25 * fall, b.dir.z * d - 1.4 * k(t, 13.3, 15, E.sine)); b.g.rotation.set(b.tilt + t * .5, b.spin * p + t * .3, t * .2 * b.spin); b.g.scale.setScalar(mix(.3, 1, p)); });
+  // dust
+  const dp = dustGeo.attributes.position; dustBase.forEach(([x, y, z, s], i) => { const yy = ((y + t * s * .35 + 4.5) % 9 + 9) % 9 - 4.5; dp.setXYZ(i, x + .15 * Math.sin(t * s + i), yy, z); }); dp.needsUpdate = true;
+  dustMat.opacity = t > 5.3 && t < 12.6 ? .25 : .75;
+}
+
+/* ================= 2D layers: background, words, flash ================= */
+function bg(g, t) {
+  const lit = (1 - (t > 12.15 && t < 12.6 ? k(t, 12.15, 12.45, E.o2) * .55 : 0));
+  // night wine (beats 1-2)
+  let gr = g.createRadialGradient(W / 2, H * .42, 50, W / 2, H * .5, H * .75); gr.addColorStop(0, '#3d1820'); gr.addColorStop(1, '#0d0507'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const pool = (x, y, r, col, a) => { const p = g.createRadialGradient(x, y, 0, x, y, r); p.addColorStop(0, col.replace('A', a)); p.addColorStop(1, col.replace('A', 0)); g.fillStyle = p; g.fillRect(0, 0, W, H); };
+  pool(W / 2, H * .42, 700, 'rgba(229,189,85,A)', .16 + .25 * Math.max(0, 1 - Math.abs(t - 3.25) / .6));
+  // studio, revealed by a diagonal wipe that follows the ribbon
+  const wipe = k(t, 5.05, 5.85, E.o3);
+  if (wipe > 0 && t < 12.6) { g.save(); g.beginPath(); const x = mix(-W * 1.2, W * 1.6, wipe); g.moveTo(x - 700, 0); g.lineTo(x + 300, 0); g.lineTo(x - 300, H); g.lineTo(x - 1700, H); g.lineTo(x - 1700, 0); g.closePath(); if (wipe >= 1) g.rect(0, 0, W, H); g.clip();
+    gr = g.createRadialGradient(W * .55, H * .45, 100, W / 2, H / 2, H * .8); gr.addColorStop(0, `rgb(${246 * lit},${241 * lit},${232 * lit})`); gr.addColorStop(1, `rgb(${214 * lit},${204 * lit},${188 * lit})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore(); }
+  // felt (end): cut on the impact
+  if (t >= 12.6) { gr = g.createRadialGradient(W / 2, H * .4, 80, W / 2, H * .5, H * .8); gr.addColorStop(0, '#1fa06c'); gr.addColorStop(.55, '#0e6343'); gr.addColorStop(1, '#062a1b'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = .07; g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(W / 2, H * 1.25, 900 + i * 130, 700 + i * 120, 0, Math.PI, 0); g.stroke(); } g.restore(); pool(W / 2, H * .3, 600, 'rgba(255,240,200,A)', .18); }
+}
+function words(g, lines, t0, tOut, align = 'center') {
+  if (t0 > tCur || tCur > tOut + .35) return;
+  const out = k(tCur, tOut, tOut + .35, E.i2);
+  g.save(); g.globalAlpha = 1 - out; g.translate(0, -60 * out);
+  let n = 0;
+  for (const ln of lines) {
+    g.font = ln.font; const ws = ln.words, sp = g.measureText(' ').width, widths = ws.map(w => { g.font = w.font || ln.font; return g.measureText(w.t).width; });
+    let x = W / 2 - (widths.reduce((a, b) => a + b, 0) + sp * (ws.length - 1)) / 2;
+    ws.forEach((w, i) => { const p = k(tCur, t0 + n * .07, t0 + n * .07 + .55, E.expo); n++; g.font = w.font || ln.font;
+      g.save(); g.beginPath(); g.rect(x - 10, ln.y - ln.size * 1.05, widths[i] + 20, ln.size * 1.4); g.clip();
+      g.fillStyle = w.color || ln.color; g.fillText(w.t, x, ln.y + (1 - p) * ln.size * 1.25); g.restore(); x += widths[i] + sp; });
+  }
+  g.restore();
+}
+let tCur = 0;
+function overlay(g, t) {
+  tCur = t; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const inter = s => `800 ${s}px Inter, sans-serif`, cin = s => `700 ${s}px Cinzel, Georgia, serif`;
+  words(g, [{y: 1440, size: 78, font: inter(78), color: C.cream, words: [{t: 'Blackjack'}, {t: 'paie'}]},
+    {y: 1570, size: 118, font: cin(118), color: C.gold, words: [{t: '3'}, {t: 'pour'}, {t: '2.'}]}], 3.45, 5.1);
+  words(g, [{y: 360, size: 66, font: inter(66), color: C.ink, words: [{t: 'Un'}, {t: 'conseiller'}, {t: 'qui'}]},
+    {y: 450, size: 66, font: inter(66), color: C.ink, words: [{t: 'te'}, {t: 'souffle'}, {t: 'le', color: C.felt}, {t: 'bon', color: C.felt}, {t: 'coup.', color: C.felt}]}], 6.35, 8.45);
+  words(g, [{y: 360, size: 66, font: inter(66), color: C.ink, words: [{t: 'Fait'}, {t: 'pour'}, {t: 't\'entraîner.'}]}], 9.0, 12.1);
+  // title: letter by letter, gold rule, subtitle, call to action
+  if (t > 14.1) {
+    const word = 'BLACKJACK', size = 128; g.font = cin(size); g.textAlign = 'left';
+    const ws = [...word].map(ch => g.measureText(ch).width), sp = 8, tot = ws.reduce((a, b) => a + b, 0) + sp * (word.length - 1);
+    let x = W / 2 - tot / 2; const y = 1190;
+    [...word].forEach((ch, i) => { const p = k(t, 14.15 + i * .045, 14.75 + i * .045, E.expo); g.save(); g.beginPath(); g.rect(x - 6, y - size, ws[i] + 12, size * 1.25); g.clip();
+      g.fillStyle = C.gold; g.shadowColor = '#0006'; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillText(ch, x, y + (1 - p) * size * 1.1); g.restore(); x += ws[i] + sp; });
+    const lp = k(t, 14.85, 15.35, E.o3); g.fillStyle = C.gold; g.fillRect(W / 2 - 300 * lp, y + 46, 600 * lp, 4);
+    const sp2 = k(t, 15.0, 15.5, E.expo); g.globalAlpha = sp2; g.fillStyle = C.cream; g.textAlign = 'center'; g.font = '600 44px Inter, sans-serif'; g.fillText('Règles françaises · de 1 à 5 joueurs', W / 2, y + 130 + (1 - sp2) * 30); g.globalAlpha = 1;
+    const cp = k(t, 15.35, 15.8, E.back); if (cp > 0) { g.save(); g.translate(W / 2, y + 270); g.scale(cp, cp); rr(g, -230, -54, 460, 108, 54); g.fillStyle = C.cream; g.fill(); g.fillStyle = C.felt; g.font = '800 44px Inter, sans-serif'; g.fillText('Joue maintenant', 0, 16); g.restore(); }
+  }
+  // flash on the impact, vignette always
+  const fl = t >= 12.6 ? Math.max(0, 1 - (t - 12.6) / .45) : 0; if (fl > 0) { g.fillStyle = `rgba(255,248,225,${fl * .85})`; g.fillRect(0, 0, W, H); }
+  const v = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${t > 5.3 && t < 12.6 ? .12 : .4})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+
+/* ================= frame ================= */
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+let q = .5;
+const resize = q2 => { q = q2; R.setSize(Math.round(W * q), Math.round(H * q), false); cv.width = Math.round(W * q); cv.height = Math.round(H * q); };
+resize(.5);
+function draw(t) {
+  t = clamp(t, 0, DUR); stage(t); R.render(scene, cam);
+  g.setTransform(q, 0, 0, q, 0, 0); bg(g, t); g.drawImage(R.domElement, 0, 0, W, H); overlay(g, t);
+}
+
+/* ================= sound (synthesised; same code live and offline) ================= */
+function makeSound(ac) {
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0), nr = rng(99); for (let i = 0; i < nd.length; i++) nd[i] = nr() * 2 - 1;
+  const env = (gn, at, a, p, r) => { gn.gain.setValueAtTime(.0001, at); gn.gain.exponentialRampToValueAtTime(p, at + a); gn.gain.exponentialRampToValueAtTime(.0001, at + a + r); };
+  const osc = (out, at, type, f0, f1, d, v, a = .004) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); if (f1) o.frequency.exponentialRampToValueAtTime(f1, at + d); env(gn, at, a, v, d); o.connect(gn).connect(out); o.start(at); o.stop(at + a + d + .05); };
+  const noise = (out, at, d, type, f0, f1, v, a = .003, q = 1) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), gn = ac.createGain(); s.buffer = nb; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, at); if (f1) b.frequency.exponentialRampToValueAtTime(f1, at + a + d); env(gn, at, a, v, d); s.connect(b).connect(gn).connect(out); s.start(at, (at * 7.3) % 1.5); s.stop(at + a + d + .05); };
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  return {
+    kick: (o, at, v = .7) => osc(o, at, 'sine', 140, 42, .32, v),
+    hat: (o, at, v = .12) => noise(o, at, .04, 'highpass', 8000, 0, v),
+    bass: (o, at, n, d = .4) => { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(o); osc(lp, at, 'sawtooth', hz(n), 0, d, .22, .01); },
+    pad: (o, at, notes, d, v = .06) => notes.forEach((n, i) => { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(o);
+      [-6, 6].forEach(det => { const s = ac.createOscillator(), gn = ac.createGain(); s.type = 'sawtooth'; s.frequency.value = hz(n); s.detune.value = det; gn.gain.setValueAtTime(.0001, at); gn.gain.exponentialRampToValueAtTime(v, at + .35); gn.gain.setValueAtTime(v, at + d - .3); gn.gain.exponentialRampToValueAtTime(.0001, at + d + .4); s.connect(gn).connect(lp); s.start(at); s.stop(at + d + .5); }); }),
+    boom: (o, at) => { osc(o, at, 'sine', 90, 30, 1.6, .9, .01); noise(o, at, .6, 'lowpass', 600, 80, .25); },
+    whoosh: (o, at, d = .6, f0 = 400, f1 = 2600, v = .35) => noise(o, at, d * .45, 'bandpass', f0, f1, v, d * .55, 1.4),
+    flick: (o, at) => { noise(o, at, .07, 'bandpass', 3200, 1800, .35, .002, 2); noise(o, at + .03, .05, 'highpass', 5000, 0, .12); },
+    thud: (o, at, v = .9) => { osc(o, at, 'sine', 160, 45, .45, v); noise(o, at, .12, 'lowpass', 700, 0, .35); },
+    clack: (o, at, v = .18) => { osc(o, at, 'triangle', 2500 + (at * 977 % 600), 0, .05, v); osc(o, at + .02, 'triangle', 3300, 0, .05, v * .7); noise(o, at, .03, 'highpass', 4000, 0, v * .6); },
+    click: (o, at) => osc(o, at, 'triangle', 1500, 900, .05, .16),
+    pop: (o, at) => osc(o, at, 'sine', 520, 1040, .12, .32),
+    tick: (o, at) => osc(o, at, 'square', 2300, 0, .03, .04),
+    riser: (o, at, d) => { noise(o, at, .02, 'highpass', 200, 7000, .3, d); osc(o, at, 'sawtooth', 110, 660, .02, .07, d); },
+    impact: (o, at) => { osc(o, at, 'sine', 120, 28, 1.4, .7, .002); noise(o, at, 1.4, 'lowpass', 5000, 300, .42, .002); noise(o, at, 2.2, 'highpass', 3000, 0, .18, .01); },
+    chime: (o, at) => [880, 1318.5, 1760, 2637].forEach((f, i) => osc(o, at + i * .05, 'sine', f, 0, 1.6, .07, .01))
+  };
+}
+function score(S, out, from, base) {
+  const ac = out.context, mus = ac.createGain(); mus.gain.value = .55; mus.connect(out);
+  const ev = [], at = (t, f) => ev.push([t, f]);
+  // music: 120 bpm, A minor; silence 12.2-12.6 before the climax
+  const BARS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], ROOT = [45, 41, 36, 43];
+  at(0, x => S.pad(mus, x, [57, 64, 69], 2.4, .05));
+  for (let b = 0; b < 5; b++) { const t0 = 2.4 + b * 2; if (t0 >= 12.2) break; const d = Math.min(2, 11.75 - t0); at(t0, x => S.pad(mus, x, BARS[b % 4], d, .045)); }
+  for (let t = 2.5; t < 11.9; t += .5) { at(t, x => S.kick(mus, x, .55)); at(t, x => S.bass(mus, x, ROOT[Math.floor((t - 2.4) / 2) % 4], .35)); if (t > 5.2) at(t + .25, x => S.hat(mus, x)); }
+  at(12.6, x => S.pad(mus, x, [45, 57, 60, 64, 71], 2.7, .055)); for (let t = 13.6; t < 15.3; t += 1) at(t, x => S.kick(mus, x, .45));
+  at(15.35, x => S.pad(mus, x, [48, 60, 64, 67, 72], 1.9, .06));
+  // sound effects, each on the frame of its hit
+  at(0, x => S.boom(out, x)); at(2.15, x => S.whoosh(out, x, .55)); at(2.5, x => S.flick(out, x)); at(2.66, x => S.flick(out, x));
+  at(3.05, x => S.thud(out, x, .8)); at(3.21, x => S.thud(out, x, .55)); burst.forEach((_, i) => at(3.22 + i * .035, x => S.clack(out, x, .14)));
+  at(5.0, x => S.whoosh(out, x, .9, 250, 1800, .45)); at(5.8, x => S.whoosh(out, x, .6, 600, 3000, .3));
+  [6.4, 6.7, 7.0].forEach(t => at(t, x => S.flick(out, x))); at(7.5, x => S.pop(out, x));
+  [9.0, 9.18, 9.36].forEach(t => at(t + .1, x => S.click(out, x))); at(9.6, x => S.whoosh(out, x, .4, 1200, 4000, .18));
+  for (let i = 0; i < 9; i++) at(10 + i * .1, x => S.tick(out, x));
+  at(11.0, x => S.riser(out, x, 1.1)); at(12.6, x => S.impact(out, x)); boom.forEach((_, i) => at(12.64 + i * .03, x => S.clack(out, x, .1)));
+  at(14.15, x => S.chime(out, x)); at(14.8, x => S.thud(out, x, .7)); at(14.82, x => S.clack(out, x, .22)); at(15.4, x => S.pop(out, x));
+  ev.forEach(([t, f]) => { if (t >= from - .001) f(base + t - from); });
+}
+
+/* ================= player ================= */
+const play = document.getElementById('play'), again = document.getElementById('again'), seek = document.getElementById('seek'), time = document.getElementById('time'), snd = document.getElementById('snd'), go = document.getElementById('go');
+let t = 0, playing = false, t0 = 0, clock0 = 0, ac = null, master = null, bus = null, useAudio = false;
+const fmt = v => v.toFixed(1).replace('.', ',');
+const ui = () => { seek.value = t; time.textContent = fmt(t) + ' / ' + fmt(DUR) + ' s'; play.textContent = playing ? 'Pause' : 'Lecture'; };
+const now = () => useAudio ? ac.currentTime : performance.now() / 1000;
+function tick() { if (!playing) return; t = Math.min(DUR, t0 + now() - clock0); draw(t); ui(); if (t >= DUR) stop(); else requestAnimationFrame(tick); }
+async function start() {
+  if (t >= DUR - .01) t = 0; go.hidden = true; playing = true; t0 = t; useAudio = false;
+  if (snd.checked) { try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; master = ac.createGain(); master.gain.value = .8; master.connect(comp); comp.connect(ac.destination); }
+    await ac.resume(); bus = ac.createGain(); bus.connect(master); const base = ac.currentTime + .06; score(makeSound(ac), bus, t, base); clock0 = base; useAudio = true;
+  } catch (e) { useAudio = false; } }
+  if (!useAudio) clock0 = now(); requestAnimationFrame(tick); ui();
+}
+function stop() { playing = false; if (bus) { const b = bus; bus = null; try { b.gain.setTargetAtTime(0, ac.currentTime, .02); setTimeout(() => b.disconnect(), 300); } catch (e) {} } ui(); }
+play.addEventListener('click', () => playing ? stop() : start());
+go.addEventListener('click', start);
+again.addEventListener('click', () => { stop(); t = 0; start(); });
+seek.addEventListener('input', () => { go.hidden = true; if (playing) stop(); t = +seek.value; draw(t); ui(); });
+snd.addEventListener('change', () => { if (playing) { stop(); start(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); playing ? stop() : start(); } });
+const fontsIn = Promise.all([document.fonts.ready, ...['700 60px Cinzel', '800 60px Inter', '600 30px Inter'].map(f => document.fonts.load(f).catch(() => {}))]).then(() => { redrawAll(); draw(t); });
+draw(0); ui();
+
+/* MP4 download: a plain link when the page is opened from the repo; inside the artifact viewer, through the downloads capability */
+{
+  const dl = document.querySelector('.dl');
+  if (window.claude && typeof window.claude.use === 'function') {
+    dl.hidden = true;
+    window.claude.use('downloads').then(downloads => {
+      if (!downloads) return;
+      dl.hidden = false;
+      dl.addEventListener('click', async e => {
+        e.preventDefault(); const label = dl.textContent; dl.textContent = 'Préparation…';
+        try { const blob = await (await fetch(dl.getAttribute('href'))).blob(); await downloads.save({filename: 'pub-blackjack.mp4', data: blob}); dl.textContent = label; }
+        catch (err) { const c = err && err.code; dl.textContent = c === 'declined' ? label : c === 'rate_limited' ? 'Réessaie dans un instant' : c === 'host_unavailable' ? 'Ouvre la page dans un navigateur pour l\'enregistrer' : 'Téléchargement indisponible ici'; if (c === 'declined' || c === 'rate_limited') setTimeout(() => dl.textContent = label, 2500); }
+      });
+    });
+  }
+}
+
+/* export API used by tools/render.js (frame by frame, offline mix) */
+window.FILM = {W, H, dur: DUR, ready: fontsIn,
+  full() { resize(1); cv.style.width = W + 'px'; cv.style.height = H + 'px'; },
+  frame(tt) { draw(tt); return cv.toDataURL('image/jpeg', .92); },
+  async mix(sr = 48000) {
+    const oc = new OfflineAudioContext(2, Math.ceil(DUR * sr), sr), comp = oc.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5;
+    const m = oc.createGain(); m.gain.value = .8; m.connect(comp); comp.connect(oc.destination); score(makeSound(oc), m, 0, 0);
+    const buf = await oc.startRendering(), n = buf.length, a = buf.getChannelData(0), b = buf.getChannelData(1);
+    const out = new DataView(new ArrayBuffer(44 + n * 4)), w = (o, s) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+    w(0, 'RIFF'); out.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true);
+    out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) { out.setInt16(44 + i * 4, clamp(a[i], -1, 1) * 32767, true); out.setInt16(46 + i * 4, clamp(b[i], -1, 1) * 32767, true); }
+    const bytes = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(s);
+  }
+};
+}
+</script>
+</body>
+</html>
