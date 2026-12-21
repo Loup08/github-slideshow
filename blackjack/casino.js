@@ -85,7 +85,8 @@ function frame(){root.innerHTML=`
 
 const SHARED={roulette:'rou',boule:'bou',baccarat:'bac'};
 // ---------- salon en 3D (salon3d.js + three.min.js, chargés à la demande) ; la liste reste en secours
-const S3K='cz-view';let s3i=0,s3gen=0;const s3load={};
+const S3K='cz-view',S3CDN='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';   // copie locale d'abord, sinon cdnjs (seul hôte permis sur la page Claude)
+let s3i=0,s3gen=0;const s3load={};
 const loadJs=src=>s3load[src]||(s3load[src]=new Promise((ok,ko)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>{delete s3load[src];el.remove();ko(new Error(src))};document.head.appendChild(el)}));
 const s3pref=()=>{try{return localStorage.getItem(S3K)}catch(e){return null}},s3set=v=>{try{localStorage.setItem(S3K,v)}catch(e){}};
 const s3able=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1&&!!window.WebGLRenderingContext&&!window.Casino.no3d;
@@ -132,7 +133,7 @@ function lobby3d(m){const gen=++s3gen,K=Object.keys(GAMES);s3i=Math.min(s3i,K.le
   show(s3i);w=lobbyWho(m);
   stop=()=>{s3gen++;if(w)w.stop();if(view){view.destroy();view=null}};
   const fail=()=>{if(gen!==s3gen)return;s3bad=true;if(stop){stop();stop=null}lobbyList(m)};
-  loadJs('three.min.js').then(()=>loadJs('salon3d.js')).then(()=>{if(gen!==s3gen)return;
+  (window.THREE?Promise.resolve():loadJs('three.min.js').catch(()=>loadJs(S3CDN))).then(()=>loadJs('salon3d.js')).then(()=>{if(gen!==s3gen)return;
     view=window.Salon3D&&window.Salon3D.mount($('s3-cv'),{keys:K,names:Object.fromEntries(K.map(k=>[k,GAMES[k].n])),start:s3i,inset:()=>card.offsetHeight+24,onFocus:show,onPick:k=>{if(gid==='')go(k)}});
     if(!view)return fail();const ld=$('s3-load');if(ld)ld.remove();setTimeout(()=>{const h=$('s3-hint');if(h)h.classList.add('off')},6000)},fail)}
 
