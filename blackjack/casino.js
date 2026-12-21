@@ -84,16 +84,58 @@ function frame(){root.innerHTML=`
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||sp()<1)dr.remove();else{setTimeout(()=>dr.classList.add('open'),650);setTimeout(()=>dr.remove(),2300)}}
 
 const SHARED={roulette:'rou',boule:'bou',baccarat:'bac'};
+// ---------- salon en 3D (salon3d.js + three.min.js, chargés à la demande) ; la liste reste en secours
+const S3K='cz-view',S3CDN='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';   // copie locale d'abord, sinon cdnjs (seul hôte permis sur la page Claude)
+let s3i=0,s3gen=0;const s3load={};
+const loadJs=src=>s3load[src]||(s3load[src]=new Promise((ok,ko)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>{delete s3load[src];el.remove();ko(new Error(src))};document.head.appendChild(el)}));
+const s3pref=()=>{try{return localStorage.getItem(S3K)}catch(e){return null}},s3set=v=>{try{localStorage.setItem(S3K,v)}catch(e){}};
+const s3able=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1&&!!window.WebGLRenderingContext&&!window.Casino.no3d;
+let s3bad=false;
 function lobby(){if(stop){stop();stop=null}H={};gid='';ctx=null;if(A.mp)A.mp.enter('salon');$('cz-h').textContent='Salon privé';$('cz-backt').textContent='Blackjack';
+  const m=$('cz-main');
+  if(!s3bad&&s3able()&&s3pref()!=='list')return lobby3d(m);
+  lobbyList(m)}
+function lobbyTag(k){const MP=A.mp;if(!MP||k==='bj')return'';if(k==='billard')return'<i class=lb-mp>En ligne avec tes potes ou sur ce téléphone</i><i class=lb-who data-k=billard></i>';if(PKG[k])return'<i class=lb-solo>Chacun sa machine · tu vois celle des potes</i><i class=lb-who data-k='+k+'></i>';if(!SHARED[k])return'<i class=lb-solo>Chacun de son côté</i>';const n=MP.here(SHARED[k]).length;return`<i class=lb-mp>Avec tes potes${n?` · ${n} à la table`:''}</i>`}
+function lobbyStat(k){const D=A.data(),net=D.net||{},nb=D.n||{};return nb[k]?`<em class="${net[k]>0?'pos':net[k]<0?'neg':''}">${nb[k]} coup${nb[k]>1?'s':''} · ${net[k]>0?'+':''}${eur(net[k])}</em>`:''}
+function lobbyWho(m){const MP=A.mp;if(!MP||!MP.others)return null;const who=()=>{const L=MP.others();m.querySelectorAll('.lb-who').forEach(el=>{const n=L.filter(o=>o.cg===el.dataset.k).map(o=>o.name);el.textContent=n.length?`${n.join(', ')} ${n.length>1?'y jouent':'y joue'}`:''})};who();const iv=setInterval(who,1000);return{who,stop:()=>clearInterval(iv)}}
+function lobbyList(m){s3gen++;
   const D=A.data(),net=D.net||{},nb=D.n||{},tot=Object.values(net).reduce((a,b)=>a+b,0);
-  const m=$('cz-main');m.className='cz-main lobby';
-  const MP=A.mp,tag=k=>{if(!MP||k==='bj')return'';if(k==='billard')return'<i class=lb-mp>En ligne avec tes potes ou sur ce téléphone</i><i class=lb-who data-k=billard></i>';if(PKG[k])return'<i class=lb-solo>Chacun sa machine · tu vois celle des potes</i><i class=lb-who data-k='+k+'></i>';if(!SHARED[k])return'<i class=lb-solo>Chacun de son côté</i>';const n=MP.here(SHARED[k]).length;return`<i class=lb-mp>Avec tes potes${n?` · ${n} à la table`:''}</i>`};
-  m.innerHTML=`<div class=lb-hero><p class=lb-k>${MP?'Table partagée':'Accès réservé'}</p><h3>Les jeux du casino</h3><p>${MP?"Tu joues avec ton capital de la table partagée. À la roulette, à la boule et au punto banco, tout le monde mise sur le même tirage, fait par l'appareil qui tient le sabot. La machine à sous et les pokers se jouent chacun de son côté.":"Le capital est le même qu'à ta table de blackjack en solo. Chaque tirage est fait au hasard par le générateur cryptographique de ton appareil, sans aucune triche."}</p></div>
-   <div class=lb-grid>${Object.entries(GAMES).map(([k,g],i)=>`<button class="lb-tile t-${k}" data-z=go data-v=${k} style="--d:${i*70}ms"><span class=lb-art>${g.art}</span><span class=lb-tx><b>${g.n}</b><span>${g.d}</span>${tag(k)}${nb[k]?`<em class="${net[k]>0?'pos':net[k]<0?'neg':''}">${nb[k]} coup${nb[k]>1?'s':''} · ${net[k]>0?'+':''}${eur(net[k])}</em>`:''}</span></button>`).join('')}</div>
+  m.className='cz-main lobby';const MP=A.mp,tag=lobbyTag;
+  const can3d=!s3bad&&s3able();
+  m.innerHTML=`<div class=lb-hero><p class=lb-k>${MP?'Table partagée':'Accès réservé'}</p>${can3d?'<button class=lb-3d data-z=s3on>Visiter le salon en 3D</button>':''}<h3>Les jeux du casino</h3><p>${MP?"Tu joues avec ton capital de la table partagée. À la roulette, à la boule et au punto banco, tout le monde mise sur le même tirage, fait par l'appareil qui tient le sabot. La machine à sous et les pokers se jouent chacun de son côté.":"Le capital est le même qu'à ta table de blackjack en solo. Chaque tirage est fait au hasard par le générateur cryptographique de ton appareil, sans aucune triche."}</p></div>
+   <div class=lb-grid>${Object.entries(GAMES).map(([k,g],i)=>`<button class="lb-tile t-${k}" data-z=go data-v=${k} style="--d:${i*70}ms"><span class=lb-art>${g.art}</span><span class=lb-tx><b>${g.n}</b><span>${g.d}</span>${tag(k)}${lobbyStat(k)}</span></button>`).join('')}</div>
    ${Object.keys(nb).length?`<p class=lb-net>Bilan au salon : <b class="${tot>0?'pos':tot<0?'neg':''}">${tot>0?'+':''}${eur(tot)}</b></p>`:''}
    <p class=lb-foot>Jeu d'entraînement, sans argent réel. Dans un vrai casino, l'avantage de la maison finit toujours par jouer : fixe-toi une limite.</p>`;
   svPut(null);
-  if(MP&&MP.others){const who=()=>{const L=MP.others();m.querySelectorAll('.lb-who').forEach(el=>{const n=L.filter(o=>o.cg===el.dataset.k).map(o=>o.name);el.textContent=n.length?`${n.join(', ')} ${n.length>1?'y jouent':'y joue'}`:''})};who();const iv=setInterval(who,1000);stop=()=>clearInterval(iv)}}
+  H.s3on=()=>{s3set('3d');lobby()};
+  const w=lobbyWho(m);if(w)stop=w.stop}
+
+
+function lobby3d(m){const gen=++s3gen,K=Object.keys(GAMES);s3i=Math.min(s3i,K.length-1);
+  m.className='cz-main s3mode';m.scrollTop=0;
+  m.innerHTML=`<div class=s3-cv id=s3-cv aria-hidden=true></div><div class=s3-load id=s3-load><i></i>Ouverture du salon…</div>
+   <p class=s3-hint id=s3-hint>Glisse pour passer d'un jeu à l'autre · fais glisser lentement pour regarder</p>
+   <button class=s3-list data-z=s3list aria-label="Afficher la liste des jeux">☰ Liste</button>
+   <section class=s3-card id=s3-card aria-live=polite>
+     <button class=s3-nav data-z=s3prev aria-label="Jeu précédent">‹</button>
+     <div class=s3-info><p class=s3-k id=s3-k></p><b id=s3-n></b><span id=s3-d></span><span class=s3-tag id=s3-tag></span></div>
+     <button class=s3-nav data-z=s3next aria-label="Jeu suivant">›</button>
+     <button class=s3-play data-z=s3play id=s3-play>Jouer</button>
+     <div class=s3-dots id=s3-dots>${K.map((k,i)=>`<button data-z=s3dot data-v=${i} aria-label="${esc(GAMES[k].n)}"></button>`).join('')}</div>
+   </section>`;
+  let view=null,w=null;const card=$('s3-card');
+  const show=i=>{s3i=i;const k=K[i],g=GAMES[k];$('s3-k').textContent=`${i+1} / ${K.length}`;$('s3-n').textContent=g.n;$('s3-d').textContent=g.d;$('s3-tag').innerHTML=lobbyTag(k)+lobbyStat(k);
+    $('s3-play').textContent=k==='bj'?'Retour à la table':'Jouer';$('s3-play').setAttribute('aria-label',(k==='bj'?'Retour à la table de ':'Jouer à : ')+g.n);
+    m.querySelectorAll('.s3-dots button').forEach((b,j)=>b.classList.toggle('on',j===i));card.classList.remove('flip');void card.offsetWidth;card.classList.add('flip');if(w)w.who()};
+  const step=d=>view?(d>0?view.next():view.prev()):show((s3i+d+K.length)%K.length);
+  H.s3prev=()=>step(-1);H.s3next=()=>step(1);H.s3dot=t=>{const i=+t.dataset.v;view?view.to(i):show(i)};
+  H.s3play=()=>go(K[s3i]);H.key=()=>go(K[s3i]);H.s3list=()=>{s3set('list');lobby()};
+  show(s3i);w=lobbyWho(m);
+  stop=()=>{s3gen++;if(w)w.stop();if(view){view.destroy();view=null}};
+  const fail=()=>{if(gen!==s3gen)return;s3bad=true;if(stop){stop();stop=null}lobbyList(m)};
+  (window.THREE?Promise.resolve():loadJs('three.min.js').catch(()=>loadJs(S3CDN))).then(()=>loadJs('salon3d.js')).then(()=>{if(gen!==s3gen)return;
+    view=window.Salon3D&&window.Salon3D.mount($('s3-cv'),{keys:K,names:Object.fromEntries(K.map(k=>[k,GAMES[k].n])),start:s3i,inset:()=>card.offsetHeight+24,onFocus:show,onPick:k=>{if(gid==='')go(k)}});
+    if(!view)return fail();const ld=$('s3-load');if(ld)ld.remove();setTimeout(()=>{const h=$('s3-hint');if(h)h.classList.add('off')},6000)},fail)}
 
 function go(k){if(k==='bj')return close();if(!G[k])return;if(stop){stop();stop=null}H={};gid=k;ctx=null;if(A.mp&&!SHARED[k])A.mp.enter(k);svPut(null);
   $('cz-h').textContent=GAMES[k].n;$('cz-backt').textContent='Salon';const m=$('cz-main');m.className='cz-main g-'+k;m.innerHTML='';m.scrollTop=0;
@@ -929,6 +971,33 @@ ${[1,2,3,4,5,6,7,8,9].map((n,i)=>`.art-bo .b${n}{transform:rotate(${i*40}deg) tr
 .pk-cards{--cw:34px;display:flex;gap:3px;justify-content:center}.pk-cards .cz-cd.held{transform:translateY(-4px)}.pk-cards .cz-cd.held .cz-f{box-shadow:0 0 0 2px #ffd84a}
 .pk-hand{display:grid;justify-items:center;gap:2px}.pk-hand small{font-size:11px;color:var(--mut)}
 .pk-bi{width:100%;max-width:260px;height:auto;border-radius:8px}
+.cz-main.s3mode{padding:0;overflow:hidden;display:block;touch-action:none}
+.s3-cv{position:absolute;inset:0}.s3-cv canvas{display:block;width:100%;height:100%}
+.s3-load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--mut);font-size:14px;letter-spacing:.08em}
+.s3-load i{width:34px;height:34px;border-radius:50%;border:3px solid #e5bd5533;border-top-color:var(--g);animation:czrot .9s linear infinite}
+.s3-hint{position:absolute;left:12px;top:12px;margin:0;padding:6px 14px;border-radius:999px;background:#000a;border:1px solid #e5bd5544;font-size:12px;color:var(--mut);white-space:nowrap;pointer-events:none;transition:opacity .8s;max-width:calc(100% - 120px);overflow:hidden;text-overflow:ellipsis}
+.s3-hint.off{opacity:0}
+.s3-list{position:absolute;right:12px;top:10px;z-index:2;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #e5bd5566;background:#000a;font-size:13px;font-weight:700}
+.s3-card{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:2;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"p i n" "a a a" "d d d";gap:8px 10px;align-items:center;padding:14px 12px 10px;border-radius:20px;border:1px solid #e5bd5566;background:linear-gradient(160deg,#2b0f17ee,#140709f2);box-shadow:0 14px 34px #000c,inset 0 1px 0 #ffffff14;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.s3-nav{grid-area:p;width:44px;height:44px;border-radius:50%;border:1px solid #e5bd5580;background:#0006;font-size:26px;line-height:1;padding:0 0 3px}
+.s3-nav+.s3-info+.s3-nav{grid-area:n}
+.s3-info{grid-area:i;display:grid;gap:2px;text-align:center;justify-items:center;min-width:0}
+.s3-card.flip .s3-info{animation:s3in .45s cubic-bezier(.2,.8,.3,1) both}
+.s3-k{margin:0;font-size:11px;letter-spacing:.25em;color:var(--g)}
+.s3-info b{font:700 clamp(19px,5vw,24px)/1.15 Cinzel,Georgia,serif;color:var(--g2)}
+.s3-info>span{font-size:13px;color:var(--mut);line-height:1.35}
+.s3-tag{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;align-items:center}.s3-tag:empty{display:none}
+.s3-tag i{font-style:normal;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px}.s3-tag em{font-style:normal;font-size:12px;font-weight:700}.s3-tag .lb-who{margin:0}
+.s3-play{grid-area:a;min-height:48px;border:0;border-radius:14px;background:linear-gradient(#f6dc8c,#d4a63c);color:#2a1a05!important;font-weight:800!important;font-size:17px!important;letter-spacing:.04em;box-shadow:0 6px 16px #0008,inset 0 1px 0 #fff8}
+.s3-play:active{transform:translateY(1px)}
+.s3-dots{grid-area:d;display:flex;justify-content:center;gap:2px}
+.s3-dots button{width:22px;height:22px;border:0;background:none;padding:0;display:grid;place-items:center}
+.s3-dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:#e5bd5544;transition:.25s}
+.s3-dots button.on::before{width:18px;border-radius:4px;background:var(--g)}
+.lb-3d{display:block;margin:10px auto 4px;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--g);background:#0006;color:var(--g2)!important;font-weight:700!important}
+@keyframes s3in{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:700px){.s3-info>span{font-size:12px}.s3-card{padding:12px 10px 8px}.s3-hint{top:54px;max-width:calc(100% - 24px);white-space:normal}}
+@media(max-height:560px){.s3-info>span:not(.s3-tag){display:none}}
 .lb-who{display:block;font-style:normal;font-size:12px;color:#8fe3b0;margin-top:2px}.lb-who:empty{display:none}
 @media(max-width:700px){.cz{--cw:50px}.cz-main{padding:10px 10px calc(20px + env(safe-area-inset-bottom))}.cz-bar{margin:12px -10px -20px;padding:10px}
   .cz-chip{width:40px;height:40px;font-size:12px}.cz-btn{min-height:44px;padding:0 12px;font-size:15px}.cz-acts{width:100%}.cz-acts .cz-btn{flex:1}
