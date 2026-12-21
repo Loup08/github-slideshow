@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le message · studio</title>
+<meta name="claude:search" content="Un widget de production pour une série de courts-métrages d'horreur publiés sur TikTok, dessiné comme un répondeur à cassette : compte à rebours en chiffres LED rouges jusqu'à la prochaine sortie, et une cassette par épisode avec ses étapes à cocher (script, voix, animation, export, légende, publication). On y règle la date de sortie, on écrit et copie la légende et le prompt pour l'épisode suivant. Tableau de suivi, checklist de tournage, planning de publication.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Seg;src:url(https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2) format("woff2");font-display:block}
+:root{color-scheme:light dark;--bg:light-dark(#cfcbc6,#09080b);--ink:light-dark(#1a181d,#e9e7ee);--mute:light-dark(#4a4650,#9a96a3);--red:#ff2d2d;--grn:#3dff8e;--plastic:#1c1b20;--txt:#e9e7ee;--dim:#8d8996;--line:#34323b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(50% 40% at 50% 22%,#ff2d2d1f,transparent 70%)}
+.wrap{position:relative;max-width:520px;margin:0 auto;padding:24px 14px 48px}
+h1{font:400 clamp(32px,8vw,44px)/1.05 "Special Elite",serif;margin:0 0 4px;text-align:center}
+.lede{text-align:center;color:var(--mute);margin:0 0 20px;font-size:15px}
+.card{position:relative;background:linear-gradient(165deg,#2a2930,#18171c 55%,#121115);color:var(--txt);border-radius:26px;padding:16px;box-shadow:0 30px 60px -24px #000c,inset 0 1px 0 #ffffff1a,inset 0 -2px 0 #0008;overflow:hidden;transform-origin:50% 0}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 5px);border-radius:inherit}
+.top{display:flex;align-items:center;gap:10px}
+.led{width:12px;height:12px;border-radius:50%;background:#5a1010;box-shadow:inset 0 1px 2px #0008;flex:none}
+.led.on{background:var(--red);box-shadow:0 0 10px 2px #ff2d2daa,inset 0 -1px 2px #0006}
+.brand{font:400 19px "Special Elite",serif;flex:1}
+.ctr{display:flex;align-items:center;gap:8px;background:#060607;border-radius:8px;padding:4px 8px;box-shadow:inset 0 2px 4px #000}
+.ctr small{font-size:13px;color:var(--dim);line-height:1.1;text-align:right}
+.ctr b{font:700 22px Seg,monospace;color:var(--grn);text-shadow:0 0 8px #3dff8e99}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#26252b;color:var(--txt);cursor:pointer}
+button:hover{background:#2f2e35}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ico{width:44px;padding:0;display:grid;place-items:center}
+.screen{margin:14px 0;background:radial-gradient(120% 90% at 50% 40%,#1a0606,#070505 70%);border-radius:16px;padding:14px 14px 12px;box-shadow:inset 0 3px 10px #000,0 1px 0 #ffffff12;text-align:center;position:relative}
+.screen::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 55% at 50% 48%,#ff2d2d22,transparent 70%);pointer-events:none}
+.lbl{margin:0;font-size:14px;color:#d9a3a3}
+.clock{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:6px 0 4px}
+.seg{position:relative;font:700 clamp(30px,10.5vw,50px)/1 Seg,monospace;color:var(--red);text-shadow:0 0 12px #ff2d2dcc,0 0 2px #ff9a9a}
+.seg .g{position:absolute;inset:0;color:#ff2d2d1c;text-shadow:none}
+.seg .v{position:relative}
+.days{display:grid;justify-items:center}
+.days .seg{font-size:clamp(22px,7vw,32px)}
+.days small,.hms small{font-size:13px;color:#b37c7c}
+.hms{display:grid;justify-items:center}
+.sub{margin:2px 0 0;font-size:15px;color:#f1d4d4;font-weight:500}
+.sub.warn{color:var(--red)}
+.ep{border-top:1px solid var(--line);padding:10px 0 4px}
+.eph{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:4px 2px;border-radius:10px;text-align:left}
+.eph:hover{background:#ffffff08}
+.eph b{font-size:17px;flex:1}
+.pct{font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px}
+.tape{position:relative;width:46px;height:30px;border-radius:5px;background:#0b0b0d;border:1px solid #3c3a43;flex:none;display:flex;justify-content:space-around;align-items:center;padding:0 5px}
+.tape i{width:14px;height:14px;border-radius:50%;border:3px dotted #9d99a6;display:block}
+.bar{height:6px;border-radius:3px;background:#0a0a0c;margin:6px 2px 0;overflow:hidden;box-shadow:inset 0 1px 2px #000}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b31515,var(--red));box-shadow:0 0 8px #ff2d2d88;border-radius:3px}
+.ep.done .bar i{background:linear-gradient(90deg,#1e9a55,var(--grn));box-shadow:0 0 8px #3dff8e77}
+.body{overflow:hidden}
+.inner{padding:12px 2px 6px;display:grid;gap:12px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{display:flex;align-items:center;gap:8px;justify-content:flex-start;font-weight:500;font-size:14px;padding:0 10px;background:#151418}
+.chip .bx{width:18px;height:18px;border-radius:5px;border:2px solid #57545f;flex:none;display:grid;place-items:center}
+.chip .bx svg{width:12px;height:12px;stroke:#160404;stroke-width:3.5;fill:none;stroke-dasharray:20;stroke-dashoffset:20}
+.chip[aria-checked=true]{border-color:#ff2d2d66;background:#2a1012}
+.chip[aria-checked=true] .bx{background:var(--red);border-color:var(--red);box-shadow:0 0 8px #ff2d2d99}
+.chip[aria-checked=true] .bx svg{stroke-dashoffset:0}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+input,textarea{font:16px Archivo,system-ui,sans-serif;color:var(--txt);background:#0c0b0e;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;color-scheme:dark;width:100%}
+textarea{resize:vertical;min-height:86px;line-height:1.4}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{flex:1 1 auto}
+.del{color:#d98c8c;background:none;border-color:transparent;flex:0 0 auto!important}
+.add{width:100%;margin-top:10px;border-style:dashed;background:none;color:#d9a3a3}
+.stamp{position:absolute;left:50%;top:44%;translate:-50% -50%;font:400 clamp(24px,7vw,32px) "Special Elite",serif;color:var(--red);border:3px solid var(--red);border-radius:8px;padding:6px 16px;rotate:-8deg;white-space:nowrap;opacity:0;pointer-events:none;text-shadow:0 0 10px #ff2d2d88;background:#0a0405e6;z-index:3}
+.toast{position:absolute;left:50%;bottom:14px;translate:-50% 0;background:#060607;color:var(--grn);font-size:14px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;white-space:nowrap;z-index:3}
+.foot{text-align:center;font-size:13px;color:var(--mute);margin:12px 0 0}
+.empty{color:var(--dim);text-align:center;padding:14px 0 4px;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Le message</h1>
+  <p class="lede">Le studio de la série : la prochaine sortie, et où en est chaque épisode.</p>
+
+  <section class="card" id="card" aria-label="Widget de production">
+    <div class="top">
+      <span class="led" id="led" aria-hidden="true"></span>
+      <span class="brand">Studio</span>
+      <span class="ctr"><small>en<br>cours</small><b id="ctr">00</b></span>
+      <button class="ico" id="mute" type="button" aria-pressed="true" aria-label="Son des boutons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    </div>
+
+    <div class="screen" id="screen">
+      <p class="lbl" id="hlbl">Prochaine sortie dans</p>
+      <div class="clock" aria-live="off">
+        <div class="days" id="dbox"><span class="seg"><span class="g">88</span><span class="v" id="dd">00</span></span><small>jours</small></div>
+        <div class="hms"><span class="seg"><span class="g">88:88:88</span><span class="v" id="hms">00:00:00</span></span><small>heures · min · s</small></div>
+      </div>
+      <p class="sub" id="hsub">Chargement…</p>
+    </div>
+
+    <div id="eps"></div>
+    <p class="empty" id="empty" hidden>Aucun épisode pour l'instant.</p>
+    <button class="add" id="add" type="button">+ Ajouter la partie 1</button>
+
+    <div class="stamp" id="stamp" aria-hidden="true">Message enregistré.</div>
+    <div class="toast" id="toast" role="status"></div>
+  </section>
+  <p class="foot" id="foot">Tes cases et tes légendes sont gardées sur ton compte.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STEPS = [['script', 'Script'], ['voix', 'Voix'], ['anim', 'Animation'], ['export', 'Export'], ['legende', 'Légende'], ['poste', 'Publiée']];
+const LK = 'lemessage-studio-v1';
+let eps = {}, db = null, mode = 'loading', open = null;
+
+/* ---------- sound: answering-machine bips (Web Audio, starts on first click) ---------- */
+let ac = null, muted = false;
+try { muted = localStorage.getItem(LK + ':mute') === '1'; } catch (e) {}
+const tone = (type, f0, f1, d, v, at = 0) => {
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { return; }
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05);
+};
+const sfx = {
+  bip: () => tone('square', 1046, 0, .09, .06),
+  unbip: () => tone('square', 660, 0, .07, .05),
+  click: () => tone('triangle', 1400, 900, .05, .1),
+  thud: () => { tone('sine', 150, 40, .45, .5); tone('square', 1046, 0, .12, .05, .18); tone('square', 1046, 0, .12, .05, .34); },
+  copy: () => { tone('sine', 880, 0, .12, .08); tone('sine', 1320, 0, .18, .07, .06); }
+};
+const setMute = () => { $('#mute').setAttribute('aria-pressed', String(!muted)); $('#wave').style.opacity = muted ? 0 : 1; };
+setMute();
+$('#mute').addEventListener('click', () => { muted = !muted; try { localStorage.setItem(LK + ':mute', muted ? '1' : '0'); } catch (e) {} setMute(); sfx.click(); });
+
+/* ---------- helpers ---------- */
+const sorted = () => Object.entries(eps).sort((a, b) => (a[1].n || 0) - (b[1].n || 0));
+const pct = ep => ep.steps?.poste ? 100 : Math.round(STEPS.filter(([k]) => ep.steps?.[k]).length / STEPS.length * 100);
+const pad = n => String(n).padStart(2, '0');
+const fmtDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}) + ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}); };
+const toast = msg => { const t = $('#toast'); t.textContent = msg; gsap.killTweensOf(t); gsap.fromTo(t, {opacity: 0, y: 10}, {opacity: 1, y: 0, duration: .35, ease: 'expo.out'}); gsap.to(t, {opacity: 0, y: 6, duration: .3, ease: 'power2.in', delay: 1.6}); };
+const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); sfx.copy(); toast(msg); } catch (e) { toast('Copie refusée : sélectionne le texte à la main'); } };
+
+/* ---------- saving ---------- */
+const saveLocal = () => { try { localStorage.setItem(LK, JSON.stringify(eps)); } catch (e) {} };
+const busy = {}, queued = {};
+const save = async id => {
+  if (mode !== 'db') { saveLocal(); return; }
+  if (busy[id]) { queued[id] = true; return; }
+  busy[id] = true;
+  try { eps[id] ? await db.collection('episodes').doc(id).set({...eps[id]}) : await db.collection('episodes').doc(id).delete(); }
+  catch (e) { toast(e?.code === 'quota_exceeded' ? 'Stockage plein, rien n\'a été gardé' : 'Pas enregistré, réessaie'); }
+  busy[id] = false;
+  if (queued[id]) { queued[id] = false; save(id); }
+};
+const timers = {};
+const saveSoon = id => { clearTimeout(timers[id]); timers[id] = setTimeout(() => save(id), 700); };
+
+/* ---------- episode rows (built once, patched in place) ---------- */
+const check = '<svg viewBox="0 0 12 12"><path d="M2 6.5 5 9 10 3"/></svg>';
+const rowOf = id => document.querySelector(`.ep[data-id="${CSS.escape(id)}"]`);
+function build(id) {
+  const el = document.createElement('article');
+  el.className = 'ep'; el.dataset.id = id;
+  el.innerHTML = `<button class="eph" type="button" aria-expanded="false"><span class="tape" aria-hidden="true"><i></i><i></i></span><b></b><span class="pct"></span></button>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="body" hidden><div class="inner">
+    <div class="steps">${STEPS.map(([k, l]) => `<button class="chip" type="button" role="checkbox" aria-checked="false" data-k="${k}"><span class="bx">${check}</span>${l}</button>`).join('')}</div>
+    <label>Date de sortie<input type="datetime-local" class="when" id="when-${id}"></label>
+    <label>Légende TikTok<textarea class="cap" id="cap-${id}" placeholder="Une phrase qui donne envie, puis les hashtags"></textarea></label>
+    <div class="row"><button type="button" class="cc">Copier la légende</button><button type="button" class="cp">Copier le prompt Claude</button><button type="button" class="del">Supprimer</button></div>
+  </div></div>`;
+  const reels = el.querySelectorAll('.tape i');
+  el._spin = gsap.to(reels, {rotation: 360, duration: 3, ease: 'none', repeat: -1, paused: true});
+  el.querySelector('.eph').addEventListener('click', () => toggle(id));
+  el.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => tick(id, c)));
+  el.querySelector('.when').addEventListener('change', e => { eps[id].post = e.target.value; save(id); updateHero(); });
+  el.querySelector('.cap').addEventListener('input', e => { eps[id].caption = e.target.value; saveSoon(id); });
+  el.querySelector('.cc').addEventListener('click', () => copy(eps[id].caption || '', 'Légende copiée'));
+  el.querySelector('.cp').addEventListener('click', () => copy(`Fais la partie ${eps[id].n} du Message`, 'Prompt copié, colle-le à Claude'));
+  el.querySelector('.del').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (b.dataset.sure) { delete eps[id]; save(id); render(); toast('Épisode supprimé'); return; }
+    b.dataset.sure = 1; b.textContent = 'Sûr ?'; setTimeout(() => { b.textContent = 'Supprimer'; delete b.dataset.sure; }, 2500);
+  });
+  return el;
+}
+function patch(id, el) {
+  const ep = eps[id], p = pct(ep), done = !!ep.steps?.poste;
+  el.querySelector('b').textContent = ep.title || `Partie ${ep.n}`;
+  el.querySelector('.pct').textContent = done ? 'Publiée' : p + ' %';
+  el.classList.toggle('done', done);
+  el.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(!!ep.steps?.[c.dataset.k])));
+  const w = el.querySelector('.when'), c = el.querySelector('.cap');
+  if (document.activeElement !== w) w.value = ep.post || '';
+  if (document.activeElement !== c) c.value = ep.caption || '';
+  el.querySelector('.cp').hidden = done;
+  const bar = el.querySelector('.bar i');
+  if (el._p !== p) { gsap.to(bar, {width: p + '%', duration: el._p === undefined ? 0 : .7, ease: 'expo.out'}); el._p = p; }
+  p > 0 && !done ? el._spin.play() : el._spin.pause();
+}
+function render() {
+  const list = $('#eps'), ids = sorted().map(([id]) => id);
+  [...list.children].forEach(el => { if (!eps[el.dataset.id]) el.remove(); });
+  ids.forEach((id, i) => { let el = rowOf(id); if (!el) el = build(id); if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); patch(id, el); });
+  if (open === null || !eps[open]) { const cur = ids.find(id => !eps[id].steps?.poste) || ids[ids.length - 1]; if (cur) toggle(cur, true); }
+  const next = ids.length ? Math.max(...ids.map(id => eps[id].n || 0)) + 1 : 1;
+  $('#add').textContent = `+ Ajouter la partie ${next}`;
+  $('#add').hidden = mode === 'loading';
+  $('#empty').hidden = mode === 'loading' || ids.length > 0;
+  $('#ctr').textContent = pad(ids.filter(id => !eps[id].steps?.poste).length);
+  updateHero();
+}
+function toggle(id, instant) {
+  const prev = open && rowOf(open);
+  const el = rowOf(id); if (!el) return;
+  const closing = open === id && !instant;
+  if (prev && (prev !== el || closing)) { const b = prev.querySelector('.body'); prev.querySelector('.eph').setAttribute('aria-expanded', 'false'); gsap.to(b, {height: 0, duration: .3, ease: 'power2.in', onComplete: () => { b.hidden = true; }}); }
+  if (closing) { open = ''; return; }
+  open = id;
+  const b = el.querySelector('.body'); b.hidden = false; el.querySelector('.eph').setAttribute('aria-expanded', 'true');
+  if (instant || reduce) gsap.set(b, {height: 'auto'});
+  else { gsap.fromTo(b, {height: 0}, {height: 'auto', duration: .55, ease: 'expo.out'}); gsap.from(el.querySelectorAll('.chip'), {y: 10, opacity: 0, duration: .45, ease: 'back.out(2)', stagger: .03, delay: .05}); }
+}
+function tick(id, chip) {
+  const k = chip.dataset.k, on = !eps[id].steps?.[k];
+  eps[id].steps = {...(eps[id].steps || {}), [k]: on};
+  save(id);
+  // anticipation squash, release with overshoot
+  if (!reduce) gsap.timeline().to(chip, {scaleX: 1.08, scaleY: .88, duration: .08, ease: 'power2.out'}).to(chip, {scaleX: 1, scaleY: 1, duration: .5, ease: 'elastic.out(1.2,.4)'});
+  on ? sfx.bip() : sfx.unbip();
+  patch(id, rowOf(id));
+  $('#ctr').textContent = pad(sorted().filter(([, e]) => !e.steps?.poste).length);
+  updateHero();
+  if (on && k === 'poste') celebrate();
+}
+function celebrate() {
+  sfx.thud();
+  if (reduce) { gsap.fromTo('#stamp', {opacity: 1}, {opacity: 0, duration: .4, delay: 1.4}); return; }
+  gsap.timeline()
+    .fromTo('#stamp', {opacity: 0, scale: 1.8}, {opacity: 1, scale: 1, duration: .35, ease: 'expo.out'})
+    .fromTo('#card', {scale: 1.02}, {scale: 1, duration: .5, ease: 'expo.out'}, '<.1')
+    .to('#card', {keyframes: {x: [0, 4, -3, 2, 0]}, duration: .22, ease: 'power1.out'}, '<')
+    .to('#stamp', {opacity: 0, scale: .96, duration: .35, ease: 'power2.in'}, '+=1.1');
+}
+
+/* ---------- hero countdown ---------- */
+let target = null, lastSec = -1;
+function updateHero() {
+  const now = Date.now();
+  const up = sorted().filter(([, e]) => !e.steps?.poste && e.post && !isNaN(new Date(e.post)));
+  const pick = up.find(([, e]) => new Date(e.post) > now - 3600e3) || up[0];
+  target = pick ? {ep: pick[1], t: new Date(pick[1].post).getTime()} : null;
+  if (!target) {
+    $('#hlbl').textContent = 'Prochaine sortie dans';
+    $('#hsub').textContent = mode === 'loading' ? 'Chargement…' : 'Choisis une date de sortie dans un épisode';
+    $('#hsub').classList.remove('warn'); $('#dd').textContent = '--'; $('#hms').textContent = '--:--:--';
+  }
+  tickClock(true);
+}
+function tickClock(force) {
+  if (!target) return;
+  const ms = target.t - Date.now(), s = Math.floor(Math.abs(ms) / 1000);
+  if (!force && s === lastSec) return; lastSec = s;
+  const late = ms < 0;
+  $('#dd').textContent = pad(Math.min(99, Math.floor(s / 86400)));
+  $('#hms').textContent = `${pad(Math.floor(s % 86400 / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`;
+  $('#hlbl').textContent = late ? 'En retard de' : 'Prochaine sortie dans';
+  const name = target.ep.title || `Partie ${target.ep.n}`;
+  $('#hsub').textContent = late ? `${name} devait sortir ${fmtDate(target.ep.post)}` : `${name} · ${fmtDate(target.ep.post)}`;
+  $('#hsub').classList.toggle('warn', late || ms < 3600e3);
+  // tension: under an hour the digits pulse every second
+  if (!reduce && !force && ms < 3600e3) gsap.fromTo('#hms', {opacity: .55}, {opacity: 1, duration: .5, ease: 'expo.out'});
+}
+setInterval(() => tickClock(false), 250);
+
+/* ---------- idle life: the LED blinks like a waiting message ---------- */
+if (!reduce) gsap.timeline({repeat: -1, repeatDelay: 1.4}).call(() => $('#led').classList.add('on')).call(() => $('#led').classList.remove('on'), null, .35).call(() => $('#led').classList.add('on'), null, .6).call(() => $('#led').classList.remove('on'), null, .95);
+else $('#led').classList.add('on');
+
+/* ---------- add ---------- */
+$('#add').addEventListener('click', () => {
+  const n = sorted().reduce((m, [, e]) => Math.max(m, e.n || 0), 0) + 1, id = 'p' + n;
+  eps[id] = {n, title: `Partie ${n}`, steps: {}, post: '', caption: ''};
+  save(id); render(); toggle(id);
+  const el = rowOf(id); sfx.click();
+  if (!reduce) gsap.from(el, {y: 24, opacity: 0, duration: .6, ease: 'expo.out'});
+});
+
+/* ---------- intro: the machine wakes up ---------- */
+function intro() {
+  if (reduce) return;
+  gsap.timeline()
+    .from('#card', {scale: .96, y: 12, duration: .9, ease: 'expo.out'}, 0)
+    .fromTo('.seg .v', {opacity: 0}, {keyframes: {opacity: [0, .8, .1, 1, .4, 1]}, duration: .6, ease: 'power1.out', stagger: .12}, .25)
+    .from('.ep', {y: 26, opacity: 0, duration: .6, ease: 'expo.out', stagger: .08}, .55)
+    .from('#add', {opacity: 0, duration: .4, ease: 'power2.out'}, .9);
+}
+
+/* ---------- boot: db when available, this device otherwise ---------- */
+function useLocal(note) {
+  if (mode === 'db') return;
+  mode = 'local';
+  try { eps = JSON.parse(localStorage.getItem(LK)) || {}; } catch (e) { eps = {}; }
+  $('#foot').textContent = note || 'Sauvegarde sur cet appareil seulement.';
+  render(); intro();
+}
+render();
+(async () => {
+  if (!window.claude?.use) { useLocal(); return; }
+  const timer = setTimeout(() => { if (mode === 'loading') useLocal('Ton compte ne répond pas : sauvegarde sur cet appareil en attendant.'); }, 10000);
+  try { db = await window.claude.use('db'); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); useLocal(); return; }
+  let first = true;
+  db.collection('episodes').onSnapshot(snap => {
+    if (snap.metadata.fromCache && first && snap.empty) return;
+    if (!snap.metadata.fromCache) clearTimeout(timer);
+    const wasLoading = mode !== 'db';
+    mode = 'db';
+    const next = {};
+    snap.docs.forEach(d => { next[d.id] = Object.assign({}, eps[d.id] && busy[d.id] ? eps[d.id] : JSON.parse(JSON.stringify(d.data()))); });
+    eps = next;
+    $('#foot').textContent = 'Tes cases et tes légendes sont gardées sur ton compte.';
+    render();
+    if (first || wasLoading) { first = false; intro(); }
+  }, () => { clearTimeout(timer); mode = 'loading'; useLocal('Sauvegarde sur cet appareil seulement.'); });
+})();
+}
+</script>
+</body>
+</html>
