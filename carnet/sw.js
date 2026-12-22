@@ -1,6 +1,6 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
 /* VERSION : même numéro que CDF_V dans index.html et CDF_APP_V dans app.js */
-const VERSION='cdf-v3.9.0';
+const VERSION='cdf-v3.10.0';
 const STATE='cdf-state';
 const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png','art/disque.webp','art/barre.webp','art/kettlebell.webp','art/record.webp','art/haltere.webp','art/nutrition.webp'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';

@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-window.CDF_APP_V='3.9.0';
+window.CDF_APP_V='3.10.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -402,6 +402,21 @@ function applyA11y(){const a=S.settings.a11y,h=document.documentElement;h.datase
   if(a.contrast)h.dataset.contrast='1';else delete h.dataset.contrast;
   if(!inClaude()){if(a.theme&&a.theme!=='auto')h.dataset.theme=a.theme;else delete h.dataset.theme}
   const mt=document.querySelector('meta[name="theme-color"]');if(mt){const dark=h.dataset.theme==='dark'||(!h.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);mt.content=dark?'#0E1318':'#15202B'}}
+/* transitions : l'écran glisse dans le sens de l'onglet, les cartes arrivent en cascade ; les panneaux redescendent en se fermant */
+const TABS=['seance','histo','prog','nutri','corps','outils'];let lastPage=null;
+function pageAnim(){
+  const v=$('#view'),i=Math.max(0,TABS.indexOf(ui.tab)),k=i+(ui.tab==='seance'&&S.active?.5:0),from=lastPage;lastPage=k;
+  $('#tabs').style.setProperty('--i',i);
+  if(from===null||from===k||!animOn())return;
+  v.classList.remove('pg');v.style.setProperty('--dx',k>from?'34px':'-34px');void v.offsetWidth;v.classList.add('pg');
+  clearTimeout(v._pg);v._pg=setTimeout(()=>v.classList.remove('pg'),650);
+}
+function sheetOut(el){
+  if(!animOn())return;const g=document.createElement('div');g.className='sheet-out';g.setAttribute('aria-hidden','true');g.inert=true;
+  const sc=el.querySelector('.pn')?.scrollTop||0;while(el.firstChild)g.appendChild(el.firstChild);
+  g.querySelectorAll('[id],[data-a],[role]').forEach(n=>{n.removeAttribute('id');n.removeAttribute('data-a');n.removeAttribute('role')});
+  document.body.appendChild(g);const p=g.querySelector('.pn');if(p)p.scrollTop=sc;setTimeout(()=>g.remove(),240);
+}
 let inRender=false;
 function render(keepSheet){
   if(inRender)return;inRender=true;try{renderNow(keepSheet)}finally{inRender=false}}
@@ -413,7 +428,7 @@ function renderNow(keepSheet){
   catch(err){console.error(err);$('#view').innerHTML=`<section class="card stack" role="alert"><h2>Cet écran a planté</h2><p class="small" style="margin:0">Tes données ne sont pas touchées. Recharge l’appli ; si ça recommence, envoie ce message à qui t’aide : <span class="num">${esc(String(err&&err.message||err).slice(0,160))}</span></p><button class="btn primary" data-a="hardreload">Recharger l’appli</button></section>`}
   document.querySelectorAll('#tabs button').forEach(bt=>{if(bt.dataset.tab===ui.tab)bt.setAttribute('aria-current','page');else bt.removeAttribute('aria-current');
     const dot=bt.querySelector('.dot');if(bt.dataset.tab==='seance'&&S.active&&ui.tab!=='seance'){if(!dot)bt.insertAdjacentHTML('beforeend','<span class="dot" aria-label="Séance en cours"></span>')}else if(dot)dot.remove()});
-  if(!(keepSheet&&ui.sheet))renderSheet();renderRest();
+  pageAnim();if(!(keepSheet&&ui.sheet))renderSheet();renderRest();
   if(ui.tab==='outils'){calcRM();calcPlates()}
 }
 function softRender(){if(isTyping())return;render(true)}
@@ -891,7 +906,7 @@ function calcPlates(){
 /* ---------- panneaux ---------- */
 function renderSheet(){
   const el=$('#sheet'),s=ui.sheet;if(!s||s.type!=='fscan')stopScan();
-  if(!s){if(el.innerHTML){el.innerHTML='';if(lastFocus&&document.contains(lastFocus))try{lastFocus.focus({preventScroll:true})}catch(e){}lastFocus=null}return}
+  if(!s){if(el.innerHTML){sheetOut(el);el.innerHTML='';if(lastFocus&&document.contains(lastFocus))try{lastFocus.focus({preventScroll:true})}catch(e){}lastFocus=null}return}
   const wasOpen=!!el.innerHTML;if(!wasOpen)lastFocus=document.activeElement;
   let body='';
   const head=(t,back)=>`<div class="sheet-h"><h2 id="sh-t">${t}</h2><button class="btn sm ghost" data-a="${back?'back':'close'}">${back?'Retour':'Fermer'}</button></div>`;

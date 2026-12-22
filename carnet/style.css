@@ -206,7 +206,10 @@ details.fold>.in-fold{padding:0 14px 14px;display:flex;flex-direction:column;gap
 .tabbar button svg{flex:0 0 auto}
 .tabbar button svg{width:1.4rem;height:1.4rem}
 .tabbar button[aria-current="page"]{color:var(--ink)}
-.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.tabbar nav{position:relative}
+.tabbar nav::before{content:"";position:absolute;top:0;left:0;width:calc(100%/6);height:3px;pointer-events:none;background:linear-gradient(var(--accent),var(--accent)) center/40% 100% no-repeat;transform:translateX(calc(var(--i,0)*100%));transition:transform .34s cubic-bezier(.3,1.25,.5,1)}
+.tabbar button svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.tabbar button[aria-current="page"] svg{transform:translateY(-1px) scale(1.12)}
 .tabbar .dot{position:absolute;top:7px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
 /* historique */
@@ -542,3 +545,16 @@ details.custom>div{display:flex;flex-direction:column;gap:10px;padding-top:8px}
 
 /* métal du calculateur de disques */
 .plates .sleeve,.plates .tail,.plates .collar{background-image:linear-gradient(rgba(0,0,0,.18),rgba(255,255,255,.6) 28%,rgba(255,255,255,.1) 55%,rgba(0,0,0,.38))}
+
+/* transitions entre écrans et panneaux */
+@media (prefers-reduced-motion:no-preference){
+.wrap{overflow-x:clip}
+.pg>.stack>*{animation:pgin .34s cubic-bezier(.2,.75,.25,1) both}
+.pg>.stack>:nth-child(2){animation-delay:.035s}.pg>.stack>:nth-child(3){animation-delay:.07s}.pg>.stack>:nth-child(4){animation-delay:.105s}.pg>.stack>:nth-child(5){animation-delay:.14s}.pg>.stack>:nth-child(n+6){animation-delay:.17s}
+@keyframes pgin{from{opacity:0;transform:translateX(var(--dx,34px))}}
+.sheet-out{pointer-events:none}
+.sheet-out .pn{animation:down .22s cubic-bezier(.5,0,.9,.5) both!important}
+.sheet-out .bd{animation:fadeout .22s linear both}
+@keyframes down{to{transform:translateY(60%);opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+}
