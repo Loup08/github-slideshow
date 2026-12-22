@@ -27,3 +27,15 @@ Un seul plan de 57 s : les portes s'ouvrent, on marche dans une grande salle ple
 4. `node shoot.js $N $A images --page visite --wav`, puis `node shoot.js $N $A images --page visite --n 8` par tranches `--from`/`--to`.
 
 Fichiers : `casino.py` grande salle · `people.py` et `people.js` personnages et poses · `salle.js` chargement, reflets du marbre, lumière ambiante · `gens.js` qui fait quoi · `visite.js` caméra et objets en mouvement · `mots.js` textes · `son.js` bande-son · `billard.js` physique de la casse (partagée avec l'autre film).
+
+## La bande-annonce (`cinema.html`)
+
+Treize plans courts, 31 s à 24 images par seconde. Chaque image est calculée par Cycles (lancer de rayons) : lampes, ombres et reflets sont vrais là où la caméra regarde, la lumière cuite de la salle sert pour le reste et pour les rebonds.
+
+1. Mêmes personnages et mêmes données que la visite (`$A`). `python lampes.py $T travail lampes.json` : la liste des lampes de `casino.py` (type, matrice, énergie, couleur, taille), relevée une fois la salle construite.
+2. `node joue.js $N $A jeu` : joue la scène et note, image par image, la caméra, les gens, les cartes, les jetons, les boules.
+3. `python cine.py $A jeu lampes.json images --size 720,1280 --spp 4 --from 0 --to 749 --part 0/2 --threads 2` (et `1/2` en parallèle).
+4. `node joue.js $N $A titres --mots 1` : les titres sur fond transparent ; `node joue.js $N $A titres --son bande.f32` : le son (48 kHz, stéréo, flottants).
+5. ffmpeg assemble le tout en 1080 × 1920.
+
+Fichiers : `cinema.js` plans et caméras · `cine.py` rendu, matières, lumières de portrait · `cheveux.py` mèches tracées dans le sens du peigné · `bande.js` titres et bande-son · `joue.js` prise de notes.
