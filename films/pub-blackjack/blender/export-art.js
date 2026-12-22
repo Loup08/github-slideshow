@@ -1,0 +1,7 @@
+/* node export-art.js <dossier de sortie> <node_modules avec @fontsource> : dessine les textures de art.html en PNG */
+const fs = require('fs'), path = require('path'), {chromium} = require('playwright'); const [out, lib] = process.argv.slice(2);
+(async () => { fs.mkdirSync(out, {recursive: true}); const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.error('page', e.message));
+  const faces = [['Cinzel', 'cinzel', [600, 700]], ['Inter', 'inter', [400, 600, 700, 800]]].flatMap(([f, id, ws]) => ws.flatMap(w => ['latin-ext', 'latin'].map(s => `@font-face{font-family:'${f}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(lib, '@fontsource', id, 'files', `${id}-${s}-${w}-normal.woff2`)).toString('base64')}) format('woff2');unicode-range:${s === 'latin' ? 'U+0000-00FF,U+2000-206F' : 'U+0100-02FF'}}`)));
+  await p.route(/fonts\.googleapis/, r => r.fulfill({contentType: 'text/css', body: faces.join('\n')})); await p.goto('file://' + path.join(__dirname, 'art.html'));
+  await p.evaluate(() => Promise.all([600, 700].map(w => document.fonts.load(w + ' 40px Cinzel', 'AÉ')).concat([400, 600, 700, 800].map(w => document.fonts.load(w + ' 40px Inter', 'AÉ')))));
+  for (const n of await p.evaluate(() => Object.keys(LIST))) fs.writeFileSync(path.join(out, n + '.png'), Buffer.from((await p.evaluate(n => LIST[n](), n)).split(',')[1], 'base64')); await b.close(); console.log('ok'); })();

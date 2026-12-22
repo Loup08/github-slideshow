@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><body><script src="art.js"></script><script>
+const A = ART, LIST = {};
+const add = (n, w, h, f) => LIST[n] = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c.toDataURL('image/png'); };
+for (const s of 'shdc') for (const r of ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R']) add('card-' + r + s, 720, 1008, c => A.card(c, 720, r, s));
+add('card-back', 720, 1008, c => A.back(c, 720));
+for (const k in A.CHIP) add('chip-' + k, 1024, 1024, c => A.chipFace(c, 1024, A.CHIP[k], '')); add('chip-hero', 2048, 2048, c => A.chipFace(c, 2048, A.CHIP.red, '21')); add('chip-height', 1024, 1024, c => A.chipHeight(c, 1024));
+add('felt-roulette', 2048, 1024, A.feltRoulette); add('felt-boule', 2048, 1024, A.feltBoule); add('felt-punto', 2048, 1096, A.feltPunto); add('felt-stud', 2048, 1096, A.feltStud); add('felt-bj', 3072, 1536, A.feltBJ);
+add('wheel', 1024, 1024, (c, w) => A.wheelTex(c, w)); add('dish', 1024, 1024, (c, w) => A.dishTex(c, w));
+for (let i = 0; i < 3; i++) add('reel' + i, 256, 2048, (c, w, h) => A.reel(c, w, h, i));
+add('slot-red', 768, 384, (c, w, h) => A.slotTop(c, w, h, '#c01a2c', '#40040c')); add('slot-blue', 768, 384, (c, w, h) => A.slotTop(c, w, h, '#1a55b0', '#06183c')); add('slot-violet', 768, 384, (c, w, h) => A.slotTop(c, w, h, '#6a2ab0', '#1c0638'));
+add('vp0', 1024, 720, (c, w, h) => A.vpScreen(c, w, h, [['A', 's'], ['R', 's'], ['D', 's'], ['V', 's'], ['10', 's']], 'QUINTE FLUSH ROYALE')); add('vp1', 1024, 720, (c, w, h) => A.vpScreen(c, w, h, [['9', 'h'], ['9', 'c'], ['9', 'd'], ['4', 's'], ['4', 'h']], 'FULL'));
+add('carpet', 1024, 1024, (c, w) => A.carpet(c, w)); add('damask', 1024, 1024, (c, w) => A.damask(c, w)); for (let i = 0; i < 16; i++) add('ball' + i, 512, 256, (c, w, h) => A.ball(c, w, h, i));
+window.LIST = LIST;
+</script>
