@@ -13,6 +13,7 @@ ST = {0: (-4.7, 16.9, 60), 1: (4.7, 20.3, -60), 2: (0, 0, 0), 3: (-4.7, 23.9, 60
 SLOTS = VPOK = []
 def slotlight(): [spot(x, -1.7, 3.6, 34, 80, r=.25, rot=(.5, 0, 0)) for x in (-1.5, 1.5)]; [point(x, -.80, 1.45, 1.1, c, .25) for x, c in ((-1.9, '#ff5a70'), (-.6, '#ffb060'), (.7, '#6a8cff'), (1.9, '#ff5a70'))]
 def arch(half, open_=True):
+    global CUR
     w, h0 = 1.95, 2.55; pts = [(-w, 1.12), (-w, h0)] + [(-w * math.cos(a / 40 * math.pi), h0 + 1.75 * math.sin(a / 40 * math.pi)) for a in range(1, 40)] + [(w, h0), (w, 1.12)]
     tube([(x, -.02, z) for x, z in pts], 0, GOLD, prof=[(.09, 0), (.085, .05), (.045, .075), (.02, .045), (-.02, .05), (-.05, .085), (-.085, .05), (-.09, 0)])
     for s in (-1, 1):
@@ -22,7 +23,7 @@ def arch(half, open_=True):
             for j in range(n + 1): u = j / n; xe = x0 + (x1 - x0) * (1 - .62 * tie); V.append((x0 + (xe - x0) * u, -.13 - .055 * math.sin(u * TAU * 5.5 + .3 * math.sin(z * 2)) * (1 - .45 * tie), z))
         for a in range(12):
             for j in range(n): k = a * (n + 1) + j; F.append((k, k + 1, k + n + 2, k + n + 1)[::s])
-        me = bpy.data.meshes.new('curtain'); me.from_pydata(V, [], F); uvbox(me); obj('curtain', me, VELVET); tube([(s * 1.9, -.2, 1.9), (s * 1.74, -.225, 1.86), (s * 1.6, -.2, 1.9)], .018, GOLD, n=8)
+        me = bpy.data.meshes.new('curtain'); me.from_pydata(V, [], F); uvbox(me); obj('curtain', me, VELVET); g_ = CUR; CUR = 'curt'; me = bpy.data.meshes.new('drape'); me.from_pydata([(x, y - .012, z) for x, y, z in V], [], [f[::-1] for f in F]); uvbox(me); obj('drape', me, VELVET); CUR = g_; tube([(s * 1.9, -.2, 1.9), (s * 1.74, -.225, 1.86), (s * 1.6, -.2, 1.9)], .018, GOLD, n=8)
 def sconce(x, z=2.55, e=9):
     M = T(x, 0, z); lathe([(0, 0), (.06, 0), (.07, .015), (.05, .03), (0, .035)], GOLD, M @ R(math.pi / 2, 'X') @ S(1, 1.6, 1), n=24); tube([(0, -.02, 0), (0, -.1, -.05), (0, -.17, -.02), (0, -.18, .06)], .011, GOLD, M, n=8); lathe([(.028, .06), (.05, .07), (.03, .085), (0, .085)], GOLD, M @ T(0, -.18, 0), n=20); lathe([(.055, .1), (.075, .2), (.095, .33)], mat('E_sconce', '#fff0cc', .6, emit='#ffc67e', es=4), M @ T(0, -.18, 0), n=24); point(x, -.2, z + .4, e * 1.6, r=.06); point(x, -.2, z + .05, e * .7, r=.05)
 def wainscot(half, z0=0, H=6.4):
@@ -64,7 +65,7 @@ def shell():
         for k in range(90): box(.06, .16, .16, GOLD, T(s * (COLX - .48), .4 + k * .44, 6.18), bev=.012, seg=1)
         quad(HW - COLX, YL, PLASTER, T(s * (HW + COLX) / 2, YL / 2, 5.58) @ R(math.pi, 'X')); [(lathe([(.10, 0), (.12, -.02), (.09, -.02), (.08, .0)], GOLD, T(s * 9, y, 5.575), n=24), disc(.08, SHADEIN, T(s * 9, y, 5.572) @ R(math.pi, 'X'), n=20), spot(s * 9, y, 5.5, 60, 95, r=.1)) for y in [2.5 + 3.15 * k for k in range(12)]]
     # voûte à caissons
-    CUR = 'vault'; n = 48; X = [-COLX * math.cos(a / n * math.pi) for a in range(n + 1)]; V = [(x, y, vz(x)) for y in (0, YL) for x in X]; me = bpy.data.meshes.new('vault'); me.from_pydata(V, [], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]); uvbox(me); obj('vault', me, VAULT)
+    CUR = 'vault'; n = 48; X = [-COLX * math.cos(a / n * math.pi) for a in range(n + 1)]; V = [(x, y, vz(x)) for y in (0, YL) for x in X]; me = bpy.data.meshes.new('vault'); me.from_pydata(V, [], [(n + 1 + i, n + 2 + i, i + 1, i) for i in range(n)]); uvbox(me); obj('vault', me, VAULT)
     A = [math.pi * (.06 + .88 * k / 10) for k in range(11)]; ys = [.35 + 3.15 * k * .5 * 1.0 for k in range(26)]; ys = [y for y in ys if y < YL - .1]
     for a in A: x = -COLX * math.cos(a); box(.13, YL, .13, WALNUT, T(x, YL / 2, vz(x) - .03) @ R(math.atan2(math.cos(a) * 2.5, COLX * math.sin(a)) * 1.0, 'Y'), bev=.02); tube([(x, .1, vz(x) - .11), (x, YL - .1, vz(x) - .11)], .022, GOLD, n=6)
     for j, y in enumerate(ys): big = j % 4 == 0; tube([(-COLX * .985 * math.cos(a / 40 * math.pi), y, vz(COLX * math.cos(a / 40 * math.pi)) - (.10 if big else .05)) for a in range(1, 40)], 0, GOLD if big else WALNUT, prof=[(-.14, .1), (-.14, -.04), (-.07, -.09), (.07, -.09), (.14, -.04), (.14, .1)] if big else [(-.06, .06), (-.06, -.05), (.06, -.05), (.06, .06)])
@@ -76,7 +77,7 @@ def shell():
     lathe([(AR * math.cos(t / 24 * math.pi / 2), 5.8 + 2.35 * math.sin(t / 24 * math.pi / 2)) for t in range(25)][::-1], VAULT, n=96, a0=a0, a1=a1, deg=80); [tube([((AR - .04) * math.cos(t / 20 * 1.45) * math.cos(b), (AR - .04) * math.cos(t / 20 * 1.45) * math.sin(b), 5.8 + 2.3 * math.sin(t / 20 * 1.45)) for t in range(21)], .03, GOLD, n=6) for b in [k / 16 * math.pi for k in range(17)]]
     for k in range(17):   # rayons derrière la croupière
         b = math.pi * (.5 + (k - 8) * .052); r = AR - .06; long = 3.6 if k % 2 == 0 else 2.7; tube([(r * math.cos(b), r * math.sin(b), 1.5), (r * math.cos(math.pi / 2 + (b - math.pi / 2) * (1 + long * .16)), r * math.sin(math.pi / 2 + (b - math.pi / 2) * (1 + long * .16)), 1.5 + long)], .028 if k % 2 == 0 else .016, GOLD, n=8)
-    tx = text('Blackjack', .92, .05, [GOLD, mat('E_sign', '#ffe2a8', .5, emit='#ffc46a', es=1.3)], T(0, AR - .5, 3.35) @ R(math.pi / 2, 'X'), bev=.016, fit=4.2, name='sign'); [setattr(p, 'material_index', 1) for p in tx.data.polygons if p.normal.z > .9]; area(0, AR - .42, 3.35, 4.2, .6, 60, '#ffb45c', (math.pi / 2, 0, 0)); tube([(x, AR - .5, 2.74) for x in (-2.05, 0, 2.05)], .012, NEON, n=8); point(0, AR - .8, 2.7, 6, '#ff4058', .3)
+    tx = text('Blackjack', .92, .05, [GOLD, mat('E_sign', '#ffe2a8', .5, emit='#ffc46a', es=1.3)], T(0, AR - .5, 3.35) @ R(math.pi / 2, 'X'), bev=.016, fit=4.2, name='sign'); [setattr(p, 'material_index', 1) for p in tx.data.polygons if p.normal.z > .9]; [point(q * .38, AR - .40, 3.3, 4.2, '#ffb45c', .16) for q in range(-5, 6)]; tube([(x, AR - .5, 2.74) for x in (-2.05, 0, 2.05)], .012, NEON, n=8); point(0, AR - .8, 2.7, 6, '#ff4058', .3)
     for s in (-1, 1):
         for b in (.32, .95): M = R(math.pi / 2 - s * (math.pi / 2 - b)); B1 = BASE; BASE = BASE @ (R(b - math.pi / 2) if s > 0 else R(math.pi / 2 - b)) @ T(0, AR - .03, 0); sconce(0, 2.6, 12); BASE = B1
     [area((AR - .35) * math.cos(b), (AR - .35) * math.sin(b), 5.95, 1.6, .1, 55, '#ffb868', (math.pi, 0, b + math.pi / 2)) for b in [math.pi * (k + .5) / 8 for k in range(8)]]; [spot(q, -1.6, 6.6, 110, 46, r=.12, rot=(-.55, 0, 0)) for q in (-1.6, 0, 1.6)]
@@ -138,7 +139,7 @@ print('built', {k: (len(v), sum(len(o.data.polygons) for o in v)) for k, v in GR
 def join(objs, name):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name; o.data.name = name; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
 JO = {k: join(v, k) for k, v in GROUPS.items()}; print('joined', round(time.time() - t0, 1), flush=True)
-SIZE = dict(floor=1536, aisle=1024, steps=1536, shell=3072, vault=1536, apse=1536, slotL=1536, slotR=1536, hall=1024, chand=0, **{f'st{i}': 1024 for i in range(8)})
+SIZE = dict(floor=1536, aisle=1024, steps=1536, shell=3072, vault=1536, curt=1536, apse=1536, slotL=1536, slotR=1536, hall=1024, chand=0, **{f'st{i}': 1024 for i in range(8)})
 VIEWS = dict(porte=((0, -1.2, 2.75), (0, 20, 2.0), 74), perron=((0, 2.6, 2.7), (0, 20, 1.6), 74), allee=((.3, 6, 1.65), (-.5, 20, 1.9), 66), tables=((.6, 13.5, 1.65), (-3, 18.5, 1.2), 62), fond=((0, 33.5, 1.65), (0, 42, 2.0), 62), haut=((0, 1, 8), (0, 26, 0), 70))
 if '--probes' in ARGS: PROBE, PGRID = probes()
 exec(open(os.path.join(HERE, 'bake.py')).read())

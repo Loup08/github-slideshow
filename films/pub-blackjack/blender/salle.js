@@ -15,7 +15,7 @@ function renderMirror(scene, c, s) {
   hideMir.forEach(o => { o.userData.v0 = o.visible; o.visible = false; }); mirU.tMir.value = null; R.setRenderTarget(MIR); R.setClearColor(0, 1); R.clear(true, true, false); const su = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.render(scene, mirCam); R.shadowMap.autoUpdate = su; hideMir.forEach(o => { o.visible = o.userData.v0; });
   mirU.tMir.value = MIR.texture; mirU.mRes.value.set(RT.width, RT.height); mirU.mJ.value.set(s.lx, s.ly).multiplyScalar(.0065);
 }
-const GPROBE = {steps: 1, floor: 3, aisle: 3, shell: 3, vault: 3, apse: 7, slotL: 2, slotR: 2, hall: 0, chand: 3, st0: 3, st1: 3, st3: 4, st5: 4, st4: 5, st6: 5, st7: 7, pr0: 3, pr1: 3, pr3: 4, pr5: 4, pr7: 7}, PY = [-3.5, 1.6, 10.2, 17.2, 23.8, 30.2, 36.5, 40.2];
+const GPROBE = {steps: 1, floor: 3, aisle: 3, shell: 3, vault: 3, curt: 3, apse: 7, slotL: 2, slotR: 2, hall: 0, chand: 3, st0: 3, st1: 3, st3: 4, st5: 4, st4: 5, st6: 5, st7: 7, pr0: 3, pr1: 3, pr3: 4, pr5: 4, pr7: 7}, PY = [-3.5, 1.6, 10.2, 17.2, 23.8, 30.2, 36.5, 40.2];
 const probeNear = y => PY.reduce((b, v, i) => Math.abs(v - y) < Math.abs(PY[b] - y) ? i : b, 0);
 let PRB = null, SPROBE = []; const chands = [], cones = [];
 function ambAt(p, x, y, z = 0) {   // cube d'ambiance interpolé au point (x, y) de la salle

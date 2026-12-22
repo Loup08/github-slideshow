@@ -17,7 +17,7 @@ function bakedMat(m, lm, o = {}) {
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += lightMapIrradiance;', 'float bakeL = dot(lightMapIrradiance, vec3(.3, .6, .1)) / PI; lightMapIrradiance *= mix(.30, 1., bakeSh); irradiance += lightMapIrradiance;') + '\n iblIrradiance = vec3(0.); float bakeO = mix(.16, 1., smoothstep(0., .4, bakeL)) * mix(.55, 1., bakeSh); radiance = radiance * bakeO + lightMapIrradiance / PI * 1.15 * metalnessFactor;\n#ifdef CLEARCOAT\n clearcoatRadiance *= bakeO;\n#endif\n'); };
   m.customProgramCacheKey = () => 'baked'; return m;
 }
-const HDR = {E_bulb: ['#ffcf8a', 9], E_shade: ['#ffdca8', 4.2], E_cove: ['#ffb860', 3.2], E_sconce: ['#ffc67e', 3.4], E_line: ['#ff2a20', 2.4], E_btn: ['#ffb040', 1.7], E_btnr: ['#ff2a18', 2], E_beacon: ['#ff8a40', 3], E_key: ['#ffd070', 1.5], E_keyr: ['#ff3020', 1.8]};
+const HDR = {E_bulb: ['#ffcf8a', 9], E_shade: ['#ffdca8', 4.2], E_cove: ['#ffb860', 3.2], E_sconce: ['#ffc67e', 3.4], E_line: ['#ff2a20', 2.4], E_btn: ['#ffb040', 1.7], E_btnr: ['#ff2a18', 2], E_sign: ['#ffbe5c', 1.75], E_beacon: ['#ff8a40', 3], E_key: ['#ffd070', 1.5], E_keyr: ['#ff3020', 1.8]};
 const hdrM = {}, hdrMat = n => hdrM[n] || (hdrM[n] = (([c, k]) => { const m = new THREE.MeshBasicMaterial({toneMapped: false, side: THREE.DoubleSide}); m.color.copy(col(c)).multiplyScalar(k); return m; })(HDR[n]));
 const dyn = {}, parts = {}, reels = [], screens = [];
 const key = new THREE.SpotLight(0xffffff, 1.6, 0, .62, .5, 0); key.color.copy(col('#ffe0b4')); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0012; key.shadow.normalBias = .002; key.shadow.camera.near = .6; key.shadow.camera.far = 6; sc3.add(key, key.target);

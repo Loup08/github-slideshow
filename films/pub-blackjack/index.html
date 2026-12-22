@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blackjack · la pub</title>
-<meta name="claude:search" content="Une publicité vidéo verticale de 51 secondes pour un jeu de blackjack mobile, tournée dans un salon de casino en 3D à la lumière réaliste : jeton 21 en gros plan, as et roi, téléphone et son conseiller, comptage Hi-Lo sur le tapis, table partagée à cinq places, portes d'un salon caché, visite des huit jeux (roulette, boule, machines à sous, punto banco, vidéo poker, stud poker, billard, blackjack), titre en lettres d'or. On la lit avec le son, on la télécharge en MP4. Pub produit, reel, spot, 3D.">
+<meta name="claude:search" content="Publicités vidéo verticales pour un jeu de blackjack mobile. La visite : un seul plan de 57 secondes en caméra marchée, les portes d'un casino caché s'ouvrent en grand angle sur une salle pleine de joueurs, puis machines à sous, roulette, boule, punto banco, stud poker, vidéo poker, billard et la table de blackjack. Le spot : 51 secondes, cartes, téléphone, salon. On les lit avec le son, on les télécharge en MP4. Pub produit, reel, spot, casino 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px soli
 th{font-weight:700}
 td:first-child{font-weight:700;white-space:nowrap}
 tr:last-child td{border-bottom:0}
+.second{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:18px;align-items:center}.second .screen{border-radius:14px}.second p{margin:0 0 12px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;margin-top:8px}summary::before{content:"+";width:1.2em;color:var(--mute)}details[open] summary::before{content:"–"}summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .note{font-size:13px;color:var(--mute);margin-top:12px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:calc(6.5em + 10px);white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-weight:600}}
 </style>
@@ -39,13 +40,29 @@ tr:last-child td{border-bottom:0}
 <body>
 <div class="wrap">
   <div class="player">
-    <div class="screen"><video src="pub-blackjack.mp4" poster="affiche.jpg" controls playsinline preload="metadata" aria-label="Publicité vidéo du jeu Blackjack"></video></div>
-    <div class="ctl"><a class="dl" href="pub-blackjack.mp4" download>Télécharger le MP4</a></div>
+    <div class="screen"><video src="visite.mp4" poster="visite.jpg" controls playsinline preload="metadata" aria-label="La visite du casino, publicité vidéo du jeu Blackjack"></video></div>
+    <div class="ctl"><a class="dl" href="visite.mp4" download>Télécharger la visite</a></div>
   </div>
   <div>
     <h1>Blackjack · la pub</h1>
-    <p class="lede">Un spot vertical de 51 secondes pour ton jeu, tourné dans un salon de casino entièrement modelé en 3D : boiseries, velours, lustre, huit tables et machines, à la lumière calculée comme dans la réalité. Vrai flou d'objectif, vrai flou de mouvement, et un son fait sur mesure.</p>
-    <h2>Fiche de réalisation</h2>
+    <p class="lede">La visite, 57 secondes en un seul plan : tu pousses les portes, tu découvres tout le casino, puis tu marches au milieu des joueurs jusqu'à ta place à la table de blackjack.</p>
+    <h2>La visite, moment par moment</h2>
+    <table class="stack">
+      <thead><tr><th>Temps</th><th>À l'écran</th><th>Ce qui se passe</th><th>Son</th></tr></thead>
+      <tbody>
+<tr><td>0–4,7 s</td><td>Un couloir, deux portes laquées, un filet de lumière. « Un coin caché. On ne te dira pas où. »</td><td>On avance à pied, deux mains se posent sur les portes</td><td>Pas feutrés, le casino étouffé derrière</td></tr>
+<tr><td>4,7–10,5 s</td><td>Les portes s'ouvrent sur toute la salle, en très grand angle. « Bienvenue au Salon privé »</td><td>Deux hôtes accueillent, un couple descend l'allée</td><td>Le brouhaha s'ouvre d'un coup</td></tr>
+<tr><td>10,5–18,5 s</td><td>Allée de marbre, machines à sous, une joueuse touche le jackpot</td><td>Un couple nous croise et nous regarde</td><td>Pas sur le marbre, jackpot, pièces</td></tr>
+<tr><td>18,5–24,5 s</td><td>Roulette française</td><td>La bille tombe, la joueuse en rouge lève les bras</td><td>Bille, applaudissements</td></tr>
+<tr><td>24,5–35 s</td><td>La Boule, Punto Banco, Stud Poker</td><td>Un serveur passe, les croupiers travaillent, des joueurs se retournent</td><td>Jetons, cartes</td></tr>
+<tr><td>35–41 s</td><td>Vidéo poker, puis billard</td><td>La casse part sous nos yeux</td><td>Bips, la casse</td></tr>
+<tr><td>41–50,5 s</td><td>La table de blackjack. « Ta place t'attend. »</td><td>On s'assoit, la croupière donne As et Roi, puis paie</td><td>Cartes, carillon, jetons</td></tr>
+<tr><td>50,5–57 s</td><td>L'enseigne dorée, « Joue maintenant »</td><td>On lève les yeux, la croupière fait signe</td><td>Accord final</td></tr>
+</tbody>
+    </table>
+    <h2>L'autre spot, 51 secondes</h2>
+    <div class="second"><div class="screen"><video src="pub-blackjack.mp4" poster="affiche.jpg" controls playsinline preload="none" aria-label="Premier spot vidéo du jeu Blackjack"></video></div><div><p>Plus rythmé : les cartes, l'appli, le comptage, la table à plusieurs, puis les huit jeux un par un.</p><a class="dl" href="pub-blackjack.mp4" download>Télécharger le spot</a></div></div>
+    <details><summary>Le spot, plan par plan</summary>
     <table class="stack">
       <thead><tr><th>Temps</th><th>À l'écran</th><th>Mouvement</th><th>Lumière</th><th>Caméra</th><th>Son</th></tr></thead>
       <tbody>
@@ -63,22 +80,22 @@ tr:last-child td{border-bottom:0}
 <tr><td>46,8–51,5 s</td><td>BLACKJACK en lettres d'or, « Joue maintenant »</td><td>Les lettres basculent une à une, le jeton tombe et rebondit</td><td>Lustre flou, or</td><td>Poussée lente, tenue</td><td>Accord final</td></tr>
 </tbody>
     </table>
-    <p class="note">Le MP4 (1080 × 1920, 30 i/s, avec le son) est prêt à poster en reel ou en story.</p>
+    </details>
+    <p class="note">Les deux MP4 (1080 × 1920, 30 i/s, avec le son) sont prêts à poster en reel ou en story. Personnages fabriqués à partir des données libres MakeHuman (CC0).</p>
   </div>
 </div>
 
 <script>
 /* MP4 download: a plain link when the page is opened from the repo; inside the artifact viewer, through the downloads capability */
 {
-  const dl = document.querySelector('.dl');
-  if (window.claude && typeof window.claude.use === 'function') {
+  for (const dl of document.querySelectorAll('.dl')) if (window.claude && typeof window.claude.use === 'function') {
     dl.hidden = true;
     window.claude.use('downloads').then(downloads => {
       if (!downloads) return;
       dl.hidden = false;
       dl.addEventListener('click', async e => {
         e.preventDefault(); const label = dl.textContent; dl.textContent = 'Préparation…';
-        try { const blob = await (await fetch(dl.getAttribute('href'))).blob(); await downloads.save({filename: 'pub-blackjack.mp4', data: blob}); dl.textContent = label; }
+        try { const blob = await (await fetch(dl.getAttribute('href'))).blob(); await downloads.save({filename: dl.getAttribute('href'), data: blob}); dl.textContent = label; }
         catch (err) { const c = err && err.code; dl.textContent = c === 'declined' ? label : c === 'rate_limited' ? 'Réessaie dans un instant' : c === 'host_unavailable' ? 'Ouvre la page dans un navigateur pour l\'enregistrer' : 'Téléchargement indisponible ici'; if (c === 'declined' || c === 'rate_limited') setTimeout(() => dl.textContent = label, 2500); }
       });
     });

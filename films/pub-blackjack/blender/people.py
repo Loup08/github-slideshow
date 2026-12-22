@@ -56,6 +56,11 @@ def person(spec):
         if kind == 'eyes': q = parts[-1]; cor = (q['uv'][:, 0] > .86) & (q['uv'][:, 1] < .135); q['i'] = q['i'][~cor[q['i']].any(1)]   # la cornée transparente, inutile ici
     fv = BA['faceVerts'].reshape(-1, 4); keep = ~dead[fv].all(1); Fv, Fu = tris(np.full(keep.sum(), 4), fv[keep].ravel(), BA['faceUVs'].reshape(-1, 4)[keep].ravel())
     parts.append(dict(kind='skin', mat=cat('skins', spec['skin'])['material'], tex='bare' if spec.get('outfit') else 'diffuse', col=None, **mesh(P, WD, Fv, Fu, BA['uvs'].reshape(-1, 2))))
+    sk = parts[-1]; near = np.zeros(len(sk['p']), bool)   # la peau rentre de 7 mm sous le tissu, pour ne pas le traverser quand le corps se plie
+    for o in parts:
+        if o['kind'] == 'outfit':
+            for a in range(0, len(near), 500): near[a:a + 500] |= (((sk['p'][a:a + 500, None] - o['p'][None, ::2]) ** 2).sum(-1).min(1) < .013 ** 2)
+    sk['p'] = sk['p'] - sk['n'] * .007 * near[:, None]
     J = np.array([[P[BM['joints'][b[e]]].mean(0) * .1 for e in ('head', 'tail')] for b in BONES]); y0 = min(p['p'][:, 1].min() for p in parts)
     for p in parts: p['p'][:, 1] -= y0
     J[..., 1] -= y0; return parts, J
