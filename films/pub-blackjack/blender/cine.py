@@ -147,6 +147,7 @@ def pmat(p, col, sex):
     else: I('Roughness', .7)
     return m
 HEADB = [j for j, n in enumerate(CAST['bones']) if re.match('head|neck0[23]|eye|jaw', n)]; HAIRM, BR = {}, {}
+POVB = [j for j, n in enumerate(CAST['bones']) if re.match('head|neck|eye|jaw|clavicle|shoulder|spine0[123]|breast|oris|tongue|special|levator|orbicularis|temporalis|risorius', n)]
 def hairmat(col):
     k = tuple(round(x, 3) for x in col)
     if k in HAIRM: return HAIRM[k]
@@ -167,9 +168,11 @@ def actor(q, far=9):
         for p, col in zip(c['parts'], q['tint']):
             if i == 999 and re.search('hair|eye', p['kind']): continue
             P = at(p['p'], '<f4', p['n'] * 3).reshape(-1, 3); T = at(p['i'], '<u2', p['ni']).reshape(-1, 3).astype(np.int32); uv = at(p['uv'], '<f4', p['n'] * 2).reshape(-1, 2); J_ = at(p['j'], 'u1', p['n'] * 4).reshape(-1, 4); Wt = at(p['w'], 'u1', p['n'] * 4).reshape(-1, 4) / 255.
-            if i == 999 and p['kind'] == 'skin': T = T[~np.isin(J_[np.arange(len(J_)), Wt.argmax(1)], HEADB)[T].any(1)]
+            if i == 999: T = T[~np.isin(J_[np.arange(len(J_)), Wt.argmax(1)], POVB)[T].any(1)]   # la caméra est dans sa tête : on ne garde que les bras et le bas du corps
             me = bpy.data.meshes.new(cn + p['kind']); me.vertices.add(p['n']); me.loops.add(T.size); me.polygons.add(len(T)); me.loops.foreach_set('vertex_index', T.ravel()); me.polygons.foreach_set('loop_start', np.arange(0, T.size, 3, dtype=np.int32)); me.polygons.foreach_set('use_smooth', np.ones(len(T), bool)); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', uv[T.ravel()].astype(np.float32).ravel()); me.materials.append(pmat(p, col, c['sex'])); me.update()
             o = bpy.data.objects.new(me.name, me); sc.collection.objects.link(o); Nn = at(p['nr'], '<f4', p['n'] * 3).reshape(-1, 3); L.append(dict(o=o, me=me, P=np.c_[P, np.ones(len(P))].astype(np.float32), N=Nn, T=T, J=J_, W=Wt.astype(np.float32), B=at(p['blink'], '<f4', p['n'] * 3).reshape(-1, 3) if p['blink'] is not None else None, robe=p['kind'] == 'outfit' and 'dress' in p['mat']['map']))
+            if p['kind'] == 'hair' and cn == 'dealer':   # ses cheveux longs passent devant la veste
+                Q = L[-1]['P']; ny = c['joints'][CAST['bones'].index('neck01')][1]; k_ = np.clip((ny + .03 - Q[:, 1]) / .10, 0, 1); k_ = k_ * k_ * (3 - 2 * k_); Q[:, 2] += np.where(Q[:, 2] > -.02, .045, -.03) * k_; Q[:, 0] *= 1 - .06 * k_
             if p['kind'] == 'hair': L[-1].update(uv=uv, tex=os.path.join(AS, 'people/tex', p['mat']['map']), col=col, hc=None)
         POOL[key] = L
     for d in POOL[key]:
@@ -190,7 +193,7 @@ load = lambda i: json.load(open(os.path.join(JEU, f'{i}.json')))
 def setcam(d, f): cam.matrix_world = C @ Matrix([[d['cam'][c * 4 + q] for c in range(4)] for q in range(4)]); cam.keyframe_insert('location', frame=f); cam.rotation_mode = 'QUATERNION'; cam.keyframe_insert('rotation_quaternion', frame=f)
 # lumière de portrait et contre-jours colorés, par plan : (à droite, en haut, vers le sujet) depuis la caméra ou le sujet, watts, couleur, taille
 NEON, CYAN, DOUX = (1, .10, .42), (.08, .55, 1), (1, .80, .62); KEYS = dict(as_=[('s', -.5, .35, .5, 5, NEON, .25), ('s', .6, .5, .3, 5, CYAN, .3)], donne=[('s', -.6, .4, .4, 5, NEON, .25), ('s', .5, .5, .5, 6, CYAN, .3)], roi=[('s', -.6, .5, .5, 5, NEON, .3), ('s', .6, .5, .5, 5, CYAN, .3)], jetons=[('s', -.4, .25, .5, 5, NEON, .25), ('s', .5, .3, .3, 5, CYAN, .25)],
-    croupiere=[('c', -.7, .45, .3, 5.5, DOUX, .6), ('s', -.7, .4, .6, 8, NEON, .3), ('s', .7, .3, .5, 7, CYAN, .3)], couple=[('c', -.8, .6, 1.2, 34, DOUX, .9), ('s', 1.3, 1, 1.4, 45, CYAN, .5)], jackpot=[('s', -1.0, .3, .1, 14, NEON, .4), ('s', .8, .7, -.3, 10, CYAN, .4)], joie=[('c', .5, .4, .4, 5, DOUX, .7), ('s', -1.0, .4, .7, 13, NEON, .4), ('s', 1.0, .5, .6, 10, CYAN, .4)], casse=[('s', -1.0, .8, .6, 10, CYAN, .4)], enseigne=[('c', -.9, .4, 1.2, 16, DOUX, .7)]); KL = []
+    croupiere=[('c', -.7, .45, .3, 4, DOUX, .6), ('s', -.7, .4, .6, 4, NEON, .3), ('s', .7, .3, .5, 3.5, CYAN, .3)], couple=[('c', -.8, .6, 1.2, 34, DOUX, .9), ('s', 1.3, 1, 1.4, 45, CYAN, .5)], jackpot=[('s', -1.0, .3, .1, 14, NEON, .4), ('s', .8, .7, -.3, 10, CYAN, .4)], joie=[('c', .5, .4, .4, 5, DOUX, .7), ('s', -1.0, .4, .7, 13, NEON, .4), ('s', 1.0, .5, .6, 10, CYAN, .4)], casse=[('s', -1.0, .8, .6, 10, CYAN, .4)], enseigne=[('c', -.9, .4, 1.2, 16, DOUX, .7)]); KL = []
 def cles(d):
     for o in KL: bpy.data.objects.remove(o)
     KL.clear(); M = cam.matrix_world.to_3x3(); R, U, F_ = M @ Vector((1, 0, 0)), Vector((0, 0, 1)), -(M @ Vector((0, 0, 1))); c0 = cam.matrix_world.translation; s0 = c0 + F_ * d['foc']
