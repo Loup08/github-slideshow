@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le message · Partie 2</title>
-<meta name="claude:search" content="Court-métrage d'horreur animé au format vertical TikTok, partie 2 d'une série : on frappe à la porte, la voix de sa mère demande d'ouvrir, mais elle répète mot pour mot le message du répondeur. Sous-titres mot par mot, lumière sous la porte, téléphone qui sonne, le temps qui se rembobine, cliffhanger vers la partie 3. On le lance, on le met en pause et on le parcourt avec une barre de lecture ; la fiche de réalisation est en dessous.">
+<meta name="claude:search" content="Court-métrage d'horreur animé au format vertical TikTok, partie 2 d'une série : on frappe à la porte avec la voix de sa mère, la poignée tourne toute seule, Léa regarde par le judas, le téléphone décroché sonne, quelque chose s'approche dans son dos, puis le temps se rembobine. Gros plans, lumière sous la porte, sous-titres mot par mot, cliffhanger vers la partie 3. On le lance, on le met en pause et on le parcourt avec une barre de lecture ; la fiche de réalisation est en dessous.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,500;1,700&display=swap" rel="stylesheet">
@@ -55,7 +55,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <div class="top">
 <div class="player">
 <div class="stage">
-<canvas id="stage" aria-label="Court-métrage vertical : Léa face à la porte d'entrée, derrière laquelle quelqu'un frappe"></canvas>
+<canvas id="stage" aria-label="Court-métrage vertical : l'œil de Léa collé au judas de la porte d'entrée"></canvas>
 <button id="go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Lancer, avec le son</button>
 </div>
 <div class="bar">
@@ -63,7 +63,7 @@ td:first-child{font-weight:700;white-space:nowrap}
 <button id="again" type="button">Rejouer</button>
 <label><input id="snd" type="checkbox" checked> Son</label>
 <span id="time">0,0 s</span>
-<input id="seek" type="range" min="0" max="91.1" step="0.01" value="0" aria-label="Position dans le film">
+<input id="seek" type="range" min="0" max="101.4" step="0.01" value="0" aria-label="Position dans le film">
 </div>
 </div>
 <div class="side">
@@ -71,15 +71,15 @@ td:first-child{font-weight:700;white-space:nowrap}
 <p>Partie 2. 23 h 48. On frappe à la porte, et c'est la voix de maman. Sauf que le répondeur a dit : « N'ouvre pas la porte. Ce n'est pas moi. » Mets un casque.</p>
 <div class="facts">
 <div><b>9:16</b><span>1080 × 1920, 30 images par seconde</span></div>
-<div><b>1 min 31</b><span>Accroche de 4,5 s, puis l'histoire</span></div>
-<div><b>4 répliques</b><span>Nouvelles. Le reste, la chose le répète : elle ne dit que ce qu'elle a entendu.</span></div>
+<div><b>1 min 41</b><span>Accroche de 5 s, puis l'histoire</span></div>
+<div><b>27 plans</b><span>Visage, judas, poignée, couloir, escalier. La chose, elle, ne répète que ce qu'elle a déjà entendu.</span></div>
 </div>
 <h2>Pour TikTok</h2>
 <ol>
 <li>La vidéo MP4 verticale est livrée à part, avec la musique, les bruitages et les voix déjà mixés.</li>
 <li>Les sous-titres sont incrustés au milieu de l'écran, hors des zones couvertes par les boutons et la légende de TikTok.</li>
-<li>Elle s'ouvre sur la voix de Léa derrière la porte, au ralenti, puis « Deux minutes plus tôt ».</li>
-<li>Elle se termine sur un cliffhanger et un carton « Partie 3 ».</li>
+<li>Elle s'ouvre sur l'œil de Léa au judas et sa propre voix de l'autre côté, puis « Deux minutes plus tôt ».</li>
+<li>Elle se termine sur une question, « Tu monterais, toi ? », pour faire réagir en commentaire.</li>
 </ol>
 </div>
 </div>
@@ -97,24 +97,23 @@ td:first-child{font-weight:700;white-space:nowrap}
 </main>
 <script>
 {
-const SHEET=[
-['0 · Accroche','0 – 4,5 s','Le bas de la porte, deux pieds dans la lumière. Derrière, la voix de Léa elle-même. Puis « 23:48 · Deux minutes plus tôt ».','Ralenti × 0,46','Seul le trait de lumière sous la porte','Très gros plan qui avance','« Maman ? Tu es rentrée ? » étouffé, impact, tic-tac'],
-['1 · Retour','4,5 – 13,5 s','Le noir. Un éclair montre Léa, le combiné à l’oreille. La lampe revient. Personne derrière elle. Titre « Partie 2 ».','Tête qui se relève, demi-tour lent, combiné reposé','Éclair froid, puis la lampe qui grésille et se rallume','Plan moyen, légère dérive','Pluie, cœur qui ralentit, clic de lampe, combiné'],
-['2 · On frappe','13,5 – 17 s','Trois coups. Le bas de la porte : la lumière du couloir, deux pieds.','Sursaut et petit saut','Trait chaud sous la porte, seul point clair','Coupe sur le deuxième coup, punch-in','Trois coups, « Léa ? C’est maman… » étouffé'],
-['3 · Maman ?','17 – 27 s','Léa court presque vers la porte, tend la main vers la poignée. Le message revient en mémoire. Elle retire sa main.','Marche rapide, main qui hésite, recul brusque des deux mains','Lampe derrière elle, lumière du couloir devant','Suit Léa, puis plan serré main et poignée','« Maman ? », note aiguë, « N’ouvre pas la porte » en écho, « Ce n’est pas elle. »'],
-['4 · Mot pour mot','27 – 36,8 s','On refrappe, plus fort. La même phrase, exactement la même. Léa demande pourquoi elle n’a pas ses clés. Rien.','Immobile, tête qui se redresse','Inchangée : c’est le son qui monte','Plan moyen, avancée lente','Quatre coups lourds, la même réplique, puis 1,7 s de silence total'],
-['5 · Sa propre voix','36,8 – 40 s','Derrière la porte, la voix de Léa : « Maman ? Tu es rentrée ? »','Les pieds qui ondulent à peine','Le trait de lumière seul','Très gros plan qui avance','Voix étouffée, choc grave'],
-['6 · 23:51','40 – 48 s','Léa recule sans quitter la porte des yeux. Le réveil passe à 23:51. Le téléphone sonne.','Recul, bras levés en défense','Chiffres rouges plus vifs au passage de la minute','Plan large, puis gros plan sur le réveil','Cœur qui accélère, tic, trois sonneries'],
-['7 · L’enregistrement','48 – 62 s','Le répondeur décroche. Maman laisse le message de la partie 1, en direct. « Message enregistré. »','Léa figée, elle ne tourne pas le dos à la porte','Voyant rouge fixe pendant l’enregistrement','Avancée lente sur Léa, le répondeur derrière elle','Clic, bip, souffle du haut-parleur, voix au téléphone'],
-['8 · Partie','62 – 65,3 s','Les pieds s’en vont. Le couloir s’éteint.','Pieds qui glissent et disparaissent','Le trait de lumière vacille et s’éteint','Plan fixe sur la porte','Trois pas qui s’éloignent, 0,55 s de silence'],
-['9 · Rembobinage','65,3 – 74,8 s','Tout se brouille, le réveil recule de 23:51 à 23:44. Le voyant clignote : « Vous avez un nouveau message. Reçu à 23 h 47. »','Image qui se déchire et se recolle','Lampe qui vacille, chiffres rouges qui défilent','Gros plan sur le réveil, puis Léa','Bande qui se rembobine, grésillements, impact, voix du répondeur'],
-['10 · Pas encore','74,8 – 84,8 s','« Non… Pas encore. » En haut de l’escalier, deux yeux s’ouvrent. « Léa… Viens. Monte. » Un éclair. Noir.','Main sur la bouche, tête qui se lève','Yeux pâles, éclair qui montre la silhouette','Panoramique vers le palier, avancée','Montée, grincement, voix grave, coup de tonnerre, impact'],
-['11 · Cliffhanger','84,8 – 91,1 s','« À suivre · Partie 3 ».','Lettres qui apparaissent','Lueur rouge','Fixe','Impact, note aiguë, drone qui s’éteint']
-];
+const SHEET=[["0 · Accroche", "0 – 4,8 s", "L’œil de Léa au judas. De l’autre côté, sa propre voix. Puis « 23:48 · Deux minutes plus tôt ».", "L’œil s’ouvre, la pupille se ferme", "Un disque de lumière sur l’œil, rien d’autre", "Très gros plan", "« Maman ? Tu es rentrée ? » étouffé, cœur, impact"],
+["1 · Retour", "4,8 – 11 s", "Le combiné pend au bout de son fil. Titre. Léa regarde derrière elle : personne. Trois coups.", "Balancement qui s’amortit, regard qui file", "Éclair froid, puis la lampe grésille et revient", "Gros plans, fond flou", "Tonalité occupée, pluie, souffle, trois coups"],
+["2 · La porte", "11 – 18 s", "Deux ombres de jambes sur le parquet. Léa avance.", "Marche hésitante", "La lumière du couloir passe sous la porte", "Face à la porte, puis travelling", "« Léa ? C’est maman… », « Maman ? »"],
+["3 · La poignée", "18 – 25 s", "Sa main va toucher la poignée. Le message lui revient : elle la retire. La poignée tourne toute seule.", "Main qui tremble, recul sec, béquille lente puis lâchée", "Rouge qui pulse pendant le souvenir", "Très gros plan, avancée", "« N’ouvre pas la porte » en écho, métal, chaîne"],
+["4 · Mot pour mot", "25 – 35,5 s", "« Ce n’est pas elle. » On cogne. La même phrase, identique. « Pourquoi tu frappes ? »", "La porte tremble, poussière", "Lampe qui faiblit à chaque coup", "Alternance porte et visage", "Coups lourds, puis silence total"],
+["5 · Le judas", "35,5 – 47 s", "Une silhouette au fond du couloir. La lumière saute : elle est tout près. Elle penche la tête. Noir. Un œil.", "Immobile, puis la tête qui s’incline", "Couloir jaune qui saute", "Vue déformée du judas", "Néon, voix de Léa, silence, choc"],
+["6 · 23:51", "47 – 55,4 s", "Léa recule. Le réveil change de minute. Le téléphone décroché sonne.", "Recul, souffle court, combiné qui vibre", "Chiffres rouges", "Large, visage, puis deux gros plans", "Cœur rapide, sonneries"],
+["7 · L’enregistrement", "55,4 – 67 s", "Le répondeur enregistre maman : le message de la partie 1. Les pieds s’en vont, le couloir s’éteint.", "Bande qui tourne, larme", "Voyant rouge sur le visage", "Répondeur, visage, porte", "Souffle de bande, pas, silence"],
+["8 · Derrière elle", "67 – 74,7 s", "Léa ferme les yeux, soulagée. À chaque coupure de lampe, la chose est plus près. Une main.", "Rien ne bouge devant, tout bouge au fond", "Lampe qui saute trois fois", "Plan unique, avancée lente", "« Léa… », cordes grinçantes"],
+["9 · Rembobinage", "74,7 – 78 s", "Tout l’épisode repasse à l’envers. 23:51 revient à 23:44.", "Accéléré inverse", "Rouge et déchirures d’image", "Tous les plans", "Bande à l’envers, impact"],
+["10 · Un autre message", "78 – 95 s", "« Reçu aujourd’hui, à 23 h 47. » Mais le message a changé : « Monte l’escalier. » Un éclair : on l’attend en haut. Et le portrait, au mur ?", "Presque rien", "Voyant qui clignote, éclair", "Contre-plongée sur l’escalier", "Bip, voix de Léa, tonnerre"],
+["11 · Cliffhanger", "95 – 101,4 s", "« À suivre · Partie 3 · Tu monterais, toi ? »", "Lettres qui apparaissent", "Lueur rouge", "Fixe", "Impact, note aiguë"]];
 document.getElementById('sheet').innerHTML=SHEET.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
 }
 </script>
 <script src="engine.js"></script>
+<script src="cine.js"></script>
 <script src="partie-2.js"></script>
 <script>F.boot(EPISODE);</script>
 </body>

@@ -13,7 +13,7 @@ Ne jamais les contredire.
 1. Le répondeur annonce l'heure d'enregistrement d'un message. Cette heure est toujours **dans le futur**, de quelques minutes.
 2. Un message du futur dit vrai sur ce qui va arriver, mais sans tout dire.
 3. La chose imite toutes les voix qu'elle a entendues. Sa vraie voix, c'est celle de Léa, ralentie et très grave.
-   Elle ne peut dire **que des phrases déjà entendues**, mot pour mot, avec la même intonation. C'est ce qui la trahit (partie 2).
+   Elle ne peut dire **que des phrases déjà entendues**, avec la même intonation. C'est ce qui la trahit (partie 2). Elle peut couper dans une phrase, jamais inventer un mot.
 4. On ne voit jamais la chose en pleine lumière. On la devine dans le noir (ses yeux pâles) ou à contre-jour pendant un éclair.
 5. Elle n'apparaît pas quand on la regarde en face. Elle avance quand on lui tourne le dos.
 6. L'heure compte. Elle s'affiche en rouge sur le réveil, à la minute près.
@@ -34,23 +34,26 @@ Ne jamais les contredire.
 
 | Heure | Événement |
 | --- | --- |
-| 23:48 | La lampe revient. Léa est vivante, seule, le combiné à la main. La chose a disparu. |
-| 23:48 | On frappe. Derrière la porte, la voix de maman : « Léa ? C'est maman… ». Léa s'approche, se souvient du message et retire sa main. « Ce n'est pas elle. » |
-| 23:49 | On refrappe. La même phrase, exactement la même. « Tu as tes clés… Pourquoi tu frappes ? » Silence. |
-| 23:50 | Derrière la porte, la voix de Léa elle-même : « Maman ? Tu es rentrée ? » (ses premiers mots de la partie 1). Léa recule. |
-| 23:51 | Le téléphone sonne. Le répondeur décroche : maman laisse, en direct, le message de la partie 1. « Message enregistré. » Léa ne lui tourne pas le dos. |
-| 23:51 | Les pieds quittent le bas de la porte. Le couloir s'éteint. |
-| 23:51 → 23:44 | Tout se rembobine. Le réveil revient à 23:44. « Vous avez un nouveau message. Reçu à 23 h 47. » Léa : « Non… Pas encore. » |
-| 23:44 | En haut de l'escalier, deux yeux. « Léa… Viens. Monte. » Noir. À suivre. |
+| 23:48 | La lampe revient. Le combiné pend au bout de son fil. Léa est seule, la chose a disparu. |
+| 23:48 | Trois coups. Derrière la porte, la voix de maman : « Léa ? C'est maman… ». Léa tend la main vers la poignée, se souvient du message et la retire. **La poignée tourne toute seule.** La chaîne tient. « Ce n'est pas elle. » |
+| 23:49 | On cogne. La même phrase, exactement la même. « Tu as tes clés… Pourquoi tu frappes ? » Silence. |
+| 23:50 | Léa regarde par le judas. Une silhouette au fond du couloir. La lumière saute : elle est tout près. Elle parle avec la voix de Léa : « Maman ? Tu es rentrée ? » (ses premiers mots de la partie 1). Noir. Un œil, collé au judas. |
+| 23:51 | Le téléphone **décroché** sonne. Le répondeur enregistre maman, en direct : c'est le message de la partie 1. Les pieds quittent la porte, le couloir s'éteint. |
+| 23:51 | Léa ferme les yeux, soulagée. À chaque coupure de lampe, la chose est plus près dans son dos. « Léa… » Une main sur son cou. |
+| 23:51 → 23:44 | Tout se rembobine. « Vous avez un nouveau message. Reçu aujourd'hui, à 23 h 47. » Léa : « Non… Pas encore. » |
+| 23:44 | Même heure, même voix, mais **le message a changé** : « Léa. C'est moi. Monte l'escalier. » Un éclair : la chose attend en haut. Noir. « Tu monterais, toi ? » |
+
+Détail caché, à faire chercher en commentaire : après le rembobinage, le portrait accroché au mur a des yeux. C'est la chose.
 
 ## Les questions ouvertes pour la partie 3
 
-- Léa est dans la boucle, mais elle se souvient. Peut-elle changer ce qui arrive, alors que les messages du futur disent toujours vrai ?
-- Qui frappait à la porte ? La chose, qui avait entendu le message de maman sur le répondeur. Mais alors, combien sont-elles ? Une à l'étage, une dehors ?
+- Le premier message disait « Ne monte pas l'escalier ». Celui-ci dit « Monte l'escalier ». Un message du futur dit toujours vrai (règle 2) : alors est-ce vraiment Léa qui parle ? La chose peut composer cet ordre avec des mots déjà entendus.
+- Si c'est bien Léa, qu'a-t-elle appris à 23 h 47 qui vaille la peine de monter ?
+- Combien sont-elles ? Une dehors, une à l'étage ? Ou une seule, qui est passée de la porte au salon en quelques secondes ?
 - Maman est vraiment au téléphone à 23 h 51. Où est-elle ? Elle sait quelque chose (« Ce n'est pas moi »).
-- Qui a enregistré le premier message de 23 h 47, au tout premier tour de la boucle ?
+- Qui est sur le portrait ?
 
-Pistes possibles : Léa ne monte pas, et cette fois c'est elle qui enregistre un autre message, pour se prévenir de la porte. Ou bien elle décroche avant que le répondeur ne parte, et parle à maman.
+Pistes possibles : Léa monte, et l'étage est le salon vu d'en haut, avec elle-même en bas. Ou bien elle décroche avant le répondeur et parle enfin à maman.
 
 ## Les personnages
 
@@ -61,6 +64,8 @@ Pistes possibles : Léa ne monte pas, et cette fois c'est elle qui enregistre un
 | La chose | Silhouette noire très grande et maigre, tête allongée, bras jusqu'aux genoux, doigts longs, yeux pâles | Voix de Léa (Elodie) à 0,62 de la hauteur normale, doublée d'une octave fantôme, écho |
 | Le répondeur | Boîtier gris, voyant rouge, compteur vert | Arthur, bande étroite, léger grain numérique |
 | Maman | Pas encore montrée à l'écran | Giselle, bande téléphone |
+
+Le visage de Léa (gros plans) est dans `cine.js`, fonction `face` : yeux noisette, taches de rousseur, mèche sur le front, sweat à capuche. Ses lèvres suivent le volume de la voix.
 
 Pour montrer maman à l'image, ajouter une fonction `drawMaman` dans `engine.js`, sur le modèle de `drawLea`.
 
@@ -78,6 +83,7 @@ Coordonnées du monde, avec le sol à `y = 260` :
 
 - **Lumière.** La lampe est la seule source chaude. Les éclairs sont froids et révèlent la chose. Le rouge est réservé au réveil et au voyant. La scène est peinte « éclairée » puis multipliée par une carte de lumière.
 - **Mouvement.** Rien en linéaire. Anticipation avant chaque geste. La queue de cheval de Léa et les doigts de la chose ont du follow-through.
+- **Plans.** Depuis la partie 2, un plan large ne sert qu'à situer. L'histoire se raconte en gros plans : visage, œil, main, poignée, réveil, répondeur. Jamais deux fois de suite la même valeur de plan sur le même sujet.
 - **Caméra.** Une avancée lente pendant la tension, un punch-in sur les révélations, une caméra portée dès que la peur monte. Les coupes se font sur l'action.
 - **Son.** Pluie, drone grave qui monte, bruitages synthétisés calés à l'image près. Un silence complet juste avant chaque climax. L'ambiance baisse sous les voix.
 - **Polices.** Special Elite pour les titres et la voix de la chose. VT323 pour les chiffres. Inter pour les sous-titres.

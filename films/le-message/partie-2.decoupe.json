@@ -1,5 +1,5 @@
 {
- "note": "Partie 2. La chose ne dit que ce qu'elle a déjà entendu : beaucoup de répliques reprennent les prises de la partie 1. Seule prise nouvelle : voix/sources/partie-2/lea.mp3 (Elodie, ElevenLabs via Higgsfield).",
+ "note": "Partie 2. La chose ne dit que ce qu'elle a déjà entendu : beaucoup de répliques reprennent les prises de la partie 1. La fin retire « Ne » et « pas » du premier message (n02). Seule prise nouvelle : voix/sources/partie-2/lea.mp3 (Elodie, ElevenLabs via Higgsfield).",
  "sources": {"lea1": "voix/sources/partie-1/lea.mp3", "robot": "voix/sources/partie-1/robot.mp3", "maman": "voix/sources/partie-1/maman.mp3", "lea2": "voix/sources/partie-2/lea.mp3"},
  "cuts": [
   {"id": "m01", "src": "lea1",  "start": 0.00,  "end": 0.70,  "role": "lea",      "sub": "Maman ?"},
@@ -14,6 +14,8 @@
   {"id": "r01", "src": "robot", "start": 6.76,  "end": 8.27,  "role": "robot",    "sub": "Message enregistré."},
   {"id": "r02", "src": "robot", "start": 0.00,  "end": 2.04,  "role": "robot",    "sub": "Vous avez un nouveau message."},
   {"id": "r03", "src": "robot", "start": 2.72,  "end": 6.38,  "role": "robot",    "sub": "Reçu aujourd’hui, à 23 h 47."},
-  {"id": "c01", "src": "lea1",  "start": 19.64, "end": 22.69, "role": "chose",    "sub": "Léa… Viens. Monte."}
+  {"id": "c00", "src": "lea1",  "start": 19.64, "end": 20.30, "role": "chose",    "sub": "Léa…"},
+  {"id": "n01", "src": "lea1",  "start": 8.54,  "end": 10.36, "role": "msg",      "sub": "Léa. C’est moi."},
+  {"id": "n02", "src": "lea1", "parts": [[13.19, 13.51], [13.70, 14.50]], "tempo": 0.85, "role": "msg", "sub": "Monte l’escalier."}
  ]
 }

@@ -372,6 +372,14 @@ function makeSound(ac){
       noise(filt(g,'highpass',2500,6000,at,dur),at,dur);
     },
     glitch(b,at){const r=hash(Math.round(at*1000));noise(filt(env(b,at,.18,.002,.07),'bandpass',600+r*3000,0,at,0,4),at,.1);osc('square',env(b,at,.03,.002,.05),at,.06,200+r*900)},
+    /* tonalité « occupé » d'un combiné décroché */
+    busy(b,at,p=.05){const g=filt(env(b,at,p,.01,.28),'bandpass',900,0,at,0,.8);osc('sine',g,at,.24,440);osc('square',gain(g,.12),at,.24,440)},
+    /* souffle : d=1 inspire (monte), d=-1 expire (descend) */
+    breath(b,at,dur=.9,p=.05,d=1){const g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(p,at+dur*(d>0?.7:.25));g.gain.linearRampToValueAtTime(.0001,at+dur);g.connect(b);noise(filt(filt(g,'highpass',500,0,at,0),'bandpass',d>0?1200:1900,d>0?2300:900,at,dur,1.1),at,dur)},
+    /* métal frotté : la béquille qui tourne */
+    metal(b,at,dur=1,p=.1){for(const[f,q]of[[2100,18],[3260,24],[880,10]]){const o=noise(filt(env(b,at,p,dur*.5,dur*.5),'bandpass',f,f*1.12,at,dur,q),at,dur)}S.creak(b,at,dur,p*.6,150)},
+    /* accord grinçant de cordes, pour la peur qui monte ou qui éclate */
+    strings(b,at,dur=2,p=.05,base=520){for(let i=0;i<7;i++){const f=base*(1+i*.059+.004*i*i),g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(p,at+.03);g.gain.exponentialRampToValueAtTime(p*.45,at+dur*.5);g.gain.exponentialRampToValueAtTime(.0001,at+dur);g.connect(b);const o=osc('sawtooth',filt(g,'bandpass',1500,2600,at,dur,.7),at,dur,f,f*1.03,dur),l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=6+i*.7;lg.gain.value=f*.012;l.connect(lg);lg.connect(o.frequency);l.start(at);l.stop(at+dur)}},
     type(b,at){noise(filt(env(b,at,.12,.001,.03),'bandpass',2600,0,at,0,2),at,.05)},
     /* nappe continue : bruit filtré en boucle entre t0 et t1 (temps du contexte) */
     rain(b,t0,t1,v=.09){const g=ac.createGain();g.gain.setValueAtTime(v,t0);g.gain.setValueAtTime(v,t1-.02);g.gain.linearRampToValueAtTime(0,t1);g.connect(b);noise(filt(filt(g,'lowpass',5200,0,t0,0),'highpass',700,0,t0,0),t0,t1-t0,true)},
@@ -444,7 +452,10 @@ function boot(EP){
   };
 }
 
-window.F={W,H,FL,SET,rng,hash,clamp,E,track,wob,arc,col,flashAt,shot,lerpShot,setCam,screen,
+/* banc d'essai : dessiner hors du lecteur, sur un canvas donné */
+function lab(cv,w){c=cv.getContext('2d');L=document.createElement('canvas').getContext('2d');cv.width=L.canvas.width=w;cv.height=L.canvas.height=Math.round(w*H/W);k=w/W}
+
+window.F={lab,W,H,FL,SET,rng,hash,clamp,E,track,wob,arc,col,flashAt,shot,lerpShot,setCam,screen,
   ctx:()=>c,drawRoom,drawStairs,drawDoor,drawTable,drawCord,drawFore,leaPose,drawLea,drawThing,thingEyes,
   lightMap,emissive,screenFX,glitch,whiteFlash,subtitle,textAt,typed,makeSound,boot};
 })();
