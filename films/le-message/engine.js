@@ -424,7 +424,9 @@ function boot(EP){
   play.addEventListener('click',()=>playing?stop():start());
   go.addEventListener('click',start);
   again.addEventListener('click',()=>{stop();t=0;start()});
-  seek.addEventListener('input',()=>{go.hidden=true;if(playing)stop();t=+seek.value;draw(t);ui()});
+  let resume=false;
+  seek.addEventListener('input',()=>{const v=+seek.value;go.hidden=true;if(playing){resume=true;stop()}t=v;draw(t);ui()});
+  seek.addEventListener('change',()=>{if(resume){resume=false;start()}});
   snd.addEventListener('change',()=>{if(playing){stop();start()}});
   addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();playing?stop():start()}});
   const ro=new ResizeObserver(size);ro.observe(cv);size();
