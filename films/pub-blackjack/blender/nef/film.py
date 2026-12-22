@@ -1,5 +1,5 @@
-"""Le film « Léviathan » : tout se passe dans la nef. python film.py <sculptures> <assets> <jeu> <sortie> --plan nom --images 0,10 | --de a --a b --pas n [--part k/n] [--taille L,H] [--spp n] [--fils n] [--argile]
-Sculptures : croupiere2.npz, lev.npz, main_paume.npz, main_pince.npz. Une croupière de 30 m tient la roulette, le léviathan nage entre les colonnes."""
+"""Le film : la visite du casino caché, puis le jeu final face à la géante. python film.py <sculptures> <assets> <jeu> <sortie> --plan nom --images 0,10 | --de a --a b --pas n [--part k/n] [--taille L,H] [--spp n] [--fils n] [--argile]
+Sculptures (joueurs.py, croupiere.py, leviathan.py) : roi, dame, valet, joker, hotesse, geante, lev."""
 import bpy, sys, os, math, json, base64, time, numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,52 +10,42 @@ import nef; from nef import *; from pose_lev import Lev, rot
 TEX = os.path.join(AS, 'tex'); G = lambda p: Vector((p[0], -p[2], p[1])); FPS = 24
 ease = lambda x: x * x * (3 - 2 * x); lerp = lambda a, b, t: np.asarray(a, float) + (np.asarray(b, float) - np.asarray(a, float)) * t
 batir(); print('nef', round(time.time() - T0, 1), flush=True)
-# ---------- la croupière colossale
-EK = 3.; PK = Vector((0, 58, -4.9)); RAC = bpy.data.objects.new('statue', None); sc.collection.objects.link(RAC); RAC.location = PK; RAC.scale = (EK,) * 3
-me, dc = M.charge(os.path.join(SCU, 'croupiere2.npz'), 'croupiere'); M.habille(me); VT, WT = dc['v'], dc['w'][:, 0]; PIV = np.array(dc['cou'], float)
-def tete(ax, ay=0.):   # tourne la tête de la croupière (ax : gauche-droite, ay : haut-bas)
-    from pose_lev import rot; R = rot([0, 1, 0], ax) @ rot([1, 0, 0], ay); k = WT > 0; v = VT.copy(); d = v[k] - PIV; v[k] = v[k] * (1 - WT[k, None]) + (d @ R.T + PIV) * WT[k, None]; STA.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); STA.data.update()
-def yeux(e):   # force des iris
-    for m in STA.data.materials:
-        if m.name.startswith('oeil') and not ARG: [setattr(n.inputs[1], 'default_value', e) for n in m.node_tree.nodes if n.type == 'MATH' and n.name == 'IRIS']
-STA = pose(me, 'croupiere'); STA.parent = RAC; ME = {}
-def pcarte(n):
-    if n not in ME: ME[n] = M.carte(n, TEX); (ME[n].materials.clear(), ME[n].materials.append(M.matiere('or_'))) if ARG else None
-    return ME[n]
+# ---------- cartes
+import perso; from perso import Vivant, FLEX, mele, nz; from salon import *; ME = {}; MPL = {}
+def pcarte(n, plate=False):
+    D_ = MPL if plate else ME
+    if n not in D_: D_[n] = M.carte(n, TEX, courbe=.022) if plate else M.carte(n, TEX); (D_[n].materials.clear(), D_[n].materials.append(M.matiere('or_'))) if ARG else None
+    return D_[n]
 def base(x, y, z, p, s): m = Matrix.Identity(4); [[m[i].__setitem__(j, q[i] * s) for j, q in enumerate((x, y, z))] and m[i].__setitem__(3, p[i]) for i in range(3)]; return m
-for q, n in zip(dc['cartes'], dc['noms']): k = bpy.data.objects.new('col', pcarte(str(n))); sc.collection.objects.link(k); k.parent = RAC; k.matrix_local = base(G(q[3:6]), G(q[6:9]), G(q[9:12]), G(q[:3]), q[12])
-mp, dm = M.charge(os.path.join(SCU, 'main_paume.npz'), 'paume'); M.habille(mp); MAINS = []
-for q, sg in zip(dc['poignets'], (1, -1)):
-    z = q[3:6] + [0, -.42, 0]; z = z / np.linalg.norm(z); y = np.array([0, -1., 0]); y -= z * (y @ z); y /= np.linalg.norm(y); x = np.cross(y, z) * (1 if sg > 0 else -1); k = bpy.data.objects.new('main', mp); sc.collection.objects.link(k); k.parent = RAC; k.matrix_local = base(G(x), G(y), G(z), G(q[:3] + z * .06), 1.25) @ Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); MAINS.append(k)
-W = dc['poignets']; CR = (W[0, :3] + W[1, :3]) / 2 + [0, 1.05, 1.0]; CRM = PK + G(CR) * EK; RF, RM = roulette(); ROU = bpy.data.objects.new('roue', None); sc.collection.objects.link(ROU); ROU.location = CRM; ROU.rotation_euler = (math.radians(14), 0, 0); ROU.scale = (5.6,) * 3; TOURNE = []
-for m in RF + RM: o = pose(m, 'r'); o.parent = ROU; (TOURNE.append(o) if m in RM else None)
-s = Sculpt(); s.perle((0, 0, 0), .030, 'porcelaine', 40); mb, _, _ = s.mesh('bille'); mb.materials.append(M.matiere('or_' if ARG else 'papier')); BIL = pose(mb, 'bille'); BIL.parent = ROU; print('croupière', round(time.time() - T0, 1), flush=True)
-# ---------- la foule (gens du film précédent, posés autour des tables)
-CAST = json.load(open(os.path.join(AS, 'people/people.json'))); NB = len(CAST['bones']); BUF = {}; PM = {}; GENS = []
-def pmat(f, col, k):
-    key = (f, tuple(round(x, 2) for x in col))
-    if key not in PM:
-        if ARG: PM[key] = M.matiere('or_')
-        else:
-            m = PM[key] = bpy.data.materials.new('g'); b = N(m); t = b.n('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(AS, 'people/tex', f), check_existing=True); mu = b.n('ShaderNodeVectorMath'); mu.operation = 'MULTIPLY'; b.l(t.outputs[0], mu.inputs[0]); mu.inputs[1].default_value = col[:3]; q = b.p(r=.55 if k != 'outfit' else .7, Sheen_Weight=.3 if k == 'outfit' else 0); b.l(mu.outputs[0], q.inputs['Base Color']); b.l(t.outputs[1], q.inputs['Alpha']) if k in ('hair', 'eyebrows', 'eyelashes') else None; b.out(q)
-    return PM[key]
-def personne(q, loc=None, ang=0.):
-    cn = q['c']; c = CAST['cast'][cn]; bf = BUF.setdefault(cn, open(os.path.join(AS, 'people', cn + '.bin'), 'rb').read()); at = lambda o, t, n: np.frombuffer(bf, t, n, o); B = np.frombuffer(base64.b64decode(q['B']), '<f4').reshape(NB, 3, 4); Mx = np.array(q['m'], np.float32).reshape(4, 4).T
-    for p, col in zip(c['parts'], q['tint']):
-        if p['kind'] in ('eyebrows', 'eyelashes'): continue
-        P = at(p['p'], '<f4', p['n'] * 3).reshape(-1, 3); T = at(p['i'], '<u2', p['ni']).reshape(-1, 3).astype(np.int32); uv = at(p['uv'], '<f4', p['n'] * 2).reshape(-1, 2); J_ = at(p['j'], 'u1', p['n'] * 4).reshape(-1, 4); Wt = at(p['w'], 'u1', p['n'] * 4).reshape(-1, 4) / 255.; v = np.einsum('vk,vkij,vj->vi', Wt, B[J_], np.c_[P, np.ones(len(P))]) @ Mx[:3, :3].T
-        me = maillage('gens', v, np.c_[T, T[:, 2]], {}, None, uv); me.materials.append(pmat(p['mat']['map'], col, p['kind'])); o = pose(me, 'gens', loc, (0, 0, ang)); GENS.append(o)
-    return [GENS[-1]]
-if os.path.exists(JEU):
-    d = json.load(open(os.path.join(JEU, '320.json')))
-    for q in d['people']:
-        x, y = q['m'][12], -q['m'][14]
-        if abs(x) > 2.0 and q['c'] != 'dealer': personne(q, (x + (2.3 if x > 0 else -2.3), y - 14, 0))
-print('foule', len(GENS), round(time.time() - T0, 1), flush=True)
+# ---------- les personnages vivants. Repère du corps : x à leur gauche, y en haut, z devant
+FICH = dict(geante='geante.npz'); ACT = {}
+class Act:
+    def __init__(s, nom, ech=.1):
+        s.V = Vivant(os.path.join(SCU, FICH.get(nom, nom + '.npz'))); d = s.V.d; s.ech = ech; s.sol = float(d['v'][:, 1].min()); s.R = bpy.data.objects.new('r_' + nom, None); sc.collection.objects.link(s.R); s.R.scale = (ech,) * 3; me = maillage(nom, d['v'], d['f'], dict(dore=d['g'], teinte=d['c']), d['m'], d['uv']); M.habille(me); s.o = pose(me, nom); s.o.parent = s.R; s.cle = None; s.ang = 0.; print(nom, round(time.time() - T0, 1), flush=True)
+        if nom == 'geante':
+            for q, n in zip(d['extra'], d['noms']): k = bpy.data.objects.new('col', pcarte(str(n))); sc.collection.objects.link(k); k.parent = s.R; k.matrix_local = base(G(q[3:6]), G(q[6:9]), G(q[9:12]), G(q[:3]), q[12])
+    def place(s, x, y, z=0., ang=0., brut=False): s.R.location = (x, y, z if brut else z - s.sol * s.ech); s.ang = ang; s.R.rotation_euler = (0, 0, ang); return s
+    def dl(s, d): c, q = math.cos(s.ang), math.sin(s.ang); d = np.asarray(d, float); return np.array([c * d[0] + q * d[1], d[2], q * d[0] - c * d[1]])   # direction du monde -> corps
+    def loc(s, p): return s.dl(np.asarray(p, float) - np.array(s.R.location)) / s.ech
+    def mon(s, p): p = np.asarray(p, float) * s.ech; c, q = math.cos(s.ang), math.sin(s.ang); return np.array(s.R.location) + [c * p[0] + q * p[2], q * p[0] - c * p[2], p[1]]
+    def joue(s, cle=None, **k):
+        if cle is not None and cle == s.cle: return s
+        s.cle = cle; v = s.V.pose(**k); s.o.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); s.o.data.update(); return s
+    def serrer(s, c, p, z, y, flex='prise', av=0.):   # poing fermé autour d'un barreau passant par p
+        G_ = s.V.doigts(c, flex); q = lambda k, j: (G_[f'd{k}{j}.{c}'] @ np.r_[s.V.jo[f'd{k}{j}.{c}'], 1])[:3]; t = np.mean([q(2, 2), q(4, 2), q(3, 3), q(3, 1), s.V.jo['d31.' + c] * .5 + s.V.H['b' + c] * .5 if 'b' + c in s.V.H else q(3, 1)], 0) - s.V.jo['main.' + c]; t = s.V.H[c] @ t; t = t + [0, -av, 0]; F = s.V.repere(c, z, y); return dict(p=np.asarray(p, float) - t @ F, z=z, y=y, f=flex)
+def act(nom, ech=.1): ACT[nom] = ACT.get(nom) or Act(nom, ech); return ACT[nom]
+def yeux(e):   # force des iris de la géante
+    for m in (ACT['geante'].o.data.materials if 'geante' in ACT else []):
+        if m.name.startswith('oeil') and not ARG: [setattr(n.inputs[1], 'default_value', e) for n in m.node_tree.nodes if n.type == 'MATH' and n.name == 'IRIS']
 EPH = []   # objets d'une seule image
+def vide():
+    for o in EPH: d = o.data; bpy.data.objects.remove(o); (bpy.data.meshes.remove(d) if isinstance(d, bpy.types.Mesh) and d.name.startswith('volute') else bpy.data.lights.remove(d) if isinstance(d, bpy.types.Light) else None) if d is not None and d.users == 0 else None
+    EPH.clear()
 # ---------- le léviathan
-dl = np.load(os.path.join(SCU, 'lev.npz')); LV = Lev(dl); LO = [None]
+LO = [None]; LV = dl = None
 def leviathan(courbe, haut, ech, tete=np.eye(3), t=0., nage=1., plie=0.):
+    global LV, dl
+    if LV is None: dl = dict(np.load(os.path.join(SCU, 'lev.npz'))); LV = Lev(dl)
     v = LV.pose(courbe, haut, ech, tete, t, nage, plie)
     if LO[0] is None: me = maillage('lev', v, dl['f'], dict(dore=dl['g'], teinte=dl['c']), np.where(dl['m'] == 2, 10, dl['m']), dl['uv'], conv=False); M.habille(me); LO[0] = pose(me, 'leviathan')
     else: LO[0].data.vertices.foreach_set('co', v.astype('f4').ravel()); LO[0].data.update()
@@ -112,7 +102,7 @@ if __name__ == '__main__':
     for i in F[k::q]:
         p = os.path.join(OUT, f"{P}{'_g' if ARG else ''}_{i:04d}.png")
         if os.path.exists(p) and '--force' not in A: continue
-        print('profil', y.samples) if '--profil' in A else None; t = time.time(); [bpy.data.objects.remove(o) for o in EPH]; EPH.clear(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
+        print('profil', y.samples) if '--profil' in A else None; t = time.time(); vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
         for o in FA:
             for x in o.data.materials[0].node_tree.nodes:
                 if x.name == 'FUMEE': x.inputs['W'].default_value = i / FPS * .12

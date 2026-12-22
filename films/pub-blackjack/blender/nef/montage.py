@@ -6,8 +6,8 @@ from scipy.ndimage import gaussian_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from ordre import ORDRE, DUREE, DEB, FPS
 A = sys.argv[1:]; IM, FO, SON, OUT = A[:4]; opt = lambda n, d=None: A[A.index(n) + 1] if n in A else d
 W, H = 1080, 1920; NT = round(DUREE * FPS); D = dict(ORDRE); cz = lambda z, w=700: ImageFont.truetype(os.path.join(FO, f'cinzel-latin-{w}-normal.woff'), z); sm = lambda x: (lambda y: y * y * (3 - 2 * y))(min(1, max(0, x)))
-RIDEAU = {'visage': (.75, 1.55), 'nef': (.70, 1.75), 'leviathan': (.35, 1.15)}   # argile -> final : début et fin du rideau
-TITRES = [('visage', 2.15, 3.45, 'Elle t’attend', 96, 1610), ('nef', 2.0, 4.35, 'Un casino caché', 92, 1700), ('leviathan', 1.3, 3.35, 'Bien gardé', 100, 1640), ('roue', .35, 2.4, 'Faites vos jeux', 96, 1770), ('final', 1.6, 9, 'BLACKJACK', 150, 1560), ('final', 2.4, 9, 'Joue maintenant', 64, 1668), ('final', 3.1, 9, 'Jetons fictifs, sans argent réel', 34, 1748)]
+RIDEAU = {'nef': (.55, 1.55), 'fumoir': (.35, 1.25), 'visage': (.75, 1.65)}   # argile -> final : début et fin du rideau
+TITRES = [('porte', 1.1, 3.4, 'Un coin caché', 100, 1700), ('nef', 1.6, 3.4, 'On ne te dira pas où', 88, 1700), ('roulette', .35, 3.7, 'La roulette', 96, 1730), ('machines', .35, 2.8, 'Les machines', 96, 1730), ('cartes', .35, 2.5, 'Les cartes', 96, 1730), ('fumoir', 1.3, 4.2, 'Le fumoir', 96, 1730), ('billard', .3, 3.2, 'Le billard', 96, 1730), ('leviathan', .9, 2.9, 'Bien gardé', 100, 1700), ('visage', 2.1, 3.4, 'Elle t’attend', 100, 1610), ('donne', .4, 3.4, 'Le jeu final', 104, 1740), ('as', 2.25, 3.45, 'Blackjack !', 128, 1700), ('gain', .3, 2.9, 'Payé 3 pour 2', 100, 1640), ('final', 1.0, 9, 'BLACKJACK', 150, 1560), ('final', 1.7, 9, 'Joue maintenant', 64, 1668), ('final', 2.3, 9, 'Jetons fictifs, sans argent réel', 34, 1748)]
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); VIG = 1 - .34 * np.clip(((xx / W - .5) ** 2 * 1.1 + (yy / H - .5) ** 2) * 2.1, 0, 1)[..., None]; RNG = np.random.default_rng(3); GR = gaussian_filter(RNG.normal(0, 1, (H + 64, W + 64)).astype(np.float32), .7); GR /= GR.std(); PEN = (xx * .30 + yy) / (W * .30 + H)
 def texte(s, z, esp):   # texte doré, lettres espacées ; renvoie alpha et ombre
     f = cz(z); w = [f.getlength(c) for c in s]; L = sum(w) + esp * (len(s) - 1)
@@ -33,10 +33,10 @@ def image(n):
         k = sm((u - R[0]) / (R[1] - R[0])) * 1.16 - .08; a = etalonne(lis(p, i, '_g'), True); b = etalonne(lis(p, i)); m = np.clip((k - PEN) / .012 + .5, 0, 1)[..., None]; x = a * (1 - m) + b * m; e = np.exp(-np.abs(PEN - k) / .006)[..., None] + .42 * np.exp(-np.abs(PEN - k) / .045)[..., None]; x = 1 - (1 - np.clip(x, 0, 1)) * (1 - np.clip(e * np.array([1, .74, .38]) * .9, 0, 1))
     else: x = etalonne(lis(p, i))
     x = (x * VIG).astype(np.float32)
-    if p == 'final': x *= 1 - (.72 * sm((u - 1.3) / .9) * np.clip((yy / H - .66) / .20, 0, 1) ** 1.2)[..., None]
+    if p == 'final': x *= 1 - (.72 * sm((u - .7) / .9) * np.clip((yy / H - .66) / .20, 0, 1) ** 1.2)[..., None]
     for q, a, b, s, z, y in TITRES:
         if q == p: x = titre(x, s, z, y, (u - a) / .7, (u - b + .25) / .25)
-    if p != 'main' and u < .12: x = x + (1 - x) * .30 * (1 - u / .12) * np.array([1, .86, .66])   # éclat à la coupe
+    if n > 9 and u < .12: x = x + (1 - x) * .30 * (1 - u / .12) * np.array([1, .86, .66])   # éclat à la coupe
     if t < .35: x = x * sm(t / .35)
     if t > DUREE - .7: x = x * sm((DUREE - t) / .6)
     a, b = np.random.default_rng(n).integers(0, 64, 2); x = x + GR[a:a + H, b:b + W, None] * .011; return (np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)

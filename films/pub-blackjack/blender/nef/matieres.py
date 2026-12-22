@@ -26,7 +26,7 @@ class N:   # petit constructeur de nœuds
     def bosse(s, h, st, d, b): x = s.n('ShaderNodeBump'); x.inputs['Strength'].default_value = st; x.inputs['Distance'].default_value = d; s.l(h, x.inputs['Height']); s.l(x.outputs[0], b.inputs['Normal'])
     def mix(s, f, a, b): x = s.n('ShaderNodeMixShader'); (s.l(f, x.inputs[0]) if not isinstance(f, (int, float)) else x.inputs[0].__setattr__('default_value', f)); s.l(a, x.inputs[1]); s.l(b, x.inputs[2]); return x.outputs[0]
     def out(s, x): s.l(x if not hasattr(x, 'outputs') else x.outputs[0], s.o.inputs[0])
-TISSUS = dict(pourpre=((.20, .006, .022), (.42, .02, .045), .62, .8), carmin=((.26, .004, .010), (.52, .018, .020), .30, .4), nuit=((.004, .014, .085), (.02, .10, .34), .50, .6), arlequin=((.008, .16, .09), (.17, .015, .26), .42, .5))
+TISSUS = dict(smoking=((.004, .004, .006), (.022, .022, .026), .42, .35), pourpre=((.20, .006, .022), (.42, .02, .045), .62, .8), carmin=((.26, .004, .010), (.52, .018, .020), .30, .4), nuit=((.004, .014, .085), (.02, .10, .34), .50, .6), arlequin=((.008, .16, .09), (.17, .015, .26), .42, .5))
 POILS = dict(argent=((.26, .25, .24), (.80, .78, .74), .34, .15), cuivre=((.13, .012, .004), (.56, .085, .018), .28, .25))
 # peau : (creux, milieu, clair), rugosité, diffusion sous la peau, lèvres, fard des yeux
 PEAUX = dict(porcelaine=(((.10, .06, .045), (.66, .55, .46), (.90, .84, .76)), .16, .35, (.13, .003, .008), (.012, .011, .014)), ivoire=(((.09, .045, .025), (.50, .33, .22), (.74, .54, .40)), .34, .30, (.36, .13, .10), (.20, .10, .07)), onyx=(((.003, .003, .004), (.020, .014, .012), (.062, .036, .026)), .24, .12, (.10, .025, .022), (.012, .008, .008)), masque=(((.12, .10, .10), (.70, .68, .66), (.90, .88, .85)), .30, .30, (.46, .004, .010), (.006, .005, .008)))

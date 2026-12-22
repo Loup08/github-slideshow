@@ -23,6 +23,9 @@ def simple(k, col, r=.5, me=0, **a): return mat(k, lambda b: b.out(b.p(col, r, m
 def pierre():
     def f(b): q = b.p((.05, .055, .06), .45); u = M.usure(b); b.l(b.rampe(u, [(.2, (.006, .007, .008)), (.5, (.030, .034, .038)), (.85, (.12, .11, .10))]), q.inputs['Base Color']); b.bosse(b.bruit(3, 7), .35, .03, q); b.out(q)
     return mat('pierre', f)
+def cuir():
+    def f(b): q = b.p((.13, .016, .010), .34, Coat_Weight=.35, Coat_Roughness=.25); u = M.usure(b); b.l(b.rampe(u, [(.2, (.025, .004, .003)), (.55, (.14, .018, .011)), (.9, (.34, .075, .035))]), q.inputs['Base Color']); b.bosse(b.bruit(120, 4), .25, .004, q); b.out(q)
+    return mat('cuir', f)
 def velours(): return simple('velours', (.16, .006, .012), .85, Sheen_Weight=.8, Sheen_Roughness=.3)
 class Mod:   # un module = plusieurs maillages, un par matière
     def __init__(s): s.P = {}
@@ -31,7 +34,7 @@ class Mod:   # un module = plusieurs maillages, un par matière
         L = []
         for k, S in s.P.items():
             if not S.V: continue
-            v, f = np.concatenate(S.V), np.concatenate(S.F); me = maillage(nom + k, v, f, dict(dore=np.concatenate(S.G), teinte=np.concatenate(S.C)), None, None, conv=False); me.materials.append(dict(or_=lambda: M.matiere('or_'), obsidienne=lambda: M.matiere('obsidienne'), rubis=lambda: M.matiere('rubis'), pierre=pierre, velours=velours, chaud=lambda: lumi('chaud', (1, .55, .20), 4.5), froid=lambda: lumi('froid', (.25, .7, 1), 7), rouge=lambda: lumi('rouge', (1, .06, .04), 9), ecran=ecran, bougie=lambda: lumi('bougie', (1, .62, .28), 30), cristal=cristal, tapis=lambda: simple('tapis', (.010, .10, .062), .9, Sheen_Weight=.3))[k]()); L.append(me)
+            v, f = np.concatenate(S.V), np.concatenate(S.F); me = maillage(nom + k, v, f, dict(dore=np.concatenate(S.G), teinte=np.concatenate(S.C)), None, None, conv=False); me.materials.append(dict(or_=lambda: M.matiere('or_'), obsidienne=lambda: M.matiere('obsidienne'), rubis=lambda: M.matiere('rubis'), pierre=pierre, velours=velours, chaud=lambda: lumi('chaud', (1, .55, .20), 4.5), froid=lambda: lumi('froid', (.25, .7, 1), 7), rouge=lambda: lumi('rouge', (1, .06, .04), 9), ecran=ecran, bougie=lambda: lumi('bougie', (1, .62, .28), 30), cristal=cristal, tapis=lambda: simple('tapis', (.006, .115, .062), .9, Sheen_Weight=.10), noir=lambda: simple('noir', (.001, .001, .001), .9), bois=lambda: simple('bois', (.30, .12, .035), .25, Coat_Weight=.7), cuir=cuir, verre=lambda: simple('verre', (.9, .95, 1), .02, Transmission_Weight=1., IOR=1.45), ambre=lambda: simple('ambre', (.62, .20, .02), .06, Coat_Weight=1., Emission_Color=(.9, .28, .03, 1), Emission_Strength=.12), abat=lambda: lumi('abat', (1, .50, .16), 2.2)).get(k, lambda: M.matiere(k))()); L.append(me)
         return L
 def ecran():   # écrans des machines : bandes de couleurs changeantes
     def f(b):
@@ -159,11 +162,13 @@ def roulette():
     for i in range(4): a = np.pi / 2 * i; d = np.array([np.cos(a), np.sin(a), 0]); O.tube([d * r + [0, 0, .33 + .02 * np.sin(r * 14)] for r in np.linspace(0, .22, 24)], np.linspace(.014, .010, 24), 'or_', 16); O.perle(d * .235 + [0, 0, .335], .030, 'or_', 20); O.gemme(d * .266 + [0, 0, .335], d, .015, 'braise' if False else 'rubis')
     O.plaque(enseigne('pique'), (0, 0, .54), (1, 0, 0), (0, 0, 1), .062, .016, 'or_'); return fixe.finir('roul_fixe'), m.finir('roul_mobile')
 # ---------- volumes de lumière, sans bruit : cônes et nappes qui s'ajoutent à l'image
+def vol_mat(col, e, ech=.35):
+    def f(m):
+        lw = m.n('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .5; fa = m.m('POWER', m.m('SUBTRACT', 1., lw.outputs['Facing']), 2.4); no = m.n('ShaderNodeTexNoise'); no.noise_dimensions = '4D'; no.inputs['Scale'].default_value = ech; no.inputs['Detail'].default_value = 3; no.name = 'FUMEE'; tc = m.n('ShaderNodeTexCoord'); m.l(tc.outputs['Object'], no.inputs['Vector']); k = m.m('MULTIPLY', m.m('MULTIPLY', fa, m.m('POWER', m.at('teinte').outputs['Fac'], 1.3)), m.m('MULTIPLY', m.mr(no.outputs[0], .3, .7, .55, 1.3), e)); em = m.n('ShaderNodeEmission'); em.inputs[0].default_value = (*col, 1); m.l(k, em.inputs[1]); tr = m.n('ShaderNodeBsdfTransparent'); ad = m.n('ShaderNodeAddShader'); m.l(em.outputs[0], ad.inputs[0]); m.l(tr.outputs[0], ad.inputs[1]); m.out(ad)
+    ma = bpy.data.materials.new('vol'); f(N(ma)); ma.cycles.emission_sampling = 'NONE'; return ma
 def faisceau(a, b, r0, r1, col, e, nom='f'):
     a, b = np.asarray(a, float), np.asarray(b, float); S = Sculpt(); t = np.linspace(0, 1, 16); S.tube(a + (b - a) * t[:, None], r0 + (r1 - r0) * t, 'or_', 48, c=1 - t.repeat(48)); me = maillage('vol' + nom, np.concatenate(S.V), np.concatenate(S.F), dict(teinte=np.concatenate(S.C)), conv=False)
-    def f(m):
-        lw = m.n('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .5; fa = m.m('POWER', m.m('SUBTRACT', 1., lw.outputs['Facing']), 2.4); no = m.n('ShaderNodeTexNoise'); no.noise_dimensions = '4D'; no.inputs['Scale'].default_value = .35; no.inputs['Detail'].default_value = 3; no.name = 'FUMEE'; tc = m.n('ShaderNodeTexCoord'); m.l(tc.outputs['Object'], no.inputs['Vector']); k = m.m('MULTIPLY', m.m('MULTIPLY', fa, m.m('POWER', m.at('teinte').outputs['Fac'], 1.3)), m.m('MULTIPLY', m.mr(no.outputs[0], .3, .7, .55, 1.3), e)); em = m.n('ShaderNodeEmission'); em.inputs[0].default_value = (*col, 1); m.l(k, em.inputs[1]); tr = m.n('ShaderNodeBsdfTransparent'); ad = m.n('ShaderNodeAddShader'); m.l(em.outputs[0], ad.inputs[0]); m.l(tr.outputs[0], ad.inputs[1]); m.out(ad)
-    ma = bpy.data.materials.new('vol'); f(N(ma)); ma.cycles.emission_sampling = 'NONE'; me.materials.append(ma); o = pose(me, 'vol' + nom)
+    me.materials.append(vol_mat(col, e)); o = pose(me, 'vol' + nom)
     for q in ('visible_diffuse', 'visible_shadow', 'visible_transmission'): setattr(o, q, False)
     return o
 def pose(me, nom, loc=(0, 0, 0), rot=(0, 0, 0), sc=1.):

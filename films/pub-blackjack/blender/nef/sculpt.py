@@ -36,7 +36,7 @@ def shingles(a, s, w, h):
         r = r0 - k; off = (r % 2) * .5; cu = np.floor(a / w - off + .5) + off; da = (a / w - cu); ds = s / h - r; d = np.sqrt((da / .56) ** 2 + (ds / 2.05) ** 2); inn = (d < 1) & (ds >= 0)
         new = inn; best = np.where(new, ds / 2.05, best); edge = np.where(new, d, edge); num = np.where(new, _h(r, np.round(cu * 2).astype(int), r * 0 + 3) % 997 / 997., num)
     return np.clip(best, 0, 1), edge, num
-MAT = dict(porcelaine=0, or_=1, obsidienne=2, laque=3, carte=4, dos=5, braise=6, rubis=7, oeil=8, tissu=9, bete=10, ivoire=11, onyx=12, masque=13, regard=14, dent=15, langue=16, argent=17, cuivre=18, pourpre=19, carmin=20, nuit=21, arlequin=22, hermine=23, dentelle=24, saphir=25, emeraude=26)
+MAT = dict(porcelaine=0, or_=1, obsidienne=2, laque=3, carte=4, dos=5, braise=6, rubis=7, oeil=8, tissu=9, bete=10, ivoire=11, onyx=12, masque=13, regard=14, dent=15, langue=16, argent=17, cuivre=18, pourpre=19, carmin=20, nuit=21, arlequin=22, hermine=23, dentelle=24, saphir=25, emeraude=26, smoking=27)
 class Sculpt:
     """accumule les morceaux ; g = dorure 0..1 par sommet, c = teinte 0..1"""
     def __init__(s): s.V, s.F, s.G, s.C, s.M, s.U, s.n, s.W = [], [], [], [], [], [], 0, []

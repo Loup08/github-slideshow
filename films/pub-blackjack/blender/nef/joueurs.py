@@ -1,18 +1,19 @@
-"""Les quatre figures sorties de leurs cartes : le Roi, la Dame, le Valet, le Joker. python joueurs.py <assets MakeHuman> <dossier> roi|dame|valet|joker"""
+"""Les quatre figures sorties de leurs cartes : le Roi, la Dame, le Valet, le Joker. python joueurs.py <assets MakeHuman> <dossier> roi|dame|valet|joker|hotesse (la croupière à taille humaine)"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from perso import *
-MH, OUT, QUI = sys.argv[1:4]; rng = np.random.default_rng(dict(roi=3, dame=5, valet=8, joker=11)[QUI]); lr = lambda d: {k % e: v for k, v in d.items() for e in 'lr'}
-CO = dict(roi=dict(gender=1, age=.62, race=(1, 0, 0), muscle=.55, weight=.80, height=.55, ideal=.5), dame=dict(gender=0, age=.0, race=(1, 0, 0), muscle=.45, weight=.58, height=.55, ideal=.8), valet=dict(gender=1, age=.0, race=(.3, 0, .7), muscle=.55, weight=.42, height=.65, ideal=1.), joker=dict(gender=1, age=.30, race=(1, 0, 0), muscle=.35, weight=.22, height=.60, ideal=.3))[QUI]
+MH, OUT, QUI = sys.argv[1:4]; rng = np.random.default_rng(dict(roi=3, dame=5, valet=8, joker=11, hotesse=17)[QUI]); lr = lambda d: {k % e: v for k, v in d.items() for e in 'lr'}
+CO = dict(roi=dict(gender=1, age=.62, race=(1, 0, 0), muscle=.55, weight=.80, height=.55, ideal=.5), dame=dict(gender=0, age=.0, race=(1, 0, 0), muscle=.45, weight=.58, height=.55, ideal=.8), valet=dict(gender=1, age=.0, race=(.3, 0, .7), muscle=.55, weight=.42, height=.65, ideal=1.), hotesse=dict(gender=0, age=.0, race=(.5, 0, .5), muscle=.45, weight=.45, height=.6, ideal=1.), joker=dict(gender=1, age=.30, race=(1, 0, 0), muscle=.35, weight=.22, height=.60, ideal=.3))[QUI]
 EX = dict(roi={'nose/nose-scale-horiz-incr': .3, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .35, 'chin/chin-width-incr': .3, **lr({'cheek/%s-cheek-bones-incr': .5, 'eyes/%s-eye-bag-incr': .5})},
-    dame={'nose/nose-volume-decr': .4, 'nose/nose-point-width-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .5, 'mouth/mouth-cupidsbow-incr': .5, 'chin/chin-width-decr': .3, 'head/head-oval': .4, **lr({'eyes/%s-eye-scale-incr': .4, 'eyes/%s-eye-corner2-up': .3, 'cheek/%s-cheek-bones-incr': .5, 'cheek/%s-cheek-volume-incr': .15})},
+    dame={'nose/nose-volume-decr': .4, 'nose/nose-point-width-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .5, 'mouth/mouth-cupidsbow-incr': .5, 'chin/chin-width-decr': .3, 'head/head-oval': .4, **lr({'eyes/%s-eye-scale-incr': .8, 'eyes/%s-eye-corner2-up': .3, 'cheek/%s-cheek-bones-incr': .5, 'cheek/%s-cheek-volume-incr': .15})},
     valet={'chin/chin-width-incr': .3, 'chin/chin-prominent-incr': .2, 'nose/nose-point-width-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .3, **lr({'eyes/%s-eye-scale-incr': .25, 'cheek/%s-cheek-bones-incr': .7, 'cheek/%s-cheek-volume-decr': .3})},
+    hotesse={'nose/nose-volume-decr': .5, 'nose/nose-point-width-decr': .4, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-upperlip-volume-incr': .4, 'mouth/mouth-cupidsbow-incr': .4, 'chin/chin-width-decr': .3, 'head/head-oval': .3, **lr({'eyes/%s-eye-scale-incr': .8, 'eyes/%s-eye-corner2-up': .4, 'cheek/%s-cheek-bones-incr': .6})},
     joker={'nose/nose-scale-depth-incr': .7, 'nose/nose-point-down': .6, 'nose/nose-hump-incr': .4, 'chin/chin-prominent-incr': .9, 'chin/chin-height-incr': .4, 'chin/chin-width-decr': .5, 'mouth/mouth-scale-horiz-incr': .5, 'head/head-invertedtriangular': .5, **lr({'cheek/%s-cheek-bones-incr': 1., 'cheek/%s-cheek-volume-decr': .7, 'eyes/%s-eye-scale-incr': .4})})[QUI]
-C = Corps(MH, CO, EX); S = Perso(C); S.ride = dict(roi=1.1, dame=.30, valet=.7, joker=1.)[QUI]; P, FV, J = C.P, C.FV, C.J; ex, ey, ez = C.OE[0]; lv = C.lv; NK = C.NK; te = P[FV].mean(1); CR = S.CR = np.array([0, ey + .28, ez - 1.0]); haut = P[np.unique(FV), 1].max(); sol = P[np.unique(FV), 1].min(); print(QUI, 'yeux', C.OE[0].round(2), 'haut', haut.round(2), 'sol', sol.round(2))
-PEAU = dict(roi='ivoire', dame='porcelaine', valet='onyx', joker='masque')[QUI]; POIL = dict(roi='argent', dame='cuivre', valet='or_', joker='laque')[QUI]; ETO = dict(roi='pourpre', dame='carmin', valet='nuit', joker='arlequin')[QUI]; IRIS = dict(roi=.1, dame=.3, valet=.5, joker=.7)[QUI]
+C = Corps(MH, CO, EX); S = Perso(C); S.ride = dict(hotesse=.30, roi=1.1, dame=.30, valet=.7, joker=1.)[QUI]; P, FV, J = C.P, C.FV, C.J; ex, ey, ez = C.OE[0]; lv = C.lv; NK = C.NK; te = P[FV].mean(1); CR = S.CR = np.array([0, ey + .28, ez - 1.0]); haut = P[np.unique(FV), 1].max(); sol = P[np.unique(FV), 1].min(); print(QUI, 'yeux', C.OE[0].round(2), 'haut', haut.round(2), 'sol', sol.round(2))
+PEAU = dict(hotesse='porcelaine', roi='ivoire', dame='porcelaine', valet='onyx', joker='masque')[QUI]; POIL = dict(hotesse='laque', roi='argent', dame='cuivre', valet='or_', joker='laque')[QUI]; ETO = dict(hotesse='smoking', roi='pourpre', dame='carmin', valet='nuit', joker='arlequin')[QUI]; IRIS = dict(hotesse=.1, roi=.1, dame=.3, valet=.5, joker=.7)[QUI]
 G = Visage.G
 # ---------- tête et cou
 sel = (te[:, 1] > NK[1] - .75) & (np.abs(te[:, 0]) < 1.2); v, f, n, W, mj = C.morceau(sel, 3); x, y, z = v.T
-m1 = v * 1.5 + .30 * np.stack([fbm(v * 2.3 + k * 9 + 4 * len(QUI), 4) for k in range(3)], 1); F1, F2, ID = worley(m1); vis = np.clip(sum(G(v, c, (.30, .20, .5)) for c in C.OE) * 1.4 + G(v, lv, (.42, .26, .6)) * 1.4, 0, 1); zone = ss(perlin(v * .8 + [1.7, 4.2, .3 * len(QUI)]), .12 if QUI != 'valet' else -.05, .40) * (1 - vis); fil = (1 - ss(F2 - F1, .004, .030)) * zone; cr = (1 - ss(F2 - F1, .02, .09)) * zone
+m1 = v * 1.5 + .30 * np.stack([fbm(v * 2.3 + k * 9 + 4 * len(QUI), 4) for k in range(3)], 1); F1, F2, ID = worley(m1); vis = np.clip(sum(G(v, c, (.30, .20, .5)) for c in C.OE) * 1.4 + G(v, lv, (.42, .26, .6)) * 1.4 + (G(v, (0, (lv[1] + ey) / 2, ez + .3), (.55, .55, .9)) * 2 if QUI in ('dame', 'hotesse') else 0), 0, 1); zone = ss(perlin(v * .8 + [1.7, 4.2, .3 * len(QUI)]), .12 if QUI != 'valet' else -.05, .40) * (1 - vis); fil = (1 - ss(F2 - F1, .004, .030)) * zone; cr = (1 - ss(F2 - F1, .02, .09)) * zone
 lm = np.exp(-((x / .30) ** 2 + ((y - lv[1]) / (.115 - .06 * np.clip(np.abs(x) / .30, 0, 1) ** 1.5)) ** 2) ** 3) * ss(z, lv[2] - .40, lv[2] - .22); omb = sum(np.exp(-(((x - c[0]) / .27) ** 2 + ((y - c[1] - .05) / .17) ** 2) ** 2) for c in C.OE) * ss(z, ez - .10, ez + .05)
 teinte = .62 - .3 * cr; pores = .0012 * fbm(v * 24, 3)
 if QUI == 'joker':   # maquillage : losanges noirs sur les yeux, sourire rouge
@@ -32,13 +33,13 @@ S.att = 'peau'
 for i, c in enumerate(C.OE):
     sg = 1 if i == 0 else -1; k, wu, wl, H, L, _ = Visage(C, v, n, mj, 0).LI[i] if i == 0 else LI1; LI1 = None
     if i == 0: _V = Visage(C, v, n, mj, 0); LI1 = _V.LI[1]; k, wu, wl, H, L, _ = _V.LI[0]
-    p = v[k] - c; nb = 34 if QUI == 'dame' else 22; lon = dict(dame=.115, joker=.085, valet=.06, roi=.045)[QUI]
+    p = v[k] - c; nb = 34 if QUI in ('dame', 'hotesse') else 22; lon = dict(hotesse=.11, dame=.115, joker=.085, valet=.06, roi=.045)[QUI]
     for j in range(nb):   # cils posés sur le bord de la paupière
         t = (j / (nb - 1) * 2 - 1) * C.OR * .92; q = np.argmin(np.abs(p[:, 0] - t) + 9 * np.abs(wu - 1) + 2 * np.abs(np.arctan2(p[:, 1], p[:, 2]) - H)); h = H[q]; b0 = c + C.OR * 1.03 * np.array([t / C.OR, np.sin(h) * np.sqrt(max(.05, 1 - (t / C.OR) ** 2)), np.cos(h) * np.sqrt(max(.05, 1 - (t / C.OR) ** 2))]); d = nz([t * 3.2, .05, .8]); S.corne(b0, d, lon * (.7 + .5 * (.5 + sg * t / C.OR / 2)), .006, 'laque', (t * 1.5, .75, .05), n=9, m=5)
 def surpeau(X, Y, off=.0):   # point de la peau vu de face
     q, _ = S.surf.ray([X, Y, 5], [0, 0, -1]); return None if q is None else q + [0, 0, off]
 # sourcils : mèches une à une
-ep = dict(roi=(110, .020, .20, .075), dame=(60, .007, .10, .030), valet=(80, .010, .11, .045), joker=(80, .012, .15, .05))[QUI]
+ep = dict(hotesse=(70, .008, .10, .034), roi=(110, .020, .20, .075), dame=(60, .007, .10, .030), valet=(80, .010, .11, .045), joker=(80, .012, .15, .05))[QUI]
 for sg in (1, -1):
     for j in range(ep[0]):
         t = rng.random(); X = .10 + .44 * t; Y = ey + .235 + (.09 if QUI != 'joker' else .20) * np.sin(np.pi * min(1, t * .95 + .08)) ** 1.0 - .05 * t + ep[3] * (rng.random() - .5) * (1.3 - t); q = surpeau(sg * X, Y, .004)
@@ -54,7 +55,7 @@ def rose(p, d, r, mat='carmin'):   # pétales enroulés
         a = i * 2.4; q = i / 21; R0 = r * (.12 + .88 * q); s_, t_ = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(0, 1, 8), indexing='ij'); an = a + s_ * (1.05 - .25 * q); ra = R0 * (.45 + .62 * t_ ** (1 + q)) * (1 - .18 * s_ ** 2 * t_); hh = r * ((1.0 - .75 * q) * np.sin(t_ * 1.5) * .95 + .05 - .22 * q * t_ ** 3); vv = p + (ra * np.cos(an))[..., None] * u + (ra * np.sin(an))[..., None] * b + hh[..., None] * d; vv = vv.reshape(-1, 3); ff = grid(11, 8, False); S.add(np.r_[vv, vv - d * .012 * r], np.r_[ff, ff[:, ::-1] + len(vv)], mat, c=.35 + .5 * q)
     S.perle(p + d * r * .55, r * .16, 'or_', 10)
 def grelot(p, r, d=(0, -1, 0)): d = nz(d); S.perle(p, r, 'or_', 28); u = nz(np.cross(d, [.3, .2, 1])); b = np.cross(d, u); q = np.linspace(0, 6.4, 50); S.tube(p + r * 1.02 * (np.cos(q)[:, None] * u + np.sin(q)[:, None] * b), r * .09, 'or_', 8); q = np.linspace(-1, 1, 20); S.tube(p + r * 1.0 * (np.cos(q)[:, None] * d + np.sin(q)[:, None] * u), r * .10, 'laque', 8); S.perle(p - d * r * 1.1, r * .25, 'or_', 10)
-lisere = np.linspace(-np.pi, np.pi, 73); HH = lambda af: np.interp(af, [0, .5, 1.0, 1.45, 1.9, 2.5, 3.15], [.60, .54, .34, .02, -.42, -.66, -.70]); SU = ['pique', 'coeur', 'trefle', 'carreau']
+lisere = np.linspace(-np.pi, np.pi, 73); HH = lambda af: np.interp(af, [0, .5, 1.0, 1.45, 1.9, 2.5, 3.15], np.array([.60, .54, .34, .02, -.42, -.66, -.70]) - (np.array([.15, .13, .06, 0, 0, 0, 0]) if QUI in ('dame', 'hotesse') else 0)); SU = ['pique', 'coeur', 'trefle', 'carreau']
 # ---------- les coiffes
 S.att = 'os:tete'
 if QUI == 'roi':
@@ -110,6 +111,23 @@ elif QUI == 'valet':
     S.gemme(c0 + [.92, .06, .80], (.7, .3, .8), .13, 'saphir'); S.att = 'peau'
     for sg in (1, -1):
         for i in range(34): q = surpeau(sg * (.03 + .22 * i / 34), lv[1] + .125 - .03 * i / 34 + .012 * (rng.random() - .5), .004); S.corne(q, (sg * .9, -.35 + .2 * i / 34, .25), .09, .008, 'laque', (sg * .2, .3, -.2), n=8, m=5)
+elif QUI == 'hotesse':   # chignon tiré, diadème de pique
+    for i in range(260):
+        a = (i / 259 * 2 - 1) * np.pi; h = HH(abs(a)) + rng.uniform(-.03, .02); q, d = crane(a, h, .02); d1 = nz([.02 * np.sign(a), .62, -1]); om = np.arccos(np.clip(d @ d1, -1, 1)); Q = []
+        for t in np.linspace(0, 1, 34): dr = nz((np.sin((1 - t) * om) * d + np.sin(t * om) * d1) / np.sin(om)); Q.append(S.rayon(dr) + dr * (.03 + .07 * np.sin(np.pi * min(.95, t)) ** .8 + .008 * np.sin(8 * t + i)))
+        meche(Q, .060, tw=2, ns=6)
+    for sg in (1, -1):   # crans : grandes vagues depuis la raie jusqu'à la nuque
+        for i in range(95):
+            k_ = i / 94; ap, hp = .30 + (.05 if sg > 0 else -.02), .62 + .85 * k_; a1, h1 = sg * (1.75 + .55 * k_), -.42 + .55 * k_; Q = []
+            for t in np.linspace(0, 1, 46): a = ap + (a1 - ap) * t ** (.85 + .3 * k_); h = hp + (h1 - hp) * t ** 1.25 - (.20 * (1 - k_) * np.sin(np.pi * t) if sg < 0 else .10 * (1 - k_) * np.sin(np.pi * t)) + .035 * np.sin(13 * t + 2.2 * k_); q, d = crane(a, h); Q.append(q + d * (.05 + .30 * np.sin(np.pi * min(1, t * 1.02)) ** .7 * (.55 + .45 * k_) + .050 * np.sin(13 * t + 2.2 * k_)))
+            meche(Q, .062, tw=2, ns=6)
+    c1 = nz([0, .62, -1]); q = S.rayon(c1) + c1 * .36; u = np.array([1., 0, 0]); w_ = np.cross(c1, u)
+    for i in range(60):   # chignon torsadé
+        f0 = 6.2832 * i / 60; th = np.linspace(0, 2.4, 40); P_ = [q + (np.cos(f0 + 1.5 * t) * u + np.sin(f0 + 1.5 * t) * w_) * (.30 + .20 * np.cos(t * 2.6 - 1.3)) + c1 * .30 * np.sin(t * 2.6 - 1.3) for t in th]; meche(P_, .075, tw=2)
+    for sg in (1, -1): S.tube(np.array([q + c1 * .1 + (sg * u * .9 + w_ * .35) * t for t in np.linspace(-1, 1, 20)]), .022, 'or_', 10); S.perle(q + c1 * .1 + (sg * u * .9 + w_ * .35), .06, 'rubis', 16)
+    lx = np.linspace(-1.25, 1.25, 70); arc = np.array([crane(a, HH(abs(a)) + .42, .36)[0] for a in lx]); S.tube(arc, .035, 'or_', 14, strie=.15, ns=5, tw=30)
+    for i in range(-4, 5): b = arc[35 + i * 6]; d = nz(b - CR); g = 1 - abs(i) / 6; S.corne(b, d * .35 + [0, 1, 0], .42 * g, .04, 'or_', n=18); S.plaque(enseigne('pique' if i % 2 == 0 else 'coeur'), b + nz(d * .35 + [0, 1, 0]) * (.42 * g + .07), nz(np.cross([0, 1, 0], d)), nz(d * .35 + [0, 1, 0]), .09 * (.6 + .6 * g), .025, 'or_' if i % 2 == 0 else 'rubis')
+    for sg in (1, -1): q = crane(sg * 1.55, -.30, .02)[0]; [S.perle(q + [sg * .04, -.10 * k, 0], .035 + .012 * (k == 4), 'or_' if k < 4 else 'rubis', 14) for k in range(1, 5)]
 else:   # joker : capuche à trois cornes
     a, b = np.linspace(0, 1.66, 40), np.linspace(0, 2 * np.pi, 160, endpoint=False); ax = nz([0, 1, -.42]); X = []
     for A_ in a:
@@ -130,10 +148,16 @@ an = np.arctan2(v[:, 0], v[:, 2] - .05); Lu = np.linalg.norm(sh - e_); al, a2 = 
 if QUI == 'roi': q1, q2 = (U + T_) / .42, (U - T_) / .42; h = np.abs(np.sin(np.pi * q1) * np.sin(np.pi * q2)); co = np.minimum(np.abs(np.sin(np.pi * q1)), np.abs(np.sin(np.pi * q2))); disp = .06 * h ** .5 + plis * .5; g = 1 - ss(co, .04, .09); t_ = .35 + .4 * h
 elif QUI == 'dame': H1, E1, I1 = shingles(U, T_, .30, .22); disp = .08 * H1 + .02 * (I1 - .5); g = ss(E1, .80, .87) * (1 - ss(E1, .985, 1)); t_ = .25 + .55 * I1
 elif QUI == 'valet': q1 = U / .30; h = np.abs(np.sin(np.pi * q1)); bo = .5 + .5 * np.cos(T_ * 2 * np.pi / 1.15); disp = .10 * h ** .6 * (.35 + .65 * bo) + plis * .4; g = (1 - ss(h, .10, .20)); t_ = np.where(np.floor(q1) % 2 == 0, .25, .8)
+elif QUI == 'hotesse': q1 = U / .24; h = np.abs(np.sin(np.pi * q1)); disp = np.where(b_, plis * 1.6 + .02, .02 * h ** .5 + plis * .25); g = np.where(b_, 0, 1 - ss(h, .05, .10)); t_ = np.where(b_, .8, .35)
 else: q1, q2 = (U + T_ * .75) / .52, (U - T_ * .75) / .52; co = np.minimum(np.abs(np.sin(np.pi * q1)), np.abs(np.sin(np.pi * q2))); disp = .035 * ss(co, 0, .5) + plis; g = 1 - ss(co, .03, .07); t_ = ((np.floor(q1) + np.floor(q2)) % 2)
-S.att = W; ROB = v + n * (disp + .055)[:, None]; S.add(ROB, f, ETO, g, t_); BU = Surface(ROB, f); print('robe', len(v))
+S.att = W; ROB = v + n * (disp + .055)[:, None]; 
+if QUI == 'hotesse':
+    fb = b_[f].mean(1) > .5
+    for k_, m_ in ((fb, 'dentelle'), (~fb, ETO)): u_, iv_ = np.unique(f[k_], return_inverse=True); S.att = W[u_]; S.add(ROB[u_], iv_.reshape(-1, f.shape[1]), m_, g[u_], t_[u_])
+else: S.add(ROB, f, ETO, g, t_)
+BU = Surface(ROB, f); print('robe', len(v))
 # jupe jusqu'au sol
-S.att = 'os:bas'; y0 = 1.75; b = np.linspace(0, 2 * np.pi, 360, endpoint=False); YY = np.linspace(0, 1, 70); ceint = np.array([(lambda q: q if q is not None else np.array([np.sin(a) * 1.4, y0, np.cos(a) * 1.0]))(BU.ray([np.sin(a) * 6, y0, np.cos(a) * 6], [-np.sin(a), 0, -np.cos(a)])[0]) for a in b]); r0 = np.hypot(ceint[:, 0], ceint[:, 2]) + .04; amp = dict(roi=.9, dame=1.7, valet=.55, joker=.8)[QUI]; X = []
+S.att = 'os:bas'; y0 = 1.75; b = np.linspace(0, 2 * np.pi, 360, endpoint=False); YY = np.linspace(0, 1, 70); ceint = np.array([(lambda q: q if q is not None else np.array([np.sin(a) * 1.4, y0, np.cos(a) * 1.0]))(BU.ray([np.sin(a) * 6, y0, np.cos(a) * 6], [-np.sin(a), 0, -np.cos(a)])[0]) for a in b]); r0 = np.hypot(ceint[:, 0], ceint[:, 2]) + .04; amp = dict(hotesse=.45, roi=.9, dame=1.7, valet=.55, joker=.8)[QUI]; X = []
 for t in YY: r_ = r0 + amp * (t ** .8) * 1.0 + .13 * t ** .6 * np.cos(b * 22 + .8 * np.sin(b * 5)) + .05 * t * np.cos(b * 47); X.append(np.stack([np.sin(b) * r_, np.full(360, y0 + (sol - y0) * t), np.cos(b) * r_], 1))
 X = np.array(X).reshape(-1, 3); by = np.repeat(YY, 360); gg = np.maximum(ss(by, .955, .965), ss(by, .90, .905) * (1 - ss(by, .925, .93))); S.add(X, grid(70, 360)[:, ::-1], ETO, gg, np.where((np.tile(b, 70) * 22 / 6.2832).astype(int) % 2 == 0, .3, .75)); anneau((0, y0 + .02, ceint[:, 2].mean() * 0), ceint[:, 0].max() + .10, .11, ry=np.abs(ceint[:, 2]).max() + .10)
 S.att = 'auto'
@@ -164,6 +188,17 @@ elif QUI == 'valet':
     for sg, c in ((1, 'L'), (-1, 'R')):   # manches à crevés
         b0 = J('upperarm01.' + c); u = nz(J('lowerarm01.' + c) - b0)
         for i in range(12): a = 6.2832 * i / 12; e1 = nz(np.cross(u, [0, 0, 1])); e2 = np.cross(u, e1); d = np.cos(a) * e1 + np.sin(a) * e2; S.corne(b0 - u * .25 + d * .30, u, 1.35, .22, ETO if i % 2 else 'or_', flat=.45, side=np.cross(u, d), prof=lambda t: np.sin(np.pi * np.clip(t * .94 + .03, 0, 1)) ** .6, n=30, m=14, strie=.05, ns=5, c=.3) if False else S.tube(np.array([b0 + u * (1.25 * t - .22) + d * (.42 + .40 * np.sin(np.pi * t) ** .8) for t in np.linspace(0, 1, 26)]), .115 * np.sin(np.pi * np.linspace(.06, .94, 26)) ** .4, ETO if i % 2 else 'or_', 14, c=.25, flat=.6)
+elif QUI == 'hotesse':   # col blanc, nœud papillon, boutons d'or, épaulettes
+    nb = 200; b = np.linspace(0, 2 * np.pi, nb, endpoint=False); X = np.array([cb + np.stack([np.sin(b) * (.62 + .10 * t), .10 + .42 * t - .10 * np.cos(b) * t, np.cos(b) * (.60 + .10 * t)], 1) for t in np.linspace(0, 1, 8)]); S.att = 'os:buste'; S.add(np.r_[X.reshape(-1, 3), X.reshape(-1, 3) * [.99, 1, .99]], np.r_[grid(8, nb), grid(8, nb)[:, ::-1] + 8 * nb], 'dentelle', 0, .8); S.tube(np.r_[X[-1], X[-1][:2]], .016, 'or_', 8)
+    q = cb + [0, .22, .80]
+    for sg in (1, -1):
+        for k in range(9): a = (k - 4) * .13; S.corne(q, nz([sg * np.cos(a), np.sin(a), .10]), .52, .10, 'rubis' if False else 'carmin', (0, 0, .05), flat=.5, prof=lambda t: .35 + .65 * np.sin(np.pi * np.clip(t * .8 + .1, 0, 1)), n=20, m=12, c=.4 + .05 * k)
+    S.gemme(q + [0, 0, .07], (0, 0, 1), .10, 'rubis')
+    for k in range(5): p = buste(0, epy - .75 - .55 * k, .05); S.gemme(p, (0, 0, 1), .075, 'rubis'); tore_ = np.linspace(0, 6.2832, 40); S.tube(p + np.stack([.10 * np.cos(tore_), .10 * np.sin(tore_), 0 * tore_], 1), .016, 'or_', 8)
+    for sg in (1, -1):
+        S.tube(np.array([buste(sg * (.62 * (1 - t) ** .8 + .10), epy - .15 - 1.9 * t, .07) for t in np.linspace(0, .98, 50)]), .045, 'or_', 14, strie=.14, ns=5, tw=40)
+        e0 = J('upperarm01.' + ('L' if sg > 0 else 'R'))
+        for i in range(16): a = i / 15 * np.pi - np.pi / 2; d = nz([sg * .8, -.35, np.sin(a) * .8]); S.corne(e0 + [sg * .10, .42, np.sin(a) * .42], d, .75, .055, 'or_', (0, -.5, 0), n=16, m=8)
 else:
     for rg, (nb, R1, yy) in enumerate(((10, 2.05, .02), (10, 1.65, .16))):   # collerette en pointes à grelots
         for i in range(nb):
@@ -174,13 +209,13 @@ S.att = 'auto'
 for c, sg in (('L', 1), ('R', -1)):
     k = [OI['main.' + c]] + [OI[d + '.' + c] for d in DOIGTS]; hm = C.W[:, k].sum(1); av = C.W[:, OI['av2.' + c]]; q = (hm[FV].max(1) > .02) & ((hm + av)[FV].min(1) > .5); v, f, n, W, _ = C.morceau(q, 3); S.att = W; S.add(v + n * .001 * fbm(v * 20, 2)[:, None], f, PEAU, 0, .62, np.zeros((len(v), 2))); HS = Surface(v, f); S.att = 'auto'; w0 = J('wrist.' + c); ax = nz(J('lowerarm01.' + c) - w0); e1 = nz(np.cross(ax, [0, 1, .1])); e2 = np.cross(ax, e1)
     S.att = 'os:av2.' + c
-    for i, (o, R_, r) in enumerate(((.10, .42, .05), (.22, .46, .09), (.36, .50, .07), (.52, .55, .11), (.68, .56, .05))): th = np.linspace(0, 6.2832, 90); S.tube(w0 + ax * o + R_ * (np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2), r, ('or_', ETO, 'or_', 'hermine' if QUI == 'roi' else 'dentelle' if QUI in ('dame', 'valet') else ETO, 'or_')[i], 16, strie=.12, ns=6, tw=30, c=.6)
+    for i, (o, R_, r) in enumerate(((.10, .42, .05), (.22, .46, .09), (.36, .50, .07), (.52, .55, .11), (.68, .56, .05))): th = np.linspace(0, 6.2832, 90); S.tube(w0 + ax * o + R_ * (np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2), r, ('or_', ETO, 'or_', 'hermine' if QUI == 'roi' else 'dentelle' if QUI in ('dame', 'valet', 'hotesse') else ETO, 'or_')[i], 16, strie=.12, ns=6, tw=30, c=.6)
     if QUI in ('dame', 'valet'):
         nb = 260; b = np.linspace(0, 2 * np.pi, nb, endpoint=False); X = np.array([w0 + ax * (.30 - .34 * t) + (.42 + .26 * t + .035 * np.sin(b * 16))[:, None] * (np.cos(b)[:, None] * e1 + np.sin(b)[:, None] * e2) for t in np.linspace(0, 1, 9)]); S.add(np.r_[X.reshape(-1, 3), X.reshape(-1, 3) * .9999], np.r_[grid(9, nb), grid(9, nb)[:, ::-1] + 9 * nb], 'dentelle', 0, .8); S.tube(np.r_[X[-1], X[-1][:2]], .012, 'or_', 7)
     if QUI == 'joker': [grelot(w0 + ax * .1 + .52 * (np.cos(a) * e1 + np.sin(a) * e2), .075, -ax) for a in np.linspace(0, 6.28, 7)[:-1]]
     for d in range(1, 6):   # ongles et bagues
         a, b, e, t = (C.jo[f'd{d}{j}.{c}'] for j in (1, 2, 3)), None, None, C.jo[f'b{d}.{c}']; p1, p2, p3 = a; u = nz(t - p3); z_ = nz(C.jo['d31.' + c] - w0); xh = C.jo['d51.' + c] - C.jo['d21.' + c]; do = nz(np.cross(z_, xh - z_ * (xh @ z_))); do = -do if do @ (C.jo['b1.' + c] - w0) > 0 else do; do = do if d > 1 else nz(do + .9 * nz(C.jo['d21.' + c] - C.jo['d51.' + c])); do = nz(do - u * (do @ u)); q, _ = HS.ray(t - u * .06 + do * 1.0, -do)
-        if q is not None: S.att = f'os:d{d}3.{c}'; S.corne(q - u * .075 - do * .004, u, .19 if QUI in ('dame', 'joker') else .13, .045, dict(roi='dent', dame='rubis', valet='or_', joker='laque')[QUI], -do * .12, flat=.28, side=np.cross(u, do), prof=lambda t: np.sqrt(np.clip(1 - ((t - .42) / .60) ** 2, .02, 1)), n=16, m=12)
-        if d in dict(roi=(2, 3, 5), dame=(3, 4), valet=(2,), joker=(2, 5))[QUI]:
-            mi = p1 * .45 + p2 * .55; uu = nz(p2 - p1); d2 = nz(do - uu * (do @ uu)); sd = np.cross(uu, d2); th = np.linspace(0, 6.2832, 50); RR = [HS.ray(mi + (np.cos(w_) * d2 + np.sin(w_) * sd) * .16, -(np.cos(w_) * d2 + np.sin(w_) * sd))[0] for w_ in th]; Rm = np.median([np.linalg.norm(r_ - mi) for r_ in RR if r_ is not None] or [.09]); Rm = min(Rm, .12); S.att = f'os:d{d}1.{c}'; S.tube(mi + Rm * 1.06 * (np.cos(th)[:, None] * d2 + np.sin(th)[:, None] * sd), .022, 'or_', 12, strie=.15, ns=5, tw=20); S.gemme(mi + d2 * (Rm * 1.15), d2, .075 if QUI == 'roi' else .055, dict(roi='rubis', dame='rubis', valet='saphir', joker='emeraude')[QUI])
+        if q is not None: S.att = f'os:d{d}3.{c}'; S.corne(q - u * .075 - do * .004, u, .19 if QUI in ('dame', 'joker', 'hotesse') else .13, .045, dict(hotesse='rubis', roi='dent', dame='rubis', valet='or_', joker='laque')[QUI], -do * .12, flat=.28, side=np.cross(u, do), prof=lambda t: np.sqrt(np.clip(1 - ((t - .42) / .60) ** 2, .02, 1)), n=16, m=12)
+        if d in dict(hotesse=(4,), roi=(2, 3, 5), dame=(3, 4), valet=(2,), joker=(2, 5))[QUI]:
+            mi = p1 * .45 + p2 * .55; uu = nz(p2 - p1); d2 = nz(do - uu * (do @ uu)); sd = np.cross(uu, d2); th = np.linspace(0, 6.2832, 50); RR = [HS.ray(mi + (np.cos(w_) * d2 + np.sin(w_) * sd) * .16, -(np.cos(w_) * d2 + np.sin(w_) * sd))[0] for w_ in th]; Rm = np.median([np.linalg.norm(r_ - mi) for r_ in RR if r_ is not None] or [.09]); Rm = min(Rm, .12); S.att = f'os:d{d}1.{c}'; S.tube(mi + Rm * 1.06 * (np.cos(th)[:, None] * d2 + np.sin(th)[:, None] * sd), .022, 'or_', 12, strie=.15, ns=5, tw=20); S.gemme(mi + d2 * (Rm * 1.15), d2, .075 if QUI == 'roi' else .055, dict(hotesse='rubis', roi='rubis', dame='rubis', valet='saphir', joker='emeraude')[QUI])
 S.sauve(os.path.join(OUT, QUI + '.npz'))
