@@ -66,7 +66,7 @@ class Chemin:   # courbe lissée, parcourue à vitesse constante
     def __call__(s, x): return np.array([np.interp(x, s.s, s.p[:, j]) for j in range(3)])
 # ---------- lumières de la salle
 if ARG:
-    lampe('SUN', (0, 0, 60), (-12, 26, 0), 2.6, (1, .98, .95), .06); lampe('SUN', (0, 0, 60), (30, 20, 30), 1.1, (.8, .9, 1), .2); FA = []; SO = [lampe('SUN', (-20, -20, 40), (0, 20, 12), 1.5, (1, .97, .93), .3), lampe('SUN', (30, 60, 30), (0, 30, 12), .8, (.85, .92, 1), .3)]; [setattr(o.data, 'use_shadow', False) for o in SO]
+    lampe('SUN', (0, 0, 60), (-12, 26, 0), 2.6, (1, .98, .95), .06); lampe('SUN', (0, 0, 60), (30, 20, 30), 1.1, (.8, .9, 1), .2); FA = []; SO = [lampe('SUN', (-20, -20, 40), (0, 20, 12), 1.5, (1, .97, .93), .3), lampe('SUN', (30, 60, 30), (0, 30, 12), .8, (.85, .92, 1), .3), lampe('SUN', (-14, 0, 40), (0, 58, 16), 1.7, (1, .98, .95), .3)]; [setattr(o.data, 'use_shadow', False) for o in SO]
 else:
     BLEU, OR, ROUGE = (.30, .68, 1), (1, .60, .26), (1, .10, .05)
     LS = [lampe('SPOT', (0, 50, 60), (0, 56, 14), 150000, (.62, .84, 1), 1.2, 30), lampe('SPOT', (-9, 38, 24), (0, 58, 19), 30000, OR, .6, 34), lampe('SPOT', (9, 68, 27), (0, 57, 20), 90000, BLEU, 1., 60), lampe('SPOT', (-10, 68, 16), (0, 57, 18), 90000, ROUGE, 1., 70), lampe('SPOT', (0, 44, 1.5), (0, 56, 14), 16000, OR, 1., 60)]; LS0 = [o.data.energy for o in LS]
