@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-window.CDF_APP_V='3.8.0';
+window.CDF_APP_V='3.9.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -493,6 +493,8 @@ function notifHintCard(){
   if(st==='ios-install')return`<section class="card hint"><b>Notifications sur iPhone</b><p>Ajoute d'abord le carnet à ton écran d'accueil : Safari, bouton Partager, puis « Sur l'écran d'accueil ».</p><div class="btn-row"><button class="btn sm primary" data-a="install">Voir comment</button><button class="btn sm ghost" data-a="hint" data-v="notif">Plus tard</button></div></section>`;
   return'';
 }
+/* objets 3D décoratifs (rendus Blender, dossier art/) */
+const art=(n,c='',w=240)=>`<img class="art ${c}" src="art/${n}.webp" alt="" width="${w}" height="${w}" decoding="async" draggable="false">`;
 function vStart(){
   const ws=wList(),last=ws[0],m0=dstr(monday(new Date()));
   const thisWeek=ws.filter(w=>w.date>=m0).length,ago=last?daysBetween(last.date,today()):null;
@@ -501,13 +503,14 @@ function vStart(){
   const cats=[...new Set(PRESETS.map(p=>p.cat))];
   return`<div class="stack">
   <section class="hero">
+    ${art(todayTpl&&!doneToday?'barre':doneToday?'record':hasPlan?'kettlebell':'barre',todayTpl&&!doneToday||!doneToday&&!hasPlan?'hero-art':'hero-art solo')}
     <div class="eyebrow">${esc(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</div>
     ${todayTpl&&!doneToday?`<h1>${esc(todayTpl.name)}</h1><p>Au programme aujourd'hui${r.on||r.time?` (vers ${esc(r.time)})`:''} : ${esc(todayTpl.exercises.map(e=>e.name).slice(0,4).join(', '))}${todayTpl.exercises.length>4?'…':''}</p>`
      :hasPlan&&!doneToday?`<h1>Jour de repos</h1><p>Le muscle se construit pendant la récupération. Mange tes protéines et dors bien.</p>`
      :doneToday?`<h1>Séance faite&nbsp;!</h1><p>Bien joué. ${thisWeek} séance${thisWeek>1?'s':''} cette semaine.</p>`
      :`<h1>Prêt à soulever&nbsp;?</h1><p>${last?`Dernière séance ${ago===0?"aujourd'hui":ago===1?'hier':`il y a ${ago} jours`} · ${thisWeek} cette semaine`:'Note chaque série et chaque charge. Le carnet calcule tes objectifs, tes records et ta progression.'}</p>`}
     <div class="btn-row">${todayTpl&&!doneToday?`<button class="btn primary" data-a="starttpl" data-id="${esc(todayTpl.id)}">Démarrer ${esc(todayTpl.name)}</button><button class="btn ghost" data-a="startempty">Séance libre</button>`
-      :`<button class="btn primary" data-a="startempty">Commencer une séance</button>${last?`<button class="btn ghost" data-a="repeat" data-id="${esc(last.id)}">Refaire « ${esc(last.name||'Séance')} »</button>`:''}`}</div>
+      :`<button class="btn primary" data-a="startempty">Commencer une séance</button>${last?`<button class="btn ghost" data-a="repeat" data-id="${esc(last.id)}">Refaire «&nbsp;${esc(last.name||'Séance')}&nbsp;»</button>`:''}`}</div>
   </section>
   ${installHintCard()}
   ${notifHintCard()}
@@ -522,7 +525,7 @@ function vStart(){
     <div class="btn-row">${on?'<span class="tag pr" style="align-self:center">Programme actif</span>':`<button class="btn sm primary" data-a="useprog" data-id="${p.id}">Choisir ce programme</button>`}</div></div>`}).join('')}</div></details>
   <details class="fold"><summary><div><h2>Séances types</h2><span>${PRESETS.length} séances prêtes : salle, un muscle, maison, mobilité</span></div></summary>
   <div class="in-fold">${cats.map(c=>`<div class="cat">${esc(c)}</div><div class="tpl-list">${PRESETS.filter(t=>t.cat===c).map(t=>tplCard(t,true)).join('')}</div>`).join('')}</div></details>
-  ${!ws.length?`<div class="empty"><h3>Ton carnet est vide</h3><p>Lance ta première séance. ${inClaude()?'':'Tu avais déjà des séances dans l’ancienne version ? Ouvre-la, va dans Outils, « Exporter (JSON) », puis reviens ici : Outils, « Importer ».'} Tu peux aussi charger six semaines d'exemple pour voir les courbes.</p><div class="btn-row"><button class="btn sm" data-a="import">Importer mes données</button><button class="btn sm" data-a="demo">Charger des exemples</button></div></div>`:''}
+  ${!ws.length?`<div class="empty">${art('haltere','empty-art')}<h3>Ton carnet est vide</h3><p>Lance ta première séance. ${inClaude()?'':'Tu avais déjà des séances dans l’ancienne version ? Ouvre-la, va dans Outils, « Exporter (JSON) », puis reviens ici : Outils, « Importer ».'} Tu peux aussi charger six semaines d'exemple pour voir les courbes.</p><div class="btn-row"><button class="btn sm" data-a="import">Importer mes données</button><button class="btn sm" data-a="demo">Charger des exemples</button></div></div>`:''}
   </div>`;
 }
 function liveStats(){if(!S.active)return'';const st=wStats(S.active);return`${st.sets} série${st.sets>1?'s':''} · ${kgFmt(st.vol)}`}
@@ -539,7 +542,7 @@ function vActive(){
     </div>
   </div>
   ${a.editingId?'':notifHintCard()}
-  ${units().map(unitHtml).join('')||`<div class="empty"><p>Ajoute ton premier exercice. Les objectifs du jour s'affichent en grisé dans chaque série : coche ✓ pour les valider tels quels.</p></div>`}
+  ${units().map(unitHtml).join('')||`<div class="empty">${art('haltere','empty-art')}<p>Ajoute ton premier exercice. Les objectifs du jour s'affichent en grisé dans chaque série : coche ✓ pour les valider tels quels.</p></div>`}
   <button class="btn-add" data-a="pick">+ Ajouter un exercice</button>
   <section class="card stack" style="gap:10px"><div class="field" style="gap:8px"><span id="feel-l">Énergie pendant la séance</span>
     <div class="feel" role="group" aria-labelledby="feel-l">${[1,2,3,4,5].map(n=>`<button data-a="feel" data-v="${n}" aria-pressed="${a.feel===n}" aria-label="Énergie ${n} sur 5">${n}</button>`).join('')}</div><span class="mini">1 = épuisé · 5 = au top</span></div>
@@ -646,18 +649,18 @@ function vHisto(){
   const list=(ui.day?inMonth.filter(w=>w.date===ui.day):inMonth);
   const label=m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   return`<div class="stack">
-    <div class="stats">
+    <div class="stats s4">
       <div class="stat"><b>${inMonth.length}</b><span>Séances</span></div>
       <div class="stat"><b>${st.sets}</b><span>Séries</span></div>
       <div class="stat"><b>${fmtN(st.vol/1000,1)} t</b><span>Tonnage</span></div>
-      <div class="stat"><b>${Math.round(st.min/60*10)/10} h</b><span>Temps</span></div>
+      <div class="stat"><b>${fmtN(st.min/60,1)} h</b><span>Temps</span></div>
     </div>
     <section class="card">
       <div class="cal-h"><button class="icon-btn" data-a="mon" data-v="-1" aria-label="Mois précédent">‹</button><h2>${esc(label)}</h2><button class="icon-btn" data-a="mon" data-v="1" aria-label="Mois suivant">›</button></div>
       <div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<span class="dw" aria-hidden="true">${x}</span>`).join('')}${cells}</div>
     </section>
     <div class="section-h"><h2>${ui.day?esc(fmtD(ui.day,{weekday:'long',day:'numeric',month:'long'})):'Séances du mois'}</h2>${ui.day?'<button class="btn sm ghost" data-a="day" data-d="">Tout le mois</button>':''}</div>
-    <div class="wlist">${list.map(wItem).join('')||`<div class="empty"><p>${ws.length?'Aucune séance sur cette période.':'Aucune séance enregistrée pour l’instant. Termine une séance et elle apparaîtra ici, avec son tonnage et sa durée.'}</p></div>`}</div>
+    <div class="wlist">${list.map(wItem).join('')||`<div class="empty">${ws.length?'':art('kettlebell','empty-art')}<p>${ws.length?'Aucune séance sur cette période.':'Aucune séance enregistrée pour l’instant. Termine une séance et elle apparaîtra ici, avec son tonnage et sa durée.'}</p></div>`}</div>
   </div>`;
 }
 function wItem(w){
@@ -677,7 +680,7 @@ function weeksStreak(ws){const keys=new Set(ws.map(w=>dstr(monday(parseD(w.date)
 function insightsHtml(){const ins=insights();if(!ins.length)return'';return`<section class="card"><div class="section-h" style="margin:0 0 4px"><h2>Bilan du coach</h2><span class="muted small">mis à jour en continu</span></div>${ins.map(x=>`<div class="ins ${x.lvl}"><i></i><div><b>${esc(x.h)}</b><span>${esc(x.t)}</span></div></div>`).join('')}</section>`}
 function vProg(){
   const ws=wList();
-  if(!ws.length)return`<div class="stack"><div class="empty"><h3>Pas encore de courbes</h3><p>Dès ta deuxième séance sur un exercice, tu verras ici ton 1RM estimé, ta charge max, ton volume par muscle et le bilan du coach.</p><button class="btn sm" data-a="demo">Charger des exemples</button></div></div>`;
+  if(!ws.length)return`<div class="stack"><div class="empty">${art('record','empty-art')}<h3>Pas encore de courbes</h3><p>Dès ta deuxième séance sur un exercice, tu verras ici ton 1RM estimé, ta charge max, ton volume par muscle et le bilan du coach.</p><button class="btn sm" data-a="demo">Charger des exemples</button></div></div>`;
   const c30=addDays(today(),-30),last30=ws.filter(w=>w.date>=c30);let vol30=0,sets30=0;
   last30.forEach(w=>{const s=wStats(w);vol30+=s.vol;sets30+=s.sets});
   const m0=dstr(monday(new Date())),weeks=[];
@@ -703,7 +706,7 @@ function vProg(){
   const allRecs=exNames.filter(nm=>exInfo(nm).t==='w').map(nm=>{const h=exHistory(nm);return{n:nm,e1:Math.max(0,...h.map(x=>x.e1)),max:Math.max(0,...h.map(x=>x.max))}}).filter(r=>r.max>0);
   return`<div class="stack">
     ${insightsHtml()}
-    <div class="stats">
+    <div class="stats s4">
       <div class="stat"><b>${ws.length}</b><span>Séances au total</span></div>
       <div class="stat"><b>${weeksStreak(ws)} sem.</b><span>Régularité</span></div>
       <div class="stat"><b>${fmtN(vol30/1000,1)} t</b><span>Tonnage 30 j</span></div>
@@ -881,7 +884,7 @@ function calcPlates(){
   const o=$('#pl-out');if(!o)return;const tot=pn($('#pl-kg')?.value),barW=pn($('#pl-bar')?.value)||20;
   if(!tot||tot<barW){o.innerHTML=`<p class="muted small">La charge doit être au moins égale à la barre (${barW} kg).</p>`;return}
   const{used,rem}=platesFor(tot,barW);
-  o.innerHTML=`<div class="plates" aria-hidden="true"><span class="sleeve"></span><span class="collar"></span>${used.map(p=>`<span class="pl" style="background:${p[1]};width:${p[2]}px;height:${p[3]}%;${p[0]===5?'color:#333;':''}">${p[2]>=12?fmtN(p[0],2):''}</span>`).join('')}<span class="collar"></span><span class="tail"></span></div>
+  o.innerHTML=`<div class="plates" aria-hidden="true"><span class="sleeve"></span><span class="collar"></span>${used.map(p=>`<span class="pl" style="background-color:${p[1]};width:${p[2]}px;height:${p[3]}%;${p[0]===5?'color:#333;':''}">${p[2]>=12?fmtN(p[0],2):''}</span>`).join('')}<span class="collar"></span><span class="tail"></span></div>
    <p class="small" style="margin:0"><b>Par côté :</b> ${used.length?used.map(p=>fmtN(p[0],2)).join(' + ')+' kg':'rien, la barre seule'}${rem>0?` <span class="muted">· il manque ${fmtN(rem,2)} kg (pas de disque assez petit)</span>`:''}</p>`;
 }
 
@@ -992,7 +995,7 @@ function sheetWorkout(id){
 function sheetSummary(s){
   const w=S.workouts[s.id];if(!w)return'';const st=wStats(w);
   const prev=wList().find(x=>x.id!==s.id&&x.name===w.name&&x.date<=w.date);const pv=prev?wStats(prev).vol:0;const dv=pv?(st.vol-pv)/pv*100:null;
-  return`<div class="eyebrow">Séance enregistrée</div><h2 id="sh-t" style="font-size:1.8rem">${esc(w.name||'Séance')}</h2>
+  return`${art(s.prs.length?'record':'haltere','sum-art')}<div class="eyebrow">Séance enregistrée</div><h2 id="sh-t" style="font-size:1.8rem">${esc(w.name||'Séance')}</h2>
    <div class="sum-big"><div class="stat"><b>${w.durationMin||0} min</b><span>Durée</span></div><div class="stat"><b>${st.sets}</b><span>Séries</span></div><div class="stat"><b>${fmtN(st.vol/1000,2)} t</b><span>Tonnage</span></div></div>
    ${dv!=null?`<p class="small" style="margin:0">Tonnage <b style="color:${dv>=0?'var(--ok)':'var(--accent)'}">${dv>=0?'+':''}${fmtN(dv,1)} %</b> par rapport à ta dernière séance « ${esc(w.name)} » (${esc(fmtDs(prev.date))}).</p>`:''}
    ${s.prs.length?`<div class="stack" style="gap:6px"><h3>Nouveaux records</h3>${s.prs.map(p=>`<div class="small"><span class="tag pr">PR</span> <b>${esc(p.name)}</b> · 1RM est. ${fmtN(p.v)} kg <span class="muted">(avant ${fmtN(p.prev)} kg)</span></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">Pas de nouveau record cette fois. Ce qui compte, c’est d’ajouter une répétition ou un peu de charge chaque semaine.</p>'}
@@ -1363,10 +1366,10 @@ function vNutri(){
     <label class="nd-d"><span>${esc(dayLab)}</span><input id="n-date" type="date" value="${d}" max="${today()}" aria-label="Choisir le jour"></label>
     <button class="icon-btn" data-a="nday" data-v="1" aria-label="Jour suivant" ${isT?'disabled':''}>›</button></div>
   <section class="card nsum">
-    ${tg?`<div class="nsum-top"><div class="ring-w">${ringSvg(T[0],tg.kcal)}<div class="ring-c"><b>${kc(Math.abs(left))}</b><span>${left>=0?'restantes':'en trop'}</span></div></div>
+    ${tg?`<div class="nsum-top">${art('nutrition','nsum-art')}<div class="ring-w">${ringSvg(T[0],tg.kcal)}<div class="ring-c"><b>${kc(Math.abs(left))}</b><span>${left>=0?'restantes':'en trop'}</span></div></div>
       <div class="nsum-k"><div><span>Objectif</span><b>${kc(tg.kcal)}</b></div><div><span>Mangé</span><b>${kc(T[0])}</b></div>
         ${tg.train?`<p class="tag up" style="margin:0">Jour d'entraînement · +${tg.bonus} kcal</p>`:isTrainDay(d)?`<p class="mini" style="margin:0">Jour d'entraînement</p>`:''}</div></div>`
-      :`<div class="nsum-top"><div><span class="eyebrow">Mangé</span><p class="big-k">${kc(T[0])} kcal</p></div></div><p class="small muted" style="margin:0">Remplis ton profil plus bas (ou fixe tes objectifs) pour voir ce qu'il te reste à manger.</p>`}
+      :`<div class="nsum-top">${art('nutrition','nsum-art')}<div><span class="eyebrow">Mangé</span><p class="big-k">${kc(T[0])} kcal</p></div></div><p class="small muted" style="margin:0">Remplis ton profil plus bas (ou fixe tes objectifs) pour voir ce qu'il te reste à manger.</p>`}
     <div class="mac">
       ${nbar('Protéines',T[1],tg&&tg.prot,'g','var(--g-pecs)')}
       ${nbar('Glucides',T[2],tg&&tg.carbs,'g','var(--g-jambes)')}
