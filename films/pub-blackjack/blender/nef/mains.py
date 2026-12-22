@@ -12,7 +12,7 @@ if pouce[1] > .15: P[:, 1] *= -1; P[:, 0] *= 1; FL = True   # dos vers +y (le po
 else: FL = False
 J_ = lambda n, e='head': P[BM['joints'][next(b for b in BONES if b['name'] == n)[e]]].mean(0)
 PAR = [b.get('parent', -1) if isinstance(b.get('parent', -1), int) else BI.get(b['parent'], -1) for b in BONES]
-FLEX = dict(paume=[(.05, .10, .1), (-.12, .10, .10), (-.08, .12, .12), (-.02, .16, .14), (.06, .22, .18)], pince=[(-.05, .30, .35), (.62, .55, .30), (.72, .62, .35), (.95, .85, .5), (1.1, 1.0, .6)], griffe=[(.1, .3, .3), (-.05, .55, .5), (.0, .6, .5), (.05, .65, .5), (.12, .7, .5)])[POSE]
+FLEX = dict(paume=[(.05, .10, .1), (-.12, .10, .10), (-.08, .12, .12), (-.02, .16, .14), (.06, .22, .18)], pince=[(-.05, .30, .35), (.62, .55, .30), (.72, .62, .35), (.95, .85, .5), (1.1, 1.0, .6)], vivante=[(0, 0, 0)] * 5, griffe=[(.1, .3, .3), (-.05, .55, .5), (.0, .6, .5), (.05, .65, .5), (.12, .7, .5)])[POSE]
 M = [None] * len(BONES); R = {}
 for k in range(1, 6):
     for j in range(1, 4):
@@ -51,4 +51,10 @@ for i in range(16):   # manchette : anneaux, pointes, chaînettes
     R_ = np.array(R_); m = R_.mean(0); C = m + (R_ - m) * 1.10; S.tube(C, .045 if i % 3 == 0 else .030, 'or_' if i % 3 != 1 else 'obsidienne', 18, strie=.16, ns=5, tw=60)
     if i % 3 == 0:
         for j in range(0, 60, 4): d = (C[j] - m) / np.linalg.norm(C[j] - m); S.corne(C[j], d * .55 + [0, 0, -.8], .20, .026, 'or_', d * .25, n=18); S.perle(C[j] + d * .045, .020, 'rubis' if j % 8 else 'or_', 10)
-v = np.concatenate(S.V); f = np.concatenate(S.F); print('total', len(v), v.min(0).round(2), v.max(0).round(2)); np.savez(OUT, v=v.astype('f4'), f=f.astype('i4'), g=np.concatenate(S.G).astype('f4'), c=np.concatenate(S.C).astype('f4'), m=np.concatenate(S.M).astype('i1'), uv=np.concatenate(S.U).astype('f4'), index=Jp('finger2-3.L', 'tail'), pouce=Jp('finger1-3.L', 'tail'), milieu=Jp('finger3-3.L', 'tail'))
+v = np.concatenate(S.V); f = np.concatenate(S.F); print('total', len(v), v.min(0).round(2), v.max(0).round(2)); 
+OSM = ['av2', 'main'] + [f'd{k}{j}' for k in range(1, 6) for j in range(1, 4)]; from scipy.spatial import cKDTree
+def _os(n): return None if not n.endswith('.L') else f'd{n[6]}{n[8]}' if n.startswith('finger') else 'main' if n.startswith(('wrist', 'metacarpal')) else 'av2' if n.startswith('lowerarm') else None
+WM = np.zeros((len(P), len(OSM))); [np.add.at(WM, (slice(None), OSM.index(_os(b['name']))), WD[:, i]) for i, b in enumerate(BONES) if _os(b['name'])]; ub = np.unique(FV[sel]); tr = cKDTree(P1[ub]); PO = []
+for i, q in enumerate(S.V): di, ix = tr.query(q, k=4); w = 1 / (di + 1e-3); W_ = (WM[ub][ix] * w[..., None]).sum(1) / w.sum(1, keepdims=True); W_ = W_ if i == 0 else np.repeat(W_.mean(0, keepdims=True), len(q), 0); PO.append(W_ / (W_.sum(1, keepdims=True) + 1e-9))
+JO = np.array([Jp('lowerarm01.L') if k == 'av2' else np.zeros(3) if k == 'main' else Jp(f'finger{k[1]}-{k[2]}.L') for k in OSM]); BO = np.array([Jp(f'finger{k}-3.L', 'tail') for k in range(1, 6)]); BB = B * [[1], [-1], [1]] if FL else B
+np.savez(OUT, os=np.array(OSM), poids=np.concatenate(PO).astype('f4'), joints=JO, bouts=BO, repere=BB, v=v.astype('f4'), f=f.astype('i4'), g=np.concatenate(S.G).astype('f4'), c=np.concatenate(S.C).astype('f4'), m=np.concatenate(S.M).astype('i1'), uv=np.concatenate(S.U).astype('f4'), index=Jp('finger2-3.L', 'tail'), pouce=Jp('finger1-3.L', 'tail'), milieu=Jp('finger3-3.L', 'tail'))

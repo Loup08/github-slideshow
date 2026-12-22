@@ -1,12 +1,15 @@
 """La croupière sculptée : porcelaine, or, obsidienne, col de cartes. python croupiere.py <assets MakeHuman> <sortie.npz>  (unités : décimètres, y en haut, z devant)"""
 import sys, os, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); MH, OUT = sys.argv[1:3]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); MH, OUT = sys.argv[1:3]; VIV = '--vivante' in sys.argv; MAIN = sys.argv[sys.argv.index('--main') + 1] if '--main' in sys.argv else None
 sys.argv = ['people.py', MH]; _s = open(os.path.join(HERE, '..', 'people.py')).read(); exec(compile(_s[:_s.index('# ---------- écriture')], 'people.py', 'exec'))
 from sculpt import *
 rng = np.random.default_rng(21)
 X = {'eyes/%s-eye-scale-incr': .55, 'eyes/%s-eye-height2-incr': .25, 'eyes/%s-eye-corner2-up': .35, 'cheek/%s-cheek-bones-incr': .5, 'cheek/%s-cheek-volume-decr': .35, 'cheek/%s-cheek-inner-decr': .2}
 X = {k % e: v for k, v in X.items() for e in 'lr'}; X.update({'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .45, 'nose/nose-point-width-decr': .4, 'nose/nose-hump-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .25, 'mouth/mouth-upperlip-volume-incr': .20, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-scale-horiz-decr': .05, 'chin/chin-width-decr': .6, 'chin/chin-height-decr': .15, 'head/head-oval': .5, 'head/head-scale-horiz-decr': .2, 'neck/neck-scale-horiz-decr': .35, 'neck/neck-scale-vert-incr': .5, 'expression/units/caucasian/eye-left-closure': .44, 'expression/units/caucasian/eye-right-closure': .44, 'expression/units/caucasian/mouth-corner-puller': .22})
-P = body(0, .02, (1, 0, 0), .5, .36, .6, 1, X); FV = BA['faceVerts'].reshape(-1, 4)
+SPEC = dict(gender=0, age=.02, race=(1, 0, 0), muscle=.5, weight=.36, height=.6, ideal=1)
+if VIV: from perso import *; CP = Corps(MH, SPEC, X); P = CP.P; import perso; rng = np.random.default_rng(21)
+else: P = body(**SPEC, extra=X)
+FV = BA['faceVerts'].reshape(-1, 4)
 J = lambda n, e='head': P[BM['joints'][next(b for b in BONES if b['name'] == n)[e]]].mean(0)
 _, _, EY, _ = fit('eyes', 'high-poly', P); EC = np.array([EY[EY[:, 0] > 0].mean(0), EY[EY[:, 0] < 0].mean(0)]); print('yeux', EC.round(2).tolist())
 MO = J('oris05', 'tail'); NK = J('neck02'); print('bouche', MO.round(2), 'cou', NK.round(2))
@@ -22,21 +25,25 @@ def pose(P, R):   # R : nom d'os → rotation monde autour de sa tête
             M[i] = A
         return M[i]
     T = np.stack([get(i) for i in range(len(BONES))]); S = np.einsum('vb,bij->vij', WD, T); return np.einsum('vij,vj->vi', S[:, :3, :3], P) + S[:, :3, 3] / 1
-S = Sculpt(); tete = P[FV].mean(1)
+S = Perso(CP) if VIV else Sculpt(); tete = P[FV].mean(1); S.ride = .35
+def att(k):
+    if VIV: S.att = k
 # ---------- la tête et le cou
 WHEAD = lambda y: ss(y, NK[1] - .1, NK[1] + .75)   # part de la tête dans le mouvement
-sel = (tete[:, 1] > NK[1] - .95) & (np.abs(tete[:, 0]) < .85); f0 = FV[sel]; u, inv = np.unique(f0, return_inverse=True); v, f = subdiv(P[u], inv.reshape(-1, 4), 3); n = vnorm(v, f); print('tête', len(v))
+sel = (tete[:, 1] > NK[1] - .95) & (np.abs(tete[:, 0]) < .85); f0 = FV[sel]; u, inv = np.unique(f0, return_inverse=True); (v, f, n, W_, mj_) = CP.morceau(sel, 3) if VIV else (*subdiv(P[u], inv.reshape(-1, 4), 3), None, None, None); n = vnorm(v, f); print('tête', len(v))
 if ((v - [0, 8.2, .4]) * n)[v[:, 1] > 7.5].sum() < 0: f = f[:, ::-1]; n = -n
 SURF = Surface(v, f); sv = v.copy(); r = np.hypot(v[:, 0], v[:, 2] - .35)
 warp = v * 1.55 + .30 * np.stack([fbm(v * 2.3 + k * 9, 4) for k in range(3)], 1); F1, F2, ID = worley(warp); zone = ss(perlin(v * .9 + [3.1, .7, 5.2]) + .55 * ss(v[:, 0], -.2, .7) - .1, .05, .35)
 fil = 1 - ss(F2 - F1, .004, .030); vis = np.exp(-(((np.abs(v[:, 0]) - EC[0, 0]) / .27) ** 2 + ((v[:, 1] - EC[0, 1]) / .17) ** 2) ** 2) + np.exp(-((v[:, 0] / .33) ** 2 + ((v[:, 1] - MO[1]) / .17) ** 2) ** 2); front = ss(v[:, 2], .3, .9); kin = fil * zone * (1 - np.clip(vis, 0, 1)); creux = (1 - ss(F2 - F1, .02, .09)) * zone * (1 - np.clip(vis, 0, 1))
 levre = np.exp(-((v[:, 0] / .255) ** 2 + ((v[:, 1] - MO[1] + .0) / (.088 - .045 * np.clip(np.abs(v[:, 0]) / .25, 0, 1) ** 1.5)) ** 2) ** 3) * ss(v[:, 2], MO[2] - .25, MO[2] - .12)
-disp = .010 * kin - .004 * creux + .0009 * fbm(v * 26, 2) + .004 * (ID - .5) * zone * (1 - np.clip(vis, 0, 1)); S.add(v + n * disp[:, None], f, 'porcelaine', np.clip(kin * 1.4, 0, 1), np.clip(.62 - .3 * creux + .25 * levre * 0, 0, 1), np.c_[levre, np.exp(-(((np.abs(v[:, 0]) - EC[0, 0]) / .30) ** 2 + ((v[:, 1] - EC[0, 1] - .02) / .15) ** 2) ** 2) * ss(v[:, 2], .8, 1.1)], (WHEAD(v[:, 1]), 0, 0))
+disp = .010 * kin - .004 * creux + .0009 * fbm(v * 26, 2) + .004 * (ID - .5) * zone * (1 - np.clip(vis, 0, 1)); (S.add if not VIV else lambda V_, f_, m_, g_, c_, uv_, w_: S.visage(v, f_, n, W_, mj_, m_, disp, g_, c_, uv_))(v + n * disp[:, None], f, 'porcelaine', np.clip(kin * 1.4, 0, 1), np.clip(.62 - .3 * creux + .25 * levre * 0, 0, 1), np.c_[levre, np.exp(-(((np.abs(v[:, 0]) - EC[0, 0]) / .30) ** 2 + ((v[:, 1] - EC[0, 1] - .02) / .15) ** 2) ** 2) * ss(v[:, 2], .8, 1.1)], (WHEAD(v[:, 1]), 0, 0))
 HW = (1., 0, 0)
 # yeux : globe noir, iris de braise
 for c in EC:
+    att('os:oeil.' + ('L' if c[0] > 0 else 'R'))
     e = EY[np.sign(EY[:, 0]) == np.sign(c[0])]; c0 = (e.max(0) + e.min(0)) / 2; R_ = (e[:, 1].max() - e[:, 1].min()) / 2 * 1.005; a = np.linspace(0, np.pi, 90); b = np.linspace(0, 2 * np.pi, 96, endpoint=False); A_, B_ = np.meshgrid(a, b, indexing='ij'); q = np.stack([np.sin(A_) * np.cos(B_), np.sin(A_) * np.sin(B_), np.cos(A_)], -1); bo = 1 + .07 * np.exp(-(A_ / .42) ** 4)
     fi = .5 + .5 * perlin(np.stack([np.cos(B_) * 9, np.sin(B_) * 9, A_ * 7], -1)); S.add((q * (R_ * bo)[..., None] + c0).reshape(-1, 3), grid(90, 96), 'oeil', c=fi.ravel(), uv=np.stack([A_ / np.pi, B_ / 6.2832], -1).reshape(-1, 2), w=HW)
+att('peau')
 # ---------- ciselures : rinceaux posés sur la peau
 def pose_peau(Q, off=.004):   # (angle, hauteur) → surface
     O = []
@@ -68,6 +75,16 @@ for sg in (1, -1):   # larme d'or sous l'œil droit seulement, et mouches
         W = pose_peau([(ae + .02, y) for y in np.linspace(ey - .16, ey - .62, 40)], .006); S.tube(W, .006 + .016 * np.linspace(0, 1, 40) ** 6, 'or_', 10, w=HW)
         S.plaque(enseigne('pique')[::1], pose_peau([(ae + .02, ey - .72)], .012)[0], (.92, 0, -.35), (0, 1, .1), .055, .012, 'obsidienne')
 S.V and None
+if VIV:   # dents, langue, cils
+    from scipy.sparse.csgraph import connected_components; from scipy.sparse import coo_matrix
+    _, a_, T_, _ = fit('teeth', 'teeth_base', P); FT, _ = tris(a_['faceSizes'], a_['faceVerts'], a_['faceUVs']); lab = connected_components(coo_matrix((np.ones(len(FT) * 2), (np.r_[FT[:, 0], FT[:, 1]], np.r_[FT[:, 1], FT[:, 2]])), shape=(len(T_), len(T_))))[1]; my = np.bincount(lab, T_[:, 1]) / np.bincount(lab); ha = my[lab] > np.median(np.unique(my[lab]))
+    for q_, at_ in ((ha, 'os:tete'), (~ha, 'dents')): u_, iv_ = np.unique(FT[q_[FT].all(1)], return_inverse=True); att(at_); S.add(T_[u_], iv_.reshape(-1, 3), 'dent', c=.9)
+    _, a_, T_, _ = fit('tongue', 'tongue01', P); FT, _ = tris(a_['faceSizes'], a_['faceVerts'], a_['faceUVs']); S.add(T_, FT, 'langue'); att('peau')
+    LI_ = Visage(CP, v, n, mj_, 0).LI
+    for i_, c_ in enumerate(CP.OE):
+        k_, wu_, wl_, H_, L_, _ = LI_[i_]; p_ = v[k_] - c_; sg_ = 1 if i_ == 0 else -1
+        for j_ in range(30): t_ = (j_ / 29 * 2 - 1) * CP.OR * .92; q_ = np.argmin(np.abs(p_[:, 0] - t_) + 9 * np.abs(wu_ - 1) + 2 * np.abs(np.arctan2(p_[:, 1], p_[:, 2]) - H_)); h_ = H_[q_]; e_ = np.sqrt(max(.05, 1 - (t_ / CP.OR) ** 2)); S.corne(c_ + CP.OR * 1.03 * np.array([t_ / CP.OR, np.sin(h_) * e_, np.cos(h_) * e_]), [t_ * 3.2, .05, .8], .12 * (.7 + .5 * (.5 + sg_ * t_ / CP.OR / 2)), .007, 'laque', (t_ * 1.5, .75, .05), n=9, m=5)
+att('os:tete')
 # ---------- coiffe : mèches laquées tirées vers le chignon
 CR = np.array([0, 8.55, .20]); BUN = np.array([0, 9.05, -1.15])
 def crane(a, h):   # demi-crâne : a autour, h hauteur
@@ -106,6 +123,7 @@ for sg in (1, -1):
         h = np.interp(a, [0, .5, 1.0, 1.45, 1.9], [.70, .62, .42, .02, -.38]); p, d = crane(a * sg, h - .02); p = p + d * .13; k = int(LL / .045)
         for i in range(k): S.perle(p + [0, -.045 * i, 0] + d * .02 * np.sin(i * .2), .0165 if i % 6 else .028, 'or_' if i % 6 else 'rubis', 10, w=HW)
         S.plaque(enseigne(suits[j]), p + [0, -.045 * k - .08, 0], (sg * .6, 0, .8) if False else (.75, 0, -.66 * sg), (0, 1, 0), .062, .013, 'or_')
+att('os:buste')
 # ---------- col de cartes
 c0 = np.array([0, NK[1] - .28, NK[2] + .02]); 
 faces = [r_ + s_ for r_ in ('A', 'R', 'D', 'V', '10') for s_ in 'shdc']; CARTES = []
@@ -115,20 +133,22 @@ for rang, (nk, r0, ht, sc, dv) in enumerate(((27, .92, -.34, 1.30, 0.), (25, .84
         ou = np.array([np.sin(a) * 1.10, 0, np.cos(a)]); dr = ou * np.cos(up) + np.array([0, np.sin(up), 0]); dr /= np.linalg.norm(dr); si = np.array([np.cos(a), 0, -np.sin(a)]); si = si - dr * (si @ dr); si /= np.linalg.norm(si); si = -si; nn = np.cross(si, dr); si2 = si * np.cos(.17) + nn * np.sin(.17); nn = np.cross(si2, dr); CARTES.append((c0 + ou * r0 + [0, ht - .10 * (1 - q), 0] + dr * sc * .60, si2, dr, nn, sc, faces[(i * 7 + rang * 5) % 20]))
 for R0, y, rr in ((.84, -.16, .085), (.72, .02, .06), (.95, -.32, .07), (.63, .16, .04)): q = np.linspace(0, 2 * np.pi, 200); S.tube(c0 + np.stack([np.sin(q) * R0 * 1.1, np.full(200, y), np.cos(q) * R0], 1), rr, 'or_', 20, strie=.14, ns=6, tw=80)
 for i in range(40): a = 2 * np.pi * i / 40; S.perle(c0 + [np.sin(a) * .93 * 1.1, -.18, np.cos(a) * .93], .045, 'or_' if i % 2 else 'rubis')
+att('auto')
 # ---------- robe d'écailles : obsidienne ourlée d'or
 def vers(a, b): a, b = a / np.linalg.norm(a), np.asarray(b, float) / np.linalg.norm(b); c = np.cross(a, b); return rot(c, np.arctan2(np.linalg.norm(c), a @ b))
 RB = {}; WR = []
 for cd, sg in (('L', 1), ('R', -1)): b1 = J('lowerarm01.' + cd) - J('upperarm01.' + cd); b2 = J('wrist.' + cd) - J('lowerarm01.' + cd); q1 = vers(b1, (sg * .62, -1, .28)); q2 = vers(q1 @ b2, (-sg * .62, .06, 1)); RB['upperarm01.' + cd] = q1; RB['lowerarm01.' + cd] = q2
+if VIV: RB = {}
 P0_ = P.copy(); P2 = P.copy(); NB_ = {}   # le buste devient une cuirasse lisse
 ed = np.concatenate([FV[:, [k, (k + 1) % 4]] for k in range(4)]); ed = np.r_[ed, ed[:, ::-1]]; dg = np.bincount(ed[:, 0], minlength=len(P2))[:, None]; zn = (ss(P2[:, 1], 3.4, 4.0) * (1 - ss(P2[:, 1], 5.7, 6.1)) * ss(P2[:, 2], -.2, .25) * (1 - ss(np.abs(P2[:, 0]), 1.25, 1.6)))[:, None]
 for _ in range(26): mo = np.zeros_like(P2); np.add.at(mo, ed[:, 0], P2[ed[:, 1]]); P2 = P2 + (mo / np.maximum(dg, 1) - P2) * .7 * zn * (dg > 0)
-wx = J('wrist.L')[0]; bodyf = (tete[:, 1] > 1.2) & (tete[:, 1] < NK[1] - .05) & (np.abs(tete[:, 0]) < wx - .12); f0 = FV[bodyf]; u, inv = np.unique(f0, return_inverse=True); v0, f = subdiv(P2[u], inv.reshape(-1, 4), 4); PP = pose(P2, RB); v, f = subdiv(PP[u], inv.reshape(-1, 4), 4); n = vnorm(v, f)
+wx = J('wrist.L')[0]; bodyf = (tete[:, 1] > 1.2) & (tete[:, 1] < NK[1] - .05) & (np.abs(tete[:, 0]) < wx - .12); f0 = FV[bodyf]; u, inv = np.unique(f0, return_inverse=True); v0, f = subdiv(P2[u], inv.reshape(-1, 4), 4); PP = P2 if VIV else pose(P2, RB); (v, f, n, W_, _) = CP.morceau(bodyf, 4, P2) if VIV else (*subdiv(PP[u], inv.reshape(-1, 4), 4), None, None, None); n = vnorm(v, f)
 if ((v - [0, 4, 0]) * n)[np.abs(v[:, 0]) < .8].sum() < 0: f = f[:, ::-1]; n = -n
 n0 = n.copy(); vp, v = v, v0; e_, sh, wr = J('upperarm01.L'), J('lowerarm01.L'), J('wrist.L'); m = v * [1, 1, 1]; m[:, 0] = np.abs(m[:, 0]); bras = ss(m[:, 0] - (1.45 + .25 * ss(m[:, 1], 5.0, 5.8)), -.02, .02)
 def cyl(m, p, q): ax = (q - p) / np.linalg.norm(q - p); al = (m - p) @ ax; pr = m - p - al[:, None] * ax; ub = np.cross(ax, [0, 0, 1.]); ub /= np.linalg.norm(ub); vb = np.cross(ax, ub); return al, np.arctan2(pr @ ub, pr @ vb) * .5
 an = np.arctan2(v[:, 0], v[:, 2] - .1); s1 = -v[:, 1] + .10 * np.cos(an * 2); a1 = an * 1.35; Lu = np.linalg.norm(sh - e_); al, a2 = cyl(m, e_, sh); al_, a3 = cyl(m, sh, wr); av = al_ > (al - Lu) * 0 + .0; av = av & (al > Lu * .8); al = np.where(av, al_ + Lu, al); a2 = np.where(av, a3 * .8, a2)
 H1, E1, I1 = shingles(a1, s1, .235, .17); H2, E2, I2 = shingles(a2, al, .20, .15); Hh = np.where(bras > .5, H2, H1); Eh = np.where(bras > .5, E2, E1); Ih = np.where(bras > .5, I2, I1)
-disp = .075 * Hh + .03 * (Ih - .5) * Hh - .01 * ss(Eh, .93, 1) + .006 * fbm(v * [9, 3, 9], 2) * Hh; v = vp; S.add(v + n * disp[:, None] + n * .03, f, 'obsidienne', ss(Eh, .80, .86) * (1 - ss(Eh, .985, 1)), .25 + .6 * Ih); print('robe', len(v))
+disp = .075 * Hh + .03 * (Ih - .5) * Hh - .01 * ss(Eh, .93, 1) + .006 * fbm(v * [9, 3, 9], 2) * Hh; v = vp; att(W_); S.add(v + n * disp[:, None] + n * .03, f, 'obsidienne', ss(Eh, .80, .86) * (1 - ss(Eh, .985, 1)), .25 + .6 * Ih); print('robe', len(v)); att('auto')
 # coudes et poignets
 MPOS = np.eye(4); 
 def mat_os(nom): 
@@ -162,6 +182,15 @@ for sg in (1, -1):
         for i in range(9):
             a = (i / 8 - .5) * 2.7; b = .15 + k * .34; d = np.array([sg * np.cos(b) * .55 + sg * np.sin(b) * .8 * np.cos(a) * .9, np.cos(b), np.sin(a) * np.sin(b) + .0]); d /= np.linalg.norm(d); S.corne(c + d * (.50 - .02 * k), d * [1.1, .35, 1.1] + [sg * .35, .15, 0], .42 + .20 * (k == 1) + .1 * rng.random(), .10, 'or_' if (i + k) % 3 == 0 else 'obsidienne', (sg * .1, -.35, 0), .30, np.cross(d, [0, 1, .01]), 30, 14, lambda t: np.sin(np.pi * np.clip(t, 0, 1) ** .55) ** .8 * (1 - .2 * t) + .15 * (1 - t), strie=.05, ns=4)
     for i in range(6): d = np.array([sg * (.35 + .12 * i), 1 - .1 * i, .25 * np.sin(i * 2.1)]); S.corne(c + d * .35, d, .95 - .09 * i, .075, 'or_', (sg * .35, .1, -.15), .8, n=34, strie=.10, ns=5)
+if VIV:   # les mains gravées, attachées os par os
+    mn = np.load(MAIN); B_ = mn['repere']; w0 = CP.jo['main.L']; EM = 1.25; mir = lambda q, c: q * ([1, 1, 1] if c == 'L' else [-1, 1, 1])
+    for c_ in 'LR':
+        vv = mir(w0 + mn['v'] * EM @ B_, c_); ff = mn['f'] if c_ == 'L' else mn['f'][:, ::-1]; tri = ff[:, 2] == ff[:, 3] if c_ == 'L' else ff[:, 0] == ff[:, 1]; ff = np.where(tri[:, None], np.c_[mn['f'][:, 0], mn['f'][:, 2], mn['f'][:, 1], mn['f'][:, 1]], ff) if c_ == 'R' else ff
+        Wm = np.zeros((len(vv), len(OS))); [np.add.at(Wm, (slice(None), OI[str(k_) + '.' + c_]), mn['poids'][:, i_]) for i_, k_ in enumerate(mn['os'])]
+        for k_ in np.unique(mn['m']): fk = ff[mn['m'] == k_]; u_, iv_ = np.unique(fk, return_inverse=True); att(Wm[u_]); S.add(vv[u_], iv_.reshape(-1, 4), next(q for q, z_ in MAT.items() if z_ == k_), mn['g'][u_], mn['c'][u_], mn['uv'][u_])
+        for k_, p_ in zip(mn['os'], mn['joints']): CP.jo[str(k_) + '.' + c_] = mir(w0 + p_ * EM @ B_, c_)
+        for i_ in range(5): CP.jo[f'b{i_ + 1}.{c_}'] = mir(w0 + mn['bouts'][i_] * EM @ B_, c_)
+    S.extra = [[*p, *s_, *d, *n_, sc] for p, s_, d, n_, sc, _ in CARTES]; S.noms = [c[-1] for c in CARTES]; S.sauve(OUT); sys.exit()
 V_, F_ = np.concatenate(S.V), np.concatenate(S.F); print('total', len(V_), len(F_))
 fz = {r_: i for i, r_ in enumerate(faces)}
 np.savez(OUT, v=V_.astype('f4'), f=F_.astype('i4'), g=np.concatenate(S.G).astype('f4'), c=np.concatenate(S.C).astype('f4'), m=np.concatenate(S.M).astype('i1'), uv=np.concatenate(S.U).astype('f4'), w=np.concatenate(S.W).astype('f4'), cartes=np.array([[*p, *s_, *d, *n_, sc] for p, s_, d, n_, sc, _ in CARTES]), noms=np.array([c[-1] for c in CARTES]), yeux=EC, bouche=MO, cou=NK, poignets=np.array(WR))
