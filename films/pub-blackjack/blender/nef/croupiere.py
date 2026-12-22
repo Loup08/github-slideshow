@@ -5,7 +5,7 @@ sys.argv = ['people.py', MH]; _s = open(os.path.join(HERE, '..', 'people.py')).r
 from sculpt import *
 rng = np.random.default_rng(21)
 X = {'eyes/%s-eye-scale-incr': .55, 'eyes/%s-eye-height2-incr': .25, 'eyes/%s-eye-corner2-up': .35, 'cheek/%s-cheek-bones-incr': .5, 'cheek/%s-cheek-volume-decr': .35, 'cheek/%s-cheek-inner-decr': .2}
-X = {k % e: v for k, v in X.items() for e in 'lr'}; X.update({'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .45, 'nose/nose-point-width-decr': .4, 'nose/nose-hump-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .55, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-scale-horiz-decr': .15, 'chin/chin-width-decr': .6, 'chin/chin-height-decr': .15, 'head/head-oval': .5, 'head/head-scale-horiz-decr': .2, 'neck/neck-scale-horiz-decr': .35, 'neck/neck-scale-vert-incr': .5, 'expression/units/caucasian/eye-left-closure': .34, 'expression/units/caucasian/eye-right-closure': .34, 'expression/units/caucasian/mouth-corner-puller': .10})
+X = {k % e: v for k, v in X.items() for e in 'lr'}; X.update({'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .45, 'nose/nose-point-width-decr': .4, 'nose/nose-hump-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .25, 'mouth/mouth-upperlip-volume-incr': .20, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-scale-horiz-decr': .05, 'chin/chin-width-decr': .6, 'chin/chin-height-decr': .15, 'head/head-oval': .5, 'head/head-scale-horiz-decr': .2, 'neck/neck-scale-horiz-decr': .35, 'neck/neck-scale-vert-incr': .5, 'expression/units/caucasian/eye-left-closure': .44, 'expression/units/caucasian/eye-right-closure': .44, 'expression/units/caucasian/mouth-corner-puller': .22})
 P = body(0, .02, (1, 0, 0), .5, .36, .6, 1, X); FV = BA['faceVerts'].reshape(-1, 4)
 J = lambda n, e='head': P[BM['joints'][next(b for b in BONES if b['name'] == n)[e]]].mean(0)
 _, _, EY, _ = fit('eyes', 'high-poly', P); EC = np.array([EY[EY[:, 0] > 0].mean(0), EY[EY[:, 0] < 0].mean(0)]); print('yeux', EC.round(2).tolist())
@@ -30,7 +30,7 @@ if ((v - [0, 8.2, .4]) * n)[v[:, 1] > 7.5].sum() < 0: f = f[:, ::-1]; n = -n
 SURF = Surface(v, f); sv = v.copy(); r = np.hypot(v[:, 0], v[:, 2] - .35)
 warp = v * 1.55 + .30 * np.stack([fbm(v * 2.3 + k * 9, 4) for k in range(3)], 1); F1, F2, ID = worley(warp); zone = ss(perlin(v * .9 + [3.1, .7, 5.2]) + .55 * ss(v[:, 0], -.2, .7) - .1, .05, .35)
 fil = 1 - ss(F2 - F1, .004, .030); vis = np.exp(-(((np.abs(v[:, 0]) - EC[0, 0]) / .27) ** 2 + ((v[:, 1] - EC[0, 1]) / .17) ** 2) ** 2) + np.exp(-((v[:, 0] / .33) ** 2 + ((v[:, 1] - MO[1]) / .17) ** 2) ** 2); front = ss(v[:, 2], .3, .9); kin = fil * zone * (1 - np.clip(vis, 0, 1)); creux = (1 - ss(F2 - F1, .02, .09)) * zone * (1 - np.clip(vis, 0, 1))
-levre = np.exp(-((v[:, 0] / .255) ** 2 + ((v[:, 1] - MO[1] + .0) / .098) ** 2) ** 3) * ss(v[:, 2], MO[2] - .25, MO[2] - .12)
+levre = np.exp(-((v[:, 0] / .255) ** 2 + ((v[:, 1] - MO[1] + .0) / (.088 - .045 * np.clip(np.abs(v[:, 0]) / .25, 0, 1) ** 1.5)) ** 2) ** 3) * ss(v[:, 2], MO[2] - .25, MO[2] - .12)
 disp = .010 * kin - .004 * creux + .0009 * fbm(v * 26, 2) + .004 * (ID - .5) * zone * (1 - np.clip(vis, 0, 1)); S.add(v + n * disp[:, None], f, 'porcelaine', np.clip(kin * 1.4, 0, 1), np.clip(.62 - .3 * creux + .25 * levre * 0, 0, 1), np.c_[levre, np.exp(-(((np.abs(v[:, 0]) - EC[0, 0]) / .30) ** 2 + ((v[:, 1] - EC[0, 1] - .02) / .15) ** 2) ** 2) * ss(v[:, 2], .8, 1.1)], (WHEAD(v[:, 1]), 0, 0))
 HW = (1., 0, 0)
 # yeux : globe noir, iris de braise

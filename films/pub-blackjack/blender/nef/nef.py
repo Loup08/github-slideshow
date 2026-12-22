@@ -31,7 +31,7 @@ class Mod:   # un module = plusieurs maillages, un par matière
         L = []
         for k, S in s.P.items():
             if not S.V: continue
-            v, f = np.concatenate(S.V), np.concatenate(S.F); me = maillage(nom + k, v, f, dict(dore=np.concatenate(S.G), teinte=np.concatenate(S.C)), None, None, conv=False); me.materials.append(dict(or_=lambda: M.matiere('or_'), obsidienne=lambda: M.matiere('obsidienne'), rubis=lambda: M.matiere('rubis'), pierre=pierre, velours=velours, chaud=lambda: lumi('chaud', (1, .55, .20), 9), froid=lambda: lumi('froid', (.25, .7, 1), 7), rouge=lambda: lumi('rouge', (1, .06, .04), 9), ecran=ecran, bougie=lambda: lumi('bougie', (1, .62, .28), 30), cristal=cristal, tapis=lambda: simple('tapis', (.010, .10, .062), .9, Sheen_Weight=.3))[k]()); L.append(me)
+            v, f = np.concatenate(S.V), np.concatenate(S.F); me = maillage(nom + k, v, f, dict(dore=np.concatenate(S.G), teinte=np.concatenate(S.C)), None, None, conv=False); me.materials.append(dict(or_=lambda: M.matiere('or_'), obsidienne=lambda: M.matiere('obsidienne'), rubis=lambda: M.matiere('rubis'), pierre=pierre, velours=velours, chaud=lambda: lumi('chaud', (1, .55, .20), 4.5), froid=lambda: lumi('froid', (.25, .7, 1), 7), rouge=lambda: lumi('rouge', (1, .06, .04), 9), ecran=ecran, bougie=lambda: lumi('bougie', (1, .62, .28), 30), cristal=cristal, tapis=lambda: simple('tapis', (.010, .10, .062), .9, Sheen_Weight=.3))[k]()); L.append(me)
         return L
 def ecran():   # écrans des machines : bandes de couleurs changeantes
     def f(b):
