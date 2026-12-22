@@ -16,3 +16,14 @@ Le salon est modelé en Python dans Blender, sa lumière est précalculée par C
 Le tournage prend 1 cœur par processus : en lancer un par cœur avec `--from` et `--to`.
 
 Fichiers : `art.js` dessins 2D · `build.py` salon · `bake.py` cuisson et export · `engine.js` image · `world.js` chargement et matières · `film.js` mise en scène · `words.js` et `overlays.js` textes · `sound.js` bande-son.
+
+## La visite du casino (`visite.html`)
+
+Un seul plan de 57 s : les portes s'ouvrent, on marche dans une grande salle pleine de monde jusqu'à la table de blackjack.
+
+1. `python people.py $MH $A/people` : 24 personnages (corps, vêtements, cheveux, squelette) fabriqués à partir des données MakeHuman, sous licence CC0 ; `$MH` est le dossier `assets` de `ara3d-data` (on n'en lit que les `.pack` et les textures).
+2. `python casino.py $T $L --bake floor,aisle,steps,shell,vault,apse,slotL,slotR,hall,st0,st1,st3,st4,st5,st6,st7 --res 1 --spp 20` (se coupe en plusieurs processus), puis `--export` et `--probes --spp 64` (lumière ambiante que reçoivent les gens).
+3. `python denoise.py $L $A`, copier `$L/salon.glb` et `$L/probes.json` dans `$A`, lier `$A/tex` à `$T`.
+4. `node shoot.js $N $A images --page visite --wav`, puis `node shoot.js $N $A images --page visite --n 8` par tranches `--from`/`--to`.
+
+Fichiers : `casino.py` grande salle · `people.py` et `people.js` personnages et poses · `salle.js` chargement, reflets du marbre, lumière ambiante · `gens.js` qui fait quoi · `visite.js` caméra et objets en mouvement · `mots.js` textes · `son.js` bande-son · `billard.js` physique de la casse (partagée avec l'autre film).

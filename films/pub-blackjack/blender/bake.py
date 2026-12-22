@@ -8,19 +8,20 @@ def camera(phi, r=2.75, eye=2.3, tz=1.42, lens=26, dist=4.25, loc=None, tgt=None
 if '--preview' in ARGS:
     W, H, spp = (int(v) for v in (opt('--size') or '360,640,24').split(',')); sc.render.resolution_x, sc.render.resolution_y, c.samples = W, H, spp
     for v in opt('--preview').split(','):
-        if v == 'hall': camera(0, loc=(HX, -7.2, 1.55), tgt=(HX, 0, 1.75), lens=48)
+        if v in globals().get('VIEWS', {}): p_, t_, l_ = VIEWS[v]; camera(0, loc=p_, tgt=t_, lens=l_)
+        elif v == 'hall': camera(0, loc=(HX, -7.2, 1.55), tgt=(HX, 0, 1.75), lens=48)
         elif v == 'over': camera(.35, r=-3.2, eye=2.6, tz=2.2, lens=62)
         elif v == 'phone': camera(0, loc=(-40, -4, 0), tgt=(-40, 0, 0), lens=30)
         elif v.startswith('z'): i = int(v[1:]); camera(i / NB * TAU, r=5.0, eye=1.75, tz=.95, dist=2.0, lens=46)
         else: camera(int(v) / NB * TAU, lens=52)
         t = time.time(); sc.render.filepath = os.path.join(OUT, f'prev_{v}.png'); bpy.ops.render.render(write_still=True); print('preview', v, round(time.time() - t, 1), flush=True)
-SIZE = dict(floor=1024, shell=2560, hall=1024, chand=0, **{f'st{i}': 1024 for i in range(8)})
+SIZE = globals().get('SIZE') or dict(floor=1024, shell=2560, hall=1024, chand=0, **{f'st{i}': 1024 for i in range(8)})
 if '--bake' in ARGS:
     import numpy as np
     todo = opt('--bake').split(','); spp = int(opt('--spp') or 48); c.use_denoising = False; c.use_adaptive_sampling = False; c.samples = spp; sc.render.bake.margin = 6
     for o in DYN: o.hide_render = True   # what moves must not leave its shadow in the light
     for k in todo:
-        o = JO[k]; t = time.time(); N = SIZE[k]; me = o.data; lm = me.uv_layers.new(name='LM'); me.uv_layers.active = lm; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        o = JO[k]; t = time.time(); N = int(SIZE[k] * float(opt('--res') or 1)); me = o.data; lm = me.uv_layers.new(name='LM'); me.uv_layers.active = lm; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=.6, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
         bpy.ops.uv.pack_islands(margin=2.0 / N, margin_method='FRACTION', rotate=True); bpy.ops.object.mode_set(mode='OBJECT'); print(k, 'uv', round(time.time() - t, 1), flush=True)
         img = bpy.data.images.new('LM_' + k, N, N, float_buffer=True, alpha=False)

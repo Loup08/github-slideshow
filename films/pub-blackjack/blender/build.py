@@ -89,7 +89,8 @@ def tube(pts, r, m, M=None, closed=False, n=12, dyn=False, name='tube', prof=Non
     P = [Vector(p) for p in pts]; N = len(P); V = []; F = []; pr = prof or [(r * math.cos(k / n * TAU), r * math.sin(k / n * TAU)) for k in range(n)]; K = len(pr); up0 = Vector((0, 0, 1))
     for i, p in enumerate(P):
         t = (P[(i + 1) % N] - P[i - 1]) if closed or 0 < i < N - 1 else (P[1] - P[0] if i == 0 else P[-1] - P[-2]); t.normalize(); up = up0 if abs(t.z) < .95 else Vector((0, 1, 0)); s = t.cross(up).normalized(); u = s.cross(t).normalized()
-        if not prof and i and False: pass
+        if not prof and i and not closed: s = (s0 - t * s0.dot(t)).normalized(); u = s.cross(t).normalized()   # pas de torsion d'un anneau à l'autre
+        s0 = s
         for a, b in pr: V.append(p + s * a + u * b)
     for i in range(N if closed else N - 1):
         for k in range(K): a, b = i * K + k, i * K + (k + 1) % K; c, d = ((i + 1) % N) * K + (k + 1) % K, ((i + 1) % N) * K + k; F.append((a, b, c, d))
