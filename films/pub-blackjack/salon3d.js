@@ -256,6 +256,10 @@ function mount(el,o){
     cones.forEach((c,i)=>{const on=P.ease?(i===idx?.09:.03):.03+.06*near(i);c.material.opacity=mix(c.material.opacity,on,P.ease?.08:1)});
     for(const f of anim)f(t,true);
     R.render(scene,cam)}
+  if(o.env){const env=new THREE.Scene(),bx=new THREE.BoxGeometry(1,1,1);env.add(new THREE.Mesh(new THREE.BoxGeometry(14,14,14),new THREE.MeshBasicMaterial({color:new THREE.Color(.04,.015,.02),side:THREE.BackSide})));
+    [[3.5,3,2.4,0,6.5,0,8,.2,8],[2,1.5,.8,-6.8,2,0,.2,3,6],[2,1.5,.8,6.8,2,0,.2,3,6],[.4,.06,.08,0,-6.8,0,12,.2,12]].forEach(([r,g2,b,x,y,z,sx,sy,sz])=>{const m=new THREE.Mesh(bx,new THREE.MeshBasicMaterial({color:new THREE.Color(r,g2,b)}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);env.add(m)});
+    const pm=new THREE.PMREMGenerator(R),et=pm.fromScene(env,.03).texture;pm.dispose();scene.environment=et;
+    scene.traverse(m=>{const ms=m.material?[].concat(m.material):[];ms.forEach(x=>{if(x.isMeshStandardMaterial)x.envMapIntensity=x.metalness>.5?o.env:o.env*.12})})}
   if(o.manual){raf=null;Object.assign(api,{canvas:cv,draw:show,resize:(w,h)=>{o.size=[w,h];fit()},repaint:()=>fontsOK.forEach(f=>f())});return api}
   frame();
 
