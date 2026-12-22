@@ -28,7 +28,7 @@ function drawScreen(t) {
   // table view
   const fg = c.createRadialGradient(SW / 2, 300, 40, SW / 2, 480, 420); fg.addColorStop(0, '#12804f'); fg.addColorStop(.6, '#0a5134'); fg.addColorStop(1, '#042818');
   rr(c, 30, 196, 540, 620, 44); c.fillStyle = fg; c.fill(); c.lineWidth = 10; c.strokeStyle = '#3a1f14'; c.stroke();
-  c.fillStyle = '#f0d78cbb'; c.font = '600 22px Cinzel, Georgia, serif'; c.fillText('BLACKJACK PAIE 3 CONTRE 2', SW / 2, 470);
+  c.fillStyle = '#f0d78cbb'; c.font = '600 22px Cinzel, Georgia, serif'; c.fillText('BLACKJACK PAIE 3 POUR 2', SW / 2, 470);
   c.font = '600 15px Cinzel, Georgia, serif'; c.fillText('LE CROUPIER TIRE À 16 ET RESTE À 17', SW / 2, 500);
   const deal = (rank, st, x, y, at, rot) => { const p = k(u, at, at + .45, E.expo); if (p <= 0) return; const w = 112, fx = mix(560, x, p), fy = mix(-60, y, p);
     c.save(); c.translate(fx + w / 2, fy + w * .7); c.rotate(mix(.6, rot, p)); c.scale(Math.abs(Math.cos((1 - p) * Math.PI / 2)) * (p < .5 ? -1 : 1) || .01, 1);
