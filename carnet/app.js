@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-window.CDF_APP_V='3.10.0';
+window.CDF_APP_V='3.11.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,8 +47,8 @@ const DEMO=typeof DEMOS==='object'?DEMOS:{};
 const demoOf=name=>DEMO[name]||null;
 const animOn=()=>S.settings.a11y.anim!==false&&!RM.matches;
 function demoFig(name){const dm=demoOf(name);if(!dm)return'';const on=animOn();
-  return`<figure class="demo"><img id="demo-img" src="demos/${dm}${on?'':'-s'}.webp" data-dm="${dm}" alt="${on?'Démonstration animée':'Position de l’exercice'} : ${esc(name)}" width="384" height="384" decoding="async"><button class="btn sm demo-pp" data-a="demopp" aria-pressed="${on}" aria-label="${on?'Mettre l’animation en pause':'Lancer l’animation'}">${on?'❚❚ Pause':'▶ Animer'}</button></figure>`}
-function pic(name,cls){const dm=demoOf(name);if(dm)return`<img class="pic ph ${cls||''}" src="demos/${dm}-s.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" width="96" height="96">`;const i=exInfo(name);const lr=libRow(name);const k=(lr&&lr[8])||PICMAP[name]||GROUP_PIC[i.g];return`<svg class="pic ${cls||''}" viewBox="0 0 48 48" aria-hidden="true" style="--gc:var(--g-${i.g})">${PICS[k]||''}</svg>`}
+  return`<figure class="demo"><img id="demo-img" src="${dm}${on?'':'-s'}.webp" data-dm="${dm}" alt="${on?'Démonstration animée':'Position de l’exercice'} : ${esc(name)}" width="384" height="384" decoding="async"><button class="btn sm demo-pp" data-a="demopp" aria-pressed="${on}" aria-label="${on?'Mettre l’animation en pause':'Lancer l’animation'}">${on?'❚❚ Pause':'▶ Animer'}</button></figure>`}
+function pic(name,cls){const dm=demoOf(name);if(dm)return`<img class="pic ph ${cls||''}" src="${dm}-s.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" width="96" height="96">`;const i=exInfo(name);const lr=libRow(name);const k=(lr&&lr[8])||PICMAP[name]||GROUP_PIC[i.g];return`<svg class="pic ${cls||''}" viewBox="0 0 48 48" aria-hidden="true" style="--gc:var(--g-${i.g})">${PICS[k]||''}</svg>`}
 
 /* ---------- état ---------- */
 const DEF_A11Y={size:'m',contrast:false,anim:true,theme:'auto',rpe:true,sound:true,vibrate:true,voice:false,countdown:true,bgAudio:false,bigTimer:false};
@@ -376,7 +376,7 @@ function renderRest(){
   if(el.dataset.mode!==mode){el.dataset.mode=mode;
     el.innerHTML=rest.over
       ?`<div class="rest-in over"><span class="rest-t" aria-hidden="true">0:00</span><span class="rest-l">Repos terminé · série suivante</span><div class="rest-btns"><button data-a="reststop">OK</button></div></div>`
-      :`<div class="rest-in" role="group" aria-label="Minuteur de repos">${ui.restBig&&demoOf(rest.label)?`<img class="rest-demo" src="demos/${demoOf(rest.label)}${animOn()?'':'-s'}.webp" alt="" width="384" height="384">`:''}<button class="rest-t" data-a="restbig" aria-label="${ui.restBig?'Réduire':'Agrandir'} le minuteur"><span class="rt-v">0:00</span></button><span class="rest-l">Repos${rest.label?' · '+esc(rest.label):''}</span><div class="rest-btns"><button data-a="restadd" data-v="-15" aria-label="Retirer 15 secondes">−15</button><button data-a="restadd" data-v="15" aria-label="Ajouter 15 secondes">+15</button><button data-a="reststop" aria-label="Passer le repos">${ui.restBig?'Passer':'✕'}</button></div><span class="bar"></span></div>`}
+      :`<div class="rest-in" role="group" aria-label="Minuteur de repos">${ui.restBig&&demoOf(rest.label)?`<img class="rest-demo" src="${demoOf(rest.label)}${animOn()?'':'-s'}.webp" alt="" width="384" height="384">`:''}<button class="rest-t" data-a="restbig" aria-label="${ui.restBig?'Réduire':'Agrandir'} le minuteur"><span class="rt-v">0:00</span></button><span class="rest-l">Repos${rest.label?' · '+esc(rest.label):''}</span><div class="rest-btns"><button data-a="restadd" data-v="-15" aria-label="Retirer 15 secondes">−15</button><button data-a="restadd" data-v="15" aria-label="Ajouter 15 secondes">+15</button><button data-a="reststop" aria-label="Passer le repos">${ui.restBig?'Passer':'✕'}</button></div><span class="bar"></span></div>`}
   if(rest.over)return;
   const left=Math.max(0,rest.end-Date.now()),s=Math.ceil(left/1000),v=el.querySelector('.rt-v'),br=el.querySelector('.bar');
   if(v)v.textContent=fmtSec(s);if(br)br.style.width=(1-left/(rest.total*1000))*100+'%';
@@ -1137,10 +1137,10 @@ const A={
   iosready:()=>{S.settings.iosTimer={...S.settings.iosTimer,on:true};S.settings.hints.ios=1;persist('settings');ui.sheet=null;renderSheet();softRender();toast("Minuteur de l'iPhone activé : test de 10 secondes.");startRest(10,'Test')},
   iostest:()=>{if(!S.settings.iosTimer.on){S.settings.iosTimer={...S.settings.iosTimer,on:true};persist('settings')}startRest(10,'Test');softRender()},
   demopp:el=>{const im=$('#demo-img');if(!im)return;const play=el.getAttribute('aria-pressed')!=='true',dm=im.dataset.dm;
-    im.src=`demos/${dm}${play?'':'-s'}.webp`;el.setAttribute('aria-pressed',play);el.textContent=play?'❚❚ Pause':'▶ Animer';el.setAttribute('aria-label',play?'Mettre l’animation en pause':'Lancer l’animation');announce(play?'Animation lancée':'Animation en pause')},
+    im.src=`${dm}${play?'':'-s'}.webp`;el.setAttribute('aria-pressed',play);el.textContent=play?'❚❚ Pause':'▶ Animer';el.setAttribute('aria-label',play?'Mettre l’animation en pause':'Lancer l’animation');announce(play?'Animation lancée':'Animation en pause')},
   demodl:async el=>{if(!('caches' in window)){toast('Ton navigateur ne permet pas de garder les animations.');return}
-    const l=Object.values(DEMO),c=await caches.open('cdf-demos');el.disabled=true;let n=0,ko=0;
-    for(const s of l){for(const f of [s+'.webp',s+'-s.webp']){const u=new URL('demos/'+f,location.href).href;try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else ko++}}catch(e){ko++}}
+    const l=[...new Set(Object.values(DEMO))],c=await caches.open('cdf-mouv');el.disabled=true;let n=0,ko=0;
+    for(const s of l){for(const f of [s+'.webp',s+'-s.webp']){const u=new URL(f,location.href).href;try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else ko++}}catch(e){ko++}}
       n++;el.textContent=`Téléchargement… ${Math.round(n/l.length*100)} %`}
     el.disabled=false;el.textContent='Animations gardées hors connexion ✓';toast(ko?`${ko} fichiers n'ont pas pu être téléchargés : réessaie avec du réseau.`:'Les animations marchent maintenant sans réseau.')},
   exinfo:el=>{const prev=ui.sheet&&ui.sheet.type==='picker'?ui.sheet:null;if(prev){const l=$('.sheet .pn');prev.scroll=l?l.scrollTop:0}ui.sheet={type:'exinfo',name:el.dataset.name,prev};renderSheet();const p=$('.sheet .pn');if(p)p.scrollTop=0},
