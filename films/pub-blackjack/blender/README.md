@@ -9,6 +9,10 @@ Le salon est modelé en Python dans Blender, sa lumière est précalculée par C
 3. `python build.py $T $L --export`, `python denoise.py $L $A`, copier `$L/salon.glb` dans `$A` et lier `$A/tex` à `$T`.
 4. `node shoot.js $N $A sortie --stills` : vignettes du récapitulatif, une seule fois.
 5. `node shoot.js $N $A images --wav`, puis `node shoot.js $N $A images --n 10` (reprend où il s'est arrêté ; `--at 4.3,20` pour quelques instants).
-6. `ffmpeg -framerate 30 -i images/f%05d.jpg -i images/mix.wav -c:v libx264 -crf 19 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest pub-blackjack.mp4`
+6. Vidéo en deux passes, vers 30 Mo (le grain de film fait vite dépasser 100 Mo en `-crf`), après avoir remonté le son :
+   `ffmpeg -i images/mix.wav -af "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=180,volume=11dB,aresample=192000,alimiter=limit=0.84:level=false,aresample=48000" son.wav`
+   puis `ffmpeg -framerate 30 -i images/f%05d.jpg -i son.wav -vf hqdn3d=1.5:1.5:4:4 -c:v libx264 -b:v 4650k -maxrate 11000k -bufsize 16000k -aq-mode 3 -pix_fmt yuv420p -pass 1|2 -c:a aac -b:a 192k -movflags +faststart pub-blackjack.mp4`
+
+Le tournage prend 1 cœur par processus : en lancer un par cœur avec `--from` et `--to`.
 
 Fichiers : `art.js` dessins 2D · `build.py` salon · `bake.py` cuisson et export · `engine.js` image · `world.js` chargement et matières · `film.js` mise en scène · `words.js` et `overlays.js` textes · `sound.js` bande-son.
