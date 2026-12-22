@@ -1,0 +1,5 @@
+env/
+ressources/
+sortie/
+__pycache__/
+*.blend*

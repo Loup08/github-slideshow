@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Le message · son de la scène 3D</title></head>
+<body>
+<!-- Sert seulement à fabriquer la bande-son de la scène Blender : node tools/render.js scene-3d-son.html son.wav --audio -->
+<canvas id="stage" width="108" height="192"></canvas><button id="go"></button><button id="again"></button><button id="play"></button><input id="seek" type="range"><button id="snd"></button><span id="time"></span>
+<script src="engine.js"></script>
+<script>
+{
+const B=4.4,C=7.3,FIN=16.65,DUR=18.4,KN=[.55,.95,1.35];
+function sound(S,out,from,base,voices){
+  const T=g=>base+(g-from),A=(g,fn)=>{if(g>=from-.001)fn(T(g))},sil=S.gain(out),amb=S.gain(sil),echo=S.echoBus(out);
+  S.rain(amb,T(0),T(FIN),.07);S.drone(amb,T(0),T(C+2.3),.05,.13);S.drone(amb,T(C+2.3),T(C+6.4),.05,.2,[36.7,38.9,55]);
+  for(const s of KN)A(s,x=>{S.knock(out,x);S.heavy(out,x,echo)});
+  A(2.6,x=>S.breath(out,x,.7,.05,1));A(3.4,x=>S.breath(out,x,.7,.04,-1));
+  A(B+.4,x=>S.metal(out,x,1.35,.13));A(B+1.55,x=>S.click(out,x,.2));A(B+1.75,x=>S.click(out,x,.16));A(B+2.12,x=>{S.click(out,x,.35);S.heavy(out,x,null)});
+  S.riser(out,T(B+.3),1.8);
+  for(let s=C+.1;s<C+2.3;s+=.62)A(s,x=>S.heart(out,x));
+  A(C+.9,x=>S.breath(out,x,1.4,.07,-1));A(C+3.2,x=>S.breath(out,x,.8,.045,1));A(C+4.7,x=>S.breath(out,x,.9,.04,-1));
+  for(const s of[2.30,2.45,2.80,4.10,4.25,4.62,5.6,5.75,6.15])A(C+s,x=>S.click(out,x,.13));
+  A(C+2.8,x=>S.creak(out,x,.8,.04,64));A(C+4.62,x=>S.creak(out,x,.9,.07,58));A(C+6.15,x=>S.sting(out,x));
+  A(C+7.15,x=>S.creak(out,x,.5,.03,95));A(C+7.74,x=>{S.breath(out,x,.32,.12,1);S.strings(out,x,1.6,.075,560)});for(let s=C+7.8;s<C+9.2;s+=.36)A(s,x=>S.heart(out,x));
+  A(FIN,x=>S.impact(out,x));S.drone(out,T(FIN),T(DUR),.07,.0001,[41.2,43.6]);
+  const v=(EP.voiceIndex||{}).c00;if(v)A(C+6.42,x=>S.voice(out,x,voices.c00,1.7));
+  /* silence total juste avant qu'elle ouvre les yeux */
+  sil.gain.setValueAtTime(1,T(C+6.3));sil.gain.linearRampToValueAtTime(.0001,T(C+6.42));sil.gain.setValueAtTime(.0001,T(C+7.7));sil.gain.linearRampToValueAtTime(1,T(C+7.8));
+}
+const EP={dur:DUR,voices:'voix/partie-2/',frame(){},sound,voiceIndex:null};window.EPISODE=EP;F.boot(EP);
+}
+</script></body></html>
