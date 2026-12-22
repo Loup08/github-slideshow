@@ -9,7 +9,9 @@ const spl = (K, T) => { let i = 0; while (i < K.length - 2 && T > K[i + 1][0]) i
 const WALKD = (() => { const a = [0]; let p = spl(PATH, 0); for (let i = 1; i <= DUR2 * 60 + 60; i++) { const q = spl(PATH, i / 60); a.push(a[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1])); p = q; } return a; })(), walkD = T => { const f = clamp(T, 0, DUR2) * 60, i = Math.floor(f); return mix(WALKD[i], WALKD[i + 1], f - i); }, speed = T => (walkD(T + .15) - walkD(T - .15)) / .3;
 const FOOT = (() => { const L = []; let n = 1; for (let i = 1; i < DUR2 * 60; i++) if (WALKD[i] >= n * STEPL) { L.push(i / 60); n++; } return L; })();
 const tgA = new THREE.Vector3(), qR = new THREE.Quaternion();
+let CAMX = null;   // une autre caméra peut prendre la main (cinema.js)
 function camAt(T) {
+  if (CAMX) return CAMX;
   const [x, y] = spl(PATH, T), l = spl(LOOK, T), fov = spl(FOV2, T)[0], amp = clamp(speed(T) / 1.1, 0, 1.1), w = walkD(T) / STEPL * Math.PI, sit = k(T, 44.2, 45.9, E.sine), st = k(T, 50.4, 52.4, E.sine); let z = rampZ(y) + mix(1.63, .16 + 1.46, sit); z = mix(z, .30 + 1.40, st) + (-.020 * Math.cos(2 * w) + .004) * amp; const side = .016 * Math.sin(w) * amp;
   const p = HW3(x + side + .006 * nz(T * .7, 3), y, z + .005 * nz(T * .8, 8)), t = HW3(l[0] + side * .5 + .02 * nz(T * .6, 1), l[1], l[2] + .010 * Math.cos(2 * w + .5) * amp + .015 * nz(T * .5, 5)); return {p, t, fov, roll: (.0045 * Math.sin(w + .3) * amp + .003 * nz(T * .5, 11)), h: [x, y, z]};
 }
