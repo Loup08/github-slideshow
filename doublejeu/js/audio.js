@@ -1,4 +1,4 @@
-/* DOUBLE JEU — sons synthétisés (aucun fichier audio) : armes, explosions, pas, interface,
+/* DOUBLE JEU — sons : armes, explosions, pas, interface (synthétisés) ; corps touchés, chutes et cris (assets/son/corps.mp3),
    et une musique dynamique qui passe de l'infiltration (nappes graves) au combat (batterie, basse). */
 (function () {
   'use strict';
@@ -31,6 +31,7 @@
     this.bb = c.createBuffer(1, n, c.sampleRate);
     const b = this.bb.getChannelData(0); let last = 0;
     for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
+    this.charge();
   };
   AU.setVol = function (v) { this.vol = v; if (this.m) this.m.gain.value = 0.85 * v; };
   AU.setMusic = function (v) { this.musV = v; if (this.mus) this.mus.gain.value = 0.22 * v; };
@@ -82,9 +83,11 @@
   };
   // d : distance ; pan : position stéréo
   AU.GUN = GUN;
+  // gain par arme, réglé en mesurant chaque tir hors ligne (force sur 0,1 s) : elles sortaient avec 35 dB d'écart
+  const GAIN = { pistol: 7, turret: 8, horloger: 6.5, cyclope: 6, smg: 6, enemy: 7, sablier: 4.5, machine: 4.8, lmg: 5.2, rifle: 4.8, launcher: 4, gramophone: 2.4, murene: 2.4, ruche: 2.2, crapaud: 2.1, gloire: 2.1, theiere: 2, bocal: 1.8, bonsai: 1.5, magnum: 2.2, narval: 1.6, shotgun: 2, sniper: 1.9, veuve: 1.6, kraken: 1.5, planetaire: 0.6 };
   AU.shot = function (w, d = 0, pan = 0) {
     if (!this.c) return;
-    const k = d <= 0 ? 1 : 1 / (1 + d * 0.09);
+    const k = (d <= 0 ? 1 : 1 / (1 + d * 0.09)) * (GAIN[w] || (GUN[w] ? 1 : GAIN.enemy));
     (GUN[w] || GUN.enemy)(k, { pan, rv: d > 0 ? 0.6 : 0.25 });
   };
   AU.boom = function (d = 0, big) {
@@ -94,12 +97,10 @@
     this.tone(55, 0.8, 0.6 * k, 'sine', 25);
     this.noise(0.08, 3000, 0.6, 0.3 * k, 'highpass');
   };
-  AU.hit = function (head) { this.tone(head ? 1600 : 1100, 0.05, 0.12, 'square'); if (head) this.tone(2400, 0.06, 0.06, 'triangle', null, 0.02); };
-  AU.kill = function () { this.tone(520, 0.16, 0.14, 'square', 200); this.noise(0.12, 600, 1, 0.12, 'lowpass'); };
   AU.hurt = function () { this.noise(0.18, 400, 0.8, 0.45, 'lowpass'); this.tone(90, 0.15, 0.2, 'sine', 50); };
-  AU.armorHit = function () { this.tone(2200, 0.05, 0.08, 'square', 1500); this.noise(0.08, 3500, 2, 0.12); };
-  AU.ricochet = function (d) { const k = 1 / (1 + d * 0.2); this.tone(2500 + Math.random() * 1500, 0.12, 0.05 * k, 'sine', 900 + Math.random() * 400); };
-  AU.impact = function (d, metal) { const k = 1 / (1 + d * 0.25); if (metal) this.tone(1800 + Math.random() * 600, 0.08, 0.05 * k, 'triangle', 900); else this.noise(0.05, 1800, 1, 0.08 * k); };
+  AU.armorHit = function () { if (this.joue('tole', { vol: 1.5, rate: 0.62, lp: 2600 })) return; this.noise(0.09, 1500, 1, 0.25); this.noise(0.14, 300, 0.8, 0.3, 'lowpass'); };
+  AU.ricochet = function (d = 0) { const k = 1 / (1 + d * 0.2); this.joue('tole', { vol: 1.3 * k, rate: 0.8, rv: 0.12 }); this.noise(0.16, 3400 + Math.random() * 1200, 7, 0.5 * k, 'bandpass', 0.015, { f2: 1300 }); };
+  AU.impact = function (d = 0, metal) { const k = 1 / (1 + d * 0.25); if (metal) { this.joue('tole', { vol: 0.8 * k, rate: 1.1 }); return; } this.noise(0.05, 1800, 1, 0.08 * k); };
   AU.door = function () { this.noise(0.6, 260, 0.6, 0.22, 'lowpass', 0, { rv: 0.3 }); this.tone(80, 0.5, 0.12, 'sawtooth', 50); };
   AU.pick = function () { this.tone(880, 0.08, 0.13, 'triangle'); this.tone(1320, 0.14, 0.13, 'triangle', null, 0.07); };
   AU.cash = function () { [1320, 1760, 2093].forEach((f, i) => this.tone(f, 0.09, 0.08, 'triangle', null, i * 0.05)); this.noise(0.15, 5000, 2, 0.05, 'bandpass', 0.05); };
@@ -117,17 +118,58 @@
     this.noise(run ? 0.07 : 0.05, f * (0.85 + Math.random() * 0.3), 1.2, run ? 0.05 : 0.03, 'bandpass');
     if (surf === 'metal') this.tone(400 + Math.random() * 120, 0.05, 0.015, 'triangle');
   };
-  AU.takedown = function () { this.noise(0.15, 300, 1, 0.3, 'lowpass'); this.tone(120, 0.12, 0.2, 'sine', 50); };
+  AU.takedown = function () { this.noise(0.15, 300, 1, 0.3, 'lowpass'); this.tone(120, 0.12, 0.2, 'sine', 50); this.joue('chair', { vol: 0.35, rate: 0.8, lp: 1800 }); this.joue('mal', { vol: 0.3, rate: 0.88, lp: 900, delay: 0.05 }); };
   AU.alert = function () { this.tone(880, 0.09, 0.09, 'square'); this.tone(1320, 0.14, 0.09, 'square', null, 0.09); };
   AU.sus = function () { this.tone(520, 0.12, 0.05, 'triangle', 620); };
   AU.nadeBounce = function (d) { const k = 1 / (1 + d * 0.2); this.tone(900, 0.05, 0.08 * k, 'triangle', 500); };
   AU.lance = function () { this.noise(0.22, 900, 1.2, 0.16, 'bandpass'); this.tone(2600, 0.03, 0.05, 'triangle', 1500, 0.02); };
   AU.pin = function () { this.tone(1800, 0.04, 0.08, 'square'); this.noise(0.05, 4000, 2, 0.08, 'bandpass', 0.05); };
+  // corps, tôles et voix : un seul fichier découpé (js/sons.js), écrit par outils/sons.py
+  AU.charge = function () {
+    if (this.att || !DJ.SONS) return; this.att = true;
+    fetch('assets/son/corps.mp3?v=7').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
+      // clic repère : chaque décodeur mp3 ajoute son propre silence au début
+      const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3); let m = 0, i0 = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); i0 = i; }
+      this.cal = i0 / b.sampleRate - 12 / 44100; this.corpsB = b;
+    }).catch(() => { this.att = false; });
+  };
+  const der = {}; let voixT = -9;
+  // o : vol, rate, pan, d (mètres : l'air mange les aigus), lp, rv, delay, n (numéro imposé)
+  AU.joue = function (k, o = {}) {
+    if (!this.c || !this.corpsB) return false; if (o.vol < 0.004) return true;
+    const L = DJ.SONS[k], c = this.c; let i = o.n != null ? o.n % L.length : Math.floor(Math.random() * L.length); if (o.n == null && L.length > 1 && i === der[k]) i = (i + 1) % L.length; der[k] = i;
+    const t = c.currentTime + (o.delay || 0), s = c.createBufferSource(), g = c.createGain(), r = (o.rate || 1) * (0.96 + Math.random() * 0.08); s.buffer = this.corpsB; s.playbackRate.value = r; g.gain.value = o.vol == null ? 1 : o.vol; let out = s;
+    const lp = Math.min(o.lp || 2e4, o.d ? 16000 / (1 + o.d * 0.09) : 2e4); if (lp < 15000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.5; out.connect(f); out = f; }
+    out.connect(g); out = g; if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); out.connect(p); out = p; }
+    out.connect(this.sfx); if (o.rv) { const v = c.createGain(); v.gain.value = o.rv; out.connect(v); v.connect(this.rev); }
+    s.start(t, L[i][0] + this.cal, L[i][1]); return true;
+  };
+  // ma balle touche : m = 'chair' | 'metal', tete ; o : d, pan. Toujours audible, même de loin
+  AU.touche = function (m, tete, o = {}) {
+    const k = Math.max(0.5, loin((o.d || 0) * 0.45)), q = { d: (o.d || 0) * 0.35, pan: (o.pan || 0) * 0.6, rv: 0.08 };
+    if (!this.corpsB) { this.noise(0.07, m === 'metal' ? 3200 : 700, 0.8, 0.35 * k, m === 'metal' ? 'bandpass' : 'lowpass'); return; }
+    if (m === 'metal') this.joue('tole', Object.assign({ vol: 1.7 * k }, q));
+    else if (tete) this.joue('tete', Object.assign({ vol: 0.85 * k }, q));
+    else this.joue('chair', Object.assign({ vol: 0.62 * k }, q));
+  };
+  // voix d'un ennemi : la même personne garde toujours la même hauteur
+  const timbre = (e) => (e.K.boss ? 0.76 : e.kind === 'h' ? 0.82 : 0.92 + ((e.id * 37) % 23) / 100);
+  AU.mal = function (e, o) { const t = this.c ? this.c.currentTime : 0; if (t - voixT < 0.35 || t - (e.malT == null ? -9 : e.malT) < 1.1 || Math.random() < 0.25) return; e.malT = voixT = t; this.joue('mal', { vol: 0.62 * loin(o.d * 0.7), rate: timbre(e), d: o.d, pan: o.pan, rv: 0.18, delay: 0.05 }); };
+  // mort : cri (jamais si la tête est touchée), sang ; moi : c'est moi qui l'ai eu
+  AU.mort = function (e, c, moi, o) {
+    const k = loin(o.d * 0.6), q = { d: o.d * 0.7, pan: o.pan, rv: 0.22 };
+    if (moi) { this.noise(0.2, 170, 0.7, 0.34, 'lowpass', 0, { f2: 55 }); this.joue('gicle', { vol: 0.34, rate: 1.05, lp: 5000, delay: 0.02 }); }
+    if (c && c.tete) { this.joue('tete', Object.assign({ vol: (moi || c.fort ? 0.4 : 0.8) * k }, q, { rate: 0.85 })); return; }
+    this.joue('chair', Object.assign({ vol: (moi ? 0.3 : 0.65) * k }, q, { rate: 0.85 })); if (this.c) voixT = this.c.currentTime;
+    this.joue('mort', Object.assign({ vol: 0.8 * k }, q, { rate: timbre(e), delay: 0.06 }));
+  };
+  // machine détruite : tôle froissée, moteur qui s'éteint, courts-circuits
+  AU.casse = function (o) { const k = loin(o.d * 0.6), p = { pan: o.pan, rv: 0.2 }; for (let i = 0; i < 3; i++) this.joue('tole', { vol: (2 - i * 0.5) * k, rate: 0.7 + i * 0.12, d: o.d, pan: o.pan, rv: 0.2, delay: i * 0.09 }); this.noise(0.7, 900, 3, 0.9 * k, 'bandpass', 0.05, Object.assign({ f2: 90 }, p)); for (let i = 0; i < 5; i++) this.noise(0.03, 4200, 1.5, 0.45 * k, 'bandpass', 0.1 + Math.random() * 0.6, p); };
   // sang et corps
   const loin = (d) => 1 / (1 + d * 0.16);
-  AU.chair = function (d) { const k = loin(d); this.noise(0.09, 500 + Math.random() * 400, 0.8, 0.13 * k, 'lowpass'); this.tone(170 + Math.random() * 60, 0.06, 0.06 * k, 'sine', 60); };
-  AU.corps = function (d) { const k = loin(d); this.noise(0.22, 260, 0.6, 0.5 * k, 'lowpass', 0, { f2: 70 }); this.tone(75, 0.16, 0.32 * k, 'sine', 36); this.noise(0.08, 1500, 1, 0.05 * k, 'bandpass', 0.05); };
-  AU.eclate = function (d) { const k = loin(d); this.noise(0.12, 900, 0.5, 0.6 * k, 'lowpass', 0, { f2: 180 }); this.noise(0.35, 1500, 1.5, 0.16 * k, 'bandpass', 0.03, { f2: 300 }); this.tone(110, 0.12, 0.3 * k, 'triangle', 40); };
+  AU.chair = function (d) { const k = loin(d); if (this.joue('chair', { vol: 0.4 * k, rate: 0.85, d })) return; this.noise(0.09, 500 + Math.random() * 400, 0.8, 0.13 * k, 'lowpass'); this.tone(170 + Math.random() * 60, 0.06, 0.06 * k, 'sine', 60); };
+  AU.corps = function (d) { const k = loin(d); if (this.joue('chute', { vol: 0.95 * k, d, rv: 0.25 })) return; this.noise(0.22, 260, 0.6, 0.5 * k, 'lowpass', 0, { f2: 70 }); this.tone(75, 0.16, 0.32 * k, 'sine', 36); this.noise(0.08, 1500, 1, 0.05 * k, 'bandpass', 0.05); };
+  AU.eclate = function (d) { const k = loin(d); this.joue('gicle', { vol: 0.75 * k, d, rv: 0.2 }); if (this.joue('tete', { vol: 0.9 * k, rate: 0.8, d })) return; this.noise(0.12, 900, 0.5, 0.6 * k, 'lowpass', 0, { f2: 180 }); this.noise(0.35, 1500, 1.5, 0.16 * k, 'bandpass', 0.03, { f2: 300 }); this.tone(110, 0.12, 0.3 * k, 'triangle', 40); };
   AU.metalChute = function (d) { const k = loin(d); this.tone(1500 + Math.random() * 500, 0.05, 0.05 * k, 'square', 700); this.noise(0.07, 2600, 2, 0.14 * k, 'bandpass'); this.tone(320, 0.07, 0.07 * k, 'triangle', 160); };
   AU.scan = function () { this.tone(400, 0.6, 0.12, 'sine', 1600, 0, null, { att: 0.05 }); this.tone(800, 0.6, 0.06, 'sine', 3200, 0.05); };
   AU.rage = function () { this.noise(0.6, 200, 0.5, 0.4, 'lowpass', 0, { brown: true }); this.tone(60, 0.6, 0.4, 'sawtooth', 120); };

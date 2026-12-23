@@ -152,10 +152,10 @@ body.stand :is(#lives,#cash,#mark){display:none!important}body.stand #dgt{displa
 #xh::before,#xh::after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #xh::before{left:11px;top:0;width:2px;height:24px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
 #xh::after{top:11px;left:0;height:2px;width:24px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
-#hm{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:0;transition:opacity .2s}
+#hm{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:0}
 #hm::before,#hm::after{content:"";position:absolute;left:14px;top:-2px;width:2px;height:34px;background:#fff;transform:rotate(45deg);clip-path:polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%)}
 #hm::after{transform:rotate(-45deg)}
-#hm.on{opacity:1;transition:none}#hm.k::before,#hm.k::after{background:#ff3030}
+#hm.on{animation:hm .25s ease-out}#hm.on.k{animation:hm .45s ease-out}@keyframes hm{0%{opacity:1;transform:scale(1.35)}35%{opacity:1;transform:none}100%{opacity:0}}#hm.k::before,#hm.k::after{background:#ff3030}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(170,0,0,.7) 100%);opacity:0}
 #down{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:400 30px "Archivo Black";text-shadow:0 3px 0 #000;color:#ff6a5e}
 #down small{font:700 20px "Barlow Condensed";color:#fff}
@@ -396,24 +396,25 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
 <div id="rot">Tourne ton téléphone<br>en mode paysage ↻</div>
 <div id="load"><span id="loadT">Chargement…</span></div>
 
-<script src="lib/three.min.js?v=6"></script>
-<script src="lib/peerjs.min.js?v=6"></script>
-<script src="js/gfx.js?v=6"></script>
-<script src="js/matieres.js?v=6"></script>
-<script src="js/lieux.js?v=6"></script>
-<script src="js/lumiere.js?v=6"></script>
-<script src="js/models.js?v=6"></script>
-<script src="js/rayon.js?v=6"></script>
-<script src="js/engine.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/levels.js?v=6"></script>
-<script src="js/procgen.js?v=6"></script>
-<script src="js/gore.js?v=6"></script>
-<script src="js/maudites.js?v=6"></script>
-<script src="js/curiosites.js?v=6"></script>
-<script src="js/inventions.js?v=6"></script>
-<script src="js/net.js?v=6"></script>
-<script src="js/duel.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
+<script src="lib/three.min.js?v=7"></script>
+<script src="lib/peerjs.min.js?v=7"></script>
+<script src="js/gfx.js?v=7"></script>
+<script src="js/matieres.js?v=7"></script>
+<script src="js/lieux.js?v=7"></script>
+<script src="js/lumiere.js?v=7"></script>
+<script src="js/models.js?v=7"></script>
+<script src="js/rayon.js?v=7"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/sons.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/levels.js?v=7"></script>
+<script src="js/procgen.js?v=7"></script>
+<script src="js/gore.js?v=7"></script>
+<script src="js/maudites.js?v=7"></script>
+<script src="js/curiosites.js?v=7"></script>
+<script src="js/inventions.js?v=7"></script>
+<script src="js/net.js?v=7"></script>
+<script src="js/duel.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
 </body>
 </html>

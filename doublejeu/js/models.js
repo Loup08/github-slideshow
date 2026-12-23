@@ -76,7 +76,7 @@
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
     for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=6').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=7').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
