@@ -168,8 +168,8 @@ function titles(ts){
   const c=F.ctx();
   if(ts>.5&&ts<3.4){
     const out=clamp((3.35-ts)/.4),word='LE MESSAGE';F.screen(c);c.font='118px "Special Elite", Georgia, serif';c.textAlign='left';c.textBaseline='alphabetic';let x=540-c.measureText(word).width/2;
-    [...word].forEach((ch,i)=>{const u=clamp((ts-.5-i*.07)/.2),fl=hash(Math.floor(ts*20)+i*31)<.1?.35:1;c.fillStyle=`rgba(236,232,222,${u*out*fl})`;c.fillText(ch,x,1420);x+=c.measureText(ch).width});
-    F.textAt('PARTIE 2 · LA PORTE',540,1496,'700 42px Inter, system-ui, sans-serif',`rgba(255,72,58,${clamp((ts-1.35)/.3)*out})`);
+    [...word].forEach((ch,i)=>{const u=clamp((ts-.5-i*.07)/.2),fl=hash(Math.floor(ts*20)+i*31)<.1?.35:1;c.fillStyle=`rgba(236,232,222,${u*out*fl})`;c.fillText(ch,x,F.plate?760:1420);x+=c.measureText(ch).width});
+    F.textAt('PARTIE 2 · LA PORTE',540,F.plate?836:1496,'700 42px Inter, system-ui, sans-serif',`rgba(255,72,58,${clamp((ts-1.35)/.3)*out})`);
   }
   if(ts>=CARD){
     const u=clamp((ts-CARD)/.4),u2=clamp((ts-CARD-.7)/.2),fl=ts<CARD+1.4&&hash(Math.floor(ts*18))<.45?.25:1,u3=clamp((ts-CARD-1.7)/.5);
