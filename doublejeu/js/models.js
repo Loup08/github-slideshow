@@ -76,7 +76,7 @@
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
     for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=4').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=5').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
@@ -88,6 +88,8 @@
   }
   MD.matiere = (src) => matiere(src);
   MD.majEnv = (e) => { if (DJ.GORE) DJ.GORE.majEnv(e); DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
+  // un corps effacé quitte la scène et rend sa mémoire (la géométrie et les programmes restent partagés)
+  MD.libere = (g) => { if (g.parent) g.parent.remove(g); g.traverse((o) => { if (!o.isSkinnedMesh) return; if (o.skeleton) o.skeleton.dispose(); if (o.material.defines && 'ECL' in o.material.defines) { const i = mats.indexOf(o.material); if (i >= 0) mats.splice(i, 1); } }); };
   MD.oublie = () => { mats.length = 0; for (const k in armeM) delete armeM[k]; };
   const armeM = {};
   function matArme(k, src, monde) { const key = k + src.name + (monde ? '@' : ''); return (armeM[key] = armeM[key] || matiere(src, null, monde)); }
@@ -136,8 +138,9 @@
   MD.anim = function (g, dt, st) {
     const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
     // couleur d'impact / rage
-    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.28 * Math.min(1, u.hurtT * 8), 0.015, 0.005); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
-    if (!u.mix) return;
+    if (u.hurtT > 0 && !u.gelV) { u.hurtT -= dt; u.ecl.value.setRGB(0.085 * Math.min(1, u.hurtT * 8), 0.004, 0.002); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
+    if (u.gelV) { const k = u.statue ? 1 : 0.7; u.ecl.value.r += 0.004 * k; u.ecl.value.g += 0.02 * k; u.ecl.value.b += 0.045 * k; } else if (u.lentV) { u.ecl.value.r += 0.026; u.ecl.value.g += 0.012; } else if (u.acV) { u.ecl.value.g += 0.03; u.ecl.value.r += 0.008; }
+    if (!u.mix || st.fige) return;
     const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z) / (DJ.GFX.zoomK || 1), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
     // vitesse réelle, et sens de la marche
     if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
@@ -243,7 +246,7 @@
     if (c !== u.c) { u.c = c; u.rt = 0; u.fu = u.c0 ? 1 : 0; u.c0 = 1; if (u.fu) for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; (d.p1 = d.p1 || new T.Vector3()).copy(o.position); (d.q1 = d.q1 || new T.Quaternion()).copy(o.quaternion); } }
     if (c === 'repos') { u.rt += dt; k = (u.rt / P.repos.d) % 1; }
     piste(P[c].p.arme, k, u.corps); for (const n in u.pi) if (P[c].p[n]) piste(P[c].p[n], k, u.pi[n]); else { u.pi[n].position.copy(u.pi[n].userData.b0); u.pi[n].quaternion.identity(); }
-    if (u.fu > 0) { u.fu = Math.max(0, u.fu - dt / (c === 'tir' ? 0.04 : 0.12)); const f = u.fu * u.fu * (3 - 2 * u.fu); for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; if (d.p1.distanceToSquared(o.position) < 0.25) { o.position.lerp(d.p1, f); o.quaternion.slerp(d.q1, f); } } }
+    if (u.fu > 0) { u.fu = Math.max(0, u.fu - dt / (c === 'tir' ? 0.04 : 0.12)); const f = u.fu * u.fu * (3 - 2 * u.fu); for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; if (d.p1.distanceToSquared(o.position) < 0.25 && Math.abs(d.q1.dot(o.quaternion)) > 0.25) { o.position.lerp(d.p1, f); o.quaternion.slerp(d.q1, f); } } }
     if (P.caches) for (const n of P.caches) if (u.pi[n]) u.pi[n].visible = c === 'reload' && !!rel;
     if (u.mix) { const ca = c === 'repos' ? 'reload' : c, ka = c === 'repos' ? 0 : k; for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === ca ? 1 : 0); a.time = Math.min(ka, 0.9995) * a.getClip().duration; } u.mix.update(0); }
   };

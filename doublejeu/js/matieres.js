@@ -4,7 +4,7 @@
   const DJ = (window.DJ = window.DJ || {});
   const T = THREE;
   const A = (DJ.A = { inf: null, q: 1, pret: false });
-  const V = '?v=4';
+  const V = '?v=5';
   const vide = (r, g, b, a = 255, srgb) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   /* ---------------------------------------------------------------- éclairage commun à tous les matériaux */
@@ -156,7 +156,7 @@
   A.patche = function (m, o) {
     const def = (m.defines = m.defines || {}); def.STANDARD = '';
     if (o.sonde !== false) def.SONDE = '';
-    if (o.p3) def.P3 = ''; if (o.couches) def.COUCHES = ''; if (o.macro) def.MACRO = o.macro.toFixed(3); if (o.mouille) def.MOUILLE = ''; if (o.reflet) def.REFLET = ''; if (o.monde) def.MONDE = '';
+    if (o.p3) def.P3 = ''; if (o.couches) def.COUCHES = ''; if (o.macro) def.MACRO = o.macro.toFixed(3); if (o.mouille) def.MOUILLE = ''; if (o.reflet) def.REFLET = ''; if (o.monde) def.MONDE = ''; if (o.ecl) def.ECL = '';
     m.onBeforeCompile = (s) => {
       if (o.monde) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace(/inverseTransformDirection\(\s*reflectVec\s*,\s*viewMatrix\s*\)/g, 'versMonde(reflectVec)'));
       Object.assign(s.uniforms, U);
@@ -166,7 +166,7 @@
       if (o.couches) { s.uniforms.uCC = A.cc; s.uniforms.uCP = A.cp; s.uniforms.uMet = A.met; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VS_P).replace('#include <fog_vertex>', '#include <fog_vertex>' + VS_F);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FS_P).replace('#include <map_fragment>', FS_MAP).replace('#include <roughnessmap_fragment>', FS_RUG).replace('#include <metalnessmap_fragment>', FS_MET)
-        .replace('#include <normal_fragment_maps>', FS_NOR).replace('#include <lights_fragment_maps>', FS_LUM.replace('uSDz', '2.5')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uEcl;');
+        .replace('#include <normal_fragment_maps>', FS_NOR).replace('#include <lights_fragment_maps>', FS_LUM.replace('uSDz', '2.5')).replace('#include <emissivemap_fragment>', o.ecl ? '#include <emissivemap_fragment>\n { float fz = 1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.); totalEmissiveRadiance += uEcl * (0.22 + 2.6 * fz * fz + 2.2 * dot(diffuseColor.rgb, vec3(.333))); }' : '#include <emissivemap_fragment>\n totalEmissiveRadiance += uEcl;');
     };
     m.customProgramCacheKey = () => Object.keys(def).sort().map((k) => k + def[k]).join('|');
     return m;

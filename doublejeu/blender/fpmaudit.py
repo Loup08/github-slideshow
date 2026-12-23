@@ -225,6 +225,8 @@ DUREE = dict(grenade=(1.10, .1), murene=(2.3, .32), kraken=(2.4, .55), horloger=
 REPOS = dict(grenade=1., murene=4.2, kraken=5.0, horloger=2.0, cyclope=7.0, ruche=5.0, gloire=3.6, veuve=5.5)
 NTIR = dict(grenade=1, murene=8, kraken=12, horloger=4, cyclope=2, ruche=8, gloire=10, veuve=30)
 CACHES = dict(murene=['poisson'], kraken=['cartouches', 'douilles'], cyclope=['oeil2'], ruche=['cadre2'], gloire=['briquet', 'capot'], veuve=['cocon'])
+if __name__ == '__main__': import sys; sys.modules['fpmaudit'] = sys.modules['__main__']
+import fpcurio as FC; [d.update(e) for d, e in ((ARMES, FC.ARMES), (DUREE, FC.DUREE), (REPOS, FC.REPOS), (NTIR, FC.NTIR), (CACHES, FC.CACHES))]     # deuxième collection
 CLIPS = {k: dict(reload=(DUREE[k][0], lambda t, f=f: f('reload', t)), tir=(DUREE[k][1], lambda t, f=f: f('tir', t)), repos=(REPOS[k], lambda t, f=f: f('repos', t))) for k, f in ARMES.items()}
 
 if __name__ == '__main__':          # contrôle : continuité des pistes

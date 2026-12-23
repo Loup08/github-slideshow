@@ -296,10 +296,13 @@ def run(k, S=1024):
         for o in L:
             shade(o)
         O[n] = join(L, n); shade(O[n]) if False else None; unwrap(O[n], 50)
-    objs = list(O.values()); pack(objs, .003); log(k, 'tris', {n: tris(o) for n, o in O.items()})
-    A = bake_self(objs, S, 10); F = write_tex(A, 'w_' + k); log('cuit %.2f' % A['mask'].mean())
+    objs = list(O.values()); pack(objs, .003); log(k, 'tris', {n: tris(o) for n, o in O.items()}, sum(tris(o) for o in objs)); iso = [O[n] for n in (r_[4] if len(r_) > 4 else ())]
+    for i, o in enumerate(iso): o.data.transform(Matrix.Translation((1.5 * (i + 1), 0, 0)))     # pièces cuites à l'écart : aucune ombre des voisines
+    A = bake_self(objs, S, 10)
+    for i, o in enumerate(iso): o.data.transform(Matrix.Translation((-1.5 * (i + 1), 0, 0)))
+    F = write_tex(A, 'w_' + k); log('cuit %.2f' % A['mask'].mean())
     # version 3e personne (allégée)
-    lo = join_copy([o for n, o in O.items() if n not in hors], 'loin'); tgt = 1400
+    lo = join_copy([o for n, o in O.items() if n not in hors and not n.startswith('vitre')], 'loin'); tgt = 1400
     if tris(lo) > tgt:
         mod(lo, 'DECIMATE', ratio=tgt / tris(lo))
     p = Pack(F, 'arme'); r = p.empty('arme'); 

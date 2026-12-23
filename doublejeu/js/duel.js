@@ -4,7 +4,7 @@
   'use strict';
   const DJ = (window.DJ = window.DJ || {}), T = window.THREE, A = DJ.A, E = DJ.E, GFX = DJ.GFX, MD = DJ.MD, AU = DJ.AU, RN = Math.random;
   const M = (DJ.DUEL = { on: false });
-  const V = '?v=4', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
+  const V = '?v=5', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
   const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
   const $ = (id) => document.getElementById(id);
   const BUT = 5;
@@ -20,7 +20,7 @@
   ];
   M.mission = function (i) {
     const c = M.CARTES[i] || M.CARTES[0];
-    return { id: 'duel_' + c.id, type: 'duel', libre: true, carte: c, name: c.name, img: c.img, theme: Object.assign({}, c.theme), stages: [], init: {}, brief: [c.desc, `Un contre un, tous les deux avec La Veuve. Le premier à ${BUT} éliminations gagne.`, "Une balle dans la tête tue net. Au corps, il en faut deux. Le reflet de la lunette trahit celui qui vise trop longtemps : tirez, puis changez de place."] };
+    return { id: 'duel_' + c.id, type: 'duel', libre: true, carte: c, name: c.name, img: c.img, theme: Object.assign({}, c.theme), stages: [], init: {}, brief: [c.desc, `Un contre un, chacun avec le fusil de son choix : La Veuve ou Le Narval. Le premier à ${BUT} éliminations gagne.`, "Une balle dans la tête tue net. Au corps, il en faut deux. Le reflet de la lunette trahit celui qui vise trop longtemps : tirez, puis changez de place."] };
   };
 
   /* ================================================================ chargement */
@@ -28,7 +28,7 @@
   const image = (u) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + u)); i.src = u + V; });
   M.prepare = async function (Mi, looks, av) {
     const a = (k, t) => av && av(k, t); await A.init((k) => a(k * 0.4, 'Décors')); A.libere([]);
-    let n = 0; const id = Mi.carte.id, pas = (p) => p.then((r) => { a(0.4 + 0.12 * ++n, 'Carte'); return r; }), chars = pas(MD.charge([...new Set(looks)], looks[0], ['veuve']));
+    let n = 0; const id = Mi.carte.id, pas = (p) => p.then((r) => { a(0.4 + 0.12 * ++n, 'Carte'); return r; }), chars = pas(MD.charge([...new Set(looks)], looks[0], ['veuve', 'narval']));
     if (!paquet || paquet.id !== id) {
       paquet = null; const [u, lum, ciel] = await Promise.all([pas(fetch('assets/duel/' + id + '.carte' + V).then((r) => { if (!r.ok) throw new Error('carte ' + id); return r.arrayBuffer(); }).then((b) => { const x = new Uint8Array(b); return x[0] === 0x1f ? T.gunzip(x) : x; })), pas(image('assets/duel/' + id + '_lum.webp')), pas(image('assets/duel/' + id + '_ciel.webp'))]);
       const b = u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength), nj = new DataView(b).getUint32(0, true); paquet = { id, J: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, nj))), b, o: 4 + nj, lum, ciel };
@@ -163,7 +163,7 @@
   const HAUTEUR = 1.62, BAS = 0.98;
   M.debut = function (o) {
     M.on = true; const P = P_(), R = R_(), L = G.L; D = M.D = { s: (o && o.score) || [0, 0], seul: !DJ.net.connected, fin: false, t: 0, tir: 0, robot: null, mort: null, cam: null, series: 0, corps: null, lueur: null, dist: 0, tetes: [0, 0], best: [0, 0] };
-    Object.assign(P, { y: 0, vy: 0, acc: false, ak: 0, sol: true, hp: 100, max: 100, armor: 0, armorMax: 0, owned: ['veuve'], w: 'veuve', nades: 0, bag: null }); P.ammo.veuve = { mag: 5, res: Infinity };
+    Object.assign(P, { y: 0, vy: 0, acc: false, ak: 0, sol: true, hp: 100, max: 100, armor: 0, armorMax: 0, nades: 0, bag: null }); for (const w of ['veuve', 'narval']) P.ammo[w] = { mag: DJ.MAU.WEAP[w].mag, res: Infinity };
     Object.assign(R, { y: 0, ty: 0, acc: 0, ak: 0, lu: 0, w: 'veuve', mort: false, hp: 100 }); MD.tient(R.model, 'veuve'); R.tag.visible = false; R.tag.material.opacity = 0;
     place(P, G.me, 0); const s = L.spawns[1 - G.me][0]; R.x = R.tx = s.x; R.z = R.tz = s.z; R.y = R.ty = s.y; R.yaw = R.tyaw = s.a;
     D.lueur = new T.Sprite(new T.SpriteMaterial({ map: eclat(), color: new T.Color(2.2, 2.3, 2.6), blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); D.lueur.visible = false; D.lueur.renderOrder = 12; scene.add(D.lueur);
@@ -228,7 +228,7 @@
   // quelqu'un tombe : qui = numéro du joueur mort
   function tombe(qui, m) {
     const moi = qui === G.me, R = R_(), P = P_(), tete = m.z === 'head', av = 1 - qui, dist = Math.hypot(m.p[0] - m.o[0], m.p[1] - m.o[1], m.p[2] - m.o[2]); let mo;
-    if (moi) { if (D.corps) scene.remove(D.corps); mo = D.corps = MD.human(P.look); MD.tient(mo, 'veuve'); mo.position.set(P.x, P.y, P.z); mo.rotation.y = P.yaw; scene.add(mo); D.corpsT = 0; } else { mo = R.model; R.mort = true; R.deadT = 0; R.x = R.tx = m.w[0]; R.y = R.ty = m.w[1]; R.z = R.tz = m.w[2]; mo.position.set(R.x, R.y, R.z); }
+    if (moi) { if (D.corps) scene.remove(D.corps); mo = D.corps = MD.human(P.look); MD.tient(mo, P.w); mo.position.set(P.x, P.y, P.z); mo.rotation.y = P.yaw; scene.add(mo); D.corpsT = 0; } else { mo = R.model; R.mort = true; R.deadT = 0; R.x = R.tx = m.w[0]; R.y = R.ty = m.w[1]; R.z = R.tz = m.w[2]; mo.position.set(R.x, R.y, R.z); }
     const go = () => { if (mo.userData.os) DJ.GORE.mort(mo, mo.position.x, mo.position.y, mo.position.z, mo.rotation.y, { dx: m.v[0], dz: m.v[2], tete, fort: true }); };
     if (!moi) { if (m.z !== 'chute') { D.tetes[G.me] += tete ? 1 : 0; D.best[G.me] = Math.max(D.best[G.me], dist); D.series++; api.hitmark(true); } } else D.series = 0;
     if (G.mode !== 'guest') { D.s[av]++; const fin = D.s[av] >= BUT; if (!D.robot) DJ.net.send({ t: 'ds', s: D.s, fin, m, qui }); marque(fin, qui, m, dist); if (fin) { finale(qui, m, mo, go); return; } } else D.attend = { qui, m, mo, go };
@@ -273,7 +273,7 @@
   };
 
   /* ================================================================ chaque image */
-  M.position = function (m) { const R = R_(); if (!R || R.mort) return; if (!R.seen) { R.x = m.x; R.y = m.y; R.z = m.z; R.seen = true; } R.tx = m.x; R.ty = m.y; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.mv = !!m.mv; R.run = !!m.run; R.acc = !!m.ac; R.lu = !!m.lu; R.rel = !!m.rl; };
+  M.position = function (m) { const R = R_(); if (!R || R.mort) return; if (!R.seen) { R.x = m.x; R.y = m.y; R.z = m.z; R.seen = true; } R.tx = m.x; R.ty = m.y; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.mv = !!m.mv; R.run = !!m.run; R.acc = !!m.ac; R.lu = !!m.lu; R.rel = !!m.rl; if (m.w && m.w !== R.w && DJ.MAU.WEAP[m.w]) { R.w = m.w; MD.tient(R.model, m.w); } };
   M.adversaire = function (dt) { // interpolation et animation de l'autre tireur
     const R = R_(); if (!R || !R.seen) { if (R) R.model.visible = false; return; } R.model.visible = !(D && D.cam && !D.cam.chute && D.cam.t >= 0.15 && P_().out && !D.fina); R.tag.visible = false; if (R.bagM) R.bagM.visible = false; if (R.mort) return; const k = Math.min(1, dt * 16);
     if (!D.robot) { if (Math.hypot(R.tx - R.x, R.tz - R.z) > 5) { R.x = R.tx; R.z = R.tz; R.y = R.ty; } R.x += (R.tx - R.x) * k; R.z += (R.tz - R.z) * k; R.yaw += wrap(R.tyaw - R.yaw) * k; } R.model.position.set(R.x, R.y, R.z); R.model.rotation.y = R.yaw; if (R.model.userData.probe) R.model.userData.probe.setRGB(1, 1, 1);

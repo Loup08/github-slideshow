@@ -325,6 +325,20 @@
       ],
     };
   };
+  // le stand de tir : trois couloirs, des cibles qui reviennent, toutes les armes en libre-service
+  PROC.stand = function () {
+    const W = 15, H = 18, g = DJ.GRID(W, H); g.room(1, 1, W - 2, H - 2, '.');
+    for (const x of [4, 10]) for (const y of [3, 6, 9]) g.put(x, y, 'p');
+    for (const [x, y] of [[2, 5], [7, 7], [12, 4], [6, 11]]) g.put(x, y, 'c');
+    for (const [x, y] of [[7, 2], [2, 8], [12, 8], [7, 9], [2, 14], [12, 14], [7, 13], [2, 2], [12, 2]]) g.put(x, y, '*');
+    g.put(6, 15, '1').put(8, 15, '2');
+    return {
+      id: 'stand', type: 'stand', name: 'Le stand de Lou', img: 'img/m_stand.jpg', theme: Object.assign({}, DJ.THEMES.museum), map: g.rows(), par: 0, legend: {}, stages: [{ text: 'Essaie toutes les armes : bouton ARMES', cond: { never: true } }],
+      // [genre, case x, case y, amplitude du va-et-vient en mètres]
+      cibles: [['g', 7, 10, 0], ['h', 2.6, 7, 0], ['q', 12, 7, 0], ['g', 7, 5, 2.6], ['w', 2.4, 3.4, 1.6], ['n', 11.8, 2.6, 1.4], ['g', 6.2, 3, 0], ['g', 7.8, 3, 0], ['o', 7, 6.4, 3]],
+      brief: ["Sous le bar, Lou a gardé l'ancien stand de tir. Toutes les armes du jeu y sont en libre-service, même celles que tu n'as pas encore achetées.", 'Les cibles ne tirent pas et reviennent toutes seules. Les munitions sont infinies, et les dégâts de chaque tir s’affichent.', 'Le bouton ARMES ouvre le râtelier. Prends, tire, compare, puis achète ce qui te plaît à La Planque.'],
+    };
+  };
   // composition d'une vague du Siège
   PROC.wave = function (n) {
     const pool = ['g'];

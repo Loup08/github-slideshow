@@ -93,6 +93,13 @@ input{font:700 22px "Barlow Condensed",system-ui;background:#0d1020;color:var(--
 .medal b{color:var(--gold);margin-left:auto}
 #shopList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
 #shopList h3{grid-column:1/-1;font-size:20px;margin-top:8px;color:var(--gold)}
+.mc.st1{grid-column:1/-1}#bFus button{padding:5px 12px}#bFus button.sel{border-color:var(--gold);color:var(--gold)}
+#bArs,#dgt{display:none}body.stand #bArs{display:block;position:absolute;top:calc(10px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:3;pointer-events:auto;padding:9px 20px;font-weight:800;letter-spacing:.06em;border-color:var(--gold);color:var(--gold);background:rgba(10,12,24,.72)}
+body.stand :is(#lives,#cash,#mark){display:none!important}body.stand #dgt{display:block;position:absolute;left:calc(50% + 34px);top:calc(50% - 46px);font:900 26px/1 "Archivo Black",system-ui,sans-serif;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;pointer-events:none}#dgt.on{animation:dgt .9s ease-out}#dgt.z{color:#ffc928!important}@keyframes dgt{0%{opacity:1;transform:scale(1.35)}15%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.si img{width:104px;height:52px;object-fit:contain;flex:none;margin:-4px 0}.si span{flex:1}#arsL img{display:block;width:100%;height:58px;object-fit:contain}#bFus button{display:inline-flex;align-items:center;gap:8px}#brief #bFus{flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px}#brief #bFus img{border:0;border-radius:0;box-shadow:none;background:none;margin:0;width:92px;height:46px;object-fit:contain}
+@media (max-height:520px){#tabs button{font-size:15px;padding:8px 11px}body.stand #toasts{top:52px;width:min(58vw,520px)}body.stand #toasts div{font-size:14px}}
+#arsenal .card{max-width:860px}#arsL{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:7px}#arsL h4{grid-column:1/-1;color:var(--gold);margin:6px 0 0;font-size:17px}#arsL button{text-align:left;padding:9px 11px;min-height:48px}#arsL b,#arsL small{display:block}#arsL small{color:var(--dim)}#arsL button.sel{border-color:var(--gold)}
+#lunette.gel svg{filter:hue-rotate(205deg) saturate(1.1) brightness(1.35)}
 .si{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 12px}
 .si span b{display:block;font-size:18px}.si span small{color:var(--dim);font-weight:500;font-size:15px}
 .si em{font-style:normal;color:#7dff9e;white-space:nowrap}
@@ -295,7 +302,7 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
       <img id="bImg" alt="">
       <div class="btext"><div id="bText"></div>
         <div class="row"><button class="main" id="bReady">Prêt !</button><button id="bBack">Retour</button></div>
-        <div class="st" id="bRdy"></div>
+        <div class="st" id="bFus"></div><div class="st" id="bRdy"></div>
       </div>
     </div>
   </div>
@@ -316,7 +323,7 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
   <div class="wrap">
     <div class="row" style="justify-content:space-between">
       <div><div class="st">Le bar de Lou, porte du fond</div><h2 style="font-size:clamp(30px,5vw,48px)">La Planque</h2></div>
-      <div class="row"><span class="money" id="shopMoney"></span><button class="main" id="shopBack">Retour</button></div>
+      <div class="row"><span class="money" id="shopMoney"></span><button id="shopStand">Essayer au stand de tir</button><button class="main" id="shopBack">Retour</button></div>
     </div>
     <div class="st">Chacun achète avec son propre argent. Les armes trouvées en mission sont gardées pour toujours.</div>
     <div id="shopList"></div>
@@ -360,6 +367,7 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
   <div class="tb" id="bVise">VISER</div>
   <div class="tb" id="bPing">◆</div>
   <div class="tb" id="bFl">🔦</div>
+  <button id="bArs">ARMES</button><div id="dgt"></div>
 </div>
 
 <div class="modal" id="pause"><div class="card">
@@ -372,6 +380,8 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
   <label>Effets sonores <input type="range" id="sfxV" min="0" max="1" step="0.1"></label>
   <div class="row" style="margin-top:12px"><button class="main" id="pResume">Reprendre</button><button id="pQuit">Abandonner la mission</button></div>
 </div></div>
+
+<div class="modal" id="arsenal"><div class="card"><div class="row" style="justify-content:space-between"><h3>Le râtelier de Lou</h3><button class="main" id="arsX">Fermer</button></div><div id="arsL"></div></div></div>
 
 <div class="modal" id="note"><div class="card"><h3 id="nT"></h3><pre id="nX"></pre><button id="nOk">Fermer</button></div></div>
 
@@ -386,21 +396,22 @@ body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0
 <div id="rot">Tourne ton téléphone<br>en mode paysage ↻</div>
 <div id="load"><span id="loadT">Chargement…</span></div>
 
-<script src="lib/three.min.js?v=4"></script>
-<script src="lib/peerjs.min.js?v=4"></script>
-<script src="js/gfx.js?v=4"></script>
-<script src="js/matieres.js?v=4"></script>
-<script src="js/lieux.js?v=4"></script>
-<script src="js/lumiere.js?v=4"></script>
-<script src="js/models.js?v=4"></script>
-<script src="js/engine.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/levels.js?v=4"></script>
-<script src="js/procgen.js?v=4"></script>
-<script src="js/gore.js?v=4"></script>
-<script src="js/maudites.js?v=4"></script>
-<script src="js/net.js?v=4"></script>
-<script src="js/duel.js?v=4"></script>
-<script src="js/game.js?v=4"></script>
+<script src="lib/three.min.js?v=5"></script>
+<script src="lib/peerjs.min.js?v=5"></script>
+<script src="js/gfx.js?v=5"></script>
+<script src="js/matieres.js?v=5"></script>
+<script src="js/lieux.js?v=5"></script>
+<script src="js/lumiere.js?v=5"></script>
+<script src="js/models.js?v=5"></script>
+<script src="js/engine.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/levels.js?v=5"></script>
+<script src="js/procgen.js?v=5"></script>
+<script src="js/gore.js?v=5"></script>
+<script src="js/maudites.js?v=5"></script>
+<script src="js/curiosites.js?v=5"></script>
+<script src="js/net.js?v=5"></script>
+<script src="js/duel.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
 </body>
 </html>

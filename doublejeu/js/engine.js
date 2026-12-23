@@ -109,7 +109,7 @@
     sl.push('acier'); if (st.facade) sl.push('bossage'); if (st.toit) sl.push('ocre', 'tuile'); if (st.loin === 'colline') sl.push('carrelage'); if (st.loin === 'route') sl.push('route', 'herbe');
     const slots = [...new Set(sl)].filter((s) => s !== 'lum');
     A.libere(slots); let n = 0; const tot = slots.length + 1; const pas = (p) => p.then((r) => { n++; av(0.3 + (0.4 * n) / tot, 'Matières'); return r; });
-    const kinds = new Set(looks || []); L.enemies.forEach((e) => kinds.add(e.kind)); JSON.stringify([M.stages, M.reinf, M.type === 'siege' || M.contract ? 'ghnqwoB' : '', M.type === 'chase' ? 'm' : ''], (k, v) => { if (k === 'kind' && typeof v === 'string') for (const c of v) kinds.add(c); return v; }); if (M.type === 'siege' || M.contract) for (const c of 'ghnqwB') kinds.add(c); if (M.type === 'chase') kinds.add('m');
+    const kinds = new Set(looks || []); L.enemies.forEach((e) => kinds.add(e.kind)); JSON.stringify([M.stages, M.reinf, M.type === 'siege' || M.type === 'stand' || M.contract ? 'ghnqwoB' : '', M.type === 'chase' ? 'm' : ''], (k, v) => { if (k === 'kind' && typeof v === 'string') for (const c of v) kinds.add(c); return v; }); if (M.type === 'siege' || M.contract) for (const c of 'ghnqwB') kinds.add(c); if (M.type === 'chase') kinds.add('m');
     await Promise.all([...slots.map((s) => pas(A.charge([s]))), pas(MD.charge([...kinds], (looks || [])[0]))]);
     const key = cleLum(M); if (!lumC.has(key) && M.type !== 'chase') { lumC.clear(); lumC.set(key, await lumiere(L, key, (k) => av(0.7 + 0.28 * k, 'Lumière'))); }
     L.group.clear(); av(1, 'Assemblage');
@@ -126,7 +126,7 @@
     } catch (e) { console.warn('lumière', key, e.message); }
     const Q = A.q >= 1 ? { px: 6, wx: 6, wy: 9, ray: 40, dir: 3, rebonds: 2 } : { px: 4, wx: 4, wy: 6, ray: 24, dir: 2, rebonds: 2 };
     const r = await new Promise((ok, ko) => {
-      let w; try { w = new Worker('js/lumiere.js?v=4'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
+      let w; try { w = new Worker('js/lumiere.js?v=5'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
       w.onmessage = (e) => { if (e.data.r) { ok(e.data.r); w.terminate(); } else av(e.data.k); }; w.onerror = (e) => { w.terminate(); ko(new Error('lumière : ' + e.message)); }; w.postMessage({ D, Q });
     });
     const s = new Uint16Array(r.sonde.length); for (let i = 0; i < s.length; i++) s[i] = T.DataUtils.toHalfFloat(r.sonde[i]); r.sonde = s; return r;
