@@ -4,7 +4,7 @@
   const DJ = (window.DJ = window.DJ || {});
   const T = THREE;
   const A = (DJ.A = { inf: null, q: 1, pret: false });
-  const V = '?v=3';
+  const V = '?v=4';
   const vide = (r, g, b, a = 255, srgb) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   /* ---------------------------------------------------------------- éclairage commun à tous les matériaux */

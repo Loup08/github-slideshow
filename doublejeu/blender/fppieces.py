@@ -9,9 +9,10 @@ O = {}
 for k in FA.CLIPS:
     O[k] = {}
     for cn, (dur, fn) in FA.CLIPS[k].items():
-        n = 40 if cn == 'reload' else 12; T = {'arme': []}
+        n = dict(reload=FA.NR(k), tir=FA.NT(k), repos=48)[cn]; T = {'arme': []}
         for i in range(n + 1):
-            Wp, Wr, _, parts = fn(i / n); T['arme'].append(yup(Wp) + q_(Wr))
+            Wp, Wr, _, parts = fn(i / n); pv, Rt = parts.pop('tour_', (np.zeros(3), np.eye(3))); Wp = Wp + Wr @ (pv - Rt @ pv); Wr = Wr @ Rt; T['arme'].append(yup(Wp) + q_(Wr))
             for p, (t, R) in parts.items(): T.setdefault(p, []).append(yup(t) + q_(R))
         O[k][cn] = dict(d=dur, n=n, p=T)
+    if k in FA.CACHES: O[k]['caches'] = FA.CACHES[k]
 json.dump(O, open(os.path.dirname(os.path.abspath(__file__)) + '/../assets/fp.json', 'w'), separators=(',', ':'))

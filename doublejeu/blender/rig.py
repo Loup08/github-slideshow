@@ -199,6 +199,10 @@ def clips(g):
         return P
     make('l_walk', LOWER, 1.0, lambda t: gait(t, .30, .07, .014, .045, 3, .6))
     make('l_run', LOWER, .64, lambda t: gait(t, .48, .20, .032, .075, 10, .42, 4, 9))
+    # accroupi (mode Duel) : appuis larges, bassin bas ; marche ramassée
+    def bas_(t):
+        P = stance(g, .42 + .004 * S(t), 26, .30); P.loc('pelvis', eul(9, -26, 0)); P.leg('l', [a[0] + .06, a[1] - .24, gz], 10); P.leg('r', [-a[0] - .05, a[1] + .30, gz + .05], -22, 38, -38); return P
+    make('l_bas', LOWER, 3., bas_); make('l_bas_marche', LOWER, .95, lambda t: gait(t, .24, .10, .012, .36, 12, .58, 3, 7))
 
     # -- haut du corps
     def aim(kind, br=0., kick=0., low=0.):
@@ -247,6 +251,20 @@ def clips(g):
         o = rest + (up_ - rest) * k + (hit - rest) * h; W = rz(40 * h) @ lean(-35 - 65 * k + 95 * h); hold(P, W, o, None, (-.8, .4, -.5))
         return P.grip('l', [.20 - .04 * h, -.30 + .12 * h, sp[2] - .02], (-.45, -.6, .7), (.4, -.5, .7), (.8, .4, -.7))
     make('u_melee', UPPER, .62, melee, False)
+    def lance(kind, t):
+        """lancer de grenade du bras gauche : on dégoupille contre la poitrine, on arme loin derrière, on fouette (lâcher à t = .55)"""
+        P = stance(g); a = ss(t / .16) * (1 - ss((t - .24) / .14)); k = ss((t - .24) / .18) * (1 - ss((t - .47) / .10)); h = ss((t - .47) / .10) * (1 - ss((t - .62) / .36)); m = ss(t / .16) * (1 - ss((t - .76) / .24))
+        torso(P, 5 + 3 * a - 9 * k + 6 * h, (26 if kind == 'rifle' else 14) + 24 * k - 30 * h, (-6 + 14 * a - 2 * k - 4 * h, 4 - 20 * k + 14 * h, 0), 0); P.fk(); sp = P.P[IX['spine_03']]
+        o0 = aim_pt(g, kind); W0 = np.eye(3); o1 = np.array([-.20, -.24, sp[2] - .20 + .06 * a]); W1 = rz(22) @ lean(34 - 30 * a); o = o0 * (1 - m) + o1 * m; Wm = rz(22 * m) @ lean((34 - 30 * a) * m); hold(P, Wm, o, None, (-.8, .5, -.5))
+        base = o0 + (np.array([.004, -.315, .038]) if kind == 'rifle' else np.array([.016, -.028, -.022])); poi = np.array([.03, -.27, sp[2] - .05]); arr = np.array([.42, .20, sp[2] + .34]); jet = np.array([.14, -.56, sp[2] + .30]); bas = np.array([.06, -.46, sp[2] - .22])
+        ks = [(0, base), (.16, poi), (.24, poi), (.42, arr), (.47, arr), (.55, jet), (.68, bas), (1, base)]
+        for (t0, p0), (t1, p1) in zip(ks[:-1], ks[1:]):
+            if t0 <= t <= t1: q = p0 + (p1 - p0) * ss((t - t0) / (t1 - t0)); break
+        if .24 < t < .42: q = q + np.array([.16, 0, -.04]) * np.sin(np.pi * ss((t - .24) / .18))
+        d0, u0 = (nz([-.92, -.38, .10]), nz([-.35, -1, 0])) if kind == 'rifle' else (nz([-.42, -1, .05]), nz([.12, .3, 1])); j = max(k, h)
+        d = nz(d0 * (1 - m) + (nz([-.8, -.5, .3]) * (1 - j) + nz([.05, .45 * k - 1. * h, .9 * k + .25 * h]) * j) * m); u = nz(u0 * (1 - m) + (nz([-.3, .4, .9]) * (1 - j) + nz([-1, .1, .1]) * j) * m)
+        return P.grip('l', q, d, u, (.8, .5, -.6 + .8 * k))
+    make('u_lance_rifle', UPPER, 1.1, lambda t: lance('rifle', t), False); make('u_lance_pistol', UPPER, 1.1, lambda t: lance('pistol', t), False)
     make('u_low_baton', UPPER, 3., lambda t: melee(0.) if False else low('pistol', t)); make('u_aim_baton', UPPER, 2., lambda t: melee(0.))
     def shield(t, br=0):
         P = stance(g); torso(P, 7, 34, (-8, -12, 0), 0, S(t)); P.fk(); sp = P.P[IX['spine_03']]

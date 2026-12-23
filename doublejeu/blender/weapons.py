@@ -121,8 +121,9 @@ def smg():
     b += screws([(.070, .030), (-.020, .030), (-.150, .030), (-.120, .062)], S_, .0036, .0217) + [box((.046, .060, .018), (0, -.070, .054), S_), turn([(0, .006), (.004, .006), (.004, .0045)], S_, 12, 'x', (.022, .030, .034)), box((.006, .016, .005), (-.026, .030, .034), S_, (20, 0, 0))]
     b += reddot(-.010, .0865, NOIR())
     sl = [box((.012, .012, .008), (-.027, -.130, .066), S_), turn([(-.038, .0055), (-.024, .0060)], S_, 12, 'x', (0, -.130, .066)), box((.003, .070, .006), (-.0225, -.120, .066), S_)]
-    mg = mag_box(-.083, .000, .165, .024, .040, S_, 4, 14, 7)
-    return dict(corps=b, culasse=sl, chargeur=mg), dict(bouche=(0, -.385, .050), ejection=(.024, -.07, .056), viseur=(0, 0, .1165)), 'rifle'
+    mg = mag_box(-.083, .000, .165, .024, .040, S_, 4, 14, 7); pm = (.0140, -.100, -.080)
+    mg += [dup(o, (0, 0, 0), (0, 180, 0), 1., pm) for o in mg] + [box((.056, .050, .034), (.0140, -.092, -.080), smart('a_scotch', 0x8a8478, 0x6a645a, vs=30, rough=.45, wear=.4, dirt=.5, grain=.0003), (-10, 0, 0), .003)]          # deux chargeurs tête-bêche, scotchés
+    return dict(corps=b, culasse=sl, chargeur=mg), dict(bouche=(0, -.385, .050), ejection=(.024, -.07, .056), viseur=(0, 0, .1165)), 'rifle', dict(chargeur=pm)
 
 
 def rifle():
@@ -258,12 +259,39 @@ def goldgun():
     return dict(corps=b, chargeur=mg), dict(bouche=(0, -.53, .048)), 'rifle'
 
 
-ALL = dict(pistol=pistol, smg=smg, rifle=rifle, shotgun=shotgun, magnum=magnum, lmg=lmg, launcher=launcher, baton=baton, sniper=sniper, goldgun=goldgun)
+def grenade():
+    """grenade à main : corps quadrillé, bande de laiton, cuillère, anneau de goupille (axe vertical, prise au centre)"""
+    K_, S_, L_ = KAKI(), SOMBRE(), LAITON(); R = .0300; H = lambda z: R * math.sqrt(max(.02, 1 - (abs(z) / .046) ** 2.6))
+    zs = np.linspace(-.040, .036, 40); corps = turn([(-.0405, .001)] + [(z, H(z) + .0006) for z in zs] + [(.0365, .001)], K_, 64, 'z')
+    b = [corps]
+    # écailles en relief : 5 rangs × 12
+    for i, z in enumerate((-.0285, -.0165, .0135, .0255)):
+        for j in range(12):
+            a = (j + .5 * (i % 2)) * math.pi / 6; r = H(z) + .0002; t = math.atan2(H(z + .003) - H(z - .003), .006)
+            M = Matrix.Rotation(a, 3, 'Z') @ Matrix.Rotation(t, 3, 'Y'); o = box((.0042, r * .40, .0092), (0, 0, 0), K_, b=.0012); o.data.transform(M.to_4x4()); o.data.transform(Matrix.Translation(M @ Vector((0, 0, 0)) + Vector((math.cos(a) * r, math.sin(a) * r, z)))); b.append(o)
+    b += [turn([(-.0062, H(-.006) + .0004), (-.0055, H(-.0055) + .0022), (-.0005, H(0) + .0026), (.0045, H(.0045) + .0022), (.0052, H(.005) + .0004)], L_, 64, 'z', cap=False)]
+    b += [box((.0016, .0040, .0016), (math.cos(a) * (R + .0028), math.sin(a) * (R + .0028), -.0005), S_, (0, 0, math.degrees(a))) for a in np.linspace(0, 2 * math.pi, 19)[:-1]]
+    b += [turn([(.034, .0150), (.037, .0165), (.040, .0165), (.0415, .0140), (.0415, .0118), (.046, .0118), (.047, .0130), (.054, .0130), (.056, .0110), (.0575, .004), (.0575, .001)], S_, 40, 'z')]
+    b += [box((.0030, .0030, .007), (math.cos(a) * .0165, math.sin(a) * .0165, .0385), S_, (0, 0, math.degrees(a)), .0006) for a in np.linspace(0, 2 * math.pi, 17)[:-1]]
+    b += [turn([(-.0500, .001), (-.0500, .0085), (-.0475, .0100), (-.0400, .0100)], L_, 32, 'z'), turn([(-.0505, .0045), (-.0508, .001)], smart('a_voyant', 0xff3010, rough=.3, emit=0xff2810), 20, 'z')]
+    b += [box((.0052, .0100, .0085), (.0100, 0, .0505), S_, b=.0008), box((.0052, .0100, .0085), (-.0100, 0, .0505), S_, b=.0008)]
+    # cuillère : descend le long du corps, côté paume (+Y)
+    c = [prof([(.004, .0600), (-.006, .0610), (-.0065, .0580), (.004, .0572), (.0170, .0555), (.0285, .0400), (.0365, .0150), (.0385, -.0100), (.0360, -.0300), (.0375, -.0305), (.0403, -.0100), (.0382, .0160), (.0302, .0418), (.0180, .0582)], .0125, S_, b=.0006)]
+    # goupille + anneau (côté gauche, +X)
+    an = [Vector((.0275 + math.cos(a) * .0125, math.sin(a) * .0125, .0505)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
+    g = [cyl_((-.0150, 0, .0505), (.0160, 0, .0505), .0014, L_), tube([tuple(v) for v in an], .0013, L_, 8, True)]
+    return dict(corps=b, cuillere=c, goupille=g), dict(bouche=(0, 0, .0)), 'pistol'
+
+
+def cyl_(a, b, r, m): return tube([a, tuple((np.array(a) + np.array(b)) / 2), b], r, m, 10)
+
+
+ALL = dict(grenade=grenade, pistol=pistol, smg=smg, rifle=rifle, shotgun=shotgun, magnum=magnum, lmg=lmg, launcher=launcher, baton=baton, sniper=sniper, goldgun=goldgun)
 
 
 def run(k, S=1024):
     reset(); bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 1
-    parts, pts, kind = ALL[k](); O = {}
+    r_ = ALL[k](); parts, pts, kind = r_[:3]; piv_ = r_[3] if len(r_) > 3 else {}; O = {}; import fpmaudit; hors = fpmaudit.CACHES.get(k, [])
     for n, L in parts.items():
         for o in L:
             shade(o)
@@ -271,12 +299,12 @@ def run(k, S=1024):
     objs = list(O.values()); pack(objs, .003); log(k, 'tris', {n: tris(o) for n, o in O.items()})
     A = bake_self(objs, S, 10); F = write_tex(A, 'w_' + k); log('cuit %.2f' % A['mask'].mean())
     # version 3e personne (allégée)
-    lo = join_copy(objs, 'loin'); tgt = 1400
+    lo = join_copy([o for n, o in O.items() if n not in hors], 'loin'); tgt = 1400
     if tris(lo) > tgt:
         mod(lo, 'DECIMATE', ratio=tgt / tris(lo))
     p = Pack(F, 'arme'); r = p.empty('arme'); 
     for n, o in O.items():
-        piv = dict(barillet=(0, 0, .036 if k == 'magnum' else .046)).get(n, (0, 0, 0)); p.obj(n, o, r, piv)
+        piv = piv_.get(n) or dict(barillet=(0, 0, .036 if k == 'magnum' else .046)).get(n, (0, 0, 0)); p.obj(n, o, r, piv)
     p.obj('loin', lo, r)
     for n, c in pts.items():
         p.empty(n, r, c)
@@ -295,10 +323,11 @@ def run(k, S=1024):
     for l in bpy.data.objects:
         if l.type == 'LIGHT':
             l.location *= .28; l.data.size *= .28
-    b = np.array([v.co for o in objs for v in o.data.vertices]); c = (b.min(0) + b.max(0)) / 2; L = np.ptp(b[:, 1])
+    for n in hors: O[n].hide_render = True
+    objs = [o for n, o in O.items() if n not in hors]; b = np.array([v.co for o in objs for v in o.data.vertices]); c = (b.min(0) + b.max(0)) / 2; L = np.ptp(b[:, 1])
     shot(SCR + f'/w_{k}.png', (-.75 * max(L, .35), c[1] + .55 * max(L, .35), c[2] + .35 * max(L, .35)), tuple(c), lens=42, res=(720, 420), samples=14); log('ok')
 
 
 if __name__ == '__main__':
     for k in sys.argv[1:]:
-        run(k)
+        run(k, 512 if k == 'grenade' else 1024)

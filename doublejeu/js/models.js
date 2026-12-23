@@ -69,13 +69,14 @@
   /* ------------------------------------------------------------ chargement des personnages et des armes */
   const CH = {}, AR = {}, FP = {}; let PIECES = null;
   const VUE = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher'], ARME = { g: 'pistol', h: 'shotgun', n: 'sniper', q: 'pistol', w: 'baton', B: 'goldgun', m: 'smg' };
-  MD.charge = async function (cles, moi) {
+  MD.prete = (k) => !!(AR[k] && PIECES);
+  MD.charge = async function (cles, moi, armes) {
     const L = [], un = (T_, n, f) => { if (!T_[n]) L.push(A.modele(f).then((g) => { T_[n] = g; prepare(g); })); };
     for (const k of cles) if (MD.LOOKS[k]) un(CH, k, 'char/' + k);
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
-    for (const k of VUE) un(AR, k, 'arme/' + k);
+    for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=3').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=4').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
@@ -85,7 +86,8 @@
     const m = new T.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: src.roughness, metalness: src.metalness, color: src.color, envMap: DJ.GFX.envL || DJ.GFX.env });
     if (ecl) m.color.multiplyScalar(1.4); A.patche(m, { monde, ecl }); m.userData.partage = true; mats.push(m); return m;
   }
-  MD.majEnv = (e) => { DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
+  MD.matiere = (src) => matiere(src);
+  MD.majEnv = (e) => { if (DJ.GORE) DJ.GORE.majEnv(e); DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
   MD.oublie = () => { mats.length = 0; for (const k in armeM) delete armeM[k]; };
   const armeM = {};
   function matArme(k, src, monde) { const key = k + src.name + (monde ? '@' : ''); return (armeM[key] = armeM[key] || matiere(src, null, monde)); }
@@ -94,7 +96,8 @@
     r.traverse((o) => { if (o.isMesh) { o.material = matArme(k, o.material, monde); } }); return r;
   }
   const uni = (n) => n.replace(/_\d+$/, '');
-  function noeud(r, n) { let x = null; r.traverse((o) => { if (!x && (o.name === n || uni(o.name) === n)) x = o; }); return x; }
+  const noeud = (MD.noeud = function (r, n) { let x = null; r.traverse((o) => { if (!x && (o.name === n || uni(o.name) === n)) x = o; }); return x; });
+  MD.piece = (k, n) => { const o = AR[k] && noeud(AR[k].scene, n); let m = null; if (o) o.traverse((q) => { if (!m && q.isMesh) m = q; }); return m; };
 
   /* ------------------------------------------------------------ personnages */
   const _qa = new T.Quaternion(), _v = new T.Vector3(), X1 = new T.Vector3(1, 0, 0);
@@ -102,52 +105,68 @@
   const eclairM = () => { const m = new T.SpriteMaterial({ map: GAU, color: new T.Color(3, 2.6, 2), transparent: true, depthWrite: false, blending: T.AdditiveBlending }); m.userData.partage = true; return m; };
   const eM = eclairM();
   function eclair(p, s) { const f = new T.Sprite(eM); f.scale.setScalar(s); f.visible = false; p.add(f); return f; }
+  function tient(u, k) { // arme (version légère) dans la main du personnage
+    if (!u.os || !u.os.arme) return; const w = arme(k); if (!w) return; if (u.armeM) u.os.arme.remove(u.armeM); u.armeM = w; const lo = noeud(w, 'loin');
+    if (lo) w.traverse((o) => { if (o.isMesh) { let p = o, l = false; while (p) { if (p === lo) l = true; p = p.parent; } o.visible = l; } });
+    u.os.arme.add(w); const b = noeud(w, 'bouche'); if (b) { u.muzzle = b; if (!u.melee) u.flash = eclair(b, 0.42); }
+  }
+  MD.tient = function (g, k) { const u = g.userData; u.arme = k; MD.charge([], null, [k]).then(() => { if (u.arme !== k || !u.os) return; tient(u, k); const t = DJ.MAU.type(k); if (u.act && u.act['u_aim_' + t] && u.type !== t) { for (const n in u.act) if (n.startsWith('u_') && n.endsWith(u.type)) u.act[n].stop(); u.type = t; } }).catch(() => {}); };
   MD.human = function (key) {
     const L = MD.LOOKS[key], g = new T.Group(), u = (g.userData = { flashT: 0, hurtT: 0, kick: 0, probe: new T.Color(1, 1, 1), melee: L.gun === 'baton', key, ecl: { value: new T.Color(0, 0, 0) }, px: null, vit: 0, lod: -1, phase: Math.random(), poids: {}, flash: { visible: false } });
     u.ombre = blob(g, 0.95, 0.8);
     const root = (u.root = new T.Group()); g.add(root);
     const monte = (gl) => {
       const m = T.cloneSkinned(gl.scene); root.add(m); u.os = {}; const mt = {};
-      m.traverse((o) => { if (o.isBone || o.name) u.os[uni(o.name)] = u.os[uni(o.name)] || o; if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
+      m.traverse((o) => { if (o.isBone || o.name) { u.os[o.name] = u.os[o.name] || o; u.os[uni(o.name)] = u.os[uni(o.name)] || o; } if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
       m.updateMatrixWorld(true); const ty = u.os.head.getWorldPosition(new T.Vector3()).y + 0.1; root.scale.setScalar((1.66 * (L.big || 1)) / ty);
       u.l0 = u.os.lod0; u.l1 = u.os.lod1; u.mix = new T.AnimationMixer(m); u.act = {};
-      for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
+      for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload|u_lance)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
       u.type = u.melee ? 'baton' : L.gun === 'pistol' ? 'pistol' : 'rifle'; if (!u.act['u_aim_' + u.type]) u.type = u.act.u_aim_rifle ? 'rifle' : 'pistol';
-      const w = arme(L.gun === 'pistol' || AR[L.gun] ? L.gun : 'smg'); if (w && u.os.arme) { const lo = noeud(w, 'loin'); if (lo) { w.traverse((o) => { if (o.isMesh) { let p = o, l = false; while (p) { if (p === lo) l = true; p = p.parent; } o.visible = l; } }); } u.os.arme.add(w); const b = noeud(w, 'bouche'); if (b) { u.muzzle = b; if (!u.melee) u.flash = eclair(b, 0.42); } }
+      tient(u, u.arme || (L.gun === 'pistol' || AR[L.gun] ? L.gun : 'smg'));
       if (L.shield) { const s = A.objet('bouclier'); u.bou = s; g.add(s); s.scale.setScalar(1.06); }
-      u.mix.update(Math.random());
+      if (u.os.pelvis) u.os.pelvis.userData.y0 = u.os.pelvis.position.y; u.mix.update(Math.random());
     };
     if (CH[key]) monte(CH[key]); else A.modele('char/' + key).then((gl) => { CH[key] = gl; prepare(gl); monte(gl); }).catch(() => {});
     return g;
   };
+  const cmC = {}; // chutes communes à tous, à la taille de chacun
+  function clipMort(k, r) { const C = DJ.GORE && DJ.GORE.clip(k); if (!C) return null; const q = r.toFixed(2), n = k + q; if (cmC[n]) return cmC[n]; const c = C.clip.clone(), t = c.tracks[c.tracks.length - 1]; for (let i = 0; i < t.values.length; i++) t.values[i] *= +q; return (cmC[n] = c); }
   const vise = (u, n, w, dt, v = 7) => { const c = u.poids[n] || 0, k = c + (w - c) * Math.min(1, dt * v), a = u.act[n]; if (!a) return; u.poids[n] = k < 0.004 && !w ? 0 : k; if (u.poids[n] > 0) { if (!a.isRunning() && !a._un) a.play(); a.setEffectiveWeight(u.poids[n]); } else if (a.isRunning()) a.stop(); };
   // st : { mv (0..1), dead, deadT, pitch, carry, rage, aim, down, rel }
   MD.anim = function (g, dt, st) {
     const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
     // couleur d'impact / rage
-    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.5, 0.03, 0.01); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
+    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.28 * Math.min(1, u.hurtT * 8), 0.015, 0.005); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
     if (!u.mix) return;
-    const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
+    const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z) / (DJ.GFX.zoomK || 1), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
     // vitesse réelle, et sens de la marche
     if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
     if (st.dead) {
-      if (!u.mort) { u.mort = st.down && u.act.down ? 'down' : u.act.death2 && Math.random() < 0.5 ? 'death2' : 'death1'; const a = u.act[u.mort]; for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.18); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.14); a.play(); } u.mortT = 0; if (st.deadT > 3) dt = 1.6; }
-      u.mortT += dt; u.flash.visible = false; if (u.mortT < 1.7 || u.mort === 'down') u.mix.update(dt); if (u.ombre) u.ombre.visible = st.deadT < 0.5; if (u.bou && u.bou.position.y > 0.05) { u.bou.position.y = Math.max(0.05, 0.95 - st.deadT * st.deadT * 5); u.bou.rotation.x = Math.min(1.5, st.deadT * 3); } return;
+      if (!u.mort) { if (u.grn) u.grn.visible = false; u.lanU = false;
+        u.mort = st.down && u.act.down ? 'down' : 'chute'; let a = u.act[u.mort];
+        if (u.mort === 'chute') { const r = (u.os.pelvis.userData.y0 || u.os.pelvis.position.y) / 0.985, C = clipMort(u.chute ? u.chute.k : Math.random() < 0.5 ? 'arriere1' : 'avant1', r); if (C) { a = u.act.chute = u.mix.clipAction(C); a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
+        for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.12); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.1); a.play(); u.mortD = a.getClip().duration; } u.mortT = 0; if (st.deadT > 3) dt = 3; u.flash.visible = false;
+      }
+      u.mortT += dt; if (u.mortT < (u.mortD || 1.5) + 0.3 || u.mort === 'down') u.mix.update(dt); if (u.ombre) u.ombre.visible = st.deadT < 0.4; return;
     }
     if (u.mort) { for (const n in u.act) u.act[n].stop(); u.mort = null; u.poids = {}; if (u.ombre) u.ombre.visible = true; }
     u.sk = (u.sk || 0) + dt; if (d > 26 && u.sk < 0.066) return; dt = u.sk; u.sk = 0;
     const v = u.vit, wr = Math.max(0, Math.min(1, (v - 1.5) / 1.4)), wi = v < 0.25 ? 1 - v / 0.25 : 0, ww = Math.max(0, 1 - wr - wi);
-    vise(u, 'l_idle', wi, dt, 9); vise(u, 'l_walk', ww, dt, 9); vise(u, 'l_run', wr, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
+    { const b = (u.bk = (u.bk || 0) + ((st.bas && u.act.l_bas ? 1 : 0) - (u.bk || 0)) * Math.min(1, dt * 10)); if (b > 0.01 || u.poids.l_bas) { const q = Math.min(1, v / 0.9); vise(u, 'l_bas', b < 0.02 ? 0 : b * (1 - q), dt, 30); vise(u, 'l_bas_marche', b < 0.02 ? 0 : b * q, dt, 30); if (u.act.l_bas_marche) u.act.l_bas_marche.timeScale = sens * Math.max(0.6, v / 0.95); } u.hk = 1 - b; }
+    vise(u, 'l_idle', wi * u.hk, dt, 9); vise(u, 'l_walk', ww * u.hk, dt, 9); vise(u, 'l_run', wr * u.hk, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
     if (u.act.l_run && u.act.l_walk && wr > 0 && ww > 0) u.act.l_run.time = (u.act.l_walk.time / 1.0) * 0.64;
-    if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
-    if (u.un) { u.unT -= dt; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; } }
+    if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire && !u.lanU) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
+    if (u.un) { u.unT -= dt; if (u.lanU && u.grn && u.unT < 0.5) u.grn.visible = false; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; u.lanU = false; } }
     if (st.rel && !u.relA && u.act['u_reload_' + u.type]) { u.relA = u.act['u_reload_' + u.type]; u.relA.reset(); u.relA.setEffectiveWeight(1); u.relA.play(); u.relT = u.relA.getClip().duration; } if (u.relA) { u.relT -= dt; if (u.relT <= 0) { u.relA.stop(); u.relA = null; } }
     const t = u.type, but = u.un || u.relA ? 0 : 1, aim = st.aim !== undefined ? st.aim : true; let up = aim ? 'u_aim_' + t : v > 2.4 ? 'u_run_' + (t === 'baton' ? 'pistol' : t) : 'u_low_' + t; if (st.carry && u.act.u_carry) up = 'u_carry'; else if (u.bou && u.act.u_shield) up = 'u_shield'; if (!u.act[up]) up = 'u_aim_' + t;
     for (const n of ['u_aim_' + t, 'u_low_' + t, 'u_run_' + t, 'u_run_pistol', 'u_carry', 'u_shield']) vise(u, n, n === up ? but : 0, dt, u.un ? 30 : 8);
     u.mix.update(dt);
     u.kick = Math.max(0, u.kick - dt * 8); const pi = (st.pitch || 0) * (aim ? 1 : 0.2) + u.kick * 0.05; if (u.os.spine_03) { _qa.setFromAxisAngle(X1, pi * 0.6); u.os.spine_03.quaternion.premultiply(_qa); _qa.setFromAxisAngle(X1, pi * 0.4); u.os.spine_02.quaternion.premultiply(_qa); }
+    if (u.choc > 0) { u.choc -= dt * 4.5; const k = Math.max(0, u.choc); if (u.os.spine_02) { _qa.setFromAxisAngle(_v.set(u.chx, u.chy, u.chz), k * k * 0.42 * (u.chf || 1)); u.os.spine_02.quaternion.premultiply(_qa); if (u.os.head) u.os.head.quaternion.premultiply(_qa); } }
     if (u.bou && u.os.hand_l) { u.os.hand_l.getWorldPosition(_v); g.worldToLocal(_v); u.bou.position.copy(_v); u.bou.position.z -= 0.05; u.bou.rotation.set(0, 0, 0); }
   };
+  // choc d'une balle : dx, dz = sens du tir (monde)
+  MD.choc = (g, dx, dz, f) => { const u = g.userData, y = g.rotation.y, c = Math.cos(y), n = Math.sin(y), lx = dx * c - dz * n, lz = dx * n + dz * c; u.choc = 1; u.chx = lz; u.chy = (Math.random() - 0.5) * 0.8; u.chz = -lx; const l = Math.hypot(u.chx, u.chy, u.chz) || 1; u.chx /= l; u.chy /= l; u.chz /= l; u.chf = f || 1; };
   MD.fire = (g) => { const u = g.userData; u.flashT = 0.06; u.kick = 1; };
 
   /* ------------------------------------------------------------ drone, tourelle */
@@ -209,20 +228,35 @@
   function piste(P, k, o) { const n = P.length - 1, x = Math.max(0, Math.min(1, k)) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, a = P[i], b = P[i + 1]; _p0.fromArray(a); _p1.fromArray(b); _q0.fromArray(a, 3); _q1.fromArray(b, 3); if (_q0.dot(_q1) < 0) _q1.set(-_q1.x, -_q1.y, -_q1.z, -_q1.w); o.position.copy(_p0.lerp(_p1, f)); o.quaternion.copy(_q0.slerp(_q1, f)); if (o.userData.b0) o.position.add(o.userData.b0); }
   MD.viewGun = function (kind, look) {
     const g = new T.Group(), w = arme(kind, MD.monde), P = PIECES[kind], corps = new T.Group(); g.add(corps); corps.add(w); const lo = noeud(w, 'loin'); if (lo) lo.visible = false; w.traverse((o) => { o.frustumCulled = false; });
-    const pi = {}; for (const c in P) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
+    const pi = {}; for (const c in P) if (P[c].p) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
     const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
     if (FP[look]) {
       const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.42); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
       u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
     }
+    if (u.viseur) { piste(P.reload.p.arme, 0, corps); g.updateMatrixWorld(true); u.v0 = u.viseur.getWorldPosition(new T.Vector3()); }
     return g;
   };
   // rel : avancement du rechargement (0 = repos) ; u.t : temps depuis le dernier tir
   MD.animGun = function (g, dt, rel) {
-    const u = g.userData, P = u.P; u.t += dt; const tir = !rel && u.t < P.tir.d ? u.t / P.tir.d : 0, c = tir ? 'tir' : 'reload', k = tir || rel || 0;
+    const u = g.userData, P = u.P; u.t += dt; const tir = !rel && u.t < P.tir.d ? u.t / P.tir.d : 0, c = tir ? 'tir' : rel || !P.repos ? 'reload' : 'repos'; let k = tir || rel || 0;
+    if (c !== u.c) { u.c = c; u.rt = 0; u.fu = u.c0 ? 1 : 0; u.c0 = 1; if (u.fu) for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; (d.p1 = d.p1 || new T.Vector3()).copy(o.position); (d.q1 = d.q1 || new T.Quaternion()).copy(o.quaternion); } }
+    if (c === 'repos') { u.rt += dt; k = (u.rt / P.repos.d) % 1; }
     piste(P[c].p.arme, k, u.corps); for (const n in u.pi) if (P[c].p[n]) piste(P[c].p[n], k, u.pi[n]); else { u.pi[n].position.copy(u.pi[n].userData.b0); u.pi[n].quaternion.identity(); }
-    if (u.mix) { for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === c ? 1 : 0); a.time = Math.min(k, 0.9995) * a.getClip().duration; } u.mix.update(0); }
+    if (u.fu > 0) { u.fu = Math.max(0, u.fu - dt / (c === 'tir' ? 0.04 : 0.12)); const f = u.fu * u.fu * (3 - 2 * u.fu); for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; if (d.p1.distanceToSquared(o.position) < 0.25) { o.position.lerp(d.p1, f); o.quaternion.slerp(d.q1, f); } } }
+    if (P.caches) for (const n of P.caches) if (u.pi[n]) u.pi[n].visible = c === 'reload' && !!rel;
+    if (u.mix) { const ca = c === 'repos' ? 'reload' : c, ka = c === 'repos' ? 0 : k; for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === ca ? 1 : 0); a.time = Math.min(ka, 0.9995) * a.getClip().duration; } u.mix.update(0); }
   };
+
+  // version légère d'une arme, seule (grenade en vol, grenade dans la main d'un personnage)
+  MD.nue = function (k) { const w = arme(k); if (!w) return null; const lo = noeud(w, 'loin'); if (!lo) return w; w.traverse((o) => { if (o.isMesh) { let p = o, l = false; while (p) { if (p === lo) l = true; p = p.parent; } o.visible = l; } }); return w; };
+  // lancer de grenade d'un personnage : la grenade reste dans la main gauche jusqu'au lâcher
+  MD.lance = function (g) {
+    const u = g.userData, n = 'u_lance_' + (u.type === 'pistol' ? 'pistol' : 'rifle'), a = u.act && u.act[n]; if (!a) return; if (u.un) u.act[u.un].stop(); if (u.relA) { u.relA.stop(); u.relA = null; }
+    a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.1); a.play(); u.un = n; u.unT = a.getClip().duration; u.lanU = true; u.tire = true;
+    if (u.os.hand_l) { if (!u.grn) { u.grn = MD.nue('grenade'); if (u.grn) { u.grn.position.set(...GMAIN); u.os.hand_l.add(u.grn); } } if (u.grn) u.grn.visible = true; }
+  };
+  const GMAIN = [-0.016, -0.068, -0.075]; // creux de la main gauche (repère du poignet)
 
   /* ------------------------------------------------------------ objets à ramasser */
   const IT = { card: 'carte', book: 'registre', chip: 'jeton', diamond: 'diamant', key: 'cle', duck: 'canard', sduck: 'canard_argent', cash: 'billets', med: 'soin', ammo: 'munitions', nade: 'grenade', shell: 'obus', rocket: 'roquette', bag: 'sac_billets', bag_gold: 'sac_or', bag_art: 'sac_art', bag_jewel: 'sac_bijoux', bag_cash: 'sac_billets' };

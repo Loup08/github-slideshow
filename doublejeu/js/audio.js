@@ -81,6 +81,7 @@
     turret: (k, o) => { AU.noise(0.06, 2200, 1, 0.3 * k, 'bandpass', 0, o); AU.tone(300, 0.04, 0.08 * k, 'square', 120, 0, null, o); },
   };
   // d : distance ; pan : position stéréo
+  AU.GUN = GUN;
   AU.shot = function (w, d = 0, pan = 0) {
     if (!this.c) return;
     const k = d <= 0 ? 1 : 1 / (1 + d * 0.09);
@@ -110,6 +111,8 @@
   AU.swap = function () { this.noise(0.08, 2500, 1.5, 0.1); };
   AU.thunder = function () { this.noise(3, 90, 0.4, 0.8, 'lowpass', 0, { brown: true, rv: 0.6 }); this.noise(0.4, 1500, 0.5, 0.3, 'lowpass', 0, { f2: 100 }); };
   AU.step = function (run, surf) {
+    if (surf === 'neige') { const k = run ? 1.5 : 1; this.noise(0.13, 1500 * (0.8 + Math.random() * 0.4), 0.9, 0.05 * k, 'bandpass', 0, { f2: 700, att: 0.03 }); for (let i = 0; i < 4; i++) this.noise(0.025, 2600 + Math.random() * 1800, 3, 0.03 * k, 'bandpass', 0.02 + i * 0.026 + Math.random() * 0.01); return; }
+    if (surf === 'dur') { this.noise(0.045, 1700 * (0.85 + Math.random() * 0.3), 1.6, run ? 0.06 : 0.035, 'bandpass'); this.tone(190 + Math.random() * 40, 0.035, run ? 0.05 : 0.025, 'triangle', 90); return; }
     const f = surf === 'metal' ? 2600 : surf === 'soft' ? 500 : 1100;
     this.noise(run ? 0.07 : 0.05, f * (0.85 + Math.random() * 0.3), 1.2, run ? 0.05 : 0.03, 'bandpass');
     if (surf === 'metal') this.tone(400 + Math.random() * 120, 0.05, 0.015, 'triangle');
@@ -118,7 +121,14 @@
   AU.alert = function () { this.tone(880, 0.09, 0.09, 'square'); this.tone(1320, 0.14, 0.09, 'square', null, 0.09); };
   AU.sus = function () { this.tone(520, 0.12, 0.05, 'triangle', 620); };
   AU.nadeBounce = function (d) { const k = 1 / (1 + d * 0.2); this.tone(900, 0.05, 0.08 * k, 'triangle', 500); };
+  AU.lance = function () { this.noise(0.22, 900, 1.2, 0.16, 'bandpass'); this.tone(2600, 0.03, 0.05, 'triangle', 1500, 0.02); };
   AU.pin = function () { this.tone(1800, 0.04, 0.08, 'square'); this.noise(0.05, 4000, 2, 0.08, 'bandpass', 0.05); };
+  // sang et corps
+  const loin = (d) => 1 / (1 + d * 0.16);
+  AU.chair = function (d) { const k = loin(d); this.noise(0.09, 500 + Math.random() * 400, 0.8, 0.13 * k, 'lowpass'); this.tone(170 + Math.random() * 60, 0.06, 0.06 * k, 'sine', 60); };
+  AU.corps = function (d) { const k = loin(d); this.noise(0.22, 260, 0.6, 0.5 * k, 'lowpass', 0, { f2: 70 }); this.tone(75, 0.16, 0.32 * k, 'sine', 36); this.noise(0.08, 1500, 1, 0.05 * k, 'bandpass', 0.05); };
+  AU.eclate = function (d) { const k = loin(d); this.noise(0.12, 900, 0.5, 0.6 * k, 'lowpass', 0, { f2: 180 }); this.noise(0.35, 1500, 1.5, 0.16 * k, 'bandpass', 0.03, { f2: 300 }); this.tone(110, 0.12, 0.3 * k, 'triangle', 40); };
+  AU.metalChute = function (d) { const k = loin(d); this.tone(1500 + Math.random() * 500, 0.05, 0.05 * k, 'square', 700); this.noise(0.07, 2600, 2, 0.14 * k, 'bandpass'); this.tone(320, 0.07, 0.07 * k, 'triangle', 160); };
   AU.scan = function () { this.tone(400, 0.6, 0.12, 'sine', 1600, 0, null, { att: 0.05 }); this.tone(800, 0.6, 0.06, 'sine', 3200, 0.05); };
   AU.rage = function () { this.noise(0.6, 200, 0.5, 0.4, 'lowpass', 0, { brown: true }); this.tone(60, 0.6, 0.4, 'sawtooth', 120); };
   AU.ping = function () { this.tone(1500, 0.12, 0.1, 'sine'); this.tone(2000, 0.15, 0.08, 'sine', null, 0.08); };

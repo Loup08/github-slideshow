@@ -6,12 +6,21 @@
   const GFX = (DJ.GFX = { post: false, q: 1, shakeA: 0, time: 0 });
 
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-  const SH = (fs, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 vUv;' + fs, uniforms: u, depthTest: false, depthWrite: false });
+  const SH = (fs, u) => { const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 vUv;' + fs, uniforms: u, depthTest: false, depthWrite: false }); m.brut = true; return m; };
+  // ciel, mer, particules… : même exposition et mêmes couleurs que le décor quand on dessine directement à l'écran (qualité basse)
+  T.ShaderMaterial.prototype.onBeforeCompile = function (sh) {
+    if (this.brut || this.isRawShaderMaterial || sh.fragmentShader.includes('colorspace_fragment')) return;
+    const f = sh.fragmentShader, i = f.lastIndexOf('}'); sh.fragmentShader = f.slice(0, i) + '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' + f.slice(i);
+  };
 
   GFX.init = function (canvas) {
     const r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = T.SRGBColorSpace;
-    r.toneMapping = T.ACESFilmicToneMapping;
+    // même courbe que le rendu complet, pour que la qualité basse (sans post-traitement) ne soit pas plus sombre
+    const Tm = T.ShaderChunk.tonemapping_pars_fragment, V0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+    T.ShaderChunk.tonemapping_pars_fragment = Tm.replace(V0, `vec3 djA(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+      vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure*3.; float m=max(c.r,max(c.g,c.b)); vec3 a=djA(c); float n=djA(vec3(m)).r; c=mix(a,c*(n/max(m,1e-4)),.25); return clamp(mix(c,c*c*(3.-2.*c),.12),0.,1.); }`);
+    r.toneMapping = T.ShaderChunk.tonemapping_pars_fragment === Tm ? T.ACESFilmicToneMapping : T.CustomToneMapping;
     GFX.r = r;
     const gl2 = r.capabilities.isWebGL2;
     GFX.gl2 = gl2;
@@ -168,6 +177,29 @@
     }
   };
 
+  GFX.particules = (n, add) => new PSys(n, add);
+
+  /* ------------------------------------------------------------ flammes, explosions, fumée : planche animée rendue dans Blender */
+  const FV = `attribute vec4 q;attribute vec4 r;varying vec4 vQ;varying vec4 vR;uniform float uScale;
+    void main(){vQ=q;vR=r;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(1400.,q.x*uScale/max(.25,-mv.z));gl_Position=projectionMatrix*mv;vR.w*=smoothstep(.25,.9,-mv.z);}`;
+  const FF = `varying vec4 vQ;varying vec4 vR;uniform sampler2D t;
+    vec4 im(float f,vec2 p,float k){f=clamp(floor(f),0.,15.);vec2 c=vec2(k*4.+mod(f,4.),floor(f/4.));vec2 u=(c+clamp(p,.006,.994))/vec2(12.,8.);vec3 a=texture2D(t,vec2(u.x,1.-u.y)).rgb;float b=texture2D(t,vec2(u.x,.5-u.y)).r;return vec4(a*a,b);}
+    void main(){vec2 p=gl_PointCoord-.5;float c=cos(vQ.w),s=sin(vQ.w);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+.5;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)discard;float f=vQ.y;vec4 a=mix(im(f,p,vQ.z),im(f+1.,p,vQ.z),fract(f));gl_FragColor=vec4(a.rgb*vR.rgb,a.a*(vQ.z<.5?.6:1.))*vR.w;}`;
+  function Feu(n) {
+    this.n = n; this.L = []; const g = (this.g = new T.BufferGeometry()); this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 4); this.r = new Float32Array(n * 4);
+    g.setAttribute('position', new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('q', new T.BufferAttribute(this.q, 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('r', new T.BufferAttribute(this.r, 4).setUsage(T.DynamicDrawUsage)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); g.setDrawRange(0, 0);
+    const tx = new T.TextureLoader().load('assets/fx/feu.webp?v=4'); tx.generateMipmaps = false; tx.minFilter = T.LinearFilter; tx.colorSpace = T.NoColorSpace;
+    this.mat = new T.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { uScale: { value: 400 }, t: { value: tx } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation }); this.obj = new T.Points(g, this.mat); this.obj.frustumCulled = false; this.obj.renderOrder = 3;
+  }
+  // k : 0 flamme, 1 explosion, 2 fumée ; f0→f1 : images parcourues pendant la vie
+  Feu.prototype.emit = function (k, x, y, z, s0, s1, vie, o = {}) { if (this.L.length >= this.n) this.L.shift(); this.L.push({ k, x, y, z, s0, s1, vie, t: 0, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, f0: o.f0 || 0, f1: o.f1 == null ? 15 : o.f1, rot: o.rot || 0, c: o.c || [1, 1, 1], a: o.a == null ? 1 : o.a, ent: o.ent || 0.05 }); };
+  Feu.prototype.update = function (dt, cam) {
+    const L = this.L, P = this.p, Q = this.q, R_ = this.r; for (let i = L.length - 1; i >= 0; i--) { const e = L[i]; e.t += dt; if (e.t >= e.vie) { L.splice(i, 1); continue; } e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; }
+    const c = cam.position; for (const e of L) e.d = (e.x - c.x) ** 2 + (e.y - c.y) ** 2 + (e.z - c.z) ** 2; L.sort((a, b) => b.d - a.d);
+    for (let i = 0; i < L.length; i++) { const e = L[i], k = e.t / e.vie, s = e.s0 + (e.s1 - e.s0) * Math.sqrt(k); P[i * 3] = e.x; P[i * 3 + 1] = e.y; P[i * 3 + 2] = e.z; Q[i * 4] = s; Q[i * 4 + 1] = Math.min(14.999, e.f0 + (e.f1 - e.f0) * k); Q[i * 4 + 2] = e.k; Q[i * 4 + 3] = e.rot; R_[i * 4] = e.c[0]; R_[i * 4 + 1] = e.c[1]; R_[i * 4 + 2] = e.c[2]; R_[i * 4 + 3] = e.a * Math.min(1, k / e.ent) * Math.min(1, (1 - k) * 3); }
+    this.g.setDrawRange(0, L.length); for (const n of ['position', 'q', 'r']) this.g.attributes[n].needsUpdate = true;
+  };
+
   /* ------------------------------------------------------------ impacts (décalcomanies) */
   function decalTex(kind) {
     const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -251,11 +283,11 @@
       GFX.fx = {
         add: new PSys(700, true), alpha: new PSys(500, false),
         holes: new DecalPool(180, 0.13, 'hole'), scorch: new DecalPool(20, 3.2, 'scorch'), tr: new Tracers(40),
-        lights: [0, 1].map(() => ({ p: new T.Vector3(), c: new T.Color(), i: 0, d: 1, dist: 10 })), lt: [0, 0], li: 0,
+        lights: [0, 1].map(() => ({ p: new T.Vector3(), c: new T.Color(), i: 0, d: 1, dist: 10 })), lt: [0, 0], li: 0, feu: new Feu(170),
       };
     }
     const F = GFX.fx;
-    scene.add(F.add.obj, F.alpha.obj, F.holes.im, F.scorch.im);
+    F.feu.L.length = 0; scene.add(F.feu.obj, F.add.obj, F.alpha.obj, F.holes.im, F.scorch.im);
     for (const t of F.tr.list) scene.add(t.m);
     F.holes.clear(); F.scorch.clear();
   };
@@ -263,7 +295,7 @@
     const F = GFX.fx; if (!F) return;
     const sc = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     F.add.mat.uniforms.uScale.value = sc; F.alpha.mat.uniforms.uScale.value = sc;
-    F.add.update(dt); F.alpha.update(dt); F.tr.update(dt);
+    F.add.update(dt); F.alpha.update(dt); F.tr.update(dt); F.feu.mat.uniforms.uScale.value = sc; F.feu.update(dt, camera); if (DJ.GORE) DJ.GORE.update(dt, sc);
     for (let i = 0; i < 2; i++) { const l = F.lights[i]; if (F.lt[i] > 0) { F.lt[i] -= dt; DJ.A.lumiere(i, l.p, l.c, Math.max(0, (l.i * F.lt[i]) / l.d), l.dist); } else DJ.A.eteint(i); }
     if (GFX.shakeA > 0) GFX.shakeA = Math.max(0, GFX.shakeA - dt * 2.2);
   };
@@ -290,16 +322,16 @@
     for (let i = 0; i < 4; i++) F.add.emit(p.x, p.y, p.z, n.x * 2 + (R() - 0.5) * 4, n.y * 2 + R() * 3, n.z * 2 + (R() - 0.5) * 4, 0.12 + R() * 0.15, 0.05, 0.02, 2.5, 1.8, 0.8, 1, 1, 9);
     for (let i = 0; i < 3; i++) F.alpha.emit(p.x + n.x * 0.05, p.y + n.y * 0.05, p.z + n.z * 0.05, n.x * 0.8 + (R() - 0.5) * 0.6, n.y * 0.8 + R() * 0.6, n.z * 0.8 + (R() - 0.5) * 0.6, 0.5 + R() * 0.5, 0.12, 0.6, 0.55, 0.52, 0.48, 0.45, 2.5, -0.3);
   };
-  GFX.fxMuzzle = function (p, d) {
+  GFX.fxMuzzle = function (p, d, k = 1) {
     const F = GFX.fx; if (!F) return;
-    for (let i = 0; i < 2; i++) F.alpha.emit(p.x, p.y, p.z, d.x * 1.5 + (R() - 0.5) * 0.4, d.y * 1.5 + 0.3, d.z * 1.5 + (R() - 0.5) * 0.4, 0.5, 0.06, 0.4, 0.6, 0.6, 0.62, 0.22, 3, -0.4);
+    F.feu.emit(2, p.x + d.x * 0.25, p.y + d.y * 0.25, p.z + d.z * 0.25, 0.16 * k, 0.75 * k, 0.55, { vx: d.x * 1.3, vy: d.y * 1.3 + 0.35, vz: d.z * 1.3, rot: R() * 6.28, c: [0.5, 0.5, 0.52], a: 0.2, ent: 0.12 });
   };
   GFX.fxExplosion = function (p, big) {
     const F = GFX.fx; if (!F) return;
     const s = big ? 1.6 : 1;
-    for (let i = 0; i < 14; i++) F.add.emit(p.x, p.y + 0.4, p.z, (R() - 0.5) * 7 * s, R() * 6 * s, (R() - 0.5) * 7 * s, 0.35 + R() * 0.35, 1.8 * s, 0.4, 4, 1.6 + R(), 0.4, 1, 4, -1);
+    for (let i = 0; i < 3; i++) F.feu.emit(1, p.x + (R() - 0.5) * 0.7 * s, p.y + (0.8 + i * 0.35) * s, p.z + (R() - 0.5) * 0.7 * s, (2.6 + R()) * s, (4.2 + R()) * s, 0.75 + R() * 0.35, { rot: (R() - 0.5) * 5, vy: 0.8, c: [2.6, 2.2, 2], ent: 0.02 });
     for (let i = 0; i < 26; i++) F.add.emit(p.x, p.y + 0.3, p.z, (R() - 0.5) * 18, R() * 12, (R() - 0.5) * 18, 0.4 + R() * 0.6, 0.09, 0.03, 4, 2.4, 0.9, 1, 0.6, 9);
-    for (let i = 0; i < 18; i++) F.alpha.emit(p.x + (R() - 0.5), p.y + 0.5, p.z + (R() - 0.5), (R() - 0.5) * 3, 1 + R() * 2.5, (R() - 0.5) * 3, 1.8 + R() * 1.6, 1.2 * s, 3.4 * s, 0.12, 0.11, 0.1, 0.75, 1.2, -0.25);
+    for (let i = 0; i < 5; i++) F.feu.emit(2, p.x + (R() - 0.5) * 1.6 * s, p.y + (0.8 + R()) * s, p.z + (R() - 0.5) * 1.6 * s, 2.2 * s, 5 * s, 2.2 + R() * 1.4, { rot: R() * 6.28, vy: 0.7 + R() * 0.6, vx: (R() - 0.5) * 1.2, vz: (R() - 0.5) * 1.2, c: [0.22, 0.2, 0.19], a: 0.8, ent: 0.15 });
     GFX.flash(p, 0xff9a40, big ? 120 : 70, big ? 22 : 16, 0.35);
   };
   GFX.fxDust = function (p, n, col) {

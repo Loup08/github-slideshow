@@ -98,6 +98,7 @@
   function empreinte(D) { let h = 5381; const a = (v) => { h = ((h * 33) ^ Math.round(v * 64)) >>> 0; }; a(D.W); a(D.H); a(D.h); D.mur.forEach(a); D.plaf.forEach(a); D.faces.forEach(a); D.occ.forEach(a); for (const l of D.lampes) { a(l.x); a(l.y); a(l.z); a(l.i); a(l.r); a(l.cr); a(l.cb); } D.ciel.forEach(a); D.aSol.forEach(a); D.aMur.forEach(a); return h; }
   // tout ce qu'il faut pour un niveau : matières, modèles, lumière
   E.prepare = async function (M, looks, avance) {
+    if (M.libre) return DJ.DUEL.prepare(M, looks, avance);
     const av = (k, t) => avance && avance(k, t);
     await A.init((k) => av(k * 0.3, 'Décors'));
     LX.fabrique();
@@ -125,7 +126,7 @@
     } catch (e) { console.warn('lumière', key, e.message); }
     const Q = A.q >= 1 ? { px: 6, wx: 6, wy: 9, ray: 40, dir: 3, rebonds: 2 } : { px: 4, wx: 4, wy: 6, ray: 24, dir: 2, rebonds: 2 };
     const r = await new Promise((ok, ko) => {
-      let w; try { w = new Worker('js/lumiere.js?v=3'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
+      let w; try { w = new Worker('js/lumiere.js?v=4'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
       w.onmessage = (e) => { if (e.data.r) { ok(e.data.r); w.terminate(); } else av(e.data.k); }; w.onerror = (e) => { w.terminate(); ko(new Error('lumière : ' + e.message)); }; w.postMessage({ D, Q });
     });
     const s = new Uint16Array(r.sonde.length); for (let i = 0; i < s.length; i++) s[i] = T.DataUtils.toHalfFloat(r.sonde[i]); r.sonde = s; return r;
@@ -305,11 +306,11 @@
   E.reflets = function (L, scene) {
     const r = DJ.GFX.r, R = lumC.get(cleLum(L.M)), { W, H } = L; let best = null, bd = 1e9; const out = !!L.th.out || L.style === 'island' || L.style === 'villa';
     for (const l of L.lamps) { if (!l.fix) continue; const c = L.ceil[Math.floor(l.z / CELL) * W + Math.floor(l.x / CELL)]; const d = Math.hypot(l.x - (W * CELL) / 2, l.z - (H * CELL) / 2) + (!!c === out ? 60 : 0); if (d < bd) { bd = d; best = l; } }
-    const p = best ? new T.Vector3(best.x + 1.6, 1.5, best.z + 1.4) : new T.Vector3((W * CELL) / 2, 1.6, (H * CELL) / 2);
-    let lum = 0.3; if (R) { const i = Math.floor(p.z / CELL) * W * 4 + Math.floor(p.x / CELL), f = T.DataUtils.fromHalfFloat; lum = Math.max(0.12, 0.3 * f(R.sonde[i * 4]) + 0.5 * f(R.sonde[i * 4 + 1]) + 0.2 * f(R.sonde[i * 4 + 2])); }
+    const p = L.pReflet ? L.pReflet.clone() : best ? new T.Vector3(best.x + 1.6, 1.5, best.z + 1.4) : new T.Vector3((W * CELL) / 2, 1.6, (H * CELL) / 2);
+    let lum = L.libre ? Math.max(0.12, L.clarte(p.x, p.z, p.y)) : 0.3; if (R) { const i = Math.floor(p.z / CELL) * W * 4 + Math.floor(p.x / CELL), f = T.DataUtils.fromHalfFloat; lum = Math.max(0.12, 0.3 * f(R.sonde[i * 4]) + 0.5 * f(R.sonde[i * 4 + 1]) + 0.2 * f(R.sonde[i * 4 + 2])); }
     const rt = new T.WebGLCubeRenderTarget(256, { type: DJ.GFX.hdr ? T.HalfFloatType : T.UnsignedByteType, generateMipmaps: false }), cam = new T.CubeCamera(0.15, 220, rt); cam.position.copy(p); scene.add(cam); const tm = r.toneMapping; r.toneMapping = T.NoToneMapping; for (const g of L.asm.grp.values()) g.visible = true;
     const fog = scene.fog; A.U.uEnvK.value = 0.4; cam.update(r, scene); scene.fog = fog; r.toneMapping = tm; scene.remove(cam);
-    const pm = new T.PMREMGenerator(r), e = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose(); if (E._env) E._env.dispose(); E._env = e; A.U.uEnvK.value = R ? 1 / lum : 0.7;
+    const pm = new T.PMREMGenerator(r), e = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose(); if (E._env) E._env.dispose(); E._env = e; A.U.uEnvK.value = R || L.libre ? 1 / lum : 0.7;
     L.group.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial && !o.userData.partage) o.material.envMap = e.texture; }); A.majEnv(e.texture); MD.majEnv && MD.majEnv(e.texture); r.setRenderTarget(null);
   };
   E.jette = function (L) { L.group.traverse((o) => { if (!o.isMesh || o.userData.partage || o.isSkinnedMesh) return; if (o.geometry && !o.geometry.userData.partage) o.geometry.dispose(); const m = o.material; if (m && !m.userData.partage && m.dispose) m.dispose(); }); for (const t of L.jet || []) t.dispose(); };
@@ -384,6 +385,7 @@
     return L.solid[z * L.W + x] > 0;
   }
   function collide(L, p, r, fly) {
+    if (L.libre) { if (!fly) L.pousse(p, r); return; }
     for (let it = 0; it < 2; it++) {
       const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL);
       for (let j = cz - 1; j <= cz + 1; j++)
@@ -410,6 +412,7 @@
   const hitN = { x: 0, y: 1, z: 0 };
   E.hitN = hitN;
   function rayWorld(L, ox, oy, oz, dx, dy, dz, maxD) {
+    if (L.libre) return L.rayon(ox, oy, oz, dx, dy, dz, maxD);
     let tEnd = maxD;
     let endN = 0; // 0 rien, 1 sol, 2 plafond
     if (dy < -1e-6) { const t = -oy / dy; if (t < tEnd) { tEnd = t; endN = 1; } }

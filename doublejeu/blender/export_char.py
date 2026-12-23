@@ -65,13 +65,17 @@ def to_mesh(name, P, U, T, mat):
     o = mesh_obj(name, P.tolist(), T.tolist(), [mat]); uv = o.data.uv_layers.new(name='uv'); li = np.empty(len(o.data.loops), np.int32); o.data.loops.foreach_get('vertex_index', li); uv.data.foreach_set('uv', U[li].astype(np.float32).ravel()); return o
 
 
-def anims(G, g, base, nodes):
+LANCE = ('nox', 'vega', 'h', 'B')
+def anims(G, g, base, nodes, seul=None):
     Cm = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0.]])
     # animations
-    cl = RG.clips(g); G.j['animations'] = []; keep = lambda n: True
+    cl = RG.clips(g); keep = lambda n: True
+    if seul: cl = {n: c for n, c in cl.items() if n.startswith(seul)}; G.j['animations'] = [a for a in G.j['animations'] if not a['name'].startswith(seul)]
+    else: G.j['animations'] = []
     gk = GUN[base]
     use = {'pistol': ('_pistol',), 'rifle': ('_rifle',), 'baton': ('_baton', 'u_run_pistol')}[gk]
     for n_, (bones, dur, loop, poses) in cl.items():
+        if n_.startswith('u_lance') and base not in LANCE: continue
         if n_.startswith('u_') and base not in ('nox', 'vega'):
             if not any(n_.endswith(u) for u in use) and not (n_ == 'u_melee' and base in 'wB') and not (n_ == 'u_shield' and base == 'q'):
                 continue
