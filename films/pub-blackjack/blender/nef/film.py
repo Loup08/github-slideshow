@@ -18,9 +18,12 @@ def pcarte(n, plate=False):
     return D_[n]
 def base(x, y, z, p, s): m = Matrix.Identity(4); [[m[i].__setitem__(j, q[i] * s) for j, q in enumerate((x, y, z))] and m[i].__setitem__(3, p[i]) for i in range(3)]; return m
 # ---------- les personnages vivants. Repère du corps : x à leur gauche, y en haut, z devant
-FICH = dict(geante='geante.npz'); ACT = {}
+FICH = dict(geante='geante.npz'); ACT = {}; BRAS, IM = {}, [None, 0]; import collision   # BRAS : gestes corrigés par collision.py, (plan, personnage, main) -> une ligne par image
+if os.path.exists(BF := os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bras.npz')): BRAS.update({tuple(k.split('/')): v for k, v in np.load(BF).items()})
+def levee(nom, c): b = BRAS.get((IM[0], nom, c)); return 0. if b is None else float(b[min(IM[1], len(b) - 1), 2])
 class Act:
     def __init__(s, nom, ech=.1):
+        s.nom = nom
         s.V = Vivant(os.path.join(SCU, FICH.get(nom, nom + '.npz'))); d = s.V.d; s.ech = ech; s.sol = float(d['v'][:, 1].min()); s.R = bpy.data.objects.new('r_' + nom, None); sc.collection.objects.link(s.R); s.R.scale = (ech,) * 3; me = maillage(nom, d['v'], d['f'], dict(dore=d['g'], teinte=d['c']), d['m'], d['uv']); M.habille(me); s.o = pose(me, nom); s.o.parent = s.R; s.cle = None; s.ang = 0.; print(nom, round(time.time() - T0, 1), flush=True)
         if nom == 'geante':
             for q, n in zip(d['extra'], d['noms']): k = bpy.data.objects.new('col', pcarte(str(n))); sc.collection.objects.link(k); k.parent = s.R; k.matrix_local = base(G(q[3:6]), G(q[6:9]), G(q[9:12]), G(q[:3]), q[12])
@@ -30,7 +33,7 @@ class Act:
     def mon(s, p): p = np.asarray(p, float) * s.ech; c, q = math.cos(s.ang), math.sin(s.ang); return np.array(s.R.location) + [c * p[0] + q * p[2], q * p[0] - c * p[2], p[1]]
     def joue(s, cle=None, **k):
         if cle is not None and cle == s.cle: return s
-        s.cle = cle; v = s.V.pose(**k); s.o.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); s.o.data.update(); return s
+        s.cle = cle; k = {**k, 'mains': {c: collision.corrige(s.V, c, m, BRAS[IM[0], s.nom, c][min(IM[1], len(BRAS[IM[0], s.nom, c]) - 1)]) if (IM[0], s.nom, c) in BRAS else m for c, m in k.get('mains', {}).items()}}; v = s.V.pose(**k); s.o.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); s.o.data.update(); return s
     def serrer(s, c, p, z, y, flex='prise', av=0.):   # poing fermé autour d'un barreau passant par p
         G_ = s.V.doigts(c, flex); q = lambda k, j: (G_[f'd{k}{j}.{c}'] @ np.r_[s.V.jo[f'd{k}{j}.{c}'], 1])[:3]; t = np.mean([q(2, 2), q(4, 2), q(3, 3), q(3, 1), s.V.jo['d31.' + c] * .5 + s.V.H['b' + c] * .5 if 'b' + c in s.V.H else q(3, 1)], 0) - s.V.jo['main.' + c]; t = s.V.H[c] @ t; t = t + [0, -av, 0]; F = s.V.repere(c, z, y); return dict(p=np.asarray(p, float) - t @ F, z=z, y=y, f=flex)
 def act(nom, ech=.1): ACT[nom] = ACT.get(nom) or Act(nom, ech); return ACT[nom]
@@ -123,7 +126,7 @@ if __name__ == '__main__':
     for i in F[k::q]:
         p = os.path.join(OUT, f"{P}{'_g' if ARG else ''}_{i:04d}.png")
         if os.path.exists(p) and '--force' not in A: continue
-        print('profil', y.samples) if '--profil' in A else None; t = time.time(); vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
+        print('profil', y.samples) if '--profil' in A else None; t = time.time(); IM[:] = P, i; vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
         for o in FA:
             for x in o.data.materials[0].node_tree.nodes:
                 if x.name == 'FUMEE': x.inputs['W'].default_value = i / FPS * .12

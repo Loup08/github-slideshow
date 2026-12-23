@@ -24,9 +24,9 @@ SAB = np.array([2.35, TY + .55, 2.35])
 def donner(a, t, EV, repos, cote='R', sab=SAB):   # EV : dict(t, d, n | o, p=(x, z), a, de) ; renvoie la main
     K = [(-9., np.array(repos), 0., 0)]; sg = 1 if cote == 'L' else -1
     for e in EV:
-        pi = 'o' in e; h = e.get('h', 0.); src = np.array([e['de'][0], TY + h + .02, e['de'][1]]) if pi else sab + [0, 0, .35]; ds = np.array([e['p'][0], TY + (h + .02 if pi else .10), e['p'][1]]); ds = ds if pi else ds + np.array([math.sin(e['a']), 0, -math.cos(e['a'])]) * -0 - [0, 0, HC * .46]; T_, d = e['t'], e['d']
+        pi = 'o' in e; h = e.get('h', 0.); src = np.array([e['de'][0], TY + h + .02, e['de'][1]]) if pi else sab + [0, -.15, .62]; ds = np.array([e['p'][0], TY + (h + .02 if pi else .10), e['p'][1]]); ds = ds if pi else ds + np.array([math.sin(e['a']), 0, -math.cos(e['a'])]) * -0 - [0, 0, HC * .46]; T_, d = e['t'], e['d']
         K += [(T_, src, 0., pi), (T_ + .12 * d, src, 1., pi), (T_ + .66 * d, ds, 1., pi), (T_ + .76 * d, ds, 0., pi)]; e['K'] = (src, ds)
-    K.append((EV[-1]['t'] + EV[-1]['d'] * 1.25, np.array(repos), 0., 0)); K.append((99, np.array(repos), 0., 0)); i = max(k for k in range(len(K)) if K[k][0] <= t); A_, B_ = K[i], K[min(i + 1, len(K) - 1)]; u = sst(t, A_[0], B_[0]) if B_[0] > A_[0] else 0; di = np.linalg.norm(B_[1] - A_[1]); p = A_[1] + (B_[1] - A_[1]) * u; p = p + [0, (.05 if A_[3] and A_[2] and B_[2] else .16) * di * math.sin(math.pi * u), 0]; fe = A_[2] + (B_[2] - A_[2]) * u
+    K.append((EV[-1]['t'] + EV[-1]['d'] * 1.25, np.array(repos), 0., 0)); K.append((99, np.array(repos), 0., 0)); i = max(k for k in range(len(K)) if K[k][0] <= t); A_, B_ = K[i], K[min(i + 1, len(K) - 1)]; u = sst(t, A_[0], B_[0]) if B_[0] > A_[0] else 0; di = np.linalg.norm(B_[1] - A_[1]); p = A_[1] + (B_[1] - A_[1]) * u; p = p + [0, (.05 if A_[3] and A_[2] and B_[2] else .16) * di * math.sin(math.pi * u), 0]; fe = A_[2] + (B_[2] - A_[2]) * u; p = p + [0, levee(a.nom, cote), 0]
     w = (1 - u if A_[3] and not B_[3] else 1.) if B_[3] or A_[3] else 0.   # 1 : main qui pousse, 0 : main ouverte ; retour au repos progressif
     m = a.V.pincer(cote, p, lerp((-sg * .22, -.42, 1), (-sg * .15, -.75, .75), w), lerp((sg * .12, 1, .42), (0, .75, .75), w), mele(mele('ouverte', 'prise', .45 * w), mele('pince', 'prise', w), fe))
     for e in EV:
@@ -34,8 +34,8 @@ def donner(a, t, EV, repos, cote='R', sab=SAB):   # EV : dict(t, d, n | o, p=(x,
         if 'o' in e:
             c = src if u < .12 else ds if u > .66 else p; q = np.array([c[0], TY, c[2]]); [setattr(o, 'location', G(q)) for o in e['o']]; continue
         if u < .06: continue
-        c = ds if u > .72 else p; k = sst(u, .16, .60); fa_ = 0. if e.get('cache') else sst(u, .18, .52); y_ = TY + .02 + e.get('z', 0.) if u > .80 else c[1] - (c[1] - TY - .02 - e.get('z', 0.)) * sst(u, .72, .80); carte_pos(a, e['n'], np.array([c[0], y_, c[2]]) + np.array([math.sin(e['a'] * k), 0, math.cos(e['a'] * k)]) * HC * .46, e['a'] * k, math.pi * (1 - fa_), -.35 * math.sin(math.pi * min(1, max(0, u / .7))))
-    return m
+        c = p if u < .72 else np.array([ds[0], ds[1] + levee(a.nom, cote), ds[2]]); so = .46 if u > .34 else -.34 + .80 * sst(u, .06, .34); k = sst(u, .16, .60); fa_ = 0. if e.get('cache') else sst(u, .18, .52); y_ = TY + .02 + e.get('z', 0.) if u > .80 else c[1] - (c[1] - TY - .02 - e.get('z', 0.)) * sst(u, .72, .80); carte_pos(a, e['n'], np.array([c[0], y_, c[2]]) + np.array([math.sin(e['a'] * k), 0, math.cos(e['a'] * k)]) * HC * so, e['a'] * k, math.pi * (1 - fa_), -.35 * math.sin(math.pi * min(1, max(0, u / .7))))
+    return {**m, 'leve': 1}
 def eclair(c, r=1., k=1., az=0., cle=(1, .78, .54), fr=(.32, .68, 1), ro=(1, .15, .06)):   # trois lampes autour du sujet
     if ARG: return
     c = Vector(c)
