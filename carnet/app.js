@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-window.CDF_APP_V='3.13.0';
+window.CDF_APP_V='3.14.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -861,7 +861,7 @@ function vOutils(){
   <section class="card stack"><h2>Bibliothèque</h2>
     <p class="small" style="margin:0"><b>${LIB.length+(S.settings.custom||[]).length} exercices</b> avec muscles ciblés, technique et pictogramme. Marque tes favoris ★ pour les retrouver en premier. <b>${Object.keys(DEMO).length} exercices animés</b> : touche le nom d'un exercice pour voir la démo.</p>
     <button class="btn" data-a="browse">Parcourir les exercices</button>
-    ${inClaude()||!Object.keys(DEMO).length?'':`<button class="btn" data-a="demodl">Garder les animations hors connexion (33 Mo)</button>${typeof VUES==='object'&&VUES?`<button class="btn" data-a="demodl" data-v="vues">Garder aussi gros plans et vues tournantes (${VUES.mo} Mo)</button>`:''}<p class="muted small">Personnage 3D : d’après Z-Anatomy, atlas d’anatomie 3D libre (<a href="https://www.z-anatomy.com" target="_blank" rel="noopener">z-anatomy.com</a>), basé sur BodyParts3D © The Database Center for Life Science. Modèle adapté et animé ; images sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`}</section>
+    ${inClaude()||!Object.keys(DEMO).length?'':`<button class="btn" data-a="demodl">Garder les animations hors connexion (33 Mo)</button>${typeof VUES==='object'&&VUES?`<button class="btn" data-a="demodl" data-v="vues">Garder aussi les ${VUES.sansGros.length>200?'':'gros plans et les '}vues tournantes (${VUES.mo} Mo)</button>`:''}<p class="muted small">Personnage 3D : d’après Z-Anatomy, atlas d’anatomie 3D libre (<a href="https://www.z-anatomy.com" target="_blank" rel="noopener">z-anatomy.com</a>), basé sur BodyParts3D © The Database Center for Life Science. Modèle adapté et animé ; images sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`}</section>
   <section class="card stack"><h2>Mes exercices</h2>
     ${(S.settings.custom||[]).length?`<div class="pk-list">${S.settings.custom.map(c=>`<div class="pk" style="cursor:default"><span class="pk-l">${pic(c.name,'sm')}<span class="nm">${esc(c.name)} ${isUni(c.name)?'<span class="tag">G/D</span>':''}<span class="mini" style="display:block">${GROUPS[c.g]||''} · ${TYPES[c.t]||''} · ${c.k==='c'?'polyarticulaire':'isolation'}</span></span></span><button class="icon-btn" data-a="cxdel" data-name="${esc(c.name)}" aria-label="Retirer ${esc(c.name)}">✕</button></div>`).join('')}</div>`:'<p class="small muted" style="margin:0">Ajoute ici les exercices qui ne sont pas dans la bibliothèque (machines de ta salle, variantes…). Ils apparaissent ensuite dans la liste pendant tes séances.</p>'}
     <label class="field"><span>Nom</span><input id="cx-new" placeholder="Ex. Presse Hammer de ma salle" autocomplete="off"></label>

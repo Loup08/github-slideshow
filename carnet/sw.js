@@ -1,6 +1,6 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
 /* VERSION : même numéro que CDF_V dans index.html et CDF_APP_V dans app.js */
-const VERSION='cdf-v3.13.0';
+const VERSION='cdf-v3.14.0';
 const STATE='cdf-state';
 const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png','art/disque.webp','art/barre.webp','art/kettlebell.webp','art/record.webp','art/haltere.webp','art/nutrition.webp','carte/d-abdos.webp','carte/d-avbras.webp','carte/d-biceps.webp','carte/d-dorsaux.webp','carte/d-epaules.webp','carte/d-fessiers.webp','carte/d-ischios.webp','carte/d-mollets.webp','carte/d-pecs.webp','carte/d-quadris.webp','carte/d-triceps.webp','carte/d.webp','carte/f-abdos.webp','carte/f-avbras.webp','carte/f-biceps.webp','carte/f-dorsaux.webp','carte/f-epaules.webp','carte/f-fessiers.webp','carte/f-mollets.webp','carte/f-pecs.webp','carte/f-quadris.webp','carte/f-triceps.webp','carte/f.webp'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';
