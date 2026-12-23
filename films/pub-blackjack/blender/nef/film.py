@@ -97,6 +97,7 @@ def compo():
     L(out, gl.inputs['Image']); L(gl.outputs['Image'], o.inputs[0])
 r.compositor_device = 'CPU'; compo()
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plans.py')).read())
+ZONES = dict(donne=(0, 400, 345, 860))
 def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des visages (--retouche dossier) et les incruste dans une image déjà faite
     from PIL import Image; from scipy.ndimage import gaussian_filter, maximum_filter
     I = np.asarray(Image.open(src).convert('RGB')).astype('f4'); H, W = I.shape[:2]; bpy.context.view_layer.update(); mc = np.array(cam.matrix_world.inverted()); n_ = 0; vz = np.array(cam.matrix_world)[:3, 3]
@@ -111,6 +112,9 @@ def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des
         r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H; r.filepath = dst + '.z.png'; bpy.ops.render.render(write_still=True); Z = np.asarray(Image.open(dst + '.z.png').convert('RGB')).astype('f4'); os.remove(dst + '.z.png'); O = I[y0:y1, x0:x1]
         if Z.shape != O.shape: print('taille', nom, Z.shape, O.shape); z_ = np.zeros_like(O); h_, l_ = min(Z.shape[0], O.shape[0]), min(Z.shape[1], O.shape[1]); z_[:h_, :l_] = Z[:h_, :l_]; Z = z_
         t_ = T[y0:y1, x0:x1]; hors = t_ < .01; ec = np.array([np.median((O - Z)[hors][:, j]) for j in range(3)]); print('retouche', nom, x1 - x0, y1 - y0, 'écart', ec.round(1), 'bruit', np.abs((O - Z - ec)[hors]).mean().round(2), flush=True); I[y0:y1, x0:x1] = O + (Z + ec - O) * t_[..., None]; n_ += 1
+    if ZONES.get(P):   # un morceau d'image refait en entier (x0, y0, x1, y1 en pixels de 612 x 1088)
+        x0, y0, x1, y1 = [int(q * W / 612) for q in ZONES[P]]; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H; r.filepath = dst + '.z.png'; bpy.ops.render.render(write_still=True); Z = np.asarray(Image.open(dst + '.z.png').convert('RGB')).astype('f4'); os.remove(dst + '.z.png'); O = I[y0:y1, x0:x1]; assert Z.shape == O.shape, (Z.shape, O.shape)
+        yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]; di = np.min([yy + (999 if y0 == 0 else 0), y1 - y0 - 1 - yy + (999 if y1 >= H else 0), xx + (999 if x0 == 0 else 0), x1 - x0 - 1 - xx + (999 if x1 >= W else 0)], 0); t_ = np.clip(di / 24, 0, 1); ec = np.median((O - Z)[di < 24], 0); I[y0:y1, x0:x1] = O + (Z + ec - O) * (t_ * t_ * (3 - 2 * t_))[..., None]; n_ += 1; print('zone', P, 'écart', ec, 'bord', np.abs((O - Z - ec)[di < 24]).mean().round(2), flush=True)
     r.use_border = r.use_crop_to_border = False; Image.fromarray(np.clip(I + .5, 0, 255).astype('u1')).save(dst, compress_level=3); return n_
 if __name__ == '__main__':
     P = opt('--plan'); D, f = PLANS[P]; n = int(D * FPS); F = [int(x) for x in opt('--images').split(',')] if opt('--images') else list(range(int(opt('--de', 0)), int(opt('--a', n)), int(opt('--pas', 1)))); k, q = map(int, opt('--part', '0/1').split('/'))
