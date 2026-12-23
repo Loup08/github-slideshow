@@ -1,8 +1,8 @@
 /* BAGARRE GÉNÉRALE — déroulé d'une partie : maître du tempo (solo ou hôte) ou suiveur. */
 import { creer, pas, resume, copie, HZ } from './sim.js'; import { creerBot } from './bot.js';
 export class Partie {
-  constructor({ joueurs, graine, maitre, net, monJ, niveau = 2, surPas, duree, prolong }) {
-    this.S = creer({ joueurs, graine, duree, prolong }); this.maitre = maitre; this.net = net; this.monJ = monJ; this.surPas = surPas; this.joueurs = joueurs; this.niv = niveau; this.acc = 0; this.a = 0; this.attente = []; this.hist = []; this.par = new Map(); this.Tmax = 0; this.Tr = 0; this.emp = new Map(); this.bots = new Map(); this.dem = 0; this.vit = 1;
+  constructor({ joueurs, graine, maitre, net, monJ, niveau = 2, surPas, regles = {} }) {
+    this.S = creer({ joueurs, graine, ...regles }); this.maitre = maitre; this.net = net; this.monJ = monJ; this.surPas = surPas; this.joueurs = joueurs; this.niv = niveau; this.acc = 0; this.a = 0; this.attente = []; this.hist = []; this.par = new Map(); this.Tmax = 0; this.Tr = 0; this.emp = new Map(); this.bots = new Map(); this.dem = 0; this.vit = 1;
     if (maitre) joueurs.forEach((j, i) => j.bot && this.bots.set(i, creerBot(i, niveau)));
   }
   ordre(o) { if (this.maitre) this.attente.push(o); else this.net.dire({ t: 'ordre', o }); }

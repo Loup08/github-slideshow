@@ -3,7 +3,7 @@ for m in sorted(glob.glob('persos*.py')): importlib.import_module(m[:-3])
 """gros plans : visage (ouvert, cligné) et mains, pour traquer les défauts"""
 out, names = sys.argv[1], sys.argv[2:]; reset(); sc, lamp = studio(1500, 375*len(names), 12, (.35,.4,.5)); lamp('SUN',3.5,(-4,-6,8),(0,0,0)); lamp('SUN',1.2,(6,-3,2),(0,0,0),col=(1,.8,.6))
 for r,n in enumerate(names):
-    c = REG[n](); c.mesh(rays=8); X = 0
+    c = REG[n](); c.mesh(ao=False); X = 0
     def show(pose, foc, yaw, k, col):
         o = c.posed(pose=pose); o.data.transform(Matrix.Translation(-Vector(foc)));
         o.data.transform(Matrix.Rotation(rad(yaw),4,'Z')); bm=bmesh.new(); bm.from_mesh(o.data); L=.5/k

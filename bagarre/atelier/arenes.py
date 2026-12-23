@@ -1,5 +1,5 @@
 """Décors : python arenes.py nom... -> ../arenes/<nom>.jpg (sol rendu sous Cycles) + ../arenes/<nom>.bin (décor animé)"""
-import sys; from base import *; from persos5 import text
+import sys, kit; kit.Q=.6; from base import *; from persos5 import text
 import persos5
 AR={}
 def arene(f): AR[f.__name__]=f; return f
@@ -185,49 +185,228 @@ def ski(c):
     for i in range(4): n=c.bone(f'cab{i}',b,(12.1,0,5.2)); ca.append(n); G_=lambda g:g.at(12.1,0,0); c.add(G_(tube([(0,0,5.3),(0,0,4.5)],.04,5)),'#33363f',n); c.add(G_(box(1.1,1.3,1.1,.2,3).at(0,0,3.9)),['#e0445a','#ffc22e','#4a9ad8','#6cbf4a'][i],n,.35); [c.add(G_(box(1.12,.9,.42,.05).at(0,0,4.05)),'#cfeaff',n,.06)]; c.add(G_(box(.8,1.32,.42,.05).at(0,0,4.05)),'#cfeaff',n,.06)
     c.bake('idle',14.0,lambda u:{**{f'cab{i}_p':(0,-21+42*((u+i/4)%1),0) for i in range(4)},**{f'cab{i}':(3*sin(16*pi*u+i),0,0) for i in range(4)}},True,fps=10)
 
+
+# ------------------------------------------------------------------ murets, public et nouveaux lieux
+def muret(c,k1,k2,cap=None,h=.52,rough=.8,seg=1.12,orn=None,okol='#ffc22e',metal=0,rond=False):
+    """petit mur trapu tout autour du terrain, interrompu à la rivière"""
+    r=rnd(3); X,Y=9.52,16.95; pts=[]
+    def bloc(x,y,l,lon):
+        k=mix(k1,k2,r.random()); hh=h*(.93+.12*r.random()); g=box(*( (.46,l*.965,hh) if lon else (l*.965,.46,hh)),.09,2)
+        c.add(g.at(x,y,hh/2-.02),k,b,rough,metal,grad=.18)
+        if cap: c.add(box(*((.58,l*.99,.13) if lon else (l*.99,.58,.13)),.045,1).at(x,y,hh+.03),mix(cap,k1,.12*r.random()),b,rough*.8,metal)
+    for sx in (1,-1):
+        for sy in (1,-1):
+            n=round((Y-1.75)/seg); l=(Y-1.75)/n; [bloc(sx*X,sy*(1.75+l*(i+.5)),l,True) for i in range(n)]
+    for sy in (1,-1): n=round(2*X/seg); l=2*X/n; [bloc(-X+l*(i+.5),sy*Y,l,False) for i in range(n)]
+    for sx in (1,-1):
+        for y in (Y,1.62,-1.62,-Y):
+            c.add(box(.82,.82,h+.42,.12,2).at(sx*X,y,(h+.42)/2-.02),k1,b,rough,metal,grad=.15); c.add(box(.96,.96,.16,.06,1).at(sx*X,y,h+.44),cap or k2,b,rough*.8,metal)
+            if orn: orn(sx*X,y,h+.52)
+            else: c.add(sph(.27,seg=14,ring=10).at(sx*X,y,h+.72),okol,b,.25,.6)
+def public(c,habits,peaux=('#f2c199','#d99a6c','#8a5a3c','#f7d3b0'),y0=17.75,xs=None,seed=4,extra=None):
+    """des spectateurs qui sautillent derrière le mur du fond et le long des côtés"""
+    r=rnd(seed); B=[c.bone(f'pub{i}',b,(0,0,0)) for i in range(4)]; P=[(x,y0,0) for x in np.arange(-8.7,8.8,.98)]+[(x,-y0,180) for x in np.arange(-8.7,8.8,1.02)]+[(s*10.25,y,s*-90) for s in (1,-1) for y in (xs or (9.2,8.3,6.9,-5.2,-7.4,-8.2,-10.4,-13.0))]
+    for i,(x,y,rz) in enumerate(P):
+        x+=r.uniform(-.12,.12); y+=r.uniform(-.08,.12); bn=B[(i*7+i//3)%4]; k=habits[int(r.integers(len(habits)))]; pe=peaux[int(r.integers(len(peaux)))]; sc_=.92+.2*r.random(); G_=lambda g:g.sc(sc_).rot('z',rz).at(x,y,0)
+        c.add(G_(loft([(0,.24,.20),(.35,.27,.22),(.62,.20,.16),(.68,.10,.09)],10,2)),k,bn,.85); c.add(G_(sph(.23,.22,.24,11,8).at(0,0,.90)),pe,bn,.6); [c.add(G_(sph(.036,seg=6,ring=5).at(s*.085,-.205,.94)),'#1a1418',bn,.2) for s in (1,-1)]; c.add(G_(sph(.05,.03,.035,6,4).at(0,-.215,.82)),'#7a2a2a',bn)
+        t=int(r.integers(5)); hc=['#3a2418','#c98a3a','#1c1a22','#8a4a22','#d8d4cc'][int(r.integers(5))]
+        c.add(G_(sph(.245,.24,.17,10,6).at(0,.03,1.02)),hc,bn,.9)
+        if t==0: c.add(G_(cyl(.27,.09,.03,12).at(.03,0,1.14)),'#2b3350',bn); c.add(G_(sph(.03,seg=5,ring=4).at(.03,0,1.21)),'#2b3350',bn)
+        if t==1: c.add(G_(cone(.17,.38,9).at(0,0,1.28)),['#ff5a7a','#ffd23e','#4ac0ff'][i%3],bn,.6)
+        up=r.random()<.55
+        for s in (1,-1): c.add(G_(tube([(s*.21,0,.56),(s*.36,-.08,.72 if up else .45),(s*.40,-.12,.98 if up else .30)],[.075,.065,.06],6,6)),k,bn,.85); c.add(G_(sph(.075,seg=6,ring=5).at(s*.40,-.12,1.03 if up else .26)),pe,bn)
+        if t==2 and up: c.add(G_(tube([(.40,-.12,1.0),(.42,-.12,1.62)],.018,4)),'#fffaf0',bn); c.add(G_(box(.42,.02,.28,.01).at(.63,-.12,1.48)),['#2f6ae0','#e0343a','#ffd23e'][i%3],bn)
+    return lambda u,n=6:{f'pub{i}_p':(0,0,.17*abs(sin(pi*(n*u+i*.27)))) for i in range(4)}
+HAB=('#e0445a','#3a8ae0','#ffc22e','#4ab85a','#a86ad8','#ff8f3a','#f4f0e8','#2ab8b0')
+_bake=Char.bake
+
+@arene
+def volcan(c):
+    r=rnd(12); ro,rc='#4a3444','#6b4a58'
+    for s in (1,-1): [c.add(sph(.5+.3*r.random(),.34,.26+.14*r.random(),8,6).at(x,s*(1.24+.08*r.random()),-.04),mix(ro,rc,r.random()),b,.95) for x in np.arange(-15,15.1,.66)]; c.add(box(30,.12,.9,.02).at(0,s*1.10,-.4),'#ff7a1e',b,.8,emit=.7)
+    for x in (-5.5,5.5):
+        for i in range(6): c.add(box(2.6,.46,.24,.08,2).rot('z',r.uniform(-3,3)).at(x+r.uniform(-.06,.06),-1.25+i*.5,.06),mix('#7a5a68','#9a7480',r.random()),b,.9)
+        for s in (1,-1): [c.add(sph(.2+.1*r.random(),seg=8,ring=6).at(x+s*1.35,y,.12),ro,b,.95) for y in (-1.3,-.4,.5,1.35)]
+    # le volcan du fond
+    X,Y=0,24.5; g=lathe([(7.4,0),(6.2,1.2),(4.6,3.0),(3.0,5.2),(2.1,6.8),(1.9,7.3),(1.5,7.2),(1.3,6.6),(.001,6.5)],40); g=g.fn(lambda x,y,z:(x*(1+.07*sin(7*math.atan2(y,x)+z)),y*(1+.07*sin(7*math.atan2(y,x)+z)),z)); c.add(g.at(X,Y,0),'#5a3c48',b,.95,noise=.10,colf=lambda x,y,z:'#7a5262' if z<2.4 else '#4d333f'); c.add(cyl(1.4,.1,.02,24).at(X,Y,6.75),'#ffb02e',b,.8,emit=1)
+    for a,l in ((-1.75,1),(-1.35,.8),(-1.1,.55),(-2.1,.65)): P=[(X+q*cos(a+.12*sin(q*3)),Y+q*sin(a+.12*sin(q*3)),z+.10) for q,z in ((1.7,7.3),(2.1,6.8),(3.0,5.2),(4.6,3.0),(6.2,1.2))]; P=P[:max(3,int(5*l+.5))]; c.add(tube(P,[.30,.34,.30,.34,.20][:len(P)],8,14,flat=.5),'#ff8a1e',b,.8,emit=.9)
+    fu=[c.bone(f'fum{i}',b,(X,Y,8)) for i in range(4)]; [c.add(sph(1.0-.1*i,seg=14,ring=10).at(X,Y,8.2),mix('#8a6a78','#d8a890',.2*i),fu[i],.95,noise=.06) for i in range(4)]
+    # rochers, cristaux, geysers, marmites, dents
+    for s in (1,-1):
+        for i,(y,q_) in enumerate(((15.0,1.1),(11.4,.8),(4.6,1.2),(-3.2,.9),(-9.4,1.2),(-14.6,1.0))):
+            g=sph(q_,q_*.8,q_*1.1,10,8); c.add(g.fn(lambda x,y_,z:(x*(1+.16*sin(z*5+i)),y_*(1+.12*sin(x*6)),z)).at(s*(11.6+.4*(i%2)),y,q_*.5),mix(ro,rc,r.random()),b,.95,noise=.08)
+            for j in range(4): a=j*1.7+i; c.add(cone(.16+.06*(j%2),.9+.4*(j%3),5).rot('x',18*sin(a)).rot('y',18*cos(a)).at(s*(10.55)+.28*cos(a),y-1.35+.28*sin(a),.42),['#ff5a8a','#ffb02e','#a86aff'][i%3],b,.15,emit=.35)
+        for y in (7.6,-6.3): c.add(lathe([(.8,0),(.55,.35),(.32,.8),(.26,.8),(.30,.4),(.001,.35)],14).at(s*11.0,y,0),rc,b,.95); c.add(sph(.28,.28,.12,10,6).at(s*11.0,y,.68),'#ffb02e',b,.8,emit=1)
+    # un marchand de merguez sur la lave
+    etal(c,-7.2,19.4,8,'#e0343a',('#a83a2a','#ffc22e','#7a2a1e'),3.2); c.add(box(2.6,.10,.5,.03).at(-7.2,18.5,2.55),'#ffc22e',b,.4); c.add(text('MERGUEZ',.34,.04).at(-7.2,18.42,2.55),'#7a1a12',b); c.add(box(1.7,.7,.7,.05).at(7.2,19.0,.35),'#2a2430',b,.4,.6); c.add(box(1.6,.6,.06,.01).at(7.2,19.0,.73),'#ff6a1e',b,.8,emit=.9); [c.add(tube([(6.6+.24*i,18.75,.84),(6.6+.24*i+.03,19.25,.84)],.06,7),'#a83a2a',b,.4) for i in range(6)]
+    muret(c,'#6a4a5c','#8a6478','#a87a80',okol='#ff9a2e'); w=public(c,HAB)
+    c.bake('idle',8.0,lambda u:{**w(u,16),**{f'fum{i}_p':(.6*sin(2*pi*u+i),0,2.6*abs(sin(2*pi*u+i*pi/4))) for i in range(4)}},True,fps=10)
+
+@arene
+def metro(c):
+    r=rnd(6)
+    for s in (1,-1): c.add(box(30,.34,.16,.03).at(0,s*1.22,.02),'#f4f0e4',b,.5); c.add(box(30,.12,.17,.01).at(0,s*1.34,.03),'#ffc814',b,.5); c.add(box(30,.08,.9,.01).at(0,s*1.08,-.45),'#8a8f9c',b,.8); [c.add(box(.9,.05,.34,.01).at(-14+i*2.0,s*1.03,-.35),'#e8ecf2' if i%3 else '#3a6ad0',b,.3) for i in range(15)]
+    for x in (-5.5,5.5):
+        [c.add(box(2.6,.29,.12,.02,1).at(x,-1.35+i*.3,.08),['#ffd23e','#2a2c36'][i%2],b,.5) for i in range(10)]
+        for s in (1,-1): c.add(tube([(x+s*1.32,-1.5,.0),(x+s*1.32,-1.45,.72),(x+s*1.32,1.45,.72),(x+s*1.32,1.5,.0)],.07,8,14),'#d8dde6',b,.2,.95)
+    # voûte carrelée du fond, nom de station, bouche de métro
+    for sy in (1,):
+        P=[(-13,0),(-12.6,2.6),(-10.6,4.6),(-7,5.7),(0,6.2),(7,5.7),(10.6,4.6),(12.6,2.6),(13,0)]; Y=21.2
+        c.add(box(26,.4,3.6,.05).at(0,Y,1.8),'#f6f3ea',b,.18); [c.add(box(.84,.06,.34,.03,1).at(-12.4+i*.9+(.45 if j%2 else 0),Y-.22,.35+j*.4),mix('#ffffff','#e2e8ee',r.random()),b,.08) for i in range(28) for j in range(8)]
+        c.add(box(26,.5,.22,.05).at(0,Y,3.7),'#2f8a5a',b,.3); c.add(box(26,.5,.16,.04).at(0,Y-.05,.10),'#2f8a5a',b,.3)
+        c.add(box(7.4,.12,1.1,.05).at(0,Y-.32,2.35),'#1f4fc0',b,.3); c.add(box(7.7,.10,1.3,.05).at(0,Y-.28,2.35),'#fffdf4',b,.3); c.add(text('CHÂTELET',.78,.05).at(0,Y-.40,2.35),'#ffffff',b,.3,.0)
+        for x,k,t1,t2 in ((-9.2,'#e0445a','FROMAGE','deux pour un'),(9.2,'#ffc22e','VACANCES','à Palavas')): c.add(box(3.4,.1,2.0,.04).at(x,Y-.32,2.2),'#8a6a2a',b,.3,.8); c.add(box(3.1,.1,1.75,.02).at(x,Y-.36,2.2),k,b,.4); c.add(text(t1,.44,.03).at(x,Y-.43,2.55),'#ffffff',b); c.add(text(t2,.28,.03).at(x,Y-.43,1.9),'#2a1a20',b)
+    # rame à quai derrière
+    # piliers verts, bancs, distributeurs, tourniquets, plans
+    for s in (1,-1):
+        for y in (14.4,5.0,-4.4,-13.8): c.add(lathe([(.34,0),(.36,.2),(.22,.4),(.17,2.6),(.30,2.9),(.42,3.1),(.001,3.15)],12).at(s*11.2,y,0),'#2f8a5a',b,.35,.4); c.add(torus(.24,.05,14,6).at(s*11.2,y,.5),'#ffc22e',b,.3,.8); c.add(sph(.26,seg=12,ring=9).at(s*11.2,y,3.4),'#fff3c0',b,.2,emit=.9)
+        for y in (11.4,1.9+.9,-10.6): [c.add(g.rot('z',s*-90).at(s*11.4,y+o,0),k,b,.3) for o in (-.62,0,.62) for g,k in ((loft([(.42,.25,.25),(.5,.28,.27),(.56,.24,.23)],10,2),'#ff7a1e'),(box(.5,.09,.5,.05).at(0,.25,.78),'#ff7a1e'),(cyl(.05,.45,.01,6).at(0,0,.2),'#8a8f9c'))]
+        for y,k in ((8.4,'#e0343a'),(-7.4,'#3a6ad0'),(-16.6,'#2ab87a')): G_=lambda g:g.rot('z',s*-90).at(s*11.5,y,0); c.add(G_(box(1.1,.8,2.1,.07,2).at(0,0,1.05)),k,b,.3); c.add(G_(box(.62,.05,1.1,.03).at(-.12,-.41,1.3)),'#cfeaff',b,.08,emit=.35); [c.add(G_(cyl(.06,.10,.01,7).at(-.32+.13*q_,-.44,.92+.34*z)),['#ffd23e','#ff5a7a','#4ab85a'][(q_+z)%3],b,.3) for q_ in range(4) for z in range(3)]; c.add(G_(box(.62,.05,.16,.02).at(-.12,-.42,.42)),'#1a1c24',b)
+    for x in (-6.0,-3.0,3.0,6.0): c.add(box(.5,1.0,1.0,.10,2).at(x,-19.0,.5),'#d8dde6',b,.25,.8); [c.add(tube([(x+.25,-19.0,.75),(x+.25+.55*cos(a),-19.0,.75+.55*sin(a)*.6)],.035,6),'#ffc22e',b,.3,.8) for a in (-.5,1.6,3.7)]
+    muret(c,'#f4f6f8','#dfe6ee','#2f8a5a',okol='#fff3c0',rough=.18); w=public(c,HAB,seed=9)
+    # souris du métro et panneau qui tourne
+    m=c.bone('souris',b,(10.2,0,0)); c.add(sph(.14,.24,.13,10,7).at(10.2,2.2,.13),'#8a8a98',m); [c.add(sph(.07,.03,.07,7,5).at(10.2+s*.08,2.02,.27),'#ffb0b8',m) for s in (1,-1)]; c.add(tube([(10.2,2.4,.1),(10.25,2.7,.08),(10.15,2.95,.12)],.018,5),'#ffb0b8',m)
+    c.bake('idle',8.0,lambda u:{**w(u,16),'souris_p':(0,2.2*sin(2*pi*u),.03*abs(sin(40*pi*u)))},True,fps=10)
+
+@arene
+def versailles(c):
+    r=rnd(2); ha='#3f8f42'; hb='#5aa84a'; st='#f3ead6'
+    berges(c,'#fbf4e2','#e2d6ba',.42,.5,False,.42); 
+    for x in (-5.5,5.5):
+        [c.add(box(.62,.37,.14,.03,1).at(x-.93+j*.62,-1.3+i*.37,.10+.08*cos((-1.3+i*.37)/1.5*pi/2)),mix(st,'#e4d3b0',r.random()),b,.6) for i in range(8) for j in range(4)]
+        for s in (1,-1): c.add(box(.26,3.0,.12,.04).at(x+s*1.36,0,.62),'#ffffff',b,.4); [c.add(lathe([(.05,0),(.09,.1),(.05,.22),(.08,.34),(.05,.42)],8).at(x+s*1.36,-1.3+i*.37,.16),'#ffffff',b,.4) for i in range(8)]; [c.add(lathe([(.001,0),(.13,0),(.09,.1),(.22,.28),(.24,.34),(.001,.34)],12).at(x+s*1.36,yy,.68),'#e8b93a',b,.2,.95) or c.add(sph(.2,seg=9,ring=7).at(x+s*1.36,yy,1.1),['#ff5a8a','#ff8fd0'][yy>0],b,.9,noise=.1) for yy in (-1.45,1.45)]
+    # le château
+    Y=22.6; c.add(box(21,2.4,3.5,.05).at(0,Y,1.75),'#f6dfae',b,.8); c.add(box(6.0,3.0,4.5,.05).at(0,Y-.3,2.25),'#fbe8bf',b,.8); c.add(box(21.3,2.6,.2,.04).at(0,Y,3.55),'#ffffff',b); c.add(box(6.3,3.2,.22,.04).at(0,Y-.3,4.55),'#ffffff',b); c.add(loft([(3.6,10.4,1.2),(4.5,10.0,.55)],8,4).at(0,Y,0),'#5a78a8',b,.5,.2); c.add(extr([(-3.1,4.65),(3.1,4.65),(0,6.1)],2.6,.05).at(0,Y-.3,0),'#fbe8bf',b); c.add(extr([(-2.4,4.82),(2.4,4.82),(0,5.9)],.1,.02).at(0,Y-1.65,0),'#5a78a8',b)
+    c.add(sph(.42,.10,.42,16,10).at(0,Y-1.74,5.25),'#ffc22e',b,.2,.9); [c.add(extr([(-.05,.45),(.05,.45),(0,.78)],.05,.0).rot('y',a).at(0,Y-1.74,5.25),'#ffc22e',b,.2,.9) for a in range(0,360,30)]
+    for i in range(16):
+        x=-9.6+i*1.28
+        if abs(x)<3: continue
+        for z in (1.35,2.75): c.add(box(.62,.06,.98 if z<2 else .7,.02).at(x,Y-1.22,z),'#8fc8f0',b,.08); c.add(box(.76,.05,1.12 if z<2 else .84,.02).at(x,Y-1.20,z),'#ffffff',b); c.add(box(.04,.08,.9 if z<2 else .66,.005).at(x,Y-1.23,z),'#ffffff',b)
+    for x in (-2.2,-1.1,0,1.1,2.2): c.add(box(.66,.06,1.5,.02).at(x,Y-1.82,1.5),'#8fc8f0',b,.08); c.add(extr([(-.33,0),(.33,0),(.2,.25),(0,.33),(-.2,.25)],.06,.0).at(x,Y-1.82,2.25),'#8fc8f0',b,.08); c.add(box(.5,.06,.8,.02).at(x,Y-1.82,3.6),'#8fc8f0',b,.08)
+    [c.add(lathe([(.16,0),(.13,.2),(.11,2.6),(.17,2.8),(.001,2.8)],10).at(x,Y-1.95,.5),'#ffffff',b,.5) for x in (-2.75,-1.65,-.55,.55,1.65,2.75)]; [c.add(lathe([(.001,0),(.12,0),(.08,.12),(.2,.3),(.1,.5),(.001,.6)],10).at(-9.9+i*2.2,Y-1.1,3.65),'#e8b93a',b,.2,.95) for i in range(10) if abs(-9.9+i*2.2)>3.2]
+    # topiaires, orangers, statues
+    def topi(x,y,t,s=1.): 
+        bn=c.jiggle(f'to{len(c.order)}',b,(x,y,.6),(0,0,.8),40,2,2) if len(c.order)<20 else b; c.add(cyl(.09,.5,.02,7).at(x,y,.2),'#7a5a3e',b)
+        if t==0: [c.add(sph(q_*s,seg=14,ring=10).at(x,y,z*s),mix(ha,hb,r.random()),bn,.95,noise=.04) for q_,z in ((.62,.8),(.44,1.62),(.28,2.22))]
+        elif t==1: c.add(cone(.66*s,2.7*s,14).at(x,y,1.65*s),mix(ha,hb,.4),bn,.95,noise=.05)
+        else: [c.add(torus(.55*s*(1-.24*i),.20*s,16,8).at(x,y,(.6+.55*i)*s),mix(ha,hb,.3*i),bn,.95) for i in range(4)]; c.add(cone(.42*s,2.5*s,10).at(x,y,1.4*s),ha,bn,.95)
+    def oranger(x,y): c.add(box(.9,.9,.8,.05).at(x,y,.4),'#ffffff',b,.6); [c.add(box(.12,.12,.95,.03).at(x+sx*.42,y+sy*.42,.47),'#3f8f5a',b) for sx in (1,-1) for sy in (1,-1)]; c.add(cyl(.08,1.0,.01,7).at(x,y,1.2),'#7a5a3e',b); c.add(sph(.72,seg=16,ring=11).at(x,y,2.0),ha,b,.95,noise=.06); [c.add(sph(.11,seg=7,ring=5).at(x+.68*cos(a)*cos(e),y+.68*sin(a)*cos(e),2.0+.68*sin(e)),'#ff8f1e',b,.4) for a,e in ((0,.2),(1,.6),(2.1,-.1),(3,.4),(4.2,.1),(5.1,.7),(5.7,-.3))]
+    for s in (1,-1): [topi(s*x,y,t) for x,y,t in ((11.2,14.6,1),(11.4,8.0,2),(11.2,-4.4,0),(11.4,-9.6,1),(11.2,-15.4,2))]; [oranger(s*11.2,y) for y in (11.4,4.4,-7.0,-12.6)]
+    for x in (-7.4,7.4): c.add(box(1.0,1.0,1.0,.06).at(x,19.6,.5),'#ffffff',b,.5); c.add(loft([(1.0,.42,.36),(1.7,.34,.26),(2.1,.46,.28),(2.3,.16,.14)],14,2).at(x,19.6,0),'#e8b93a',b,.2,.95); c.add(sph(.26,seg=12,ring=9).at(x,19.6,2.6),'#e8b93a',b,.2,.95); [c.add(sph(.17,seg=8,ring=6).at(x+.25*cos(a),19.65+.12*sin(a),2.72+.05*sin(3*a)),'#e8b93a',b,.2,.95) for a in np.linspace(0,2*pi,9)[:-1]]; c.add(tube([(x+.42,19.5,2.0),(x+.7,19.3,2.4),(x+.62,19.2,2.95)],[.12,.1,.08],8),'#e8b93a',b,.2,.95)
+    muret(c,'#4a9a44','#63b14e',None,h=.66,rough=.95,orn=lambda x,y,z:(c.add(lathe([(.001,0),(.2,0),(.14,.12),(.34,.42),(.38,.5),(.001,.5)],14).at(x,y,z-.05),'#e8b93a',b,.2,.95),c.add(sph(.34,seg=12,ring=8).at(x,y,z+.62),'#ff6a9a',b,.95,noise=.12))); w=public(c,('#f4c8d8','#a8c8f0','#ffd98a','#c8a8e8','#fffaf0','#8fd8b0'),seed=5)
+    # paon
+    p=c.bone('paon',b,(9.0,18.6,0)); q=c.bone('roue2','paon',(9.0,18.7,.5)); c.add(sph(.22,.34,.24,12,9).at(9.0,18.5,.5),'#1f5ad8',p,.4); c.add(tube([(9.0,18.3,.6),(9.0,18.15,.95),(9.0,18.05,1.15)],[.12,.08,.09],8),'#1f5ad8',p,.4); c.add(cone(.04,.12,5).rot('x',90).at(9.0,17.92,1.15),'#ffc22e',p)
+    for i in range(13): a=rad(-78+i*13); c.add(tube([(9.0,18.7,.5),(9.0+.7*sin(a),18.75,.5+.7*cos(a)),(9.0+1.25*sin(a),18.8,.5+1.25*cos(a))],[.03,.10,.15],6,7,flat=.3),'#2fa86a',q,.6); c.add(sph(.11,.04,.11,8,6).at(9.0+1.2*sin(a),18.72,.5+1.2*cos(a)),'#3a5ae0',q,.3); c.add(sph(.06,.05,.06,7,5).at(9.0+1.2*sin(a),18.69,.5+1.2*cos(a)),'#ffc22e',q,.3)
+    c.bake('idle',8.0,lambda u:{**w(u,14),'paon':(0,0,14*sin(2*pi*u)),'roue2':(0,5*sin(14*pi*u),0),**{n:(2*sin(4*pi*u+i),2*cos(4*pi*u+i),0) for i,n in enumerate(c.jig)}},True,fps=10)
+
+@arene
+def lune(c):
+    r=rnd(4); f1,f2='#ffd24a','#f0b52e'
+    for s in (1,-1): c.add(tube([(-15+i*.6,s*(1.14+.09*sin(i*1.9)),.0) for i in range(51)],[.17]*51,8,100),'#ffdf6a',b,.5); c.add(box(30,.1,.9,.02).at(0,s*1.08,-.45),'#e09a1e',b,.6)
+    for x in (-5.5,5.5):
+        for i in range(5): c.add(extr([(-1.35,0),(1.35,0),(1.35,.16),(-1.35,.16)],.54,.05,2).rot('x',0).at(x,-1.2+i*.6,.02),mix('#fff0b0','#ffe07a',r.random()),b,.5); c.add(cyl(.12+.05*(i%2),.02,.004,12).at(x-.7+.35*i,-1.2+i*.6,.185),'#e09a1e',b)
+        for s in (1,-1): c.add(tube([(x+s*1.36,-1.5,.05),(x+s*1.36,-1.4,.7),(x+s*1.36,1.4,.7),(x+s*1.36,1.5,.05)],.06,7,14),'#dfe6f2',b,.2,.9); [c.add(sph(.09,seg=8,ring=6).at(x+s*1.36,y,.72),['#ff5a7a','#5ad8ff'][i%2],b,.2,emit=.9) for i,y in enumerate((-1.2,-.4,.4,1.2))]
+    # la Terre, fusée, drapeau, module
+    t=c.bone('terre',b,(4.8,27,7.4)); c.add(sph(2.5,seg=36,ring=24).at(4.8,27,7.4),'#3a8ae8',t,.5,emit=.25,colf=lambda x,y,z:'#5ac05a' if sin(1.7*(x-4.8)+1)*cos(1.9*(z-7.4))+.6*sin(2.3*(y-27)+z)>.35 else ('#ffffff' if abs(z-7.4)>2.15 else '#3a8ae8'))
+    fx,fy=-5.4,20.6; c.add(lathe([(.001,.7),(.7,.7),(1.05,1.6),(1.12,3.0),(.95,4.4),(.5,5.6),(.001,6.3)],24).at(fx,fy,0),'#ffffff',b,.25,colf=lambda x,y,z:'#e0343a' if (z>4.5 or 1.5<z<1.9) else '#ffffff'); c.add(torus(.42,.09,20,8).rot('x',90).at(fx,fy-1.02,3.3),'#ffc22e',b,.25,.8); c.add(sph(.38,.14,.38,14,9).at(fx,fy-1.0,3.3),'#8fe0ff',b,.05,emit=.3)
+    for a in (-90,30,150): c.add(extr([(.8,0),(1.7,-.05),(1.75,.5),(1.05,2.0),(.9,1.9)],.16,.04).rot('z',a).at(fx,fy,0),'#e0343a',b,.3)
+    c.add(lathe([(.45,.7),(.62,.35),(.5,.35)],14).at(fx,fy,0),'#4a5060',b,.4,.7)
+    dr=c.jiggle('drap',b,(1.2,19.6,3.0),(-.8,0,0),24,1.6,20); c.add(tube([(1.2,19.6,0),(1.2,19.6,3.5)],.05,6),'#dfe6f2',b,.2,.9); [c.add(box(.62,.04,1.15,.01).at(1.2-.33-.62*i,19.6,2.85),k,dr) for i,k in enumerate(('#e0343a','#ffffff','#2f5ae0'))]
+    # montagnes de gruyère, trous, antennes, soucoupe-camembert
+    def gru(x,y,s=1,rz=0): 
+        G_=lambda g:g.sc(s).rot('z',rz).at(x,y,0); c.add(G_(extr([(-1.4,0),(1.4,0),(1.3,.55),(-1.2,1.5)],1.6,.12,3)),mix(f1,f2,r.random()),b,.45); [c.add(G_(sph(q_,.10,q_,12,8).at(px,-.80,pz)),'#c9841a',b,.7) for px,pz,q_ in ((-.8,.85,.24),(-.2,.4,.18),(.5,.35,.22),(-.95,.3,.15),(-.35,.95,.12))]
+    for s in (1,-1): [gru(s*11.7,y,z,s*(-90+a)) for y,z,a in ((14.4,1.15,8),(9.9,.85,-14),(4.6,1.1,10),(-4.6,.95,-8),(-9.8,1.15,12),(-15.0,.9,-6))]
+    for s in (1,-1):
+        for y in (12.2,2.6,-7.2,-12.6): c.add(tube([(s*10.9,y,0),(s*10.9,y,1.6)],.05,6),'#dfe6f2',b,.2,.9); c.add(sph(.18,seg=10,ring=8).at(s*10.9,y,1.72),'#5ad8ff' if s>0 else '#ff6a9a',b,.2,emit=1)
+    so=c.bone('souc',b,(7.6,20.0,4.2)); c.add(lathe([(.001,-.25),(1.1,-.22),(1.35,0),(1.1,.22),(.001,.28)],26).at(7.6,20.0,4.2),'#fff3dc',so,.6); c.add(sph(.62,.62,.5,18,11).at(7.6,20.0,4.42),'#8fe0ff',so,.05,emit=.2); c.add(sph(.24,seg=10,ring=8).at(7.6,19.9,4.62),'#7ae05a',so,.4); [c.add(sph(.05,seg=6,ring=5).at(7.6+o*.1,19.68,4.68),'#17171f',so,.1) for o in (1,-1)]; [c.add(sph(.10,seg=8,ring=6).at(7.6+1.25*cos(a),20+1.25*sin(a),4.12),['#ff5a7a','#ffd23e'][i%2],so,.2,emit=1) for i,a in enumerate(np.linspace(0,2*pi,11)[:-1])]
+    muret(c,'#ffd95e','#f3be3a','#fff0b0',okol='#5ad8ff',rough=.45); w=public(c,('#ffffff','#dfe6f2','#ff8a3a','#7ae05a'),('#7ae05a','#5ad8b0','#f2c199','#b88aff'),seed=7)
+    c.bake('idle',10.0,lambda u:{**w(u,8),'terre':(0,0,360*u),'souc_p':(1.2*sin(2*pi*u),0,.5*sin(4*pi*u)),'souc':(0,8*cos(2*pi*u),0),**{n:(0,0,10*sin(4*pi*u)) for n in c.jig}},True,fps=12)
+
+# habille les six premières arènes : muret trapu + public
+MUR={'marche':('#cdbb9a','#a8967a','#e9d9b4','#e0343a'),'cuisine':('#fff4e0','#ffe2c0','#ff6a5a','#ffc22e'),'toits':('#6a86c8','#5570ae','#f0c060','#ffdf80'),'plage':('#f2d08a','#e0b768','#3ab8d0','#ff6a5a'),'foire':('#e8508a','#ffc22e','#fff3dc','#7ad0ff'),'ski':('#bfe0f8','#e8f6ff','#ffffff','#e0445a')}
+def habille(n,f):
+    def g(c):
+        bk=c.bake; k=MUR[n]
+        def bake(nom,d,fn,*a,**kw):
+            muret(c,k[0],k[1],k[2],okol=k[3],rough=.6); w=public(c,HAB,seed=len(n),xs=(12.0,9.0,-1.95,-6.9,-10.0) if n in('marche','ski') else (12.2,8.0,-8.0,-14.8)); m=max(2,round(d*2)); return bk(nom,d,lambda u:{**fn(u),**w(u,m)},*a,**kw)
+        c.bake=bake; f(c)
+    return g
+for n in MUR: AR[n]=habille(n,AR[n])
+
 # ------------------------------------------------------------------ sols rendus
+# (dalle claire, dalle foncée, allée 1, allée 2, joint, type d'allée, dehors 1, dehors 2, socle, liseré)
+SOL={'marche':('#8ecb4e','#76b53c','#f3dfae','#e2c78c','#b39458','pave','#86a860','#a8b878','#e8dcc0','#c9a868'),
+ 'cuisine':('#fff6e4','#f2685a','#ffe6bc','#f6d298','#c98f50','planche','#c98a4a','#b0713a','#fffaf0','#4a90d8'),
+ 'toits':('#7391dc','#5f7bc6','#e08a64','#c9704e','#7a3a34','tuile','#4a5f9c','#5570ae','#c9d4ec','#f0c060'),
+ 'plage':('#ffe3a0','#f8d080','#d9a668','#c48c50','#8a5a30','planche','#ffe6ae','#f6d494','#fff6e0','#3ab8d0'),
+ 'foire':('#a274e0','#8b5ccc','#ffd06a','#f2b448','#a86a2a','planche','#6a4a9a','#7a58ac','#ffe9b8','#ff5a8a'),
+ 'ski':('#f4fbff','#d3e9fb','#a8d2f2','#8fc0e8','#5f98c8','pave','#eaf5fd','#ffffff','#fffaf0','#e0445a'),
+ 'volcan':('#9c7086','#78516a','#e2a26c','#cc8450','#7a4030','pave','#5a3c4c','#6e4c5c','#c8a0a0','#ff8a2e'),
+ 'metro':('#f2f6fb','#b9cbe6','#ffcf4a','#f4b92a','#a87a14','lisse','#b8c0cc','#a4adbc','#ffffff','#2f8a5a'),
+ 'versailles':('#86cf5c','#69b944','#fbeac0','#f0d8a0','#d0ac68','gravier','#6ab04a','#82c45c','#ffffff','#e8b93a'),
+ 'lune':('#fff0b4','#ffdf86','#f4f0ff','#e2dcf8','#a89ad0','lisse','#ffe08a','#ffeaa8','#dfe6f2','#5ab8ff')}
 def sol(nom, path, c):
     m=bpy.data.materials.new('sol'); m.use_nodes=True; nt=m.node_tree; N=lambda t,**k:(lambda n:([setattr(n,a,v) for a,v in k.items()],n)[1])(nt.nodes.new('ShaderNode'+t)); L=nt.links.new; bs=nt.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value=.95; bs.inputs['Specular IOR Level'].default_value=.1
     tc=N('TexCoord'); sep=N('SeparateXYZ'); L(tc.outputs['Object'],sep.inputs[0])
-    def math_(op,a,b_=None,c_=None):
+    def M(op,a,b_=None,c_=None):
         n=N('Math',operation=op)
         for i,v in enumerate((a,b_,c_)):
             if v is None: continue
             if isinstance(v,(int,float)): n.inputs[i].default_value=v
             else: L(v,n.inputs[i])
         return n.outputs[0]
-    def noise(sc,det=4,src=None,stretch=None):
-        n=N('TexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; v=src or tc.outputs['Object']
+    mul=lambda a,b_:M('MULTIPLY',a,b_); inv=lambda a:M('SUBTRACT',1.,a); mx=lambda a,b_:M('MAXIMUM',a,b_)
+    def noise(sc,det=4,stretch=None):
+        n=N('TexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; v=tc.outputs['Object']
         if stretch: mp=N('Mapping'); mp.inputs['Scale'].default_value=stretch; L(v,mp.inputs[0]); v=mp.outputs[0]
         L(v,n.inputs['Vector']); return n.outputs[0]
     def mixc(f,a,b_):
         n=N('Mix',data_type='RGBA'); [(s.__setattr__('default_value',(*lin(v),1)) if isinstance(v,str) else L(v,s)) for s,v in ((n.inputs[6],a),(n.inputs[7],b_))]; (L(f,n.inputs[0]) if not isinstance(f,(int,float)) else n.inputs[0].__setattr__('default_value',f)); return n.outputs[2]
     def ramp(f,lo,hi): n=N('MapRange'); n.inputs[1].default_value=lo; n.inputs[2].default_value=hi; n.interpolation_type='SMOOTHSTEP'; L(f,n.inputs[0]); return n.outputs[0]
-    ns=noise(1.4,5); ax=math_('ABSOLUTE',sep.outputs[0]); ay=math_('ABSOLUTE',sep.outputs[1]); wob=math_('MULTIPLY',math_('SUBTRACT',ns,.5),.55); dl=math_('ADD',math_('ABSOLUTE',math_('SUBTRACT',ax,5.5)),wob); lane=math_('SUBTRACT',1.,ramp(dl,1.15,1.4)); cr=math_('ADD',math_('ABSOLUTE',math_('SUBTRACT',ay,9.5)),wob); lane=math_('MAXIMUM',lane,math_('MULTIPLY',math_('SUBTRACT',1.,ramp(cr,1.15,1.4)),math_('SUBTRACT',1.,ramp(ax,5.4,5.6)))); lane=math_('MULTIPLY',lane,math_('SUBTRACT',1.,ramp(ay,12.2,12.8)))
-    inside=math_('MULTIPLY',math_('SUBTRACT',1.,ramp(ax,9.0,9.25)),math_('SUBTRACT',1.,ramp(ay,16.2,16.5))); chk=N('TexChecker'); chk.inputs['Scale'].default_value=1.; L(tc.outputs['Object'],chk.inputs[0]); H=None
-    def voro(sc,rough=0): 
-        a=N('TexVoronoi',feature='F1'); d_=N('TexVoronoi',feature='DISTANCE_TO_EDGE'); 
-        for n in (a,d_): n.inputs['Scale'].default_value=sc; n.inputs['Randomness'].default_value=.72; L(tc.outputs['Object'],n.inputs['Vector'])
-        s_=N('SeparateColor'); L(a.outputs['Color'],s_.inputs[0]); return s_.outputs[0],d_.outputs['Distance']
     def brick(w,h,mort,rot=0,off=.5):
         n=N('TexBrick'); n.inputs['Scale'].default_value=1; n.inputs['Brick Width'].default_value=w; n.inputs['Row Height'].default_value=h; n.inputs['Mortar Size'].default_value=mort; n.inputs['Mortar Smooth'].default_value=.6; n.offset=off; mp=N('Mapping'); mp.inputs['Rotation'].default_value=(0,0,rad(rot)); L(tc.outputs['Object'],mp.inputs[0]); L(mp.outputs[0],n.inputs['Vector']); n.inputs['Color1'].default_value=(0,0,0,1); n.inputs['Color2'].default_value=(1,1,1,1); n.inputs['Mortar'].default_value=(.5,.5,.5,1); s_=N('SeparateColor'); L(n.outputs[0],s_.inputs[0]); return s_.outputs[0],n.outputs['Fac']
-    if nom=='marche':
-        r1,e1=voro(2.3); r2,e2=brick(.95,.62,.035); a=mixc(r1,'#a89878','#c9b996'); a=mixc(ramp(noise(.35,3),.42,.62),a,mixc(r1,'#8fa05a','#b0b070')); a=mixc(ramp(e1,.0,.07),'#7a7a4a',a); c2=mixc(r2,'#dcc8a4','#eedcb8'); c2=mixc(e2,c2,'#9a8a68'); col=mixc(lane,a,c2); H=math_('ADD',math_('MULTIPLY',ramp(e1,0,.12),math_('SUBTRACT',1.,lane)),math_('MULTIPLY',math_('SUBTRACT',1.,e2),lane)); out=mixc(r1,'#94886e','#ada084'); out=mixc(ramp(e1,0,.07),'#5a5a44',out); chkf=.07
-    elif nom=='cuisine':
-        cx=math_('GREATER_THAN',math_('FRACT',math_('MULTIPLY',sep.outputs[0],.5)),.5); cy=math_('GREATER_THAN',math_('FRACT',math_('MULTIPLY',sep.outputs[1],.5)),.5); s_=math_('MULTIPLY',math_('ADD',cx,cy),.5); a=mixc(s_,'#fbf4e6','#d8514a'); w1=N('TexWave',wave_type='BANDS',bands_direction='X'); w2=N('TexWave',wave_type='BANDS',bands_direction='Y'); [(n.inputs['Scale'].__setattr__('default_value',6.),L(tc.outputs['Object'],n.inputs['Vector'])) for n in (w1,w2)]; H=math_('MULTIPLY',math_('ADD',w1.outputs['Fac'],w2.outputs['Fac']),.35); r2,e2=brick(9,.42,.02,90,.3); gr=noise(3,6,None,(1,.12,1)); wd=mixc(gr,'#d9a866','#a8703a'); wd=mixc(r2,wd,mixc(gr,'#e8bb7c','#b8803f')); wd=mixc(e2,wd,'#6a4020'); col=mixc(math_('MULTIPLY',lane,.0),a,wd); col=mixc(math_('MULTIPLY',lane,.55),col,'#fff3dc'); out=wd; chkf=.0
-    elif nom=='toits':
-        r2,e2=brick(5.2,1.25,.045,90,.5); a=mixc(r2,'#74849e','#8696b0'); a=mixc(math_('MULTIPLY',ramp(noise(.9,5),.45,.7),.35),a,'#5a7a88'); a=mixc(e2,a,'#3f4a62'); r3,e3=brick(.62,.30,.02,0,.5); tl=mixc(r3,'#a8604a','#c47a5c'); tl=mixc(e3,tl,'#5a3428'); col=mixc(lane,a,tl); H=math_('ADD',math_('MULTIPLY',e2,math_('SUBTRACT',1.2,lane)),math_('MULTIPLY',math_('SUBTRACT',1.,e3),lane)); out=mixc(r2,'#5c6a84','#6a7892'); out=mixc(e2,out,'#343e54'); chkf=.05
-    elif nom=='plage':
-        w=N('TexWave',wave_type='BANDS',bands_direction='Y'); w.inputs['Scale'].default_value=1.1; w.inputs['Distortion'].default_value=5; w.inputs['Detail Scale'].default_value=1.2; L(tc.outputs['Object'],w.inputs['Vector']); a=mixc(ns,'#ecd29a','#f6e4b8'); a=mixc(math_('MULTIPLY',w.outputs['Fac'],.35),a,'#d8b878'); a=mixc(math_('MULTIPLY',ramp(noise(28,2),.66,.72),.6),a,'#fffaf0'); a=mixc(math_('SUBTRACT',1.,ramp(math_('ADD',ay,wob),1.3,2.3)),a,'#c4a064'); r2,e2=brick(2.4,.36,.02,0,.37); gr=noise(4,6,None,(.15,1,1)); wd=mixc(gr,'#d9b888','#b08a58'); wd=mixc(r2,wd,'#e4cba0'); wd=mixc(e2,wd,'#7a5a34'); col=mixc(lane,a,wd); H=math_('ADD',math_('MULTIPLY',w.outputs['Fac'],.5),math_('MULTIPLY',math_('SUBTRACT',1.,e2),lane)); out=a; chkf=.05
-    elif nom=='foire':
-        r2,e2=brick(3.2,.44,.022,0,.37); gr=noise(4,6,None,(.15,1,1)); wd=mixc(gr,'#7a5a86','#5f4470'); wd=mixc(r2,wd,'#8a6a98'); wd=mixc(e2,wd,'#38284a'); rr_=math_('SQRT',math_('ADD',math_('MULTIPLY',sep.outputs[0],sep.outputs[0]),math_('POWER',math_('SUBTRACT',ay,9.5),2.))); an=math_('ARCTAN2',math_('SUBTRACT',ay,9.5),sep.outputs[0]); st=math_('ADD',2.6,math_('MULTIPLY',math_('SINE',math_('MULTIPLY',an,5.)),.75)); star_=math_('SUBTRACT',1.,ramp(math_('SUBTRACT',rr_,st),-.03,.05)); ring=math_('MULTIPLY',ramp(rr_,3.75,3.8),math_('SUBTRACT',1.,ramp(rr_,4.0,4.05))); ln=mixc(gr,'#f0c878','#d8a450'); ln=mixc(r2,ln,'#f8d890'); ln=mixc(e2,ln,'#8a5a30'); col=mixc(math_('MULTIPLY',ramp(math_('FRACT',math_('MULTIPLY',math_('ADD',sep.outputs[0],sep.outputs[1]),.25)),.49,.51),.18),wd,'#d86a9a'); col=mixc(lane,col,ln); col=mixc(math_('MULTIPLY',math_('MAXIMUM',star_,ring),.72),col,'#ffd85a'); H=math_('SUBTRACT',1.,e2); out=mixc(e2,mixc(gr,'#4a3a5c','#5a4870'),'#2a2038'); chkf=.04
-    else:
-        a=mixc(ns,'#dfeefa','#fbfdff'); a=mixc(math_('MULTIPLY',ramp(noise(.5,3),.45,.65),.5),a,'#c4dcf0'); w=N('TexWave',wave_type='BANDS',bands_direction='X'); w.inputs['Scale'].default_value=2.2; w.inputs['Distortion'].default_value=.6; L(tc.outputs['Object'],w.inputs['Vector']); tr_=mixc(w.outputs['Fac'],'#a8c4de','#e4f0fa'); col=mixc(math_('MULTIPLY',lane,.8),a,tr_); H=math_('ADD',math_('MULTIPLY',ns,1.5),math_('MULTIPLY',math_('MULTIPLY',w.outputs['Fac'],lane),.8)); out=mixc(ns,'#e8f4fc','#ffffff'); chkf=.06
-    if chkf: col=mixc(math_('MULTIPLY',chk.outputs['Fac'],chkf),col,'#ffffff')
-    edge=math_('MULTIPLY',inside,1.); fin=mixc(edge,out,col); L(fin,bs.inputs['Base Color']); bp=N('Bump'); bp.inputs['Strength'].default_value=.55; bp.inputs['Distance'].default_value=.06; L(H,bp.inputs['Height']); L(bp.outputs[0],bs.inputs['Normal'])
+    def points(sc,seuil,ray):
+        a=N('TexVoronoi',feature='F1'); a.inputs['Scale'].default_value=sc; L(tc.outputs['Object'],a.inputs['Vector']); s_=N('SeparateColor'); L(a.outputs['Color'],s_.inputs[0]); return mul(M('GREATER_THAN',s_.outputs[0],seuil),inv(ramp(a.outputs['Distance'],ray*.75,ray))),s_.outputs[1],a.outputs['Distance']
+    d1,d2,l1,l2,jo,ty,o1,o2,soc,lis=SOL[nom]; X,Y=sep.outputs[0],sep.outputs[1]; ax=M('ABSOLUTE',X); ay=M('ABSOLUTE',Y); ns=noise(1.4,5); fin_=noise(9,4); wob=mul(M('SUBTRACT',ns,.5),.22)
+    # allées
+    dl=M('ADD',M('ABSOLUTE',M('SUBTRACT',ax,5.5)),wob); cr=M('ADD',M('ABSOLUTE',M('SUBTRACT',ay,9.6)),wob); bord=inv(ramp(ax,5.45,5.6)); bout=inv(ramp(ay,11.0,11.25))
+    def allee(a,b_): return mul(mx(inv(ramp(dl,a,b_)),mul(inv(ramp(cr,a,b_)),bord)),bout)
+    lane=allee(1.22,1.3); large=allee(1.40,1.52)
+    fx=M('ABSOLUTE',M('SUBTRACT',M('FRACT',X),.5)); fy=M('ABSOLUTE',M('SUBTRACT',M('FRACT',Y),.5)); joint=ramp(mx(fx,fy),.43,.5); chk=N('TexChecker'); chk.inputs['Scale'].default_value=1.; L(tc.outputs['Object'],chk.inputs[0])
+    dal=mixc(chk.outputs['Fac'],d1,d2); dal=mixc(mul(ramp(ns,.35,.7),.16),dal,'#ffffff'); dal=mixc(mul(ramp(fin_,.45,.75),.10),dal,'#000000'); dal=mixc(mul(joint,.13),dal,'#1a1030'); H=mul(joint,-.6)
+    if ty=='pave': r2,e2=brick(.86,.58,.045)
+    elif ty=='tuile': r2,e2=brick(.62,.36,.03)
+    elif ty=='planche': r2,e2=brick(2.6,.42,.03,0,.37)
+    elif ty=='gravier': r2=noise(16,3); e2=mul(ramp(noise(30,2),.6,.7),.35)
+    else: r2,e2=brick(1.,1.,.03,0,0.)
+    al=mixc(r2,l1,l2)
+    if ty=='planche': al=mixc(mul(ramp(noise(4,6,(.15,1,1)),.4,.7),.35),al,jo)
+    al=mixc(e2,al,jo); bordure=mul(large,inv(lane)); col=mixc(bordure,dal,mixc(.45,jo,l2)); col=mixc(lane,col,al); H=M('ADD',mul(H,inv(large)),M('ADD',mul(lane,mul(inv(e2),.9)),mul(bordure,1.6)))
+    # socles sous les tours
+    def socle(d,a): return inv(ramp(d,a-.05,a+.03))
+    s1=mx(M('ABSOLUTE',M('SUBTRACT',ax,5.5)),M('ABSOLUTE',M('SUBTRACT',ay,9.6))); s2=mx(mul(ax,.86),M('ABSOLUTE',M('SUBTRACT',ay,13.4))); so=mx(socle(s1,1.52),socle(s2,2.12)); so1=mx(socle(s1,1.40),socle(s2,1.98)); so2=mx(socle(s1,1.18),socle(s2,1.74)); so3=mx(socle(s1,1.08),socle(s2,1.62))
+    col=mixc(so,col,mixc(.55,soc,'#4a3a30')); col=mixc(so1,col,soc); col=mixc(mul(so2,inv(so3)),col,lis); H=M('ADD',mul(H,inv(so)),mul(so1,2.2))
+    # détails propres à chaque lieu
+    libre=mul(inv(large),inv(so))
+    if nom in('marche','versailles'):
+        p,q_,_=points(1.5,.62,.11); col=mixc(mul(p,libre),col,mixc(M('GREATER_THAN',q_,.5),'#ffffff','#ffd23e')); p,q_,_=points(1.1,.72,.12); col=mixc(mul(p,libre),col,mixc(M('GREATER_THAN',q_,.5),'#ff7a9a','#b88aff')); h_,_,_=points(6,.55,.05); col=mixc(mul(mul(h_,.5),libre),col,'#3f7a2a')
+    if nom=='foire' or nom=='versailles':
+        rr=M('SQRT',M('ADD',mul(X,X),M('POWER',M('SUBTRACT',ay,5.2),2.))); an=M('ARCTAN2',M('SUBTRACT',ay,5.2),X); st=M('ADD',1.55 if nom=='foire' else 1.35,mul(M('SINE',mul(an,5. if nom=='foire' else 12.)),.5 if nom=='foire' else .3)); et=inv(ramp(M('SUBTRACT',rr,st),-.03,.05)); an_=mul(ramp(rr,2.35,2.4),inv(ramp(rr,2.6,2.65))); col=mixc(mul(mul(mx(et,an_),libre),.62),col,'#ffd85a')
+    if nom=='foire': p,q_,_=points(1.6,.55,.10); col=mixc(mul(p,libre),col,mixc(M('GREATER_THAN',q_,.5),'#ff8fd0','#8fe0ff'))
+    if nom=='plage': p,q_,_=points(1.3,.66,.10); col=mixc(mul(p,libre),col,mixc(M('GREATER_THAN',q_,.5),'#ffffff','#ff9a7a')); eau_=inv(ramp(M('ADD',ay,wob),1.35,1.9)); col=mixc(mul(eau_,.6),col,'#c99a58')
+    if nom=='lune' or nom=='volcan':
+        _,q_,d_=points(.42,2,1); a=N('TexVoronoi',feature='F1'); a.inputs['Scale'].default_value=.42; L(tc.outputs['Object'],a.inputs['Vector']); s_=N('SeparateColor'); L(a.outputs['Color'],s_.inputs[0]); R_=M('ADD',.10,mul(s_.outputs[0],.16)); t_=M('DIVIDE',a.outputs['Distance'],R_)
+        if nom=='lune': trou=inv(ramp(t_,.80,.95)); an2=mul(ramp(t_,.9,1.0),inv(ramp(t_,1.15,1.35))); col=mixc(mul(trou,mul(libre,.8)),col,'#e8a22a'); col=mixc(mul(an2,mul(libre,.7)),col,'#fff6cc'); H=M('ADD',H,mul(mul(trou,-2.),libre))
+        else:
+            v=N('TexVoronoi',feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value=.21; L(tc.outputs['Object'],v.inputs['Vector']); fi=inv(ramp(M('ADD',v.outputs['Distance'],mul(M('SUBTRACT',fin_,.5),.08)),.004,.016)); ha=inv(ramp(v.outputs['Distance'],.0,.09)); cou=ramp(noise(.5,2),.48,.58); col=mixc(mul(mul(mul(ha,.4),cou),libre),col,'#ff5a1e'); col=mixc(mul(mul(fi,cou),libre),col,'#ffa03a')
+    if nom=='metro': li=mul(ramp(ay,1.62,1.66),inv(ramp(ay,1.92,1.96))); col=mixc(li,col,'#ffffff'); p2=M('GREATER_THAN',M('SINE',mul(X,20.)),0.); li2=mul(ramp(ay,1.28,1.30),inv(ramp(ay,1.56,1.58))); col=mixc(mul(li2,mixc(p2,'#ffffff','#000000') and 1.),col,'#ffc814')
+    if nom=='ski': w=N('TexWave',wave_type='BANDS',bands_direction='X'); w.inputs['Scale'].default_value=1.6; w.inputs['Distortion'].default_value=1.2; L(tc.outputs['Object'],w.inputs['Vector']); col=mixc(mul(mul(ramp(w.outputs['Fac'],.7,.95),lane),.4),col,'#ffffff')
+    if nom=='toits': r3,e3=brick(1,1,.02,0,0); p,_,_=points(4,2,1); riv=inv(ramp(M('SQRT',M('ADD',M('POWER',M('SUBTRACT',fx,.38),2.),M('POWER',M('SUBTRACT',fy,.38),2.))),.03,.05)); col=mixc(mul(mul(riv,.55),libre),col,'#dfe8ff')
+    out=mixc(ramp(noise(.6,4),.38,.62),o1,o2); out=mixc(mul(ramp(fin_,.5,.7),.12),out,'#000000')
+    inside=mul(inv(ramp(ax,9.3,9.36)),inv(ramp(ay,16.7,16.76))); fin=mixc(inside,out,col); L(fin,bs.inputs['Base Color']); bp=N('Bump'); bp.inputs['Strength'].default_value=.6; bp.inputs['Distance'].default_value=.06; L(mul(H,inside),bp.inputs['Height']); L(bp.outputs[0],bs.inputs['Normal'])
     me=bpy.data.meshes.new('s'); me.from_pydata([(-15,-22,0),(15,-22,0),(15,22,0),(-15,22,0)],[],[(0,1,2,3)]); o=bpy.data.objects.new('s',me); bpy.context.scene.collection.objects.link(o); me.materials.append(m)
     pr=c.posed(); pr.visible_camera=False
-    sc,lamp=studio(1050,1540,40,(.8,.84,.9)); sc.view_settings.view_transform='Standard'; sc.view_settings.look='None'; sc.view_settings.exposure=0; lamp('SUN',1.15,(-5,-4,9),(0,0,0),col=(1,.95,.88)); camera((0,0,30),(0,.0001,0),ortho=44); shoot(path,84)
+    sc,lamp=studio(1050,1540,10,(.8,.84,.9)); sc.cycles.max_bounces=1; sc.cycles.diffuse_bounces=1; sc.cycles.adaptive_threshold=.05; sc.view_settings.view_transform='Standard'; sc.view_settings.look='None'; sc.view_settings.exposure=0; lamp('SUN',1.15,(-5,-4,9),(0,0,0),col=(1,.97,.92)); camera((0,0,30),(0,.0001,0),ortho=44); shoot(path,86)
 def vue(nom,path,c):
     im=bpy.data.images.load(os.path.abspath(f'../arenes/{nom}.jpg')); reset(); im=bpy.data.images.load(os.path.abspath(f'../arenes/{nom}.jpg')); m=bpy.data.materials.new('v'); m.use_nodes=True; t=m.node_tree.nodes.new('ShaderNodeTexImage'); t.image=im; m.node_tree.links.new(t.outputs[0],m.node_tree.nodes['Principled BSDF'].inputs[0]); m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.95
     me=bpy.data.meshes.new('s'); me.from_pydata([(-15,-22,0),(15,-22,0),(15,-1.1,0),(-15,-1.1,0),(-15,1.1,0),(15,1.1,0),(15,22,0),(-15,22,0)],[],[(0,1,2,3),(4,5,6,7)]); uv=me.uv_layers.new(); [uv.data[i].uv.__setitem__(slice(0,2),((v[0]+15)/30,(v[1]+22)/44)) for i,v in enumerate([(-15,-22),(15,-22),(15,-1.1),(-15,-1.1),(-15,1.1),(15,1.1),(15,22),(-15,22)])]; o=bpy.data.objects.new('s',me); bpy.context.scene.collection.objects.link(o); me.materials.append(m)

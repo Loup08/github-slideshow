@@ -3,12 +3,16 @@ import { T, LUM, OMBRE_ZONE, GLSL_FIN, GLSL_OMB, charger, decouper, Perso } from
 const V3 = T.Vector3, C = (h) => { const c = new T.Color(); c.setHex(parseInt(h.slice(1), 16), T.LinearSRGBColorSpace); return new T.Color(c.r ** 2.2, c.g ** 2.2, c.b ** 2.2); };
 /* ambiance de chaque arène : soleil, ciel, terre, brume, eau (0 eau, 1 épais, 2 vide, 3 glace) */
 const AMB = {
-  marche: { sol: [.5, .8, .42], solC: '#fff0d2', f: 2.1, ciel: '#bcd6ff', terre: '#8a7a62', brume: '#cfe3f2', bord: '#a99a80', eau: ['#1f6d74', '#4fb5ac', '#e9fff8'], te: 0, haut: '#7db7ea' },
-  cuisine: { sol: [-.45, .85, .35], solC: '#ffe9c8', f: 2.0, ciel: '#ffe8d2', terre: '#94664e', brume: '#ffe3c2', bord: '#d98d79', eau: ['#4a2413', '#7a4323', '#c08a5c'], te: 1, haut: '#f7c59a' },
-  toits: { sol: [.4, .75, -.45], solC: '#c9d8ff', f: 1.35, ciel: '#7f9be0', terre: '#4b4a70', brume: '#27325f', bord: '#5c6a84', eau: ['#0b1026', '#161f44', '#ffd070'], te: 2, haut: '#0e1436' },
-  plage: { sol: [.35, .88, .3], solC: '#fff2d0', f: 2.25, ciel: '#c2e4ff', terre: '#b59a6a', brume: '#d8f1fb', bord: '#e6cd98', eau: ['#0f7fa8', '#46cfd0', '#ffffff'], te: 0, haut: '#6cc4f0' },
-  foire: { sol: [-.4, .7, .5], solC: '#ffd2e6', f: 1.6, ciel: '#c6a2f2', terre: '#6a4a70', brume: '#6d4a94', bord: '#4d3a63', eau: ['#a3123f', '#f0447a', '#ffd9e4'], te: 1, haut: '#33215e' },
-  ski: { sol: [-.5, .7, .4], solC: '#fff3dc', f: 1.7, ciel: '#c9e2ff', terre: '#8fa6c4', brume: '#e6f1fb', bord: '#d3e2f0', eau: ['#6fb2d8', '#a9dcf0', '#ffffff'], te: 3, haut: '#9cc8ee' },
+  marche: { sol: [.5, .8, .42], solC: '#fff0d2', f: 2.1, ciel: '#bcd6ff', terre: '#8a7a62', brume: '#cfe8fa', bord: '#94ac68', eau: ['#1f6d74', '#4fb5ac', '#e9fff8'], te: 0, haut: '#7db7ea' },
+  cuisine: { sol: [-.45, .85, .35], solC: '#ffe9c8', f: 2.0, ciel: '#ffe8d2', terre: '#94664e', brume: '#ffe3c2', bord: '#bd7f42', eau: ['#4a2413', '#7a4323', '#c08a5c'], te: 1, haut: '#f7c59a' },
+  toits: { sol: [.4, .75, -.45], solC: '#c9d8ff', f: 1.35, ciel: '#7f9be0', terre: '#4b4a70', brume: '#27325f', bord: '#506698', eau: ['#0b1026', '#161f44', '#ffd070'], te: 2, haut: '#0e1436' },
+  plage: { sol: [.35, .88, .3], solC: '#fff2d0', f: 2.25, ciel: '#c2e4ff', terre: '#b59a6a', brume: '#d8f1fb', bord: '#fbdca0', eau: ['#0f7fa8', '#46cfd0', '#ffffff'], te: 0, haut: '#6cc4f0' },
+  foire: { sol: [-.4, .7, .5], solC: '#ffd2e6', f: 1.6, ciel: '#c6a2f2', terre: '#6a4a70', brume: '#6d4a94', bord: '#7250a2', eau: ['#a3123f', '#f0447a', '#ffd9e4'], te: 1, haut: '#33215e' },
+  ski: { sol: [-.5, .7, .4], solC: '#fff3dc', f: 1.7, ciel: '#c9e2ff', terre: '#8fa6c4', brume: '#e6f1fb', bord: '#f0f8ff', eau: ['#6fb2d8', '#a9dcf0', '#ffffff'], te: 3, haut: '#9cc8ee' },
+  volcan: { sol: [-.45, .8, .4], solC: '#ffd9b0', f: 1.95, ciel: '#ffb9a0', terre: '#8a4a4a', brume: '#c9808a', bord: '#6a4a5c', eau: ['#7a1408', '#ff5a10', '#ffe27a'], te: 4, haut: '#5a3a72' },
+  metro: { sol: [.35, .9, .3], solC: '#fff3d8', f: 1.9, ciel: '#dce8ff', terre: '#8a8478', brume: '#c4d0de', bord: '#a8b2c0', eau: ['#2a2830', '#4a4650', '#cfd6e2'], te: 5, haut: '#6a86b8' },
+  versailles: { sol: [.5, .8, .4], solC: '#fff2cc', f: 2.15, ciel: '#c4dcff', terre: '#8f9a62', brume: '#dcecfa', bord: '#7cbc54', eau: ['#1c7fb8', '#5ccbe8', '#ffffff'], te: 0, haut: '#62b0f2' },
+  lune: { sol: [-.5, .75, .45], solC: '#fff4d8', f: 2.0, ciel: '#b8b0ff', terre: '#a8803a', brume: '#3a2f78', bord: '#ffe49a', eau: ['#e08a12', '#ffc23a', '#fff0a8'], te: 1, haut: '#120c3a' },
 };
 const VSOL = `varying vec3 vW; varying vec2 vU; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vU=vec2(w.x/30.+.5,.5-w.z/44.); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const BR = `float h_(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n_(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h_(i),h_(i+vec2(1,0)),f.x),mix(h_(i+vec2(0,1)),h_(i+vec2(1,1)),f.x),f.y); }`;
@@ -40,9 +44,11 @@ export class Scene {
       ${[`vec2 q=p*1.3+vec2(uT*.45,0.); float n=n_(q*1.6+n_(q*2.+uT*.3)*1.4); float ca=pow(1.-abs(n_(q*2.4+uT*.25)-n_(q*2.1-uT*.3+7.)),9.); L=mix(a,b,n*.8)+ca*.28*c; float f=n_(p*vec2(2.2,1.)+vec2(uT*.35,0.)); float m=smoothstep(.34+.22*f,.12*f,bz+.05*sin(uT*1.4+p.x)); vec2 pi=abs(vec2(abs(p.x)-5.5,p.y)); float pil=smoothstep(.32,.0,abs(pi.x-1.25)-.02+.12*f); m=max(m,pil*.65); L=mix(L,c*.9,m*.85); vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vec3((n_(q*3.+.1)-n_(q*3.))*3.,1.,(n_(q*3.+vec2(0.,.1))-n_(q*3.))*3.)); L=L*(uCiel*.5+uSolC*.42*sh)+pow(max(dot(N,normalize(V+uSol)),0.),90.)*uSolC*.8;`,
         `vec2 q=p*.9+vec2(uT*.22,0.); float n=n_(q*1.4+2.*vec2(n_(q+uT*.08),n_(q+5.-uT*.06))); float s=smoothstep(.42,.5,n)*smoothstep(.62,.52,n); L=mix(a,b,n)+s*.18*c; float m=smoothstep(.3,.05,bz+.08*n); L=mix(L,c,m*.7); vec3 V=normalize(cameraPosition-vW); float e=.06; vec3 N=normalize(vec3((n_(q*1.4+vec2(e,0.))-n_(q*1.4))*4.,1.,(n_(q*1.4+vec2(0.,e))-n_(q*1.4))*4.)); L=L*(uCiel*.5+uSolC*.42*sh)+pow(max(dot(N,normalize(V+uSol)),0.),60.)*uSolC*.55+pow(1.-max(dot(N,V),0.),3.)*uCiel*.25;`,
         `L=mix(a,b,smoothstep(0.,1.1,bz)*.3); float vo=floor((p.y+1.1)/1.1); float d=vo<.5?1.:-1.; vec2 q=vec2(p.x*.55-uT*1.5*d+vo*3.3,p.y); float id=floor(q.x); float x=fract(q.x)-.5; float on=step(.45,h_(vec2(id,vo))); float z=p.y+.55-1.1*vo+ (vo<.5?0.:-.0); float ph=smoothstep(.09,.0,length(vec2(x*.9,abs(z)-.13))); L+=on*ph*(d>0.?vec3(1.6,1.35,.8):vec3(1.5,.18,.1)); L+=on*.25*smoothstep(.45,0.,length(vec2((x-.18*d)*.8,z*1.4)))*vec3(1.,.8,.45); L+=.05*step(.5,fract(p.x*.8))*smoothstep(.04,.02,abs(p.y));`,
-        `vec2 q=p*1.1; float n=n_(q*2.); float cr=pow(1.-abs(n_(q*1.7+3.)*2.-1.),14.)+pow(1.-abs(n_(q*3.1+9.)*2.-1.),22.)*.7; L=mix(a,b,n)+cr*.5*c; float m=smoothstep(.35,.05,bz+.15*n); L=mix(L,c,m*.9); vec3 V=normalize(cameraPosition-vW); L=L*(uCiel*.55+uSolC*.45*sh)+pow(max(dot(vec3(0,1,0),normalize(V+uSol)),0.),40.)*uSolC*.4+pow(1.-max(V.y,0.),3.)*uCiel*.4; L+=step(.985,n_(p*22.+floor(uT*3.)))*.7;`][A.te]}
+        `vec2 q=p*1.1; float n=n_(q*2.); float cr=pow(1.-abs(n_(q*1.7+3.)*2.-1.),14.)+pow(1.-abs(n_(q*3.1+9.)*2.-1.),22.)*.7; L=mix(a,b,n)+cr*.5*c; float m=smoothstep(.35,.05,bz+.15*n); L=mix(L,c,m*.9); vec3 V=normalize(cameraPosition-vW); L=L*(uCiel*.55+uSolC*.45*sh)+pow(max(dot(vec3(0,1,0),normalize(V+uSol)),0.),40.)*uSolC*.4+pow(1.-max(V.y,0.),3.)*uCiel*.4; L+=step(.985,n_(p*22.+floor(uT*3.)))*.7;`,
+        `vec2 q=p*.8+vec2(uT*.28,0.); float n=n_(q*1.5+2.*vec2(n_(q*1.2+uT*.1),n_(q+5.-uT*.08))); float cr=smoothstep(.38,.62,n); L=mix(a,b,cr*.9+.1); L+=c*pow(cr,4.)*(.9+.25*sin(uT*2.+p.x)); float pl=smoothstep(.56,.62,n_(q*2.2+9.)); L=mix(L,a*.35,pl*.75); float m=smoothstep(.32,.0,bz); L=mix(L,c*1.5,m*.7);`,
+        `float g=n_(p*14.); L=mix(a,b,g); float tr=step(.5,fract(p.x*1.7)); L=mix(L,vec3(.20,.13,.09)*(1.+.4*g),tr*step(abs(p.y),.98)); float r1=min(abs(abs(p.y)-.28),abs(abs(p.y)-.86)); float ra=smoothstep(.075,.05,r1); L=mix(L,c*(.65+.5*smoothstep(.03,.0,r1)),ra); L*=uCiel*.42+uSolC*.42*sh; float d=fract(uT*.11)*60.-30.; L+=.0*d;`][A.te]}
       L=mix(L,uBrume,.85*smoothstep(15.,48.,abs(p.x))); gl_FragColor=vec4(ton_(L),1.); }` });
-    const eau = new T.Mesh(new T.PlaneGeometry(200, 2.6).rotateX(-Math.PI / 2), me); eau.position.y = A.te === 2 ? -.9 : A.te === 3 ? -.16 : -.3; g.add(eau);
+    const eau = new T.Mesh(new T.PlaneGeometry(200, 2.6).rotateX(-Math.PI / 2), me); eau.position.y = [-.3, -.3, -.9, -.16, -.26, -.42][A.te]; g.add(eau);
     this.decor = new Perso(h, 0, { recoit: true, coul: [.5, .5, .5] }); this.decor.anim.t = 0; g.add(this.decor.mesh); this.s.add(g); return g;
   }
 
@@ -146,4 +152,4 @@ function planche() {
   ];
   D.forEach((f, i) => { x.save(); x.beginPath(); x.rect(i % 4 * S, (i / 4 | 0) * S, S, S); x.clip(); x.translate(i % 4 * S + S / 2, (i / 4 | 0) * S + S / 2); f(); x.restore(); }); const t = new T.CanvasTexture(cv); t.colorSpace = T.NoColorSpace; t.premultiplyAlpha = false; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t;
 }
-let obj = null; export async function objets() { return (obj ||= decouper(await charger('modeles/objets.bin'))); }
+let obj = null; export async function objets() { if (!obj) { const [a, b] = await Promise.all([charger('modeles/objets.bin'), charger('modeles/objets2.bin')]); obj = { ...decouper(a), ...decouper(b) }; } return obj; }

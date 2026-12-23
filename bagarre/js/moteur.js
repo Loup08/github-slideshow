@@ -43,7 +43,7 @@ uniform sampler2D uOmb; uniform float uOmbF;
 float ombre_(vec3 w){ vec2 u=vec2(w.x/${(OMBRE_ZONE[0] * 2).toFixed(1)}+.5,.5-w.z/${(OMBRE_ZONE[1] * 2).toFixed(1)}); vec2 e=vec2(1.1/1024.,1.1/1448.); float s=texture2D(uOmb,u).r*2.; s+=texture2D(uOmb,u+e).r+texture2D(uOmb,u-e).r+texture2D(uOmb,u+vec2(e.x,-e.y)).r+texture2D(uOmb,u+vec2(-e.x,e.y)).r; return 1.-uOmbF*s/6.; }`;
 export const GLSL_FIN = `
 uniform vec3 uBrume; uniform vec2 uBrumeD;
-vec3 ton_(vec3 c){ c*=.62; float l=dot(c,vec3(.3,.55,.15)); c=max(mix(vec3(l),c,1.1),0.); c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }`;
+vec3 ton_(vec3 c){ c*=.68; float l=dot(c,vec3(.3,.55,.15)); c=max(mix(vec3(l),c,1.24),0.); c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }`;
 const VS = VS_OS + `
 varying vec3 vN,vW,vC; varying vec3 vM; varying vec3 vL;
 uniform vec3 uEq; uniform vec3 uEcr;

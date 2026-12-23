@@ -5,7 +5,7 @@ out, names = sys.argv[1], sys.argv[2:]; reset(); X = 0
 P = [('idle',0,-30),('idle',.22,150),('walk',.1,-60),('walk',.35,-20),('attack',.28,-40),('attack','hit',-40),('attack','hit',35),('dead',.6,-60),('win',.12,0)]
 W = len(P)
 for r, n in enumerate(names):
-    c = REG[n](); c.mesh(rays=8); H = max(1.6, np.ptp(c.V[:,2]))
+    c = REG[n](); c.mesh(ao=False); H = max(1.6, np.ptp(c.V[:,2]))
     for i, (cl, u, yaw) in enumerate(P):
         if cl not in c.clips: cl, u = 'idle', .5
         u = c.clips[cl]['hit'] if u == 'hit' else u; o = c.posed(cl, u); k = 2.0/H; o.scale = (k,k,k); o.rotation_euler = (0,0,rad(yaw)); o.location = (i*2.1, 0, -r*2.75)
