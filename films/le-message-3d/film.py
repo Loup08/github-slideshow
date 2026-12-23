@@ -16,15 +16,25 @@ def construire():
     def coll(n): c=bpy.data.collections.new(n); sc.collection.children.link(c); return c
     c=coll('Decor'); decor.COL=c; M=decor.materials(); S=decor.salon(M); D=decor.door(M)
     for n,x in(('JambeG',-.13),('JambeD',.12)): decor.box(n,(x,-1.95,.4),(.085,.10,.8),M['hole'],.03,3)
+    c=coll('Couloir'); decor.COL=c; decor.couloir(M); decor.COL=bpy.data.collections['Decor']; decor.spirale((0,0,0),(1,0,0),mat=M['ivoire'])
+    for n in('red','green','hole'): M[n].use_fake_user=True
     c=coll('Lea'); L=lea.build(c); L['tail'][0]['pivot']=list(map(float,L['tie']))
     for s,(o,b,p) in L['eyes'].items(): o.name='OeilLea.'+s; o['base']=[v for r in b for v in r]
     L['arm']['nez']=list(map(float,L['nose'])); L['pupil'].id_data.name if False else None
     c=coll('Chose'); T=chose.build(c)
     for s,(o,b,p) in T['eyes'].items(): o.name='OeilChose.'+s
     area('Lune',(-1.3,-1.15,2.15),(0,-.1,1.45),.55,(.42,.58,1)); area('LuneSalle',(-2.1,1.0,1.9),(0,.5,.8),.9,(.35,.52,1)); area('SousPorte',(0,-3.3,.020),(0,0,.016),.62,(1,.60,.28),.03); area('RasPorte',(0,-1.22,.03),(0,-1.55,.5),.8,(1,.58,.26),.05); area('Fond',(1.5,2.9,1.35),(.45,4.4,1.45),.5,(1,.60,.30)); area('Main',(.42,-.55,1.69),(.15,.0,1.37),.12,(.62,.75,1)); area('Rappel',(.35,-.9,.75),(0,-.1,1.45),.5,(1,.60,.34)); area('Contre',(.75,.75,1.85),(0,-.05,1.55),.22,(1,.58,.28)); area('AppointSerrure',(-.35,-.75,1.45),(.39,-1.52,.98),.35,(1,.62,.33))
+    area('Eclair',(-4.6,.3,3.4),(.3,1.6,.6),.25,(.70,.82,1)); area('Palier',(-.85,8.9,4.75),(-.85,5,1.2),.6,(.70,.82,1)); area('NeonA',(0,-3.0,2.33),(0,-3.0,0),.5,(1,.78,.46)); area('NeonB',(0,-5.6,2.33),(0,-5.6,0),.5,(1,.78,.46)); area('Dessous',(.05,-.75,.55),(0,-.05,1.45),.45,(1,.66,.36)); area('Visage',(.55,-.95,1.75),(0,-.1,1.42),.5,(.80,.86,1))
+    for n,ty in(('RougeLed','POINT'),('Disque','SPOT')):
+        l=bpy.data.lights.new(n,ty); l.energy=0; l.color=(1,.05,.03) if n=='RougeLed' else (1,.80,.55); l.shadow_soft_size=.012 if n=='RougeLed' else .002; o=bpy.data.objects.new(n,l); sc.collection.objects.link(o)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,radius=1); o=bpy.context.object; o.name='Larme'; [k_.objects.unlink(o) for k_ in list(o.users_collection)]; bpy.data.collections['Lea'].objects.link(o); m=lea.N('Larme'); m.set(Base_Color=(1,1,1,1),Roughness=.02,Transmission_Weight=1.); o.data.materials.append(m.m); [setattr(q,'use_smooth',True) for q in o.data.polygons]; o.hide_render=True
     w=bpy.data.worlds.new('Monde'); sc.world=w; w.node_tree.nodes['Background'].inputs[0].default_value=(.010,.014,.028,1)
     k=bpy.data.cameras.new('Camera'); k.sensor_fit='VERTICAL'; k.sensor_height=36; o=bpy.data.objects.new('Camera',k); sc.collection.objects.link(o); sc.camera=o; k.dof.use_dof=True; k.clip_start=.02
     e=bpy.data.objects.new('CibleMain',None); sc.collection.objects.link(e); import rig; q=rig.ik(T['arm'],'lowerarm02.R',e,4); q.name='IK'; q.influence=0
+    for s in 'LR':
+        A_=L['arm']; m=1 if s=='L' else -1; t=bpy.data.objects.new('CibleLea.'+s,None); sc.collection.objects.link(t); p=bpy.data.objects.new('Coude.'+s,None); sc.collection.objects.link(p); p.parent=A_; p.location=(.75*m,.35,.35)
+        for b in('upperarm02','lowerarm02'): A_.pose.bones[f'{b}.{s}'].lock_ik_x=A_.pose.bones[f'{b}.{s}'].lock_ik_y=A_.pose.bones[f'{b}.{s}'].lock_ik_z=True
+        q=rig.ik(A_,'lowerarm02.'+s,t,4); q.name='IK'; q.influence=0
     bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=W+'/film.blend')
 
 # ---------- outils de temps ----------

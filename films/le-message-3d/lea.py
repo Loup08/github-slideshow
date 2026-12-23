@@ -293,7 +293,9 @@ def hair(L,col,n=15000,nt=6500,seed=3):
     nz=L['nose']; fy=lambda x,z:(lambda h:h[0][1] if h[0] else nz[1])(bvh.ray_cast(Vector((x,-1,z)),Vector((0,1,0)),2.))
     for sx,m in((1,70),(-1,55)):
         x0=.066*sx; z0=ez+.05; lock(0,[(x0,fy(x0,z0)+.004,z0),(.081*sx,fy(.07*sx,ez)-.006,ez+.02),(.083*sx,fy(.07*sx,ez-.03)-.004,ez-.045),(.072*sx,fy(.055*sx,ez-.07)-.010,ez-.105)],m,.0022)
-    x0=-.02; z0=ez+.076; lock(0,[(x0,fy(x0,z0),z0),(-.034,fy(-.03,ez+.06)-.013,ez+.066),(-.046,fy(-.044,ez+.03)-.009,ez+.035),(-.047,fy(-.047,ez+.012)-.006,ez+.004)],42,.0016)
+    # une mèche souple qui part de la raie et borde le visage, en trois petits paquets
+    for q,(m,sp) in enumerate(((46,.0028),(30,.0020),(16,.0035))):
+        x0=-.030-.006*q; z0=ez+.073-.004*q; lock(0,[(x0,fy(x0,z0)+.002,z0),(-.052-.004*q,fy(-.045,ez+.05)-.012,ez+.060),(-.072-.002*q,fy(-.060,ez+.01)-.010,ez+.012),(-.066+.003*q,fy(-.056,ez-.05)-.012,ez-.050-.014*q)],m,sp)
     for (d,p) in roots[:900]:
         az=abs(math.atan2(d[0],-d[1])); lim=np.interp(az,line_a,line_z)
         if p[2]<lim+.012: dd=d+rg.normal(size=3)*.5+np.array([0,0,.4]); dd/=np.linalg.norm(dd); l=rg.uniform(.008,.03); u=np.linspace(0,1,6)[:,None]; wis.append(p+dd*l*u+np.array([0,.6,-.2])*l*u*u)
@@ -329,6 +331,12 @@ def hoodie(L,col,frames=36):
         return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
     c=smooth(co,14); tr=np.clip((.20-np.abs(co[:,0]))/.05,0,1)[:,None]; c=c*(1-tr)+smooth(c,60)*tr+np.array([0,-.012,0])*tr*(co[:,1:2]<-.02); c=c+normals(c)*.020; low=np.clip((1.12-co[:,2])/.2,0,1)[:,None]; c=c+normals(c)*.010*low; c=smooth(c,4)
     c=np.where(((c-co)*normals(co)).sum(1,keepdims=True)<.012,co+normals(co)*.017,c)
+    # coupe ample : devant, le tissu tombe droit depuis la poitrine au lieu de la mouler
+    no=normals(co); fr_=(no[:,1]<.25)&(np.abs(co[:,0])<.19)&(co[:,2]<nk[2]-.05); yy=c[:,1].copy(); tors=P[(np.abs(P[:,0])<.17)&(P[:,2]>.85)&(P[:,2]<nk[2]-.04)]
+    for i in np.flatnonzero(fr_):
+        k=(np.abs(tors[:,0]-co[i,0])<.095)&(tors[:,2]>co[i,2]-.03)&(tors[:,2]<co[i,2]+.30)
+        if k.any(): yy[i]=min(yy[i],(tors[k,1]+.10*np.maximum(0,tors[k,2]-co[i,2])+.35*np.maximum(0,np.abs(tors[k,0]-co[i,0])-.04)).min()-.014)
+    c2=c.copy(); c2[:,1]=yy; c2=smooth(c2,10); w_=np.clip((nk[2]-.05-co[:,2])/.05,0,1)*np.clip((.21-np.abs(co[:,0]))/.05,0,1); c=c*(1-w_[:,None])+c2*w_[:,None]
     ob=bpy.data.objects.new('Sweat',bpy.data.meshes.new('Sweat')); ob.data.from_pydata([tuple(v) for v in c],[],fs); col.objects.link(ob); ob.data.polygons.foreach_set('use_smooth',[True]*len(fs))
     W=[BW[v] for v in used]
     # un petit calcul de tissu : la maille est un peu trop grande et retombe, d'où les plis
@@ -341,12 +349,32 @@ def hoodie(L,col,frames=36):
         for k in q.edge_keys: cnt[k]=cnt.get(k,0)+1
     edge={v for k,x in cnt.items() if x==1 for v in k}; vg.add(list(edge),1.,'REPLACE')
     body=L['body']; colm=bpy.data.objects.new('collision',bpy.data.meshes.new('collision')); colm.data.from_pydata([tuple(v) for v in P],[],[list(map(int,f)) for f in FACES if max(f)<13380]); col.objects.link(colm); cm=colm.modifiers.new('c','COLLISION'); colm.collision.thickness_outer=.004; colm.collision.cloth_friction=20
-    cl=ob.modifiers.new('tissu','CLOTH'); st=cl.settings; st.quality=6; st.mass=.35; st.tension_stiffness=18; st.compression_stiffness=18; st.shear_stiffness=6; st.bending_stiffness=.35; st.shrink_min=-.085; st.vertex_group_mass='epingle'; cl.collision_settings.distance_min=.004; cl.collision_settings.use_self_collision=False; cl.point_cache.frame_end=frames
+    cl=ob.modifiers.new('tissu','CLOTH'); st=cl.settings; st.quality=6; st.mass=.35; st.tension_stiffness=18; st.compression_stiffness=18; st.shear_stiffness=6; st.bending_stiffness=.35; st.shrink_min=-.05; st.vertex_group_mass='epingle'; cl.collision_settings.distance_min=.004; cl.collision_settings.use_self_collision=False; cl.point_cache.frame_end=frames
     sc=bpy.context.scene; f0=sc.frame_current
     for f in range(1,frames+1): sc.frame_set(f)
     dg=bpy.context.evaluated_depsgraph_get(); ev=ob.evaluated_get(dg).to_mesh(); r=np.zeros(n0*3); ev.vertices.foreach_get('co',r); r=r.reshape(-1,3); sc.frame_set(f0)
     print('tissu : déplacement moyen',np.linalg.norm(r-cc,axis=1).mean(),'max',np.linalg.norm(r-cc,axis=1).max())
-    ob.modifiers.remove(cl); bpy.data.objects.remove(colm); ob.vertex_groups.clear(); r0=r; ob.data.vertices.foreach_set('co',r.ravel()); ob.data.update()
+    ob.modifiers.remove(cl); bpy.data.objects.remove(colm); ob.vertex_groups.clear()
+    # la bande de taille : on prolonge le bas du sweat de 7 cm, en la resserrant
+    low_={}; zl=np.percentile(r[:,2],8)+.05
+    for (a_,b_),x in cnt.items():
+        if x==1 and r[a_,2]<zl and r[b_,2]<zl and abs(r[a_,0])<.24: low_.setdefault(a_,[]).append(b_); low_.setdefault(b_,[]).append(a_)
+    fq=[list(q.vertices) for q in ob.data.polygons]
+    if low_:
+        st_=max(low_,key=lambda v:-r[v,1]); lp=[st_]; pv=None
+        while True:
+            nx=[v for v in low_[lp[-1]] if v!=pv]; pv=lp[-1]
+            if not nx or nx[0]==st_ or len(lp)>3000: break
+            lp.append(nx[0])
+        q=r[lp].copy()
+        for _ in range(60): q=q*.5+(np.roll(q,1,0)+np.roll(q,-1,0))*.25
+        r[lp]=q; z0=q[:,2].mean(); c0=q[:,:2].mean(0); rows=7; base=len(r); add_=[]; nl=len(lp); print('taille : bord de',nl,'points, z',z0)
+        for k in range(1,rows+1):
+            u=k/rows; w=q.copy(); w[:,2]=q[:,2]*(1-u)+(z0-.075)*u; bl=.010*math.sin(u*math.pi)-.012*u; dd=w[:,:2]-c0; dd/=np.linalg.norm(dd,axis=1)[:,None]; w[:,:2]+=dd*bl; add_.append(w)
+        r=np.concatenate([r]+add_); cc=np.concatenate([cc]+add_); idx_=lambda k,i:lp[i%nl] if k==0 else base+(k-1)*nl+i%nl; dr_=np.cross(q[1]-q[0],[0,0,-1])@np.append(q[0,:2]-c0,0)
+        for k in range(rows):
+            for i in range(nl): f=[idx_(k,i),idx_(k,i+1),idx_(k+1,i+1),idx_(k+1,i)]; fq.append(f if dr_>0 else f[::-1])
+    n0=len(r); old=ob.data; ob.data=bpy.data.meshes.new('Sweat'); ob.data.from_pydata([tuple(v) for v in r],[],fq); ob.data.polygons.foreach_set('use_smooth',[True]*len(fq)); bpy.data.meshes.remove(old); r0=r; ob.data.update()
     from scipy.spatial import cKDTree
     kd=cKDTree(P[used]); d,ix=kd.query(cc,k=4); W2=[]
     for dd,ii in zip(d,ix):
@@ -356,9 +384,41 @@ def hoodie(L,col,frames=36):
         W2.append(q)
     bind(ob,W2,L['arm']); so=ob.modifiers.new('ep','SOLIDIFY'); so.thickness=.0045; so.offset=-1; m=ob.modifiers.new('Lisse','SUBSURF'); m.levels=0; m.render_levels=1
     ob.data.materials.append(fleece()); L['hoodie']=ob; L['neckring']=nk
-    # bords-côtes (poignets, taille)
-    def tube(name,ring,ax,rad,mat,bones):
-        pass
+    # bords-côtes (poignets, taille), poche ventrale et coutures : des masques peints que la matière transforme en relief
+    r=r0.copy(); ang=np.zeros(n0); cote=np.zeros(n0); zb=r[np.abs(r[:,0])<.2][:,2].min(); arms=np.abs(r[:,0])>.24
+    hem=np.clip((zb+.062-r[:,2])/.006,0,1)*(~arms); ang=np.arctan2(r[:,1],r[:,0])*.17; cote=np.maximum(cote,hem)
+    for s_ in 'LR':
+        ax=wr[s_]-el[s_]; ln=np.linalg.norm(ax); ax/=ln; q=r-el[s_]; t=(q@ax)/ln; sd=(r[:,0]>0)==(s_=='L'); u=np.cross(ax,[0,1,0]); u/=np.linalg.norm(u); w_=np.cross(ax,u); a_=np.arctan2(q@w_,q@u)*.036; k=sd&arms&(t>.74); cu_=np.clip((t-.76)/.02,0,1)*k; cote=np.maximum(cote,cu_); ang=np.where(cu_>0,a_,ang)
+        rad=q-(q@ax)[:,None]*ax; r-=rad*(.16*cu_)[:,None]
+    ctr_=np.array([0,np.median(r[hem>.5][:,1]) if (hem>.5).any() else 0]); r[:,:2]-=(r[:,:2]-ctr_)*(.055*hem)[:,None]
+    zz=r[:,2]-(zb+.075); wd=.125-np.clip((zz-.05)/.10,0,1)*.045; sdf=np.minimum(np.minimum(wd-np.abs(r[:,0]),zz),.155-zz); front=(r[:,1]<ctr_[1]-.02)&(~arms); poche=np.where(front,np.clip(sdf/.02,-1,1),-1); r[:,1]-=.0045*np.clip(sdf/.008,0,1)*front
+    ob.data.vertices.foreach_set('co',r.ravel()); ob.data.update()
+    for n_,v_ in(('cote',cote),('angle',ang),('poche',poche)): a_=ob.data.attributes.new(n_,'FLOAT','POINT'); a_.data.foreach_set('value',v_.astype(np.float32))
+    # l'encolure : un vrai bourrelet cousu le long du bord
+    adj={}
+    for (a_,b_),x in cnt.items():
+        if x==1 and r[a_,2]>nk[2]-.14 and r[b_,2]>nk[2]-.14 and abs(r[a_,0])<.16: adj.setdefault(a_,[]).append(b_); adj.setdefault(b_,[]).append(a_)
+    if adj:
+        st_=next(iter(adj)); loop=[st_]; prev=None
+        while True:
+            nx=[v for v in adj[loop[-1]] if v!=prev]; prev=loop[-1]
+            if not nx or nx[0]==st_ or len(loop)>2000: break
+            loop.append(nx[0])
+        q=r[loop].copy()
+        for _ in range(12): q=q*.5+(np.roll(q,1,0)+np.roll(q,-1,0))*.25
+        vs=[]; fs=[]; nl=len(q); c0=q.mean(0); nr=10
+        for i in range(nl):
+            t=q[(i+1)%nl]-q[i-1]; t/=np.linalg.norm(t)+1e-9; o_=(q[i]-c0)*np.array([1,1,0]); o_/=np.linalg.norm(o_)+1e-9; up=np.cross(t,o_); up/=np.linalg.norm(up)+1e-9; up=up if up[2]>0 else -up
+            for j in range(nr): b_=2*math.pi*j/nr; vs.append(q[i]+up*.004+o_*math.cos(b_)*.0052+up*math.sin(b_)*.0098)
+        for i in range(nl):
+            for j in range(nr): a_,b_=i*nr+j,i*nr+(j+1)%nr; c_,d_=((i+1)%nl)*nr+j,((i+1)%nl)*nr+(j+1)%nr; fs.append((a_,b_,d_,c_))
+        co_=bpy.data.objects.new('Encolure',bpy.data.meshes.new('Encolure')); co_.data.from_pydata([tuple(v) for v in vs],[],fs); col.objects.link(co_); co_.data.polygons.foreach_set('use_smooth',[True]*len(fs)); d,ix=kd.query(np.array(vs),k=4); W4=[]
+        for dd,ii in zip(d,ix):
+            w=1/(dd+.004)**2; w/=w.sum(); m_={}
+            for a_,x in zip(ii,w):
+                for b_,v in W[a_].items(): m_[b_]=m_.get(b_,0)+v*x
+            W4.append(m_)
+        bind(co_,W4,L['arm']); co_.data.materials.append(ob.data.materials[0]); L['collar']=co_
     # capuche posée sur les épaules
     vs=[]; fs=[]; na,nr=72,20; nc=np.array([0,nk[1]+.012,nk[2]+.018]); rg=np.random.default_rng(5)
     for i in range(na+1):
@@ -386,7 +446,13 @@ def hoodie(L,col,frames=36):
         hb=BVHTree.FromPolygons([tuple(v) for v in r],[tuple(q.vertices) for q in ob.data.polygons]); sf=lambda x,z,k=.0035:(x,(hb.ray_cast(Vector((x,-1,z)),Vector((0,1,0)))[0] or Vector((0,y,0)))[1]-k,z)
         zc=max(nk[2]-.12+i*.004 for i in range(40) if hb.ray_cast(Vector((.022*sx,-1,nk[2]-.12+i*.004)),Vector((0,1,0)),.95)[0]); pts=[sf(.022*sx,zc-.012,-.004),sf(.023*sx,zc-.020,.004),sf(.026*sx,zc-.060),sf(.031*sx,zc-.110),sf(.029*sx,zc-.165+.014*sx)]; sp.bezier_points.add(len(pts)-1)
         for b,q in zip(sp.bezier_points,pts): b.co=q; b.handle_left_type=b.handle_right_type='AUTO'
+        me_=N('Embout'+str(sx)); me_.set(Base_Color=(.55,.55,.53,1),Metallic=1.,Roughness=.3)
+        for p_,r_,l_ in((pts[-1],.0029,.013),):
+            bpy.ops.mesh.primitive_cylinder_add(radius=r_,depth=l_,location=p_); e_=bpy.context.object; [k_.objects.unlink(e_) for k_ in list(e_.users_collection)]; col.objects.link(e_); e_.data.materials.append(me_.m); boneparent(e_,L['arm'],'spine01')
+        bpy.ops.mesh.primitive_torus_add(location=pts[1],rotation=(math.pi/2-.35,0,0),major_radius=.0050,minor_radius=.0013); e_=bpy.context.object; [k_.objects.unlink(e_) for k_ in list(e_.users_collection)]; col.objects.link(e_); e_.data.materials.append(me_.m); boneparent(e_,L['arm'],'spine01')
         o=bpy.data.objects.new('Cordon',cu); col.objects.link(o); cu.materials.append(cd.m); boneparent(o,L['arm'],'spine01')
 def fleece(c=(.085,.105,.165)):
-    m=N('Molleton'); co=m.n('ShaderNodeTexCoord').outputs['Object']; a=m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=900.,i_Detail=2.).outputs[0]; b=m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=14.,i_Detail=5.).outputs[0]
-    c1=m.mix(b,tuple(x*.8 for x in c),tuple(x*1.25 for x in c)); c1=m.mix(m.math('MULTIPLY',a,.35),c1,(.3,.34,.42)); m.set(Base_Color=c1,Roughness=.95,Sheen_Weight=.45,Sheen_Roughness=.5,Normal=m.bump(m.math('ADD',m.math('MULTIPLY',a,.35),b),.5,.002)); return m.m
+    m=N('Molleton'); co=m.n('ShaderNodeTexCoord').outputs['Object']; a=m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=900.,i_Detail=2.).outputs[0]; b=m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=14.,i_Detail=5.).outputs[0]; wr_=m.n('ShaderNodeTexNoise',i_Vector=m.n('ShaderNodeMapping',i_Vector=co,i_Scale=(1.6,1.6,.7)).outputs[0],i_Scale=9.,i_Detail=3.,i_Distortion=1.2).outputs[0]
+    at=lambda n:m.n('ShaderNodeAttribute',attribute_name=n).outputs['Fac']; ct=at('cote'); rib=m.math('MULTIPLY',m.math('SINE',m.math('MULTIPLY',at('angle'),1450.)),ct); seam=m.math('SUBTRACT',1.,m.math('MINIMUM',m.math('MULTIPLY',m.math('ABSOLUTE',m.math('SUBTRACT',at('poche'),.22)),9.),1.)); lim=m.math('MULTIPLY',m.math('MULTIPLY',ct,m.math('SUBTRACT',1.,ct)),4.); line=m.math('MAXIMUM',seam,lim)
+    c1=m.mix(b,tuple(x*.8 for x in c),tuple(x*1.25 for x in c)); c1=m.mix(m.math('MULTIPLY',a,.35),c1,(.3,.34,.42)); c1=m.mix(m.math('MULTIPLY',line,.55),c1,tuple(x*.35 for x in c)); c1=m.mix(m.math('MULTIPLY',m.math('MAXIMUM',m.math('MULTIPLY',rib,-1.),0.),.45),c1,tuple(x*.4 for x in c))
+    h=m.math('ADD',m.math('ADD',m.math('MULTIPLY',a,.30),b),m.math('SUBTRACT',m.math('MULTIPLY',wr_,1.5),m.math('SUBTRACT',m.math('MULTIPLY',line,1.1),m.math('MULTIPLY',rib,.45)))); m.set(Base_Color=c1,Roughness=.95,Sheen_Weight=.45,Sheen_Roughness=.5,Normal=m.bump(h,.55,.0024)); return m.m

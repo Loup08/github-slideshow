@@ -31,22 +31,37 @@ def build(col=None):
     # cheveux : ils tombent droit devant et derrière
     from mathutils.bvhtree import BVHTree
     rg=np.random.default_rng(11); Q=conv(P[:13380]); ez=J['eye.L____head'][2]; bvh=BVHTree.FromPolygons([tuple(v) for v in Q],[list(map(int,FACES[f])) for f in fs if Q[FACES[f]][:,2].mean()>ez-.13]); hv=Q[Q[:,2]>ez]; C=np.array([0,(hv[:,1].min()+hv[:,1].max())/2,ez+.028]); paths=[]
-    nc=150; cl=rg.normal(size=(nc,3)); cl/=np.linalg.norm(cl,axis=1,keepdims=True); cl=cl[cl[:,2]>-.35]; ph=rg.random((len(cl),2))*6.28; ln=rg.uniform(.45,.85,len(cl))
-    while len(paths)<8500:
-        d=rg.normal(size=3); d/=np.linalg.norm(d); h=bvh.ray_cast(Vector(C+d*.3),Vector(-d),.3)
-        if not h[0]: continue
-        p=np.array(h[0]); az=math.degrees(abs(math.atan2(d[0],-d[1])))
-        if p[2]<ez+np.interp(az,[0,40,70,95,130,180],[.070,.060,.030,.0,-.04,-.07]): continue
-        i=int(np.argmax(cl@d)); hd=d*np.array([1,1,0]); hd/=max(np.linalg.norm(hd),1e-6)
-        if az<60: hd=hd+np.array([(1 if d[0]>0 else -1)*.30*(1-az/60),0,0]); hd/=np.linalg.norm(hd)
-        L_=ln[i]*(.8+.2*rg.random()); k=18; rx=.098+.018*rg.random(); out=[]; st=C+hd*rx*np.array([.88,1.04,1]); st[2]=min(p[2],C[2]+.01)+.0
+    nc=210; cl=rg.normal(size=(nc,3)); cl/=np.linalg.norm(cl,axis=1,keepdims=True); cl=cl[cl[:,2]>-.35]; nc=len(cl); ph=rg.random((nc,2))*6.28; ln=rg.uniform(.40,.92,nc); gros=rg.uniform(-.004,.011,nc); coin=rg.choice([.03,.10,.22,.40],nc,p=[.35,.25,.25,.15])
+    def chemin(d,p,i,L_,rx):
+        az=math.degrees(abs(math.atan2(d[0],-d[1]))); hd=d*np.array([1,1,0]); hd/=max(np.linalg.norm(hd),1e-6)
+        if az<60: hd=hd+np.array([(1 if d[0]>0 else -1)*coin[i]*(1-az/60),0,0]); hd/=np.linalg.norm(hd)
+        k=20; out=[]; st=C+hd*rx*np.array([.86,1.02,1]); st[2]=min(p[2],C[2]+.01)
         for j in range(k):
-            u=j/(k-1); s=u*L_; a=min(1,s/.12); a=a*a*(3-2*a); q=p*(1-a)+st*a; q[2]=p[2]+.006*math.sin(min(1,s/.05)*math.pi)-max(0,s-.012)*1.; w=.010*min(1,s*3); q[:2]+=np.array([math.sin(ph[i,0]+s*9),math.sin(ph[i,1]+s*8)])*w*.6
-            low=max(0,C[2]-.13-q[2]); q[:2]+=hd[:2]*min(.075,low*.55); c_=cl[i]*np.array([.1,.1,0]); 
-            r=np.linalg.norm(q-C); 
-            if r<.107 and q[2]>C[2]-.03: q=C+(q-C)/r*.107
-            out.append(q+rg.normal(size=3)*.0012*u)
-        paths.append(np.array(out))
+            u=j/(k-1); s=u*L_; a=min(1,s/.12); a=a*a*(3-2*a); q=p*(1-a)+st*a; q[2]=p[2]+.004*math.sin(min(1,s/.05)*math.pi)-max(0,s-.012); w=.013*min(1,s*3); q[:2]+=np.array([math.sin(ph[i,0]+s*11),math.sin(ph[i,1]+s*9)])*w*.7
+            low=max(0,C[2]-.10-q[2]); q[:2]+=hd[:2]*(.075*(1-math.exp(-low*4)))*(.35 if az<60 else 1); r=np.linalg.norm(q-C); mn=.099+gros[i]*.7
+            if r<mn and q[2]>C[2]-.01: q=C+(q-C)/r*mn
+            out.append(q)
+        return np.array(out)
+    def racine(d):
+        h=bvh.ray_cast(Vector(C+d*.3),Vector(-d),.3); return np.array(h[0]) if h[0] else None
+    centre=[(lambda p:None if p is None else chemin(d,p,i,ln[i],.102+gros[i]))(racine(d)) for i,d in enumerate(cl)]
+    while len(paths)<9500:
+        d=rg.normal(size=3); d/=np.linalg.norm(d); p=racine(d)
+        if p is None: continue
+        az=math.degrees(abs(math.atan2(d[0],-d[1])))
+        if p[2]<ez+np.interp(az,[0,40,70,95,130,180],[.070,.060,.030,.0,-.04,-.07]): continue
+        i=int(np.argmax(cl@d))
+        if centre[i] is None: continue
+        fou=rg.random()<.05; q=chemin(d,p,i,ln[i]*(.72+.28*rg.random()),.102+gros[i]+(.018*rg.random() if fou else .004*rg.random())); u=np.linspace(0,1,len(q))[:,None]; t=np.clip(u*3.2,0,1)*(.25 if fou else .80); c_=centre[i]; g=np.array([np.interp(q[:,2][::-1],c_[:,2][::-1],c_[:,k_][::-1])[::-1] for k_ in(0,1)]).T
+        q[:,:2]=q[:,:2]*(1-t)+(g+rg.normal(size=2)*.0024*(1+.6*u))*t; q=q+rg.normal(size=(len(q),3))*.0007*u; bas=C[1]
+        if az<95:                                # les mèches de devant glissent sur le visage
+            pr=.004+.010*rg.random(); av=0.
+            for k_ in range(2,len(q)):
+                h=bvh.ray_cast(Vector((q[k_,0],-1.,q[k_,2])),Vector((0,1,0)),1.2) if q[k_,1]<C[1]+.02 else (None,)
+                if h[0] and q[k_,1]>h[0][1]-pr: av=h[0][1]-pr-q[k_,1]; q[k_,1]+=av
+                elif av<0: av*=.93; q[k_,1]+=av
+            q[2:-1]=(q[1:-2]+q[2:-1]*2+q[3:])/4
+        paths.append(q)
     m=hairmat('CheveuxChose',1.,.0); o=strands('CheveuxChose',paths,.00013,m,col); L['hair']=o; o['racines']=1
     # robe en lambeaux
     b=N('Robe'); g=b.n('ShaderNodeTexCoord').outputs['Object']; n=b.n('ShaderNodeTexNoise',i_Vector=g,i_Scale=30.,i_Detail=8.).outputs[0]; b.set(Base_Color=b.mix(n,(.006,.005,.006),(.028,.022,.022)),Roughness=.95,Normal=b.bump(n,.5,.003)); vs=[];F_=[]; na,nz=140,46; sh=J['upperarm01.L____head']; nk=J['neck01____head']; zt=nk[2]+.015; 
