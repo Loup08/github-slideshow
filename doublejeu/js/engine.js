@@ -126,7 +126,7 @@
     } catch (e) { console.warn('lumière', key, e.message); }
     const Q = A.q >= 1 ? { px: 6, wx: 6, wy: 9, ray: 40, dir: 3, rebonds: 2 } : { px: 4, wx: 4, wy: 6, ray: 24, dir: 2, rebonds: 2 };
     const r = await new Promise((ok, ko) => {
-      let w; try { w = new Worker('js/lumiere.js?v=7'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
+      let w; try { w = new Worker('js/lumiere.js?v=8'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
       w.onmessage = (e) => { if (e.data.r) { ok(e.data.r); w.terminate(); } else av(e.data.k); }; w.onerror = (e) => { w.terminate(); ko(new Error('lumière : ' + e.message)); }; w.postMessage({ D, Q });
     });
     const s = new Uint16Array(r.sonde.length); for (let i = 0; i < s.length; i++) s[i] = T.DataUtils.toHalfFloat(r.sonde[i]); r.sonde = s; return r;

@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 7;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 8;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -123,8 +123,12 @@
   function monteArme(k, look) { if (guns[k] || !MD.prete(k)) return; const g = MD.viewGun(k, look); g.visible = false; vGun.add(g); guns[k] = g; }
   let sky = null, sea = null, rain = null, thunderT = 0, flashT = 0;
 
+  // taille réellement affichée : pendant une rotation, l'iPhone donne encore l'ancienne taille dans innerWidth
+  let tL = 0, tH = 0;
+  const cvs = $('cv'), taille = () => [cvs.clientWidth || innerWidth, cvs.clientHeight || innerHeight];
+  const mauvaise = () => { const [w, h] = taille(); return w !== tL || h !== tH; };
   function resize() {
-    const w = innerWidth, h = innerHeight;
+    const [w, h] = taille(); tL = w; tH = h;
     const q = prog.quality;
     const dpr = window.devicePixelRatio || 1;
     const pr = Math.min(dpr, q === 0 ? 0.7 : q === 1 ? (isTouch ? 1.0 : 1.25) : isTouch ? 1.5 : 2) * G.dynRes;
@@ -134,7 +138,7 @@
     camera.aspect = vCam.aspect = w / h;
     camera.updateProjectionMatrix(); vCam.updateProjectionMatrix();
   }
-  addEventListener('resize', resize);
+  addEventListener('resize', resize); addEventListener('orientationchange', () => { for (const t of [60, 300, 800]) setTimeout(() => mauvaise() && resize(), t); });
   resize();
 
   /* ================================================================ interface */
@@ -2941,14 +2945,14 @@
   E.preload().catch(() => {});
 
   /* ================================================================ boucle */
-  let aRegler = false, last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
+  let nImg = 0, aRegler = false, last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
   const _sh = new T.Vector3();
   function frame(tm) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (tm - last) / 1000);
     last = tm;
     if (G.state !== 'play' || !G.L || !P) return;
-    if (aRegler) { aRegler = false; resize(); } // juste avant de dessiner : redimensionner efface l'écran
+    if (aRegler || (++nImg % 12 === 0 && mauvaise())) { aRegler = false; resize(); } // juste avant de dessiner : redimensionner efface l'écran
     if (!G.paused) {
       playerUpdate(dt);
       if (G.mode !== 'guest') hostUpdate(dt);
