@@ -108,6 +108,7 @@ def compo():
     L(out, gl.inputs['Image']); L(gl.outputs['Image'], o.inputs[0])
 r.compositor_device = 'CPU'; compo()
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plans.py')).read())
+if '--jeu' in A: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jeu.py')).read())
 ZONES = dict(donne=[(0, 400, 345, 860)], gain=[(0, 440, 215, 800), (425, 440, 612, 800)])
 def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des visages (--retouche dossier) et les incruste dans une image déjà faite
     from PIL import Image; from scipy.ndimage import gaussian_filter, maximum_filter
@@ -135,9 +136,10 @@ if __name__ == '__main__':
     for i in F[k::q]:
         p = os.path.join(OUT, f"{P}{'_g' if ARG else ''}_{i:04d}.png")
         if os.path.exists(p) and '--force' not in A: continue
-        print('profil', y.samples) if '--profil' in A else None; t = time.time(); IM[:] = P, i; ZB.clear(); vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
+        print('profil', y.samples) if '--profil' in A else None; t = time.time(); IM[:] = P, i; ZB.clear(); vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = 0 if '--jeu' in A else i
         for o in FA:
             for x in o.data.materials[0].node_tree.nodes:
                 if x.name == 'FUMEE': x.inputs['W'].default_value = i / FPS * .12
         if opt('--retouche'): t1 = time.time(); q_ = retouche(os.path.join(opt('--retouche'), os.path.basename(p)), p + '.tmp.png'); os.replace(p + '.tmp.png', p); print('image', P, i, 'zones', q_, round(t1 - t, 1), round(time.time() - t1, 1), flush=True); continue
+        if opt('--fenetre'): r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, a_, b_ = map(float, opt('--fenetre').split(',')); r.border_min_y, r.border_max_y = 1 - b_, 1 - a_   # gauche, droite, haut, bas (0..1)
         r.filepath = p + '.tmp.png'; t1 = time.time(); bpy.ops.render.render(write_still=True); os.replace(p + '.tmp.png', p); print('image', P, i, round(t1 - t, 1), round(time.time() - t1, 1), flush=True)
