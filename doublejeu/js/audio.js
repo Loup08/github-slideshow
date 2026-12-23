@@ -85,7 +85,7 @@
   // d : distance ; pan : position stéréo
   AU.GUN = GUN;
   // gain par arme, réglé en mesurant chaque tir hors ligne (force sur 0,1 s) : elles sortaient avec 35 dB d'écart
-  const GAIN = { pistol: 7, turret: 8, horloger: 6.5, cyclope: 6, smg: 6, enemy: 7, sablier: 4.5, machine: 4.8, lmg: 5.2, rifle: 4.8, launcher: 4, gramophone: 2.4, murene: 2.4, ruche: 2.2, crapaud: 2.1, gloire: 2.1, theiere: 2, bocal: 1.8, bonsai: 1.5, magnum: 2.2, narval: 1.6, shotgun: 2, sniper: 1.9, veuve: 1.6, kraken: 1.5, planetaire: 0.6 };
+  const GAIN = { pistol: 7, turret: 8, horloger: 6.5, cyclope: 6, smg: 6, enemy: 7, sablier: 4.5, machine: 4.8, lmg: 5.2, rifle: 4.8, launcher: 4, gramophone: 2.4, murene: 2.4, ruche: 2.2, crapaud: 2.1, gloire: 2.1, theiere: 2, bocal: 1.8, bonsai: 1.5, magnum: 2.2, narval: 1.6, shotgun: 2, sniper: 1.9, veuve: 1.6, kraken: 1.5, planetaire: 0.6, paon: 2.3, flipper: 1.9, bandit: 1.3, chambre: 1.1 };
   AU.shot = function (w, d = 0, pan = 0) {
     if (!this.c) return;
     const k = (d <= 0 ? 1 : 1 / (1 + d * 0.09)) * (GAIN[w] || (GUN[w] ? 1 : GAIN.enemy));
@@ -128,7 +128,7 @@
   // corps, tôles et voix : un seul fichier découpé (js/sons.js), écrit par outils/sons.py
   AU.charge = function () {
     if (this.att || !DJ.SONS) return; this.att = true;
-    fetch('assets/son/corps.mp3?v=9').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
+    fetch('assets/son/corps.mp3?v=10').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
       // clic repère : chaque décodeur mp3 ajoute son propre silence au début
       const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3); let m = 0, i0 = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); i0 = i; }
       this.cal = i0 / b.sampleRate - 12 / 44100; this.corpsB = b;
@@ -212,7 +212,7 @@
   AU.LIEUX = { docks: 'noir', bank: 'noir', chase: 'cavale', casino: 'mirage', museum: 'mirage', datacenter: 'pulse', villa: 'mirage', island: 'pulse' };
   function prendre(f) { // un morceau à la fois en mémoire, à 24 kHz sur téléphone
     if (tampons[f]) return tampons[f];
-    const p = fetch('assets/son/mus_' + f + '.mp3?v=9').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => {
+    const p = fetch('assets/son/mus_' + f + '.mp3?v=10').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => {
       const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, dec = (c, b) => new Promise((ok, ko) => { const q = c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); });
       let c = AU.c; try { c = new O(1, 1, matchMedia('(pointer:coarse)').matches ? 24000 : 32000); } catch (e) { /* vieux navigateur : taille normale */ }
       return dec(c, b.slice(0)).catch(() => dec(AU.c, b));

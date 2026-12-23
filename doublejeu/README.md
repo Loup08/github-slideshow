@@ -22,6 +22,7 @@ python blender/lisse.py village
 - Collection maudite : modèles `blender/maudites.py`, gestes `blender/fpmaudit.py`, effets et sons `js/maudites.js`
 - Cabinet de curiosités (Crapaud, Diva, Narval, Sablier, Gramophone, Planétaire) : modèles `blender/curiosites.py`, gestes `blender/fpcurio.py`, effets et sons `js/curiosites.js`
 - Atelier impossible (Machine à écrire, Théière, Bonsaï, Bocal) : modèles `blender/inventions.py`, gestes `blender/fpinvent.py`, effets et sons `js/inventions.js`
+- Fête foraine (Bandit manchot, Flipper, Chambre noire, Paon) : modèles `blender/foraine.py`, gestes `blender/fpforain.py`, effets et sons `js/foraine.js`
 - Musique : `outils/musique.py` écrit les projets LMMS de `musique/` (ils s'ouvrent dans LMMS), `outils/mixage.py` règle les volumes, LMMS rend chaque couche dans `assets/son/mus_*.mp3`
 - Bruits des corps (balles dans la chair, têtes, tôle, chutes, cris) : `outils/sons.py` mélange couches calculées et prises de `outils/son_sources/`, écrit `assets/son/corps.mp3` et sa découpe `js/sons.js`
 - Vignettes de la boutique : `python blender/vignettes.py <arme>…` ; image du stand de tir : `python blender/affiche.py img/m_stand.jpg 90`

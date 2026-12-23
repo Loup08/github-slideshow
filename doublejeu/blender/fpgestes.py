@@ -12,7 +12,7 @@ if mode == 'calcul':
     import bras
     base = sys.argv[2]; g = RG.Rig(Body(**SPEC[base][1]))
     import contact as ct
-    H = {sd: ct.Main(g, sd) for sd in 'lr'}
+    H = {sd: ct.Main(g, sd, 'fp_' + base) for sd in 'lr'}
     for k in sys.argv[3:]:
         O, s = {}, k.ljust(11); A = ct.Arme(k, {p for c in FA.CLIPS[k].values() for p in c[1](0.)[3] if p != 'tour_'} | {p for c in FA.CLIPS[k].values() for p in c[1](.5)[3] if p != 'tour_'})
         for cn, (dur, fn) in FA.CLIPS[k].items():
