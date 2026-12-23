@@ -33,7 +33,7 @@ def donner(a, t, EV, repos, cote='R', sab=SAB):   # EV : dict(t, d, n | o, p=(x,
         if 'o' in e:
             c = src if u < .12 else ds if u > .66 else p; q = np.array([c[0], TY, c[2]]); [setattr(o, 'location', G(q)) for o in e['o']]; continue
         if u < .06: continue
-        c = ds if u > .72 else p; k = sst(u, .16, .60); y_ = TY + .02 + e.get('z', 0.) if u > .80 else c[1] - (c[1] - TY - .02 - e.get('z', 0.)) * sst(u, .72, .80); carte_pos(a, e['n'], np.array([c[0], y_, c[2]]) + np.array([math.sin(e['a'] * k), 0, math.cos(e['a'] * k)]) * HC * .46, e['a'] * k, math.pi * (1 - sst(u, .18, .52)), -.35 * math.sin(math.pi * min(1, max(0, u / .7))))
+        c = ds if u > .72 else p; k = sst(u, .16, .60); fa_ = 0. if e.get('cache') else sst(u, .18, .52); y_ = TY + .02 + e.get('z', 0.) if u > .80 else c[1] - (c[1] - TY - .02 - e.get('z', 0.)) * sst(u, .72, .80); carte_pos(a, e['n'], np.array([c[0], y_, c[2]]) + np.array([math.sin(e['a'] * k), 0, math.cos(e['a'] * k)]) * HC * .46, e['a'] * k, math.pi * (1 - fa_), -.35 * math.sin(math.pi * min(1, max(0, u / .7))))
     return m
 def eclair(c, r=1., k=1., az=0., cle=(1, .78, .54), fr=(.32, .68, 1), ro=(1, .15, .06)):   # trois lampes autour du sujet
     if ARG: return
@@ -189,4 +189,5 @@ def p_gain(t, x):   # la joie sous la pluie de jetons
 L_FIN = Chemin([(-9.5, 38, 1), (-9.4, 46, 6), (-9.2, 54, 12), (-9, 62, 19), (-6, 67, 27), (1, 68, 32), (8, 65, 31), (9.6, 59, 29), (8.6, 52, 26.5), (6.6, 46, 24), (4.3, 41, 22), (2.8, 35, 20.8)])
 def p_final(t, x):
     une('tg', table_geante); g = geante(); [carte_pos(g, n, np.array([p[0], TY + .02 + z, p[1] + .5]), a) for n, p, a, z in (('As', (-.42, 4.15), -.06, 0), ('Rh', (.44, 4.2), .08, .012))]; k = sst(t, .3, 1.8); M_ = {c: dict(p=np.array([sg * (2.1 + .1 * k), TY + .5 + 1.2 * k, 3.1]), z=(sg * (-.25 + .75 * k), -.15 + .45 * k, 1), y=(sg * .1, 1, .1 - .5 * k), f=mele('griffe', 'ouverte', k), e=.08) for c, sg in (('L', 1), ('R', -1))}; corps(t, ex((1, RUSE), (.5 * k, JOIE)), (0, 0), .16 * (1 - sst(t, .2, 1.6)), .06, .10, M_); quatre(t); yeux(1.2); lum(.9, 1.1, 1.2, 1.2, 1.); L_ = L_FIN.L - 4.5 - 3.2 * (1 - sst(t, 0, 2.2)); nage(L_FIN, L_, 1.45, t, (0, -.1, 1), .16, rot([0, 0, 1], -.35 * sst(t, .8, 2.2)), plie=1.25); BR['k'] = .42; h = L_FIN(L_ - 3); salle(.7); suivre(h, [((4, 7, 6), 5200, (.32, .70, 1), 3), ((2, -8, 4), 2000, (1, .70, .40), 2)]); vise(lerp((0, 24, 11.5), (0, 20, 13.2), ease(x)), lerp((0, 58, 14.2), (0, 58, 15.4), x), 31); volee(t, 80, (0, 62, 0), 11, 34, 8); volee(t, 26, (0, 38, 2), 9.5, 24, 9)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'intro.py')).read())
 PLANS = {p: (d, globals()['p_' + p]) for p, d in __import__('ordre').ORDRE}

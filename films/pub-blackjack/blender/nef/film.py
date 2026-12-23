@@ -38,7 +38,9 @@ def yeux(e):   # force des iris de la géante
     for m in (ACT['geante'].o.data.materials if 'geante' in ACT else []):
         if m.name.startswith('oeil') and not ARG: [setattr(n.inputs[1], 'default_value', e) for n in m.node_tree.nodes if n.type == 'MATH' and n.name == 'IRIS']
 EPH = []   # objets d'une seule image
+EPH_LU = []
 def vide():
+    [setattr(o, "hide_render", True) for o in EPH_LU]
     for o in EPH: d = o.data; bpy.data.objects.remove(o); (bpy.data.meshes.remove(d) if isinstance(d, bpy.types.Mesh) and d.name.startswith('volute') else bpy.data.lights.remove(d) if isinstance(d, bpy.types.Light) else None) if d is not None and d.users == 0 else None
     EPH.clear()
 # ---------- le léviathan
