@@ -127,7 +127,7 @@ class Scene(film.Film):
     def bouton(s,E,t):
         """Sa main allume la lampe (hors champ) et appuie sur la touche."""
         s.base(E,t,1); p=s.O['ToucheLecture'].matrix_world.translation.copy(); d=.006*(1 if 11.2<=t<11.42 else 0); s.O['ToucheLecture'].location.z=s.touche0.z-d; bpy.context.view_layer.update()
-        h=sm(10.75,11.2,t); b=p+V((0,-.004,.006-d))+V((.12,-.22,.13))*(1-h)+V((0,0,.018))*math.sin(math.pi*sm(11.42,11.6,t)); bras={'L':dict(but=b,F=(-.30,.72,-.62),K=(1,.25,0),plie=62,index=12,pouce=34)} if t>10.72 else None
+        h=sm(10.75,11.2,t); b=p+V((0,-.004,.006-d))+V((.12,-.22,.13))*(1-h)+V((0,0,.018))*math.sin(math.pi*sm(11.42,11.6,t)); bras={'L':dict(but=b,F=(-.60,.46,-.64),K=(.64,.70,.10),plie=78,index=6,pouce=44)} if t>10.72 else None
         L=s.lea_(t,(1.42,1.93,0),180,peur=.2,penche=20,bras=bras); s.lum(L,LuneSalle=9,lampe=.55*s.lp,Visage=1.2,Lune=1.,Contre=0); s.bosse(t,(.99,1.90,1.10),(1.15,2.33,.80),38,p,4,.6)
     def ecoute(s,E,t):
         """Elle écoute. Sa propre voix. La peur monte."""
@@ -154,7 +154,7 @@ class Scene(film.Film):
     def escalier(s,E,t):
         """Le noir, en haut. Un éclair : on l'attend."""
         yeux=E is P1 and t>=47.5; fl=0 if yeux else eclair(t,E.FL); on=fl>.02 or yeux; s.base(E,t,0,on); s.lum(LuneSalle=9,salle=.25,lampe=.7*(s.lp if fl<.1 else .2) if not yeux else .12,Palier=(9 if not yeux else .5)+420*fl,Eclair=300*fl,RougeLed=0,Fond=14*s.lp*(not yeux))
-        if on: s.chose_((-.85,8.05,2.52),0,tete=20 if E is P1 else 34,spine=14,pitch=4,lueur=.7 if fl>.02 else 14.)
+        if on: s.chose_((-.85,8.05,2.52),0,tete=20 if E is P1 else 34,spine=14,pitch=4,lueur=.7 if fl>.02 else 30.,ecarte=.16 if yeux else None)
         s.cam_escalier()
     def descend(s,E,t):
         """À chaque saut de la lampe, elle est quelques marches plus bas."""
@@ -175,7 +175,7 @@ class Scene(film.Film):
         M=R.copy(); M.translation=R.translation+V((.24,-.10,.26))*lv; M=M@Euler((0,-.9*lv,.5*lv)).to_matrix().to_4x4()
         i=min(5,max(0,int((t-56.75+.12)/.3))); u=(t-(56.75+i*.3)); pr=max(0,1-abs(u-.03)/.07) if t>56.6 else 0; ko=s.O[f'Touche{seq[i]}']; ko.location.z=s.keys[seq[i]].z-.0028*pr; bpy.context.view_layer.update(); n0,n1=seq[max(0,i-1)],seq[i]; v=sm(-.14,-.02,u) if i else 1.
         k0=s.O[f'Touche{n0}'].matrix_world.translation; k1=ko.matrix_world.translation; b=k0.lerp(k1,v)+V((0,0,.0045+.020*(1-pr)*min(1,abs(u)*8))); ar=out(56.35,56.75,t); b=b+V((.09,-.20,.14))*(1-ar)
-        s.combine_a(M); L=s.lea_(t,(1.47,1.94,0),180,peur=.8,penche=22,bras={'L':dict(but=b,F=(-.22,.72,-.66),K=(1,.2,.1),plie=56,index=12,pouce=34),**({'R':dict(but=M@V((.045,0,.022))+V((.06,-.10,.16))*(1-out(56.0,56.27,t)),F=(-.35,.75,-.45),K=(-1,-.2,.1),plie=48,pouce=30,bout='paume')} if lv<.9 else {})})
+        s.combine_a(M); L=s.lea_(t,(1.47,1.94,0),180,peur=.8,penche=22,bras={'L':dict(but=b,F=(-.62,.42,-.66),K=(.62,.72,.10),plie=78,index=6,pouce=44),**({'R':dict(but=M@V((.045,0,.022))+V((.06,-.10,.16))*(1-out(56.0,56.27,t)),F=(-.35,.75,-.45),K=(-1,-.2,.1),plie=48,pouce=30,bout='paume')} if lv<.9 else {})})
         s.lum(L,LuneSalle=9,lampe=.50*max(s.lp,.12),Visage=1.4,Lune=1.2,Contre=0); s.cordon(M@V((.100,0,-.010)),sag=.05,wob=.06); c=W.translation; s.bosse(t,(c.x-.20,c.y-.33,c.z+.36),(c.x+.01,c.y-.005,c.z+.06),36,k1,5,1.2)
     def final(s,E,t):
         """Elle enregistre le message qu'elle a écouté. Derrière elle… « Trop tard. »"""
