@@ -21,7 +21,7 @@ def vers(q, m, p):   # repère du corps de q -> repère du corps de m
     c, s = np.cos(q['ang']), np.sin(q['ang']); p = p * q['ech']; w = q['loc'] + np.stack([c * p[:, 0] + s * p[:, 2], s * p[:, 0] - c * p[:, 2], p[:, 1]], 1) - m['loc']; c, s = np.cos(m['ang']), np.sin(m['ang']); return np.stack([c * w[:, 0] + s * w[:, 1], w[:, 2], s * w[:, 0] - c * w[:, 1]], 1) / m['ech']
 def corrige(V, c, m, b):   # b : inclinaison de la main, repli des trois derniers doigts, levée, angle du coude (0 : vers le bas, pi/2 : vers l'extérieur)
     f = m.get('f', 'repos'); f = np.asarray(perso.FLEX[f] if isinstance(f, str) else f, float); G = V.doigts(c, f, m.get('e', 0.)); t = (V.bout(c, f, 1, m.get('e', 0.), G) + V.bout(c, f, 2, m.get('e', 0.), G)) / 2; F = V.repere(c, m['z'], m['y']); g = np.asarray(m['p'], float) + t @ F   # le point tenu ne bouge pas
-    z = np.cos(b[0]) * F[2] - np.sin(b[0]) * F[1]; y = np.cos(b[0]) * F[1] + np.sin(b[0]) * F[2]; f = f.copy(); f[2:] += b[1] * np.array([.55, .60, .30]); return {**m, 'p': g - t @ V.repere(c, z, y) + [0, 0. if 'leve' in m else b[2], 0], 'z': z, 'y': y, 'f': f, 'psi': b[3]}
+    z = np.cos(b[0]) * F[2] - np.sin(b[0]) * F[1]; y = np.cos(b[0]) * F[1] + np.sin(b[0]) * F[2]; f = f.copy(); f[2:] += b[1] * np.array([.55, .60, .30]); return {**m, 'p': g - t @ V.repere(c, z, y) + [0, 0. if 'leve' in m else b[2], 0], 'z': z, 'y': y, 'f': f, **({'psi': b[3]} if np.isfinite(b[3]) else {})}
 def bras(SC, n): FICH[n] = FICH.get(n) or Bras(os.path.join(SC, n + '.npz')); return FICH[n]
 AL, KA, LE, PS = np.linspace(0, 1.05, 6), np.array([0., .7]), np.array([0., .12, .25, .45, .7, 1.0, 1.3]), np.radians(np.arange(5, 146, 14))
 ET = np.array(np.meshgrid(AL, KA, LE, PS, indexing='ij')).reshape(4, -1).T
@@ -56,6 +56,14 @@ if __name__ == '__main__':
     SC, DO, quoi = sys.argv[1:4]
     if quoi == 'resout':   # collision.py <sculptures> <dossier> resout plan perso main
         P, n, c = sys.argv[4:7]; T0 = time.time(); d = pickle.load(open(f'{DO}/{P}.pkl', 'rb')); b, r, re = resout(SC, d, n, c, int(sys.argv[7]) if len(sys.argv) > 7 else 4); np.save(f'{DO}/b_{P}_{n}_{c}.npy', b.astype('f4')); print(P, n, c, 'reste table', np.round(re, 3), 'buste', r[:, 1].max().round(2), 'levée max', b[:, 2].max().round(2), 'inclinaison', b[:, 0].min().round(2), b[:, 0].max().round(2), 'coude', np.degrees(b[:, 3]).min().round(), np.degrees(b[:, 3]).max().round(), round(time.time() - T0), 's', flush=True)
+    if quoi == 'leve':   # garde le coude écrit à la main, ne lève que la main : collision.py ... leve plan perso main
+        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+        P, n, c = sys.argv[4:7]; d = pickle.load(open(f'{DO}/{P}.pkl', 'rb')); B = bras(SC, n); R = Relief(d); N_ = len(d['L']); b = np.zeros((N_, 4)); b[:, 3] = np.nan
+        for tour in range(6):
+            r = np.array([cout(B, R, d['L'][i][n], d['L'][i][d['maitre']], c, d['L'][i][n]['k']['mains'][c], b[i], 0., {a: v for a, v in d['L'][i][n]['k'].items() if a not in ('e', 'regard')})[1:] for i in range(N_)]); print(P, n, c, 'reste table', r[:, 0].max().round(3), 'buste', r[:, 1].max().round(2), 'levée', b[:, 2].max().round(2), flush=True)
+            if r[:, 0].max() < .02: break
+            b[:, 2] += gaussian_filter1d(maximum_filter1d(r[:, 0], 11), 2.6, mode='nearest')
+        np.save(f'{DO}/b_{P}_{n}_{c}.npy', b.astype('f4'))
     if quoi == 'range': np.savez(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bras.npz'), **{f[2:-4].replace('_', '/'): np.load(f'{DO}/{f}') for f in sorted(os.listdir(DO)) if f.startswith('b_')})
     if quoi == 'mesure':
         for P in sys.argv[4:]:

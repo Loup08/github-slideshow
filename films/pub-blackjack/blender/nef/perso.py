@@ -124,6 +124,10 @@ class Vivant:
     def __init__(s, f):
         from types import SimpleNamespace as NS
         d = s.d = dict(np.load(f)); s.v = d['v'].astype(float); s.jo = {k: d['J'][i] for i, k in enumerate(OS)}; a, b = d['tete']; s.a, s.b = int(a), int(b); s.C = NS(OE=[*d['OE']], OR=float(d['OR']), lv=d['lv'], CH=d['CH']); s.vis = Visage(s.C, s.v[a:b], d['tn'], d['mj'], float(d['ride']) if 'ride' in d else 1.); s.su = np.flatnonzero(d['suit'] >= 0); s.sk = d['suit'][s.su]; s.de = np.flatnonzero(d['dents']); s.wi, s.ww = d['wi'].astype(int), d['ww'].astype(float); s.H = {}
+        if 'geante' in os.path.basename(f):   # ses griffes dépassent la pulpe : elle tient les cartes et les jetons du bout des ongles
+            dom = d['wi'][np.arange(len(s.v)), d['ww'].argmax(1)]; d['bouts'] = d['bouts'].copy()
+            for i, c in enumerate('LR'):
+                for k in range(1, 6): q = s.v[dom == OI[f'd{k}3.{c}']]; u = nz(d['bouts'][i][k - 1] - s.jo[f'd{k}3.{c}']); h = (q - s.jo[f'd{k}3.{c}']) @ u; d['bouts'][i][k - 1] = q[h > h.max() - .04].mean(0)
         for i, c in enumerate('LR'):
             j = s.jo; W0 = j['main.' + c]; z = nz(j['d31.' + c] - W0); x = j['d51.' + c] - j['d21.' + c]; x = nz(x - z * (x @ z)); y = np.cross(z, x); y = -y if y @ (d['bouts'][i][0] - W0) > 0 else y; s.H[c] = np.stack([x, y, z]); s.H['s' + c] = np.sign(np.cross(y, z) @ x)
         s._cils()
