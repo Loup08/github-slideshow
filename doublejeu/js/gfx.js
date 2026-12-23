@@ -6,12 +6,21 @@
   const GFX = (DJ.GFX = { post: false, q: 1, shakeA: 0, time: 0 });
 
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-  const SH = (fs, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 vUv;' + fs, uniforms: u, depthTest: false, depthWrite: false });
+  const SH = (fs, u) => { const m = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float;varying vec2 vUv;' + fs, uniforms: u, depthTest: false, depthWrite: false }); m.brut = true; return m; };
+  // ciel, mer, particules… : même exposition et mêmes couleurs que le décor quand on dessine directement à l'écran (qualité basse)
+  T.ShaderMaterial.prototype.onBeforeCompile = function (sh) {
+    if (this.brut || this.isRawShaderMaterial || sh.fragmentShader.includes('colorspace_fragment')) return;
+    const f = sh.fragmentShader, i = f.lastIndexOf('}'); sh.fragmentShader = f.slice(0, i) + '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' + f.slice(i);
+  };
 
   GFX.init = function (canvas) {
     const r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = T.SRGBColorSpace;
-    r.toneMapping = T.ACESFilmicToneMapping;
+    // même courbe que le rendu complet, pour que la qualité basse (sans post-traitement) ne soit pas plus sombre
+    const Tm = T.ShaderChunk.tonemapping_pars_fragment, V0 = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+    T.ShaderChunk.tonemapping_pars_fragment = Tm.replace(V0, `vec3 djA(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+      vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure*3.; float m=max(c.r,max(c.g,c.b)); vec3 a=djA(c); float n=djA(vec3(m)).r; c=mix(a,c*(n/max(m,1e-4)),.25); return clamp(mix(c,c*c*(3.-2.*c),.12),0.,1.); }`);
+    r.toneMapping = T.ShaderChunk.tonemapping_pars_fragment === Tm ? T.ACESFilmicToneMapping : T.CustomToneMapping;
     GFX.r = r;
     const gl2 = r.capabilities.isWebGL2;
     GFX.gl2 = gl2;

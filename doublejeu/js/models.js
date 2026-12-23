@@ -136,7 +136,7 @@
   MD.anim = function (g, dt, st) {
     const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
     // couleur d'impact / rage
-    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.5, 0.03, 0.01); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
+    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.28 * Math.min(1, u.hurtT * 8), 0.015, 0.005); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
     if (!u.mix) return;
     const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z) / (DJ.GFX.zoomK || 1), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
     // vitesse réelle, et sens de la marche

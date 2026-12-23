@@ -137,9 +137,10 @@
   };
   function flocons(L, th) { // neige portée par le vent, ou poussière dorée dans le soleil
     const n = th.neige ? (A.q ? 1400 : 700) : 260, D = th.neige ? 26 : 16, p = new Float32Array(n * 3), s = new Float32Array(n); for (let i = 0; i < n; i++) { p.set([RN() * D, RN() * D * 0.6, RN() * D], i * 3); s[i] = RN(); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('s', new T.BufferAttribute(s, 1)); const u = { uT: { value: 0 }, uC: { value: new T.Vector3() }, uCo: { value: new T.Color(th.neige ? 0xe8f2ff : th.poussiere) }, uH: { value: 500 } };
-    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: th.neige ? T.NormalBlending : T.AdditiveBlending, uniforms: u, vertexShader: `attribute float s;uniform float uT,uH;uniform vec3 uC;varying float vA;void main(){vec3 d=vec3(${D.toFixed(1)},${(D * 0.6).toFixed(1)},${D.toFixed(1)});vec3 p=position+${th.neige ? 'vec3(2.6+sin(uT*.7+s*9.),-1.3-s*1.2,1.1+cos(uT*.5+s*7.))' : 'vec3(sin(uT*.2+s*20.)*.12,cos(uT*.15+s*31.)*.08,.06)'}*uT;p=mod(p-uC,d)-d*.5+uC;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float z=-v.z;gl_PointSize=min(9.,(${th.neige ? '.022+.03*s' : '.010+.012*s'})*uH/max(z,.4));vA=smoothstep(.3,1.4,z)*(1.-smoothstep(${(D * 0.32).toFixed(1)},${(D * 0.5).toFixed(1)},z))*${th.neige ? '.85' : '.35*(.4+.6*sin(uT*1.3+s*40.))'};}`, fragmentShader: 'uniform vec3 uCo;varying float vA;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uCo,vA*smoothstep(.5,.15,r));}' }));
-    m.frustumCulled = false; m.renderOrder = 6; L.group.add(m); return (dt) => { u.uT.value += dt; u.uC.value.copy(E.cam); u.uH.value = innerHeight * GFX.r.getPixelRatio() * (GFX.zoomK || 1); };
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('s', new T.BufferAttribute(s, 1)); const u = { uT: { value: 0 }, uC: { value: new T.Vector3() }, uCo: { value: new T.Color(th.neige ? 0xe8f2ff : th.poussiere) }, uH: { value: 500 }, uIn: { value: 0 } }; let tt = 0, toit = 0;
+    const m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: th.neige ? T.NormalBlending : T.AdditiveBlending, uniforms: u, vertexShader: `attribute float s;uniform float uT,uH,uIn;uniform vec3 uC;varying float vA;void main(){vec3 d=vec3(${D.toFixed(1)},${(D * 0.6).toFixed(1)},${D.toFixed(1)});vec3 p=position+${th.neige ? 'vec3(2.6+sin(uT*.7+s*9.),-1.3-s*1.2,1.1+cos(uT*.5+s*7.))' : 'vec3(sin(uT*.2+s*20.)*.12,cos(uT*.15+s*31.)*.08,.06)'}*uT;p=mod(p-uC,d)-d*.5+uC;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float z=-v.z;gl_PointSize=min(9.,(${th.neige ? '.022+.03*s' : '.010+.012*s'})*uH/max(z,.4));vA=smoothstep(.3,1.4,z)*(1.-smoothstep(${(D * 0.32).toFixed(1)},${(D * 0.5).toFixed(1)},z))*${th.neige ? '.85' : '.35*(.4+.6*sin(uT*1.3+s*40.))'};vA*=mix(1.,smoothstep(5.,7.,z),uIn);}`, fragmentShader: 'uniform vec3 uCo;varying float vA;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uCo,vA*smoothstep(.5,.15,r));}' }));
+    m.frustumCulled = false; m.renderOrder = 6; L.group.add(m); return (dt) => { u.uT.value += dt; if (th.neige) { if ((tt -= dt) <= 0) { tt = 0.15; const c = E.cam; toit = L.rayon(c.x, c.y, c.z, 0, 1, 0, 12) < 11.5 ? 1 : 0; } u.uIn.value += (toit - u.uIn.value) * Math.min(1, dt * 6); } // sous un toit, il ne neige que dehors
+      u.uC.value.copy(E.cam); u.uH.value = innerHeight * GFX.r.getPixelRatio() * (GFX.zoomK || 1); };
   }
   // ciel et lointains rendus dans Blender
   M.ciel = function (Mi) {
@@ -256,10 +257,14 @@
     F.t1 += dt; cam.position.copy(F.c); cam.position.y += F.t1 * 0.12; const u = F.mo.userData.os; if (u && u.spine_03) u.spine_03.getWorldPosition(_v); else _v.copy(F.p); F.vu = F.vu || _v.clone(); F.vu.lerp(_v, Math.min(1, dt * 5)); cam.lookAt(F.vu);
     if (F.t1 > 3.4 && !F.clos) { F.clos = true; M.termine(F.qui === G.me); }
   }
+  // place dégagée autour du corps (jamais derrière un mur ni au-dessus d'un toit)
+  function libre(P) {
+    let b = null, bs = -1; const y = P.y + 0.7; for (const h of [2, 1.1, 0.4]) for (let i = 0; i < 8; i++) { const a = P.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.785, n = _w.set(Math.sin(a) * 2.6, h, Math.cos(a) * 2.6), l = n.length(); n.divideScalar(l); const t = Math.min(l, G.L.rayon(P.x, y, P.z, n.x, n.y, n.z, l + 0.3) - 0.3), s = t - i * 0.06 + h * 0.12; if (s > bs) { bs = s; b = new T.Vector3(P.x, y, P.z).addScaledVector(n, Math.max(0.4, t)); } } return b;
+  }
   M.camera = function (dt) { // renvoie vrai si la caméra est prise en main
     if (!D) return false; if (D.fina) { camFinale(dt); return true; } const P = P_(); if (!P.out || !D.cam) return false;
     const c = D.cam; c.t += dt; document.body.classList.add('cine'); const u = D.corps && D.corps.userData.os; if (u && u.spine_03) u.spine_03.getWorldPosition(_v); else _v.set(P.x, P.y + 1, P.z); c.vu = c.vu || _v.clone(); c.vu.lerp(_v, Math.min(1, dt * 6));
-    if (c.chute || c.t < 0.15) { cam.fov = 60; cam.position.set(P.x + Math.sin(P.yaw) * 2.6, P.y + 2.6, P.z + Math.cos(P.yaw) * 2.6); } else { const d = Math.hypot(c.o[0] - c.vu.x, c.o[1] - c.vu.y, c.o[2] - c.vu.z); cam.fov = cl((Math.atan(2.6 / d) * 360) / PI, 5, 60) * (1.25 - 0.25 * cl(c.t / 1.2, 0, 1)); cam.position.set(c.o[0], c.o[1] + 0.05, c.o[2]); } // vu par le tireur
+    if (c.chute || c.t < 0.15) { cam.fov = 60; if (!c.p0) c.p0 = libre(P); cam.position.copy(c.p0); } else { const d = Math.hypot(c.o[0] - c.vu.x, c.o[1] - c.vu.y, c.o[2] - c.vu.z); cam.fov = cl((Math.atan(2.6 / d) * 360) / PI, 5, 60) * (1.25 - 0.25 * cl(c.t / 1.2, 0, 1)); cam.position.set(c.o[0], c.o[1] + 0.05, c.o[2]); } // vu par le tireur
     cam.updateProjectionMatrix(); cam.lookAt(c.vu); return true;
   };
   M.termine = function (perdu) {
@@ -270,7 +275,7 @@
   /* ================================================================ chaque image */
   M.position = function (m) { const R = R_(); if (!R || R.mort) return; if (!R.seen) { R.x = m.x; R.y = m.y; R.z = m.z; R.seen = true; } R.tx = m.x; R.ty = m.y; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.mv = !!m.mv; R.run = !!m.run; R.acc = !!m.ac; R.lu = !!m.lu; R.rel = !!m.rl; };
   M.adversaire = function (dt) { // interpolation et animation de l'autre tireur
-    const R = R_(); if (!R || !R.seen) { if (R) R.model.visible = false; return; } R.model.visible = true; R.tag.visible = false; if (R.bagM) R.bagM.visible = false; if (R.mort) return; const k = Math.min(1, dt * 16);
+    const R = R_(); if (!R || !R.seen) { if (R) R.model.visible = false; return; } R.model.visible = !(D && D.cam && !D.cam.chute && D.cam.t >= 0.15 && P_().out && !D.fina); R.tag.visible = false; if (R.bagM) R.bagM.visible = false; if (R.mort) return; const k = Math.min(1, dt * 16);
     if (!D.robot) { if (Math.hypot(R.tx - R.x, R.tz - R.z) > 5) { R.x = R.tx; R.z = R.tz; R.y = R.ty; } R.x += (R.tx - R.x) * k; R.z += (R.tz - R.z) * k; R.yaw += wrap(R.tyaw - R.yaw) * k; } R.model.position.set(R.x, R.y, R.z); R.model.rotation.y = R.yaw; if (R.model.userData.probe) R.model.userData.probe.setRGB(1, 1, 1);
     MD.anim(R.model, dt, { mv: R.mv ? (R.run ? 1 : 0.6) : 0, dead: false, deadT: 0, pitch: R.pitch, aim: !R.run, bas: !!R.acc, rel: !!R.rel });
   };
