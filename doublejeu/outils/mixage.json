@@ -1,0 +1,103 @@
+{
+ "pulse": {
+  "Basse synthé": 3.531,
+  "Arpège": 1.762,
+  "Nappe synthé": 4.057,
+  "Chœur": 5.717,
+  "Impulsion": 3.029,
+  "Percussions fines": 1.552,
+  "Cordes graves": 9.368,
+  "Cloches": 5.882,
+  "Grosse caisse": 2.544,
+  "Batterie": 1.983,
+  "Taïkos": 3.626,
+  "Acide": 1.134,
+  "Violons": 4.784,
+  "Cors": 2.103
+ },
+ "cavale": {
+  "Basse slap": 3.051,
+  "Guitare étouffée": 3.711,
+  "Charley": 5.77,
+  "Piano électrique": 2.07,
+  "Bongos": 3.058,
+  "Cordes tenues": 2.418,
+  "Orgue": 2.274,
+  "Batterie": 3.423,
+  "Cuivres": 1.39,
+  "Guitare saturée": 1.988,
+  "Violons en course": 2.993,
+  "Trompette": 3.171
+ },
+ "noir": {
+  "Contrebasse": 7.029,
+  "Balais": 6.488,
+  "Vibraphone": 14.358,
+  "Trompette bouchée": 5.149,
+  "Cordes pont": 13.478,
+  "Nappe": 7.584,
+  "Pizzicati": 4.871,
+  "Cordes tremolo": 11.751,
+  "Shaker et bongos": 3.127,
+  "Timbales": 3.649,
+  "Batterie": 4.861,
+  "Basse au médiator": 2.475,
+  "Cuivres": 1.694,
+  "Guitare espion": 5.534,
+  "Cordes staccato": 4.799
+ },
+ "perdu": {
+  "Trompette bouchée": 2.279,
+  "Contrebasse": 7.52,
+  "Cordes": 1.745,
+  "Timbales": 3.151,
+  "Piano": 11.004
+ },
+ "mirage": {
+  "Basse bossa": 7.366,
+  "Guitare nylon": 2.246,
+  "Percussions bossa": 4.24,
+  "Accordéon": 8.747,
+  "Clarinette": 3.633,
+  "Cordes": 7.717,
+  "Pizzicati": 3.48,
+  "Congas": 4.767,
+  "Clavecin": 5.848,
+  "Violoncelles": 5.602,
+  "Batterie": 4.887,
+  "Piano montuno": 2.881,
+  "Trompettes": 2.88,
+  "Basse électrique": 2.54,
+  "Violons": 4.481
+ },
+ "gagne": {
+  "Cuivres": 0.858,
+  "Trompettes": 2.253,
+  "Batterie": 3.804,
+  "Basse": 3.245,
+  "Cordes": 0.787
+ },
+ "titre": {
+  "Contrebasse": 7.255,
+  "Balais": 4.295,
+  "Piano": 5.756,
+  "Trompette bouchée": 3.756,
+  "Violons": 5.465,
+  "Trompettes": 4.679,
+  "Pizzicati": 7.543,
+  "Cuivres": 2.834,
+  "Nappe": 7.464
+ },
+ "duel": {
+  "Guitare": 5.079,
+  "Sifflement": 6.828,
+  "Cloche": 6.134,
+  "Contrebasses": 7.792,
+  "Harmonica": 15.788,
+  "Caisse claire": 8.683,
+  "Timbales": 2.406,
+  "Cordes": 2.406,
+  "Trompette": 3.449,
+  "Chœur": 1.694
+ }
+}

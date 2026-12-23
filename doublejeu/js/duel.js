@@ -4,7 +4,7 @@
   'use strict';
   const DJ = (window.DJ = window.DJ || {}), T = window.THREE, A = DJ.A, E = DJ.E, GFX = DJ.GFX, MD = DJ.MD, AU = DJ.AU, RN = Math.random;
   const M = (DJ.DUEL = { on: false });
-  const V = '?v=8', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
+  const V = '?v=9', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
   const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
   const $ = (id) => document.getElementById(id);
   const BUT = 5;
@@ -180,6 +180,7 @@
     if (D) { if (D.lueur) scene.remove(D.lueur); if (D.corps) scene.remove(D.corps); if (D.balle) scene.remove(D.balle); } GFX.zoomK = 1; D = M.D = null; cam.fov = 74; cam.updateProjectionMatrix();
   };
   function eclat() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.08, 'rgba(255,255,255,.9)'); g.addColorStop(0.25, 'rgba(180,210,255,.22)'); g.addColorStop(1, 'rgba(120,160,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.globalCompositeOperation = 'lighter'; for (const a of [0, PI / 2, 0.8, 2.36]) { x.save(); x.translate(64, 64); x.rotate(a); const l = a === 0 ? 62 : a < 1.6 && a > 1 ? 40 : 26, q = x.createLinearGradient(-l, 0, l, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.5, 'rgba(255,255,255,.95)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(-l, -1.3, 2 * l, 2.6); x.restore(); } return new T.CanvasTexture(c); }
+  M.balle = () => !!D && !D.fin && Math.max(...D.s) >= BUT - 1; // plus qu'un point : la musique monte
   function affiche() { $('dSA').textContent = D.s[G.me]; $('dSB').textContent = D.s[1 - G.me]; }
   M.score = () => (D ? D.s.slice() : [0, 0]);
   // réapparaît loin de l'adversaire, hors de sa vue

@@ -1,12 +1,12 @@
 /* DOUBLE JEU — sons : armes, explosions, pas, interface (synthétisés) ; corps touchés, chutes et cris (assets/son/corps.mp3),
-   et une musique dynamique qui passe de l'infiltration (nappes graves) au combat (batterie, basse). */
+   et la musique (LMMS), dont les couches montent avec la tension. */
 (function () {
   'use strict';
   const DJ = (window.DJ = window.DJ || {});
   const AU = (DJ.AU = { c: null, vol: 1, musV: 1, tension: 0, alarm: false });
 
   AU.init = function () {
-    if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; }
+    if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
     const c = (this.c = new C());
@@ -15,7 +15,7 @@
     this.comp.connect(c.destination);
     this.m = c.createGain(); this.m.gain.value = 0.85 * this.vol; this.m.connect(this.comp);
     this.sfx = c.createGain(); this.sfx.connect(this.m);
-    this.mus = c.createGain(); this.mus.gain.value = 0.22 * this.musV; this.mus.connect(this.m);
+    this.mus = c.createGain(); this.mus.gain.value = 0.28 * this.musV; this.mus.connect(this.m);
     // réverbération courte (réponse impulsionnelle générée)
     this.rev = c.createConvolver();
     const len = c.sampleRate * 1.4, ir = c.createBuffer(2, len, c.sampleRate);
@@ -31,10 +31,11 @@
     this.bb = c.createBuffer(1, n, c.sampleRate);
     const b = this.bb.getChannelData(0); let last = 0;
     for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
-    this.charge();
+    this.charge(); this.musicOn('titre');
+    document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else c.resume(); });
   };
   AU.setVol = function (v) { this.vol = v; if (this.m) this.m.gain.value = 0.85 * v; };
-  AU.setMusic = function (v) { this.musV = v; if (this.mus) this.mus.gain.value = 0.22 * v; };
+  AU.setMusic = function (v) { this.musV = v; if (this.mus) this.mus.gain.value = 0.28 * v; if (this.c && v && this.veut && !mor) this.musicOn(this.veut); };
 
   // source de bruit filtrée avec enveloppe ; pan -1..1 ; rv = part envoyée à la réverbération
   AU.noise = function (dur, f, q, vol, type = 'bandpass', delay = 0, o = {}) {
@@ -127,7 +128,7 @@
   // corps, tôles et voix : un seul fichier découpé (js/sons.js), écrit par outils/sons.py
   AU.charge = function () {
     if (this.att || !DJ.SONS) return; this.att = true;
-    fetch('assets/son/corps.mp3?v=8').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
+    fetch('assets/son/corps.mp3?v=9').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
       // clic repère : chaque décodeur mp3 ajoute son propre silence au début
       const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3); let m = 0, i0 = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); i0 = i; }
       this.cal = i0 / b.sampleRate - 12 / 44100; this.corpsB = b;
@@ -203,46 +204,40 @@
   };
   AU.stopAll = function () { this.siren(false); for (const k in this.loops || {}) this.loop(k, false); };
 
-  /* ---------------------------------------------------------------- musique dynamique */
-  // tension : 0 calme, 1 soupçon, 2 combat. Gamme mineure, tempo qui monte avec la tension.
-  const SC = [0, 3, 5, 7, 10, 12];
-  AU.musicOn = function (style) {
-    if (!this.c || this.seq) return;
-    this.style = style || 0;
-    let step = 0, next = this.c.currentTime + 0.1, bar = 0;
-    const roots = [[45, 45, 41, 43], [40, 40, 36, 38], [42, 42, 38, 40], [47, 47, 43, 45]][this.style % 4];
-    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-    this.seq = setInterval(() => {
-      if (!this.c) return;
-      const ten = this.tension;
-      const spb = ten >= 2 ? 0.115 : ten >= 1 ? 0.15 : 0.19;
-      while (next < this.c.currentTime + 0.35) {
-        const s = step % 16, d = next - this.c.currentTime;
-        const root = roots[bar % 4];
-        if (ten < 2) {
-          if (s === 0) { this.tone(mtof(root - 12), spb * 15, 0.2, 'sine', null, d, this.mus, { att: 0.4 }); this.tone(mtof(root + 7), spb * 15, 0.035, 'sawtooth', null, d, this.mus, { att: 0.8 }); }
-          if (s === 8 && Math.random() < 0.6) this.tone(mtof(root + 12 + SC[(Math.random() * SC.length) | 0]), spb * 6, 0.03, 'triangle', null, d, this.mus, { att: 0.05, rv: 0.6 });
-          if (ten >= 1 && s % 4 === 0) this.noiseM(0.03, 7000, d, 0.04);
-          if (ten >= 1 && s % 8 === 4) this.tone(mtof(root), spb * 2, 0.12, 'triangle', null, d, this.mus);
-        } else {
-          if (s % 4 === 0) { this.tone(110, 0.14, 0.45, 'sine', 40, d, this.mus); }
-          if (s % 8 === 4) this.noiseM(0.12, 1800, d, 0.16, 'bandpass');
-          if (s % 2 === 1) this.noiseM(0.025, 8000, d, 0.07);
-          const bl = [0, 0, 12, 0, 7, 0, 10, 12];
-          if (s % 2 === 0) this.tone(mtof(root - 12 + bl[(s / 2) % 8]), spb * 1.6, 0.16, 'sawtooth', null, d, this.mus);
-          if (s === 0 && bar % 2 === 0) this.tone(mtof(root + 12), spb * 12, 0.04, 'square', null, d, this.mus, { att: 0.1 });
-        }
-        next += spb; step++;
-        if (step % 16 === 0) bar++;
-      }
-    }, 100);
+  /* ------------------------------------------------------------ musique */
+  // morceaux composés et rendus avec LMMS (musique/*.mmp, outils/musique.py). Trois couches de même longueur lancées ensemble,
+  // toujours calées : calme joue sans arrêt, soupçon et combat montent par-dessus selon AU.tension (0, 1, 2).
+  const NIV = { calme: [1, 0.95, 0.6], soupcon: [0, 1.35, 0.8], combat: [0, 0, 0.9] }, FORCE = { titre: 1.6, duel: 0.8, pulse: 1.25 };
+  let mor = null; const tampons = {};
+  AU.LIEUX = { docks: 'noir', bank: 'noir', chase: 'cavale', casino: 'mirage', museum: 'mirage', datacenter: 'pulse', villa: 'mirage', island: 'pulse' };
+  function prendre(f) { // un morceau à la fois en mémoire, à 24 kHz sur téléphone
+    if (tampons[f]) return tampons[f];
+    const p = fetch('assets/son/mus_' + f + '.mp3?v=9').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => {
+      const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, dec = (c, b) => new Promise((ok, ko) => { const q = c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); });
+      let c = AU.c; try { c = new O(1, 1, matchMedia('(pointer:coarse)').matches ? 24000 : 32000); } catch (e) { /* vieux navigateur : taille normale */ }
+      return dec(c, b.slice(0)).catch(() => dec(AU.c, b));
+    }).then((b) => { const x = b.getChannelData(0), n = b.sampleRate * 0.16; let m = 0, k = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); k = i; } return { b, deb: k / b.sampleRate + 0.05 + 12 / 44100 }; }); // clic repère 50 ms avant la première note
+    tampons[f] = p; p.catch(() => { delete tampons[f]; }); return p;
+  }
+  AU.musicOn = function (nom) {
+    const D = DJ.MUS && DJ.MUS[nom]; if (!this.c || !D || (mor && mor.nom === nom)) return; this.musicOff(1.2);
+    if (!this.musV) { this.veut = nom; return; } this.veut = nom;
+    for (const f in tampons) if (!f.startsWith(nom + '_')) delete tampons[f];
+    const c = this.c, m = mor = { nom, d: D.d, t0: 0, g: c.createGain(), couches: {} }; m.g.gain.value = FORCE[nom] || 1; m.g.connect(this.mus);
+    const pose = async (k) => { const T = await prendre(nom + '_' + k); if (mor !== m) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = T.b; g.gain.value = 0; s.connect(g); g.connect(m.g); s.loop = true; s.loopStart = T.deb; s.loopEnd = T.deb + m.d; const t = c.currentTime + 0.06; if (!m.t0) m.t0 = t; s.start(t, T.deb + ((t - m.t0) % m.d)); m.couches[k] = { s, g, v: -1 }; this.musicT(0); };
+    (async () => { for (const k of D.c) await pose(k); })().catch(() => {});
   };
-  AU.noiseM = function (dur, f, delay, vol, type = 'highpass') {
-    const c = this.c, t = c.currentTime + delay;
-    const s = c.createBufferSource(); s.buffer = this.nb;
-    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
-    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(this.mus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  // à chaque image : le combat retombe après 7 s de calme, pour ne pas hacher la musique
+  AU.musicT = function (dt) {
+    if (!mor || !this.c) return; const m = mor, v = this.tension; if (v >= (m.n || 0)) { m.n = v; m.att = 7; } else if ((m.att -= dt) <= 0) { m.n = v; m.att = 7; }
+    for (const k in m.couches) { const C = m.couches[k], q = NIV[k][m.n || 0]; if (q !== C.v) { C.g.gain.setTargetAtTime(q, this.c.currentTime, q > C.v ? (C.v < 0 ? 0.5 : 0.25) : 1.3); C.v = q; } }
   };
-  AU.musicOff = function () { clearInterval(this.seq); this.seq = null; };
+  AU.musicOff = function (f = 0.8) { this.veut = null; const m = mor; mor = null; if (!m) return; const t = this.c.currentTime; m.g.gain.setTargetAtTime(0, t, f / 3); for (const k in m.couches) { try { m.couches[k].s.stop(t + f * 1.6); } catch (e) { /* pas encore parti */ } } };
+  // courte fanfare de fin (mission gagnée ou ratée), puis le thème du menu
+  AU.fin = function (ok) {
+    if (!this.c || !this.musV) return; this.musicOff(0.5); const n = ok ? 'gagne' : 'perdu', c = this.c; this.veut = n;
+    prendre(n + '_calme').then((T) => { if (this.veut !== n) return; const s = c.createBufferSource(); s.buffer = T.b; s.connect(this.mus); s.start(c.currentTime + 0.05, T.deb); s.onended = () => { if (this.veut === n) this.musicOn('titre'); }; }).catch(() => {});
+  };
+  AU.enFin = function () { return this.veut === 'gagne' || this.veut === 'perdu'; };
+  AU.etatMus = () => mor && { nom: mor.nom, n: mor.n || 0, c: Object.fromEntries(Object.entries(mor.couches).map(([k, C]) => [k, C.v])) };
 })();
