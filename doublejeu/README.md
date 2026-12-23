@@ -7,6 +7,16 @@ FPS coopératif à deux pour téléphone (chacun sur le sien, en mode paysage), 
 - `blender/` : scripts Python Blender qui fabriquent les personnages, armes, objets, véhicules et matières
 - `outils/` : calcul de l'éclairage des lieux de l'histoire
 
+## Mode Duel (1 contre 1, lunette)
+
+Trois cartes faites pour ce mode : le village, le port de nuit et la station polaire (`js/duel.js`, `assets/duel/`). Contre un ami ou contre un robot. Pour refaire une carte, son ciel, puis retirer le grain :
+
+```
+python blender/duel.py village
+python blender/duel.py village ciel
+python blender/lisse.py village
+```
+
 ## Refabriquer l'éclairage
 
 À refaire si un plan de niveau ou une lampe change (sinon le jeu le recalcule au chargement, en moins fin) :

@@ -1464,7 +1464,7 @@
   const _o = new T.Vector3(), _d = new T.Vector3(), _m = new T.Vector3(), _h = new T.Vector3(), _n = new T.Vector3();
   function fire() {
     const w = P.w, B = WEAP[w], s = wstat(w), a = P.ammo[w], L = G.L;
-    if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0 || P.lanT > 0) return;
+    if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0 || P.lanT > 0) return false;
     const rage = P.abT > 0 && P.ab === 1;
     if (a.mag <= 0) { AU.empty(); P.fireCD = 0.3; startReload(); return; }
     if (B.monte) P.chauf = Math.min(1, (P.chauf || 0) + 0.055); P.tirT = now();
@@ -1966,7 +1966,7 @@
     const wantFire = fireHeld && !P.down && !P.out && !G.paused && !modalOpen() && !P.holding;
     if (wantFire && !P.fired) P.tirAtt = 0.5; else if (P.tirAtt > 0) P.tirAtt -= dt;
     if (wantFire) P.veutT = now(); // l'arme doit être épaulée avant que la balle parte : on casse la course, puis on tire
-    if ((P.runK || 0) < 0.22) { if ((wantFire && (WEAP[P.w].rpm >= 300 || !P.fired)) || P.tirAtt > 0) { fire(); P.tirAtt = 0; } } 
+    if ((P.runK || 0) < 0.22) { if ((wantFire && (WEAP[P.w].rpm >= 300 || !P.fired)) || P.tirAtt > 0) { if (fire() !== false) P.tirAtt = 0; } }
     P.fired = wantFire;
     // maintien (piratage, crochetage, réanimation)
     curInter = DU.on ? null : interInfo();
