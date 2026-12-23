@@ -2,7 +2,7 @@
    L'hôte fait autorité : l'invité envoie des demandes, l'hôte simule et diffuse des événements. */
 (function () {
   'use strict';
-  const DJ = window.DJ, E = DJ.E, MD = DJ.MD, GFX = DJ.GFX, AU = DJ.AU, T = THREE, CELL = DJ.CELL, net = DJ.net;
+  const DJ = window.DJ, E = DJ.E, MD = DJ.MD, GFX = DJ.GFX, A = DJ.A, AU = DJ.AU, T = THREE, CELL = DJ.CELL, net = DJ.net;
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const wrapA = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -95,20 +95,12 @@
   const camera = new T.PerspectiveCamera(74, 1, 0.05, 220);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
-  const hemi = new T.HemisphereLight(0xffffff, 0x222222, 1);
-  scene.add(hemi);
   GFX.attach(scene);
   // lampes torches (toujours présentes : le nombre de lumières reste constant)
-  const flash = new T.SpotLight(0xfff2dc, 0, 30, 0.46, 0.55, 1.4);
-  flash.position.set(0.2, -0.15, 0); camera.add(flash); flash.target.position.set(0, -0.6, -10); camera.add(flash.target);
-  const flash2 = new T.SpotLight(0xfff2dc, 0, 26, 0.46, 0.55, 1.4);
-  scene.add(flash2); scene.add(flash2.target);
+  const flash = { intensity: 0 }, flash2 = { intensity: 0, p: new T.Vector3(), d: new T.Vector3() }, FLC = new T.Color(0xfff0d8);
   // arme en vue subjective
   const vScene = new T.Scene();
   const vCam = new T.PerspectiveCamera(58, 1, 0.01, 10);
-  const vHemi = new T.HemisphereLight(0xffffff, 0x404040, 1.6);
-  const vDir = new T.DirectionalLight(0xffffff, 1.2); vDir.position.set(0.4, 1, 0.6);
-  vScene.add(vHemi, vDir);
   const vGun = new T.Group();
   vScene.add(vGun);
   let guns = {};
@@ -116,8 +108,7 @@
   mflash.visible = false;
   function buildGuns(look) {
     vGun.clear(); guns = {};
-    const L = MD.LOOKS[look];
-    for (const k of WORDER) { const g = MD.viewGun(k, L.top, L.gloves); g.visible = false; vGun.add(g); guns[k] = g; }
+    for (const k of WORDER) { const g = MD.viewGun(k, look); g.visible = false; vGun.add(g); guns[k] = g; }
   }
   let sky = null, sea = null, rain = null, thunderT = 0, flashT = 0;
 
@@ -128,7 +119,7 @@
     const pr = Math.min(dpr, q === 0 ? 0.7 : q === 1 ? (isTouch ? 1.0 : 1.25) : isTouch ? 1.5 : 2) * G.dynRes;
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
-    GFX.setup(Math.round(w * pr), Math.round(h * pr), q);
+    A.q = q; GFX.setup(Math.round(w * pr), Math.round(h * pr), q);
     camera.aspect = vCam.aspect = w / h;
     camera.updateProjectionMatrix(); vCam.updateProjectionMatrix();
   }
@@ -172,7 +163,7 @@
   /* ================================================================ niveau */
   const sprites = { icon: [], mark: [] };
   function clearLevel() {
-    if (G.L) { scene.remove(G.L.group); G.L.group.traverse((o) => { if (o.geometry && o.geometry.dispose && !o.geometry.parameters) o.geometry.dispose(); }); }
+    if (G.L) { scene.remove(G.L.group); E.jette(G.L); }
     for (const e of enemies) if (e.model.parent) e.model.parent.remove(e.model);
     enemies = []; byId.clear();
     if (R && R.model.parent) R.model.parent.remove(R.model);
@@ -236,11 +227,9 @@
     scene.add(L.group);
     scene.background = null;
     scene.fog = new T.Fog(th.fog[0], th.fog[1], th.fog[2]);
-    hemi.color.setHex(th.hemi[0]); hemi.groundColor.setHex(th.hemi[1]);
-    for (const c of [hemi.color, hemi.groundColor]) { const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.lerp(new T.Color(l, l, l), 0.45); } hemi.intensity = Math.PI * L.amb * 1.15;
     const cx = (L.W * CELL) / 2, cz = (L.H * CELL) / 2;
     sky = GFX.makeSky(th, cx, cz); scene.add(sky); scene.add(sky.userData.stat);
-    if (th.sea) { sea = GFX.makeSea(th, cx, cz); sea.material.uniforms.uHor.value = new T.Color(th.skyHor); scene.add(sea); }
+    if (th.sea) { sea = GFX.makeSea(th, cx, cz); scene.add(sea); }
     if (th.rain) {
       const pts = [];
       for (let i = 0; i < 1100; i++) { const x = (Math.random() - 0.5) * 44, y = Math.random() * 16, z = (Math.random() - 0.5) * 44; pts.push(x, y, z, x + 0.04, y + 0.55, z); }
@@ -249,6 +238,7 @@
       rain.frustumCulled = false;
       scene.add(rain);
     }
+    camera.position.set(L.spawns[0][0].x, 1.6, L.spawns[0][0].z); E.cam.copy(camera.position); E.reflets(L, scene);
     const n = o.n || 1;
     const W = (G.W = {
       stage: -1, stageT: 0, S: {}, inv: {}, cash: 0, alarm: false, alarmLock: false, lastSpot: -99, codes: o.codes || {}, flags: o.flags || {},
@@ -284,7 +274,7 @@
     R = { idx: oi, x: rsp.x, z: rsp.z, tx: rsp.x, tz: rsp.z, yaw: 0, tyaw: 0, pitch: 0, hp: 100, max: 100, down: false, out: false, w: 'pistol', mv: false, seen: false, model: MD.human(rlook), deadT: 0, fl: false, ab: false, bag: null, vis: 1 };
     const tag = new T.Sprite(new T.SpriteMaterial({ map: MD.labelTex(NAMES[oi], COLS[oi]), depthTest: false, transparent: true, fog: false }));
     tag.scale.set(1.2, 0.3, 1); tag.position.y = 2.25; tag.renderOrder = 21; R.model.add(tag); R.tag = tag;
-    const rb = MD.item('bag_gold'); rb.position.set(0, 1.1, 0.32); rb.visible = false; R.model.add(rb); R.bagM = rb;
+    const rb = MD.item('bag_gold'); rb.position.set(0, 0.95, 0.3); rb.rotation.set(0.1, 0, 0.5); rb.visible = false; R.model.add(rb); R.bagM = rb;
     R.model.visible = false;
     L.group.add(R.model);
     $('meN').textContent = NAMES[meIdx];
@@ -387,7 +377,7 @@
     }
     C.bIM.instanceMatrix.needsUpdate = C.pole.instanceMatrix.needsUpdate = C.head.instanceMatrix.needsUpdate = true;
     C.pulse += (near - C.pulse) * Math.min(1, dt * 8);
-    hemi.intensity = Math.PI * G.L.amb * (1.15 + C.pulse * 1.6);
+    A.U.uGain.value = 1 + C.pulse * 1.5;
   }
 
   /* ================================================================ signaux, portes, états */
@@ -1562,6 +1552,7 @@
     AU.shot(w, 0, 0);
     GFX.fxMuzzle(_m, _d);
     GFX.flash(_m, 0xffb060, B.sil ? 10 : 34, 9, 0.05);
+    if (g) g.userData.t = 0;
     mflash.visible = true; mflash.userData.t = 0.05; mflash.rotation.z = Math.random() * 6;
     if (g && g.userData.muzzle) { g.userData.muzzle.getWorldPosition(mflash.position); }
     P.kick = Math.min(1, P.kick + 0.5);
@@ -1923,13 +1914,17 @@
       const rl = P.reloadT > 0 ? Math.sin(Math.PI * (1 - P.reloadT / (P.reloadMax || 1))) : 0;
       const sw = P.swapT > 0 ? P.swapT / 0.32 : 0;
       const runK = P.run ? 1 : 0;
-      vGun.position.set(0.2 + bobX + P.swayX + runK * 0.04, -0.2 - bobY - rl * 0.16 - sw * 0.25 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0), -0.42 + P.kick * 0.05);
-      vGun.rotation.set(P.kick * 0.09 + rl * 0.6 - runK * 0.25, runK * 0.5, rl * 0.3 + runK * 0.2);
+      P.runK = (P.runK || 0) + (runK - (P.runK || 0)) * Math.min(1, dt * 8); const rk = P.runK * (rl ? 0 : 1);
+      vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03, -0.37 + P.kick * 0.045);
+      vGun.rotation.set(P.kick * 0.05 - rk * 0.28 - sw * 0.5, rk * 0.55, rk * 0.12 + P.swayX * 2);
+      MD.animGun(g, dt, P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0);
       g.visible = true;
     }
     if (mflash.visible) { mflash.userData.t -= dt; if (mflash.userData.t <= 0) mflash.visible = false; }
     // lampe torche
-    flash.intensity = P.fl && !P.out ? 26 : 0;
+    flash.intensity = P.fl && !P.out ? 5 : 0;
+    camera.updateMatrixWorld();
+    if (flash.intensity) { camera.getWorldDirection(_fd); _fd.y -= 0.03; A.lumiere(2, _fp.set(0.16, -0.12, 0).applyMatrix4(camera.matrixWorld), FLC, flash.intensity, 26, _fd.normalize(), 0.885); } else A.eteint(2);
     // envoi de la position
     P.sendT -= dt;
     if (P.sendT <= 0 && net.connected) {
@@ -1939,7 +1934,7 @@
   }
 
   /* ================================================================ monde (chez tous) */
-  const _q = new T.Vector3();
+  const _q = new T.Vector3(), _fp = new T.Vector3(), _fd = new T.Vector3();
   let hbT = 0;
   function worldUpdate(dt) {
     const L = G.L, W = G.W;
@@ -1988,7 +1983,7 @@
       if (K.veh === 'heli') { m.rotation.z = Math.sin(W.t * 0.6) * 0.08; m.rotation.x = 0.1; }
       if (K.veh && K.veh !== 'heli') { m.position.y += Math.sin(W.t * 9 + e.id) * 0.02; }
       if (!K.veh) { L.probeAt(e.x, e.z, m.userData.probe); }
-      MD.anim(m, dt, { mv: e.moving ? (e.st === 'combat' ? 1 : 0.5) : 0, dead: e.dead, deadT: e.deadT, pitch: e.pitch, y: e.y, friendly: e.friendly, rage: K.boss && W.bossPhase >= 2 });
+      MD.anim(m, dt, { mv: e.moving ? (e.st === 'combat' ? 1 : 0.5) : 0, dead: e.dead, deadT: e.deadT, pitch: e.pitch, y: e.y, friendly: e.friendly, aim: e.st === 'combat', rel: e.relT > 0, rage: K.boss && W.bossPhase >= 2 });
       if (m.userData.rider) MD.animOther(m.userData.rider, dt, {});
       // icône d'état
       const ic = m.userData.icon;
@@ -2045,16 +2040,15 @@
       R.model.rotation.y = R.yaw;
       if (R.down) R.deadT += dt; else R.deadT = 0;
       L.probeAt(R.x, R.z, R.model.userData.probe);
-      MD.anim(R.model, dt, { mv: R.mv ? (R.run ? 1 : 0.6) : 0, dead: R.down, deadT: Math.min(R.deadT, 0.4), pitch: R.pitch, rage: R.ab, carry: !!R.bag });
+      MD.anim(R.model, dt, { mv: R.mv ? (R.run ? 1 : 0.6) : 0, dead: R.down, deadT: R.deadT, down: true, pitch: R.pitch, aim: !R.run, rage: R.ab, carry: !!R.bag });
       R.bagM.visible = !!R.bag && !R.down;
       R.tag.visible = true;
-      flash2.intensity = R.fl && !R.down ? 22 : 0;
-      if (R.fl) { flash2.position.set(R.x, 1.5, R.z); flash2.target.position.set(R.x - Math.sin(R.yaw) * 8, 1.5 + Math.sin(R.pitch) * 8 - 0.8, R.z - Math.cos(R.yaw) * 8); }
+      if (R.fl && !R.down) A.lumiere(3, _fp.set(R.x, 1.4, R.z), FLC, 4, 24, _fd.set(-Math.sin(R.yaw), Math.sin(R.pitch) - 0.05, -Math.cos(R.yaw)).normalize(), 0.885); else A.eteint(3);
     }
     // pluie, ciel, mer
     if (rain) { rain.position.set(P.x, 0, P.z); rain.position.y = -((W.t * 14) % 8); }
-    if (sky) { sky.position.set(camera.position.x, 0, camera.position.z); }
-    if (sea) { sea.material.uniforms.uT.value = W.t; sea.material.uniforms.uCam.value.copy(camera.position); }
+    if (sky) { sky.position.set(camera.position.x, 0, camera.position.z); if (GFX.uCiel) GFX.uCiel.uT.value = W.t; }
+    if (sea) { sea.material.uniforms.uCam.value.copy(camera.position); }
     if (G.L.th.rain) {
       thunderT -= dt;
       if (thunderT <= 0) { thunderT = 14 + Math.random() * 20; flashT = 0.35; setTimeout(() => AU.thunder(), 600 + Math.random() * 1500); }
@@ -2398,7 +2392,7 @@
     GFX.tracer(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(a[3], a[4], a[5]), 0xffc060, 1);
     GFX.flash(new T.Vector3(a[0], a[1], a[2]), 0xffb060, WEAP[m.w] && WEAP[m.w].sil ? 8 : 26, 8, 0.05);
     GFX.fxImpact(new T.Vector3(a[3], a[4], a[5]), new T.Vector3(a[0] - a[3], a[1] - a[4], a[2] - a[5]).normalize(), 'metal');
-    MD.fire(R.model);
+    if (R.model) MD.fire(R.model);
     const d = Math.hypot(a[0] - P.x, a[2] - P.z);
     const pan = clamp(-Math.sin(wrapA(Math.atan2(-(a[0] - P.x), -(a[2] - P.z)) - P.yaw)), -1, 1);
     AU.shot(m.w, d, pan);
@@ -2557,7 +2551,9 @@
   async function launch(spec, o) {
     $('load').style.display = 'flex';
     $('loadT').textContent = 'Chargement du niveau…';
-    try { await E.preload(); } catch (e) {}
+    G.state = G.state === 'play' ? 'charge' : G.state;
+    try { const M = missionFor(spec), sk = o.skins || prog.skin; await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
+    catch (e) { console.error(e); toast('Chargement incomplet : ' + e.message); }
     await new Promise((r) => setTimeout(r, 30));
     try { startMission(spec, o); }
     catch (e) { console.error(e); toast('Erreur au chargement : ' + e.message); }
@@ -2754,7 +2750,7 @@
   };
   if (!isTouch) { const jh = $('joyHint'); if (jh) jh.remove(); }
   refreshTitle();
-  E.preload();
+  E.preload().catch(() => {});
 
   /* ================================================================ boucle */
   let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
@@ -2775,6 +2771,7 @@
     // tremblement de caméra
     const sa = GFX.shakeA || 0;
     if (sa > 0) { _sh.set((Math.random() - 0.5) * sa * 0.08, (Math.random() - 0.5) * sa * 0.08, 0); camera.position.add(_sh); camera.rotation.z += (Math.random() - 0.5) * sa * 0.02; }
+    E.cam.copy(camera.position); camera.updateMatrixWorld(); MD.monde.value.copy(camera.matrixWorld);
     GFX.update(dt, camera, innerHeight * renderer.getPixelRatio());
     const gr = G.L.th.grade || {};
     const low = P.hp < P.max * 0.3 && !P.down ? 1 : 0;
@@ -2783,7 +2780,7 @@
     if (rage) { tint[0] *= 1.12; tint[2] *= 0.9; }
     if (scan) { tint[2] *= 1.12; tint[0] *= 0.94; }
     GFX.render(scene, camera, vScene, vCam, {
-      exposure: (gr.exposure || 1), bloom: gr.bloom != null ? gr.bloom : 0.8, sat: (gr.sat || 1) * (P.down ? 0.25 : low ? 0.7 : 1), con: gr.con || 1.05,
+      exposure: (gr.exposure || 1) * (G.L.P.st.expo || 1), bloom: gr.bloom != null ? gr.bloom : 0.8, sat: (gr.sat || 1) * (P.down ? 0.25 : low ? 0.7 : 1), con: gr.con || 1.05,
       tint, lift: gr.lift || [0, 0, 0], vig: (gr.vig || 0.5) + low * 0.25 + (P.down ? 0.4 : 0), dmg: Math.max(dmgV, low * 0.25), ab: dmgV * 0.8 + (rage ? 0.35 : 0), grain: 0.045, flash: Math.max(0, flashT) * 2,
     });
     // résolution dynamique si le téléphone rame

@@ -2,7 +2,7 @@
    Fonctionne dans la page, dans un Worker et dans node. Entrée : grille + lampes ; sortie : une planche de lumière (sol, plafond, murs) et des sondes. */
 (function (root) {
   'use strict';
-  const LMAX = 6, PI = Math.PI;
+  const PI = Math.PI;
 
   /* D : { W, H, C, h (hauteur des murs), mur: Uint8 (0 vide, 1 mur, 2 vitre, 3 ouverture ajourée), plaf: Uint8, occ: Float32[7*W*H] (x0,x1,z0,z1,y1,actif), boites
           faces: Int16 [x,z,dx,dz,…], lampes: [{x,y,z,r,g,b,a,b2,…}], aSol: Float32[3*WH], aPlaf:[3], aMur: Float32[3*nFaces], ciel:[r,g,b], lune:{d:[3],c:[3]}|null, fond:[r,g,b] }
@@ -228,7 +228,7 @@
     };
     etend(0, px); etend(SW, 3);
     const planche = new Uint8ClampedArray(AW * AH * 4);
-    for (let i = 0; i < AW * AH; i++) { for (let c = 0; c < 3; c++) { const v = Math.min(1, F[i * 3 + c] / LMAX); planche[i * 4 + c] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) + 0.5; } planche[i * 4 + 3] = 255; }
+    for (let i = 0; i < AW * AH; i++) { for (let c = 0; c < 3; c++) { const v = F[i * 3 + c]; planche[i * 4 + c] = 255 * Math.sqrt((v * 1.004) / (1 + v)) + ((i * 7 + c * 5) % 11) / 11 - 0.5; } planche[i * 4 + 3] = 255; }
 
     /* ---------------- sondes (harmoniques d'ordre 1) : deux hauteurs par case → 4 tuiles × 2 */
     const hs = [0.75, Math.min(2.1, h * 0.6)], sonde = new Float32Array(W * 4 * H * 2 * 4), vu = new Uint8Array(WH), g = new Float32Array(9), RS = Math.max(48, Q.ray);
@@ -247,10 +247,10 @@
       for (let i = 0; i < WH; i++) { if (n0[i]) continue; const x = i % W, z = (i / W) | 0, v = []; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = x + a, q = z + b; if (p >= 0 && q >= 0 && p < W && q < H && n0[q * W + p]) v.push(q * W + p); } if (!v.length) continue; vu[i] = 1; for (let q = 0; q < 2; q++) for (let s = 0; s < 4; s++) for (let c = 0; c < 4; c++) { let m = 0; for (const j of v) m += sonde[((((j / W) | 0) + q * H) * W * 4 + (j % W) + s * W) * 4 + c]; sonde[((z + q * H) * W * 4 + x + s * W) * 4 + c] = m / v.length; } }
     }
     avance && avance(1);
-    return { AW, AH, SW, SH, wx, wy, col, planche, sonde, hs, LMAX };
+    return { AW, AH, SW, SH, wx, wy, col, planche, sonde, hs };
   }
 
-  root.LUM = { calcule, LMAX };
+  root.LUM = { calcule };
   if (typeof module !== 'undefined') module.exports = root.LUM;
   if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) {
     root.onmessage = (e) => { let d = 0; const r = calcule(e.data.D, e.data.Q, (k) => { if (k - d > 0.05) { d = k; root.postMessage({ k }); } }); root.postMessage({ r }, [r.planche.buffer, r.sonde.buffer]); };

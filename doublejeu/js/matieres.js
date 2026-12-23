@@ -125,7 +125,7 @@
   const FS_LUM = `
     { vec3 nM = versMonde(geometryNormal), vM = versMonde(geometryViewDir); vec3 irr = vec3(0.);
       #ifdef USE_LIGHTMAP
-        irr = texture2D( lightMap, vLightMapUv ).rgb * lightMapIntensity;
+        irr = texture2D( lightMap, vLightMapUv ).rgb; irr *= irr; irr = irr / (1.004 - irr); // valeurs codées en racine de x/(1+x)
         #ifdef SONDE
           { vec3 g = normalize(vMN); vec3 a = max(vS0 + g.x * vSX + g.y * vSY + g.z * vSZ, vS0 * .25) + .002, b = max(vS0 + nM.x * vSX + nM.y * vSY + nM.z * vSZ, vS0 * .12) + .002; float k = dot(b, vec3(.33)) / dot(a, vec3(.33)); irr *= clamp(k, .35, 1.7); }
         #endif
@@ -158,8 +158,10 @@
     if (o.sonde !== false) def.SONDE = '';
     if (o.p3) def.P3 = ''; if (o.couches) def.COUCHES = ''; if (o.macro) def.MACRO = o.macro.toFixed(3); if (o.mouille) def.MOUILLE = ''; if (o.reflet) def.REFLET = ''; if (o.monde) def.MONDE = '';
     m.onBeforeCompile = (s) => {
+      if (o.monde) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace(/inverseTransformDirection\(\s*reflectVec\s*,\s*viewMatrix\s*\)/g, 'versMonde(reflectVec)'));
       Object.assign(s.uniforms, U);
       if (o.monde) s.uniforms.uMonde = o.monde;
+      if (o.ecl) s.uniforms.uEcl = o.ecl;
       if (o.mouille) s.uniforms.uMouille = { value: o.mouille };
       if (o.couches) { s.uniforms.uCC = A.cc; s.uniforms.uCP = A.cp; s.uniforms.uMet = A.met; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VS_P).replace('#include <fog_vertex>', '#include <fog_vertex>' + VS_F);
@@ -191,7 +193,7 @@
   A.surface = function (n, o = {}) {
     const s = sol[n], i = A.inf.mat[n];
     const m = new T.MeshStandardMaterial({ map: s.c, normalMap: s.p, normalScale: new T.Vector2(1, 1), roughness: 1, metalness: i.m > 0.05 ? i.m : 0, vertexColors: !!o.vc, envMap: o.env || null, side: o.side || T.FrontSide });
-    if (o.lm) { m.lightMap = o.lm; m.lightMapIntensity = DJ.LMAX; }
+    if (o.lm) m.lightMap = o.lm;
     return A.patche(m, { p3: true, macro: o.macro === false ? 0 : i.r, mouille: o.mouille, reflet: o.reflet && A.q > 0, lm: !!o.lm });
   };
 
@@ -215,7 +217,7 @@
   A.matObjet = function (k, monde) {
     const key = k + (monde ? '@' : ''); if (mats[key]) return mats[key];
     let m; const o = { monde };
-    const env = DJ.GFX.env;
+    const env = DJ.GFX.envL || DJ.GFX.env;
     if (k === 'couches') { m = new T.MeshStandardMaterial({ vertexColors: true, map: A.blanc, normalMap: A.plat, normalScale: new T.Vector2(0.8, 0.8), envMap: env }); A.patche(m, { couches: true, p3: true, monde }); }
     else if (k === 'planche') { m = new T.MeshStandardMaterial({ vertexColors: true, map: A.pl, roughness: 0.55, envMap: env }); A.patche(m, o); }
     else if (k === 'ecran') { m = new T.MeshStandardMaterial({ vertexColors: false, map: A.pl, emissiveMap: A.pl, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.2, color: 0x222222, envMap: env }); A.patche(m, o); }
@@ -304,11 +306,11 @@
     return g;
   }
   A.Assemblage.prototype.finit = function () {
-    const G = new T.Group(); this.lods = [];
+    const G = new T.Group(); this.lods = []; this.grp = new Map();
     for (const [k, L] of this.S) {
       const pr = fusionne(L, false), leger = L.some((it) => OBJ[it[0] + '@']); const s = new T.Group(); s.add(pr);
       if (leger && k !== 'fond') { const lo = fusionne(L, true); lo.visible = false; s.add(lo); const b = new T.Box3(); for (const it of L) b.expandByPoint(new T.Vector3(it[1], 1, it[3])); this.lods.push({ b, pr, lo }); }
-      G.add(s);
+      this.grp.set(k, s); G.add(s);
     }
     this.S.clear(); return G;
   };
@@ -326,7 +328,7 @@
       let nb = 0; const pas = (p) => p.then((x) => { nb++; avance && avance(0.1 + nb * 0.16); return x; });
       const [pl, tb, fe, , ob] = await Promise.all([pas(at('planche', A.q >= 1 ? 1 : 0.5)), pas(at('tableaux', A.q >= 1 ? 1 : 0.5)), pas(at('feuilles', 1)), pas(couches()), pas(A.modele('objets'))]);
       A.pl = pl; A.tb = tb; A.fe = fe; for (const t of [pl, tb, fe]) t.flipY = false;
-      const parse = (n, nom) => { const L = []; n.children.forEach((c) => { if (c.isMesh) L.push(c); }); if (n.isMesh) L.push(n); if (L.length) OBJ[nom] = { b: extrait(L), pos: n.position.clone() }; };
+      const parse = (n, nom) => { const L = []; n.children.forEach((c) => { if (c.isMesh) L.push(c); }); if (n.isMesh) L.push(n); n.updateWorldMatrix(true, false); if (L.length) OBJ[nom] = { b: extrait(L), pos: n.getWorldPosition(new T.Vector3()) }; };
       ob.scene.traverse((n) => { if (n.name && !n.isMesh) parse(n, n.userData.name || n.name); else if (n.isMesh && n.parent && !(n.parent.children.length > 1 && n.parent.name && OBJ[n.parent.userData.name || n.parent.name])) { const nm = n.userData.name || n.name; if (!OBJ[nm]) parse(n, nm); } });
       A.pret = true; avance && avance(1);
     })();
