@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le reflet</title>
 <style>body{margin:0;background:#08060c;display:grid;place-items:center;min-height:100vh}canvas{height:min(100vh,177.8vw);aspect-ratio:9/16;cursor:pointer;image-rendering:pixelated}</style></head>
-<body><canvas id="c" width="1080" height="1920" aria-label="Court film en pixel art. Cliquer pour lancer ou arrêter"></canvas><script src="pixel.js"></script><script src="film.js"></script><script src="court.js"></script>
+<body><canvas id="c" width="1080" height="1920" aria-label="Court film en pixel art. Cliquer pour lancer ou arrêter"></canvas><script src="pixel.js"></script><script src="film.js"></script><script src="sale.js"></script><script src="court.js"></script>
 <script>
 const son=new Audio('son-court.mp3');let joue=false;const tour=()=>{if(joue){FILM.frame(son.currentTime);requestAnimationFrame(tour)}};FILM.ready.then(()=>FILM.frame(1.2));son.loop=true;
 document.getElementById('c').onclick=()=>{joue=!joue;joue?son.play().then(tour):son.pause()};

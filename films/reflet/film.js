@@ -45,7 +45,7 @@ function dos(cx,y,{penche=0,bras=0,pas=0}={}){const b=penche*15; // de dos ; pen
   calque(()=>{forme(cx,y+17+b*.7,[[0,9],[5,13],[10,16],[44-b*.7,17]],(x,yy,w)=>x<-w+3?ora+4:x>w*.55?ora+2:ora+3);for(const s of[-1,1])if(!(bras&&s>0))rect(cx+s*12,y+30+b*.6,1,24-b*.5,ora+1)});
   if(penche>.5)calque(()=>{for(const s of[-1,1])line(cx+s*16,y+36,cx+s*10,y+46,ora+(s<0?4:2),0,4)});
   calque(()=>{forme(cx,y+b,[[0,4],[1,6],[3,8],[6,9],[15,9],[18,7]],(x,yy,w)=>yy>16&&mod(x,4)===1?-1:x>w-3?chev+1:x<-w+3?chev+3:chev+2)});for(const[x,k]of[[-5,3],[-2,2],[1,3]])rect(cx+x,y+k+b,2,1,chev+4);calque(()=>forme(cx,y+17+b,[[0,8],[3,11],[6,10],[8,6]],(x)=>x<-6?ora+4:x>5?ora+1:ora+2))}
-const lumSalle=(k=0)=>(x,y)=>{const d=hypot(x-54,(y-16)*.8);return k+(d<30?1:d<78?0:d<112?-1:-2)};
+const lumSalle=(k=0)=>Object.assign((x,y)=>{const d=hypot(x-54,(y-16)*.8);return k+(d<30?1:d<78?0:d<112?-1:-2)},{salle:1,k});
 const q12=t=>floor(t*12)/12;
 
 /* ---------- 1. la salle de bain, de dos ---------- */

@@ -8,8 +8,8 @@ const RAMPES={n:'08060c 08060c 08060c 08060c 08060c 08060c',peau:'2a1322 562a38 
 const RN=Object.keys(RAMPES),COUL=RN.flatMap(k=>RAMPES[k].split(' ').map(h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16)))),R=Object.fromEntries(RN.map((k,i)=>[k,i*6]));
 const [n_,peau,chev,ora,car,blanc,rouge,bois,vert,mort,bleu]=RN.map(k=>R[k]);
 /* C : couleur (rampe + cran), FX : 1 si le pixel brille tout seul. 255 = vide */
-let C=new Uint8Array(N),FX=new Uint8Array(N),CL=null,MIR=null; // MIR : axe de symétrie, pour dessiner la même chose à l'envers
-const px=(x,y,c,e=0)=>{x=round(x);if(MIR!==null)x=2*MIR-x;y=round(y);if(x<0||y<0||x>=W||y>=H||CL&&(x<CL[0]||y<CL[1]||x>=CL[2]||y>=CL[3]))return;const i=y*W+x;C[i]=c;FX[i]=e};
+let C=new Uint8Array(N),FX=new Uint8Array(N),CL=null,MIR=null,V=new Uint8Array(N),VIS=0; // V : 1 = visage, à garder net dans le rendu sale (sale.js) ; MIR : axe de symétrie, pour dessiner la même chose à l'envers
+const px=(x,y,c,e=0)=>{x=round(x);if(MIR!==null)x=2*MIR-x;y=round(y);if(x<0||y<0||x>=W||y>=H||CL&&(x<CL[0]||y<CL[1]||x>=CL[2]||y>=CL[3]))return;const i=y*W+x;C[i]=c;FX[i]=e;V[i]=VIS};
 const rect=(x,y,w,h,c,e)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,c,e)};
 const line=(x0,y0,x1,y1,c,e,w=1)=>{x0=round(x0);y0=round(y0);x1=round(x1);y1=round(y1);const n=max(abs(x1-x0),abs(y1-y0),1);for(let i=0;i<=n;i++)for(let k=0;k<w;k++)px(x0+(x1-x0)*i/n+k,y0+(y1-y0)*i/n,c,e)};
 const poly=(p,c,e)=>{const y0=ceil(min(...p.map(q=>q[1]))),y1=floor(max(...p.map(q=>q[1])));for(let y=y0;y<=y1;y++){const xs=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],Y=y+.01;if(a[1]<=Y&&b[1]>Y||b[1]<=Y&&a[1]>Y)xs.push(a[0]+(Y-a[1])/(b[1]-a[1])*(b[0]-a[0]))}xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2)for(let x=round(xs[i]);x<=round(xs[i+1]);x++)px(x,y,c,e)}};
@@ -17,7 +17,7 @@ const poly=(p,c,e)=>{const y0=ceil(min(...p.map(q=>q[1]))),y1=floor(max(...p.map
 const larg=(T,y)=>{for(let i=1;i<T.length;i++)if(y<=T[i][0])return round(mix(T[i-1][1],T[i][1],(y-T[i-1][0])/(T[i][0]-T[i-1][0])));return T[T.length-1][1]};
 const forme=(cx,y0,T,f)=>{for(let y=T[0][0];y<=T[T.length-1][0];y++){const w=larg(T,y);for(let x=-w;x<=w;x++){const c=typeof f==='function'?f(x,y,w):f;if(c>=0)px(cx+x,y0+y,c)}}};
 /* un calque : ce que dessine f reçoit un contour noir d'un pixel, puis se pose sur l'image */
-function calque(f,o={}){const S=C,SF=FX,SL=CL;C=new Uint8Array(N).fill(255);FX=new Uint8Array(N);CL=null;f();const c=C,e=FX,mi=MIR;MIR=null;C=S;FX=SF;CL=SL;const dx=o.dx||0,dy=o.dy||0;
+function calque(f,o={}){const S=C,SF=FX,SL=CL,SV=V;V=new Uint8Array(N);C=new Uint8Array(N).fill(255);FX=new Uint8Array(N);CL=null;f();const c=C,e=FX,mi=MIR;MIR=null;C=S;FX=SF;CL=SL;V=SV;const dx=o.dx||0,dy=o.dy||0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(c[i]!==255)px(x+dx,y+dy,o.map?o.map(c[i]):c[i],e[i]);else if(!o.nu&&(x&&c[i-1]!==255||x<W-1&&c[i+1]!==255||y&&c[i-W]!==255||y<H-1&&c[i+W]!==255))px(x+dx,y+dy,n_)}MIR=mi}
 const dessin=(x,y,L,P,flip)=>L.forEach((s,j)=>[...s].forEach((ch,i)=>{const c=P[ch];if(c!==undefined)px(x+(flip?s.length-1-i:i),y+j,c)}));
 const LUM=new Int8Array(N);
