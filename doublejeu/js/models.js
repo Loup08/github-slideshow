@@ -1,0 +1,254 @@
+/* DOUBLE JEU — modèles 3D : personnages (peu d'appels de dessin), drones, tourelles, véhicules, armes en vue subjective, objets. */
+(function () {
+  'use strict';
+  const DJ = (window.DJ = window.DJ || {});
+  const T = THREE, A = DJ.A;
+  const MD = (DJ.MD = {});
+
+  /* ------------------------------------------------------------ outils */
+  const gcache = {};
+  const BOX = (w, h, d) => gcache['b' + w + h + d] || (gcache['b' + w + h + d] = new T.BoxGeometry(w, h, d));
+  const CAP = (r, l) => gcache['c' + r + l] || (gcache['c' + r + l] = new T.CapsuleGeometry(r, l, 2, 7));
+  const CYL = (a, b, h, s = 10) => gcache['y' + a + b + h + s] || (gcache['y' + a + b + h + s] = new T.CylinderGeometry(a, b, h, s));
+  const SPH = (r, w = 10, h = 8) => gcache['s' + r + w + h] || (gcache['s' + r + w + h] = new T.SphereGeometry(r, w, h));
+  const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3(), _c = new T.Color();
+  // p : [géométrie, couleur, x, y, z, rx, ry, rz, sx, sy, sz]
+  function merge(parts) {
+    const arrs = { position: [], normal: [], color: [] };
+    for (const pt of parts) {
+      const [geo, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1] = pt;
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
+      g.applyMatrix4(_m);
+      const pos = g.attributes.position.array, nor = g.attributes.normal.array;
+      _c.setHex(c);
+      for (let i = 0; i < pos.length; i++) { arrs.position.push(pos[i]); arrs.normal.push(nor[i]); }
+      for (let i = 0; i < pos.length / 3; i++) arrs.color.push(_c.r, _c.g, _c.b);
+      g.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(arrs.position, 3));
+    out.setAttribute('normal', new T.Float32BufferAttribute(arrs.normal, 3));
+    out.setAttribute('color', new T.Float32BufferAttribute(arrs.color, 3));
+    out.computeBoundingSphere();
+    return out;
+  }
+  MD.merge = merge;
+  const glowM = {};
+  const glow = (hex, k = 3) => glowM[hex + '_' + k] || ((glowM[hex + '_' + k] = new T.MeshBasicMaterial({ color: new T.Color(hex).multiplyScalar(k) })).userData.partage = true, glowM[hex + '_' + k]);
+  MD.glow = glow;
+  const lamC = {};
+  MD.lam = (c) => { const k = c + ''; if (lamC[k]) return lamC[k]; const m = A.patche(new T.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, envMap: DJ.GFX.envL || DJ.GFX.env }), {}); m.userData.partage = true; return (lamC[k] = m); };
+  function mesh(geo, m, x = 0, y = 0, z = 0, parent, rx = 0, ry = 0, rz = 0) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (parent) parent.add(o); return o; }
+  MD.mesh = mesh; MD.BOX = BOX; MD.CYL = CYL; MD.SPH = SPH; MD.CAP = CAP;
+  // ombre douce au sol
+  const shadowG = new T.PlaneGeometry(1, 1);
+  const shadowM = new T.ShaderMaterial({ vertexShader: 'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;void main(){float d=dot(v,v)*4.;gl_FragColor=vec4(0.,0.,0.,.62*pow(max(0.,1.-d),1.6));}', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  shadowG.userData = { partage: true }; shadowM.userData.partage = true;
+  function blob(g, w, l) { const s = new T.Mesh(shadowG, shadowM); s.rotation.x = -Math.PI / 2; s.position.y = 0.015; s.scale.set(w, l || w, 1); s.renderOrder = 1; g.add(s); return s; }
+
+  /* ------------------------------------------------------------ apparences */
+  const SKIN = 0xc99a7c;
+  MD.LOOKS = {
+    nox: { skin: 0xd2a080, top: 0xa8241c, vest: 0x2a2226, legs: 0x1c1c22, boots: 0x111111, gloves: 0x151515, hat: 'hood', hatC: 0x8a1c16, mask: 0x111111, gun: 'smg' },
+    nox1: { skin: 0xd2a080, top: 0x1d1d22, vest: 0x0e0e10, legs: 0x121216, boots: 0x0a0a0a, gloves: 0x0a0a0a, hat: 'hood', hatC: 0x101014, mask: 0x7a1010, gun: 'smg', glowC: 0xff2a2a },
+    nox2: { skin: 0xd2a080, top: 0xc99a2a, vest: 0x3a2a08, legs: 0x241a08, boots: 0x111111, gloves: 0x3a2a08, hat: 'hood', hatC: 0xa8801c, mask: 0x111111, gun: 'smg', glowC: 0xffd24a },
+    vega: { skin: 0xb98466, top: 0x1f5fbf, vest: 0x222630, legs: 0x23262e, boots: 0x111111, gloves: 0x151515, hat: 'cap', hatC: 0x111111, goggles: 0x33e0ff, gun: 'rifle' },
+    vega1: { skin: 0xb98466, top: 0xe8e8ec, vest: 0x9aa0aa, legs: 0x2a2d34, boots: 0x111111, gloves: 0xe8e8ec, hat: 'cap', hatC: 0xe8e8ec, goggles: 0xff40c0, gun: 'rifle' },
+    vega2: { skin: 0xb98466, top: 0x101820, vest: 0x0a0f14, legs: 0x0a0f14, boots: 0x050505, gloves: 0x0a0f14, hat: 'cap', hatC: 0x40ff90, goggles: 0x40ff90, gun: 'rifle' },
+    g: { skin: SKIN, top: 0x2a3550, vest: 0x1a2238, legs: 0x1a1f2c, boots: 0x0e0e10, gloves: 0x101010, hat: 'cap', hatC: 0x1a2238, gun: 'pistol', badge: 0xd8b030 },
+    h: { skin: 0x2a2d31, top: 0x1b1d20, vest: 0x2b2f33, legs: 0x15171a, boots: 0x0a0a0a, gloves: 0x0a0a0a, hat: 'helmet', hatC: 0x24272b, visor: 0xff3030, gun: 'shotgun', big: 1.14, pads: true },
+    n: { skin: SKIN, top: 0x3a4430, vest: 0x2a3022, legs: 0x22281c, boots: 0x111111, gloves: 0x111111, hat: 'beret', hatC: 0x6a1010, gun: 'sniper', visor: 0xff2020, monocle: true },
+    q: { skin: SKIN, top: 0x23283a, vest: 0x15192a, legs: 0x15192a, boots: 0x0a0a0a, gloves: 0x0a0a0a, hat: 'helmet', hatC: 0x1a1f30, visor: 0x30a0ff, gun: 'pistol', shield: true, big: 1.05 },
+    w: { skin: SKIN, top: 0x7a2a10, vest: 0x2a1408, legs: 0x1a1a1a, boots: 0x0a0a0a, gloves: 0x0a0a0a, hat: 'bald', hatC: 0x2a1a10, gun: 'baton', big: 1.08, tank: true },
+    B: { skin: 0xd8aa8a, top: 0xeeeadf, vest: 0xdcd6c8, legs: 0xdcd6c8, boots: 0x3a2a1a, gloves: 0xd8aa8a, hat: 'hair', hatC: 0xc0c0c0, gun: 'goldgun', big: 1.2, chain: 0xffd24a },
+    m: { skin: SKIN, top: 0x2b2b2b, vest: 0x3a3a3a, legs: 0x1e1e1e, boots: 0x0a0a0a, gloves: 0x0a0a0a, hat: 'cap', hatC: 0x3a0a0a, gun: 'smg', mask: 0x222222 },
+  };
+
+
+  /* ------------------------------------------------------------ chargement des personnages et des armes */
+  const CH = {}, AR = {}, FP = {}; let PIECES = null;
+  const VUE = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher'], ARME = { g: 'pistol', h: 'shotgun', n: 'sniper', q: 'pistol', w: 'baton', B: 'goldgun', m: 'smg' };
+  MD.charge = async function (cles, moi) {
+    const L = [], un = (T_, n, f) => { if (!T_[n]) L.push(A.modele(f).then((g) => { T_[n] = g; prepare(g); })); };
+    for (const k of cles) if (MD.LOOKS[k]) un(CH, k, 'char/' + k);
+    for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
+    for (const k of VUE) un(AR, k, 'arme/' + k);
+    if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
+    if (!PIECES) L.push(fetch('assets/fp.json?v=3').then((r) => r.json()).then((j) => { PIECES = j; }));
+    await Promise.all(L);
+  };
+  function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
+  const mats = [];
+  function matiere(src, ecl, monde) { // matériau PBR issu de Blender, éclairé par les sondes
+    if (src.name.startsWith('lueur')) { const c = src.emissive.clone(); const m = new T.MeshBasicMaterial({ color: c.multiplyScalar(src.name === 'lueur' ? 3.2 : 2.6) }); m.userData.partage = true; return m; }
+    const m = new T.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: src.roughness, metalness: src.metalness, color: src.color, envMap: DJ.GFX.envL || DJ.GFX.env });
+    if (ecl) m.color.multiplyScalar(1.4); A.patche(m, { monde, ecl }); m.userData.partage = true; mats.push(m); return m;
+  }
+  MD.majEnv = (e) => { DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
+  MD.oublie = () => { mats.length = 0; for (const k in armeM) delete armeM[k]; };
+  const armeM = {};
+  function matArme(k, src, monde) { const key = k + src.name + (monde ? '@' : ''); return (armeM[key] = armeM[key] || matiere(src, null, monde)); }
+  function arme(k, monde) { // arme complète ; version légère pour les mains des personnages
+    const g = AR[k]; if (!g) return null; const r = g.scene.clone(true);
+    r.traverse((o) => { if (o.isMesh) { o.material = matArme(k, o.material, monde); } }); return r;
+  }
+  const uni = (n) => n.replace(/_\d+$/, '');
+  function noeud(r, n) { let x = null; r.traverse((o) => { if (!x && (o.name === n || uni(o.name) === n)) x = o; }); return x; }
+
+  /* ------------------------------------------------------------ personnages */
+  const _qa = new T.Quaternion(), _v = new T.Vector3(), X1 = new T.Vector3(1, 0, 0);
+  const GAU = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(0.25, 'rgba(255,200,100,.9)'); g.addColorStop(1, 'rgba(255,110,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.translate(32, 32); for (let i = 0; i < 5; i++) { x.rotate(1.2566); x.fillStyle = 'rgba(255,225,150,.55)'; x.beginPath(); x.moveTo(-3, 0); x.lineTo(0, -31); x.lineTo(3, 0); x.fill(); } return new T.CanvasTexture(c); })();
+  const eclairM = () => { const m = new T.SpriteMaterial({ map: GAU, color: new T.Color(3, 2.6, 2), transparent: true, depthWrite: false, blending: T.AdditiveBlending }); m.userData.partage = true; return m; };
+  const eM = eclairM();
+  function eclair(p, s) { const f = new T.Sprite(eM); f.scale.setScalar(s); f.visible = false; p.add(f); return f; }
+  MD.human = function (key) {
+    const L = MD.LOOKS[key], g = new T.Group(), u = (g.userData = { flashT: 0, hurtT: 0, kick: 0, probe: new T.Color(1, 1, 1), melee: L.gun === 'baton', key, ecl: { value: new T.Color(0, 0, 0) }, px: null, vit: 0, lod: -1, phase: Math.random(), poids: {}, flash: { visible: false } });
+    u.ombre = blob(g, 0.95, 0.8);
+    const root = (u.root = new T.Group()); g.add(root);
+    const monte = (gl) => {
+      const m = T.cloneSkinned(gl.scene); root.add(m); u.os = {}; const mt = {};
+      m.traverse((o) => { if (o.isBone || o.name) u.os[uni(o.name)] = u.os[uni(o.name)] || o; if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
+      m.updateMatrixWorld(true); const ty = u.os.head.getWorldPosition(new T.Vector3()).y + 0.1; root.scale.setScalar((1.66 * (L.big || 1)) / ty);
+      u.l0 = u.os.lod0; u.l1 = u.os.lod1; u.mix = new T.AnimationMixer(m); u.act = {};
+      for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
+      u.type = u.melee ? 'baton' : L.gun === 'pistol' ? 'pistol' : 'rifle'; if (!u.act['u_aim_' + u.type]) u.type = u.act.u_aim_rifle ? 'rifle' : 'pistol';
+      const w = arme(L.gun === 'pistol' || AR[L.gun] ? L.gun : 'smg'); if (w && u.os.arme) { const lo = noeud(w, 'loin'); if (lo) { w.traverse((o) => { if (o.isMesh) { let p = o, l = false; while (p) { if (p === lo) l = true; p = p.parent; } o.visible = l; } }); } u.os.arme.add(w); const b = noeud(w, 'bouche'); if (b) { u.muzzle = b; if (!u.melee) u.flash = eclair(b, 0.42); } }
+      if (L.shield) { const s = A.objet('bouclier'); u.bou = s; g.add(s); s.scale.setScalar(1.06); }
+      u.mix.update(Math.random());
+    };
+    if (CH[key]) monte(CH[key]); else A.modele('char/' + key).then((gl) => { CH[key] = gl; prepare(gl); monte(gl); }).catch(() => {});
+    return g;
+  };
+  const vise = (u, n, w, dt, v = 7) => { const c = u.poids[n] || 0, k = c + (w - c) * Math.min(1, dt * v), a = u.act[n]; if (!a) return; u.poids[n] = k < 0.004 && !w ? 0 : k; if (u.poids[n] > 0) { if (!a.isRunning() && !a._un) a.play(); a.setEffectiveWeight(u.poids[n]); } else if (a.isRunning()) a.stop(); };
+  // st : { mv (0..1), dead, deadT, pitch, carry, rage, aim, down, rel }
+  MD.anim = function (g, dt, st) {
+    const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
+    // couleur d'impact / rage
+    if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.5, 0.03, 0.01); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
+    if (!u.mix) return;
+    const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
+    // vitesse réelle, et sens de la marche
+    if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
+    if (st.dead) {
+      if (!u.mort) { u.mort = st.down && u.act.down ? 'down' : u.act.death2 && Math.random() < 0.5 ? 'death2' : 'death1'; const a = u.act[u.mort]; for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.18); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.14); a.play(); } u.mortT = 0; if (st.deadT > 3) dt = 1.6; }
+      u.mortT += dt; u.flash.visible = false; if (u.mortT < 1.7 || u.mort === 'down') u.mix.update(dt); if (u.ombre) u.ombre.visible = st.deadT < 0.5; if (u.bou && u.bou.position.y > 0.05) { u.bou.position.y = Math.max(0.05, 0.95 - st.deadT * st.deadT * 5); u.bou.rotation.x = Math.min(1.5, st.deadT * 3); } return;
+    }
+    if (u.mort) { for (const n in u.act) u.act[n].stop(); u.mort = null; u.poids = {}; if (u.ombre) u.ombre.visible = true; }
+    u.sk = (u.sk || 0) + dt; if (d > 26 && u.sk < 0.066) return; dt = u.sk; u.sk = 0;
+    const v = u.vit, wr = Math.max(0, Math.min(1, (v - 1.5) / 1.4)), wi = v < 0.25 ? 1 - v / 0.25 : 0, ww = Math.max(0, 1 - wr - wi);
+    vise(u, 'l_idle', wi, dt, 9); vise(u, 'l_walk', ww, dt, 9); vise(u, 'l_run', wr, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
+    if (u.act.l_run && u.act.l_walk && wr > 0 && ww > 0) u.act.l_run.time = (u.act.l_walk.time / 1.0) * 0.64;
+    if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
+    if (u.un) { u.unT -= dt; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; } }
+    if (st.rel && !u.relA && u.act['u_reload_' + u.type]) { u.relA = u.act['u_reload_' + u.type]; u.relA.reset(); u.relA.setEffectiveWeight(1); u.relA.play(); u.relT = u.relA.getClip().duration; } if (u.relA) { u.relT -= dt; if (u.relT <= 0) { u.relA.stop(); u.relA = null; } }
+    const t = u.type, but = u.un || u.relA ? 0 : 1, aim = st.aim !== undefined ? st.aim : true; let up = aim ? 'u_aim_' + t : v > 2.4 ? 'u_run_' + (t === 'baton' ? 'pistol' : t) : 'u_low_' + t; if (st.carry && u.act.u_carry) up = 'u_carry'; else if (u.bou && u.act.u_shield) up = 'u_shield'; if (!u.act[up]) up = 'u_aim_' + t;
+    for (const n of ['u_aim_' + t, 'u_low_' + t, 'u_run_' + t, 'u_run_pistol', 'u_carry', 'u_shield']) vise(u, n, n === up ? but : 0, dt, u.un ? 30 : 8);
+    u.mix.update(dt);
+    u.kick = Math.max(0, u.kick - dt * 8); const pi = (st.pitch || 0) * (aim ? 1 : 0.2) + u.kick * 0.05; if (u.os.spine_03) { _qa.setFromAxisAngle(X1, pi * 0.6); u.os.spine_03.quaternion.premultiply(_qa); _qa.setFromAxisAngle(X1, pi * 0.4); u.os.spine_02.quaternion.premultiply(_qa); }
+    if (u.bou && u.os.hand_l) { u.os.hand_l.getWorldPosition(_v); g.worldToLocal(_v); u.bou.position.copy(_v); u.bou.position.z -= 0.05; u.bou.rotation.set(0, 0, 0); }
+  };
+  MD.fire = (g) => { const u = g.userData; u.flashT = 0.06; u.kick = 1; };
+
+  /* ------------------------------------------------------------ drone, tourelle */
+  const rouge = () => { const m = new T.MeshBasicMaterial({ color: new T.Color(5, 0.3, 0.2) }); return m; };
+  MD.drone = function () {
+    const g = new T.Group(), root = new T.Group(); g.add(root); root.add(A.objet('drone_corps')); const rot = [];
+    for (let i = 0; i < 4; i++) { const r = A.objet('drone_rotor' + i); r.position.copy(A.OBJ['drone_rotor' + i].pos); root.add(r); rot.push(r); }
+    const eye = mesh(SPH(0.028, 10, 8), rouge(), 0, -0.07, -0.33, root), flash = eclair(root, 0.4); flash.position.set(0, -0.12, -0.5); blob(g, 0.8);
+    g.userData = { kind: 'drone', root, rot, flash, flashT: 0, hurtT: 0, eye, phase: Math.random() * 6, probe: new T.Color(1, 1, 1) }; return g;
+  };
+  MD.turret = function () {
+    const g = new T.Group(), k = 1.32, b = A.objet('tourelle_base'); b.scale.setScalar(k); g.add(b); const head = new T.Group(); head.position.y = 0.86 * k; g.add(head); const t = A.objet('tourelle_tete'); t.position.y = -0.86 * k; t.scale.setScalar(k); head.add(t);
+    const lamp = mesh(BOX(0.09, 0.03, 0.02), rouge(), 0, 0.2, -0.36, head), flash = eclair(head, 0.6); flash.position.set(-0.05, 0.02, -1.35); blob(g, 1.4);
+    g.userData = { kind: 'turret', head, flash, flashT: 0, hurtT: 0, lamp, probe: new T.Color(1, 1, 1) }; return g;
+  };
+  function animOther(g, dt, st) {
+    const u = g.userData; if (u.perso) MD.anim(u.perso, dt, { mv: 0, aim: true, pitch: st.pitch || 0 });
+    if (u.flashT > 0) { u.flashT -= dt; u.flash.visible = true; if (u.perso) { u.perso.userData.flashT = 0.05; } } else u.flash.visible = false;
+    if (u.assis) u.assis(); if (u.hurtT > 0) u.hurtT -= dt;
+    if (u.kind === 'drone') {
+      for (const r of u.rot) r.rotation.y += dt * (st.dead ? 6 : 40);
+      if (st.dead) { const k = Math.min(1, st.deadT * 1.5); u.root.position.y = Math.max(0.15, (st.y || 2.4) * (1 - k * k)); u.root.rotation.z = k * 1.2; u.eye.visible = false; return; }
+      u.phase += dt * 3; u.root.position.y = (st.y || 2.4) + Math.sin(u.phase) * 0.08; u.root.rotation.x = -(st.mv || 0) * 0.22; u.root.rotation.z = Math.sin(u.phase * 0.7) * 0.05 + (u.hurtT > 0 ? 0.25 : 0);
+    } else if (u.kind === 'turret') {
+      u.head.rotation.x = st.dead ? -0.5 : st.pitch || 0; u.lamp.material.color.setRGB(st.friendly ? 0.3 : 4, st.friendly ? 4 : 0.3, 0.2); if (st.dead) u.lamp.material.color.setRGB(0.05, 0.05, 0.05);
+    } else if (u.rotor) { u.rotor.rotation.y += dt * 30; if (u.queue) u.queue.rotation.x += dt * 40; }
+  }
+  MD.animOther = animOther;
+
+  /* ------------------------------------------------------------ véhicules (course-poursuite) */
+  // faisceau doux : s'efface vers le bout et sur les bords (vu de profil)
+  const faisM = (c, k) => new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(...c) }, k: { value: k } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform vec3 c;uniform float k;varying vec2 u;varying vec3 n,v;void main(){float f=abs(dot(normalize(n),normalize(v)));float a=u.y*u.y*smoothstep(1.,.93,u.y)*f*f;gl_FragColor=vec4(c*a*k,1.);}' });
+  const faisceau = (w, l) => { const c = new T.Mesh(new T.ConeGeometry(w, l, 24, 1, true), faisM([1, 0.93, 0.78], 0.16)); c.rotation.x = Math.PI / 2; return c; };
+  const phare = (g, x, y, z, s) => { const f = new T.Sprite(eM); f.scale.setScalar(s); f.position.set(x, y, z); g.add(f); };
+  MD.car = function (armored) {
+    const g = new T.Group(); g.add(A.objet(armored ? 'blinde' : 'berline' + Math.floor(Math.random() * 3))); for (const x of [0.68, -0.68]) { phare(g, x, armored ? 0.95 : 0.7, -2.42, 0.55); const c = faisceau(1.5, 9); c.position.set(x, 0.65, -6.9); g.add(c); } blob(g, 3, 5.6);
+    g.userData = { kind: 'car', hurtT: 0, flashT: 0, flash: new T.Object3D(), probe: new T.Color(1, 1, 1) }; return g;
+  };
+  // pilote assis : on plie les jambes par-dessus l'animation
+  function assis(h, cu, mo, buste) { return () => { const o = h.userData.os; if (!o || !h.userData.mix) return; for (const s of ['l', 'r']) { const c = o['thigh_' + s], m = o['calf_' + s]; if (c) c.quaternion.setFromEuler(new T.Euler(cu, 0, s === 'l' ? -0.22 : 0.22)); if (m) m.quaternion.setFromEuler(new T.Euler(mo, 0, 0)); } if (o.spine_01) { _qa.setFromAxisAngle(X1, buste); o.spine_01.quaternion.copy(_qa); } }; }
+  MD.bike = function () {
+    const g = new T.Group(); g.add(A.objet('moto')); const h = MD.human('m'); h.position.set(0, -0.12, 0.28); h.userData.ombre.visible = false; g.add(h); phare(g, 0, 0.92, -0.72, 0.5); const c = faisceau(1.1, 7); c.position.set(0, 0.8, -4.3); g.add(c); blob(g, 1.2, 2.6);
+    g.userData = { kind: 'bike', hurtT: 0, flashT: 0, flash: { visible: false }, perso: h, assis: assis(h, 1.25, -1.5, -0.3), probe: new T.Color(1, 1, 1) }; return g;
+  };
+  MD.rider = function () { const g = new T.Group(), h = MD.human('m'); h.position.y = -1.0; h.userData.ombre.visible = false; g.add(h); g.userData = { kind: 'rider', hurtT: 0, flashT: 0, flash: { visible: false }, perso: h, assis: assis(h, 1.4, -1.5, 0), probe: new T.Color(1, 1, 1) }; return g; };
+  MD.heli = function () {
+    const g = new T.Group(), c = new T.Group(); c.position.y = -1.45; g.add(c); c.add(A.objet('helico_corps')); const r = A.objet('helico_rotor'), q = A.objet('helico_queue'); r.position.copy(A.OBJ.helico_rotor.pos); q.position.copy(A.OBJ.helico_queue.pos); c.add(r, q);
+    const disc = new T.Mesh(new T.CircleGeometry(4.5, 40), new T.MeshBasicMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.025, side: T.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.copy(r.position); c.add(disc);
+    const beam = new T.Mesh(new T.ConeGeometry(4, 22, 24, 1, true), faisM([1, 1, 0.92], 0.22)); beam.geometry.translate(0, -11, 0); const bp = new T.Group(); bp.position.set(0, -1, -1.8); bp.add(beam); g.add(bp);
+    mesh(SPH(0.07, 8, 6), glow(0xff2020, 8), 0, 0.6, 5.3, g); const flash = eclair(g, 1.1); flash.position.set(1.2, -0.7, -1.6);
+    g.userData = { kind: 'heli', hurtT: 0, flashT: 0, flash, rotor: r, queue: q, beam: bp, probe: new T.Color(1, 1, 1) }; return g;
+  };
+
+  /* ------------------------------------------------------------ armes en vue subjective : vrais bras, pièces mobiles */
+  MD.monde = { value: new T.Matrix4() };
+  const _p0 = new T.Vector3(), _p1 = new T.Vector3(), _q0 = new T.Quaternion(), _q1 = new T.Quaternion();
+  function piste(P, k, o) { const n = P.length - 1, x = Math.max(0, Math.min(1, k)) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, a = P[i], b = P[i + 1]; _p0.fromArray(a); _p1.fromArray(b); _q0.fromArray(a, 3); _q1.fromArray(b, 3); if (_q0.dot(_q1) < 0) _q1.set(-_q1.x, -_q1.y, -_q1.z, -_q1.w); o.position.copy(_p0.lerp(_p1, f)); o.quaternion.copy(_q0.slerp(_q1, f)); if (o.userData.b0) o.position.add(o.userData.b0); }
+  MD.viewGun = function (kind, look) {
+    const g = new T.Group(), w = arme(kind, MD.monde), P = PIECES[kind], corps = new T.Group(); g.add(corps); corps.add(w); const lo = noeud(w, 'loin'); if (lo) lo.visible = false; w.traverse((o) => { o.frustumCulled = false; });
+    const pi = {}; for (const c in P) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
+    const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
+    if (FP[look]) {
+      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.42); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
+      u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
+    }
+    return g;
+  };
+  // rel : avancement du rechargement (0 = repos) ; u.t : temps depuis le dernier tir
+  MD.animGun = function (g, dt, rel) {
+    const u = g.userData, P = u.P; u.t += dt; const tir = !rel && u.t < P.tir.d ? u.t / P.tir.d : 0, c = tir ? 'tir' : 'reload', k = tir || rel || 0;
+    piste(P[c].p.arme, k, u.corps); for (const n in u.pi) if (P[c].p[n]) piste(P[c].p[n], k, u.pi[n]); else { u.pi[n].position.copy(u.pi[n].userData.b0); u.pi[n].quaternion.identity(); }
+    if (u.mix) { for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === c ? 1 : 0); a.time = Math.min(k, 0.9995) * a.getClip().duration; } u.mix.update(0); }
+  };
+
+  /* ------------------------------------------------------------ objets à ramasser */
+  const IT = { card: 'carte', book: 'registre', chip: 'jeton', diamond: 'diamant', key: 'cle', duck: 'canard', sduck: 'canard_argent', cash: 'billets', med: 'soin', ammo: 'munitions', nade: 'grenade', shell: 'obus', rocket: 'roquette', bag: 'sac_billets', bag_gold: 'sac_or', bag_art: 'sac_art', bag_jewel: 'sac_bijoux', bag_cash: 'sac_billets' };
+  MD.item = function (kind) {
+    const g = new T.Group(); if (kind === 'crate') { const c = A.objet('caisse_ravit'); c.scale.setScalar(0.7); c.position.y = -0.25; g.add(c); return g; }
+    const c = A.objet(IT[kind] || 'munitions'); if (['card', 'chip', 'key', 'cash', 'ammo', 'med'].includes(kind)) c.scale.setScalar(1.25); if (kind === 'chip' || kind === 'card') c.rotation.x = 1.2; g.add(c); return g;
+  };
+
+  MD.labelTex = function (text, color) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d');
+    x.font = '700 38px "Archivo Black", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(text, 128, 34); x.fillStyle = color; x.fillText(text, 128, 34);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  };
+  // icônes au-dessus des gardes : ? (soupçon) ! (alerte) ◆ (repéré par scan / ping)
+  const iconT = {};
+  MD.iconTex = function (k) {
+    if (iconT[k]) return iconT[k];
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    x.font = '900 52px "Archivo Black", system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 8; x.strokeStyle = '#000';
+    if (k === 'dia') { x.fillStyle = '#ff3b30'; x.beginPath(); x.moveTo(32, 6); x.lineTo(56, 32); x.lineTo(32, 58); x.lineTo(8, 32); x.closePath(); x.stroke(); x.fill(); }
+    else if (k === 'ping') { x.fillStyle = '#ffc928'; x.beginPath(); x.moveTo(32, 6); x.lineTo(56, 32); x.lineTo(32, 58); x.lineTo(8, 32); x.closePath(); x.stroke(); x.fill(); }
+    else { x.fillStyle = k === '!' ? '#ff3b30' : '#ffc928'; x.strokeText(k, 32, 36); x.fillText(k, 32, 36); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; iconT[k] = t; return t;
+  };
+})();
