@@ -1,0 +1,196 @@
+/* DOUBLE JEU — sons synthétisés (aucun fichier audio) : armes, explosions, pas, interface,
+   et une musique dynamique qui passe de l'infiltration (nappes graves) au combat (batterie, basse). */
+(function () {
+  'use strict';
+  const DJ = (window.DJ = window.DJ || {});
+  const AU = (DJ.AU = { c: null, vol: 1, musV: 1, tension: 0, alarm: false });
+
+  AU.init = function () {
+    if (this.c) { if (this.c.state === 'suspended') this.c.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    const c = (this.c = new C());
+    this.comp = c.createDynamicsCompressor();
+    this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.attack.value = 0.003; this.comp.release.value = 0.2;
+    this.comp.connect(c.destination);
+    this.m = c.createGain(); this.m.gain.value = 0.85 * this.vol; this.m.connect(this.comp);
+    this.sfx = c.createGain(); this.sfx.connect(this.m);
+    this.mus = c.createGain(); this.mus.gain.value = 0.22 * this.musV; this.mus.connect(this.m);
+    // réverbération courte (réponse impulsionnelle générée)
+    this.rev = c.createConvolver();
+    const len = c.sampleRate * 1.4, ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    this.rev.buffer = ir;
+    this.revG = c.createGain(); this.revG.gain.value = 0.22;
+    this.rev.connect(this.revG); this.revG.connect(this.m);
+    const n = c.sampleRate * 2;
+    this.nb = c.createBuffer(1, n, c.sampleRate);
+    const d = this.nb.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    // bruit brun (grondements)
+    this.bb = c.createBuffer(1, n, c.sampleRate);
+    const b = this.bb.getChannelData(0); let last = 0;
+    for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
+  };
+  AU.setVol = function (v) { this.vol = v; if (this.m) this.m.gain.value = 0.85 * v; };
+  AU.setMusic = function (v) { this.musV = v; if (this.mus) this.mus.gain.value = 0.22 * v; };
+
+  // source de bruit filtrée avec enveloppe ; pan -1..1 ; rv = part envoyée à la réverbération
+  AU.noise = function (dur, f, q, vol, type = 'bandpass', delay = 0, o = {}) {
+    if (!this.c || vol < 0.003) return;
+    const c = this.c, t = c.currentTime + delay;
+    const s = c.createBufferSource(); s.buffer = o.brown ? this.bb : this.nb;
+    if (o.rate) s.playbackRate.value = o.rate;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+    if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.att || 0.002)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g);
+    let out = g;
+    if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); g.connect(p); out = p; }
+    out.connect(o.dest || this.sfx);
+    if (o.rv) { const r = c.createGain(); r.gain.value = o.rv; out.connect(r); r.connect(this.rev); }
+    s.start(t, Math.random() * 1.2); s.stop(t + dur + 0.05);
+  };
+  AU.tone = function (f, dur, vol, type = 'sine', f2, delay = 0, dest, o = {}) {
+    if (!this.c || vol < 0.003) return;
+    const c = this.c, t = c.currentTime + delay;
+    const osc = c.createOscillator(); osc.type = type; osc.frequency.setValueAtTime(f, t);
+    if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    let out = g;
+    if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+    out.connect(dest || this.sfx);
+    if (o.rv) { const r = c.createGain(); r.gain.value = o.rv; out.connect(r); r.connect(this.rev); }
+    osc.start(t); osc.stop(t + dur + 0.05);
+  };
+
+  /* ---------------------------------------------------------------- armes */
+  const GUN = {
+    pistol: (k, o) => { AU.noise(0.07, 3200, 1.4, 0.22 * k, 'bandpass', 0, o); AU.noise(0.05, 900, 0.8, 0.12 * k, 'lowpass', 0, o); AU.tone(1800, 0.03, 0.04 * k, 'square', 600, 0, null, o); },
+    smg: (k, o) => { AU.noise(0.09, 1700, 0.7, 0.38 * k, 'bandpass', 0, o); AU.tone(150, 0.06, 0.18 * k, 'triangle', 55, 0, null, o); AU.noise(0.25, 500, 0.5, 0.06 * k, 'lowpass', 0.02, o); },
+    shotgun: (k, o) => { AU.noise(0.45, 900, 0.4, 0.7 * k, 'lowpass', 0, Object.assign({ f2: 180 }, o)); AU.tone(80, 0.28, 0.45 * k, 'sine', 32, 0, null, o); AU.noise(0.06, 3000, 1, 0.2 * k, 'highpass', 0, o); AU.noise(0.12, 1800, 2, 0.08 * k, 'bandpass', 0.45, o); },
+    rifle: (k, o) => { AU.noise(0.13, 1300, 0.6, 0.5 * k, 'bandpass', 0, o); AU.tone(120, 0.1, 0.28 * k, 'triangle', 45, 0, null, o); AU.noise(0.4, 380, 0.4, 0.1 * k, 'lowpass', 0.03, o); },
+    magnum: (k, o) => { AU.noise(0.3, 1100, 0.5, 0.75 * k, 'lowpass', 0, Object.assign({ f2: 250 }, o)); AU.tone(95, 0.22, 0.5 * k, 'sine', 35, 0, null, o); AU.noise(0.05, 4000, 1, 0.25 * k, 'highpass', 0, o); },
+    lmg: (k, o) => { AU.noise(0.12, 1100, 0.6, 0.48 * k, 'bandpass', 0, o); AU.tone(100, 0.09, 0.3 * k, 'triangle', 40, 0, null, o); },
+    launcher: (k, o) => { AU.noise(0.25, 400, 0.6, 0.45 * k, 'lowpass', 0, o); AU.tone(220, 0.18, 0.18 * k, 'sine', 90, 0, null, o); },
+    enemy: (k, o) => { AU.noise(0.11, 1400, 0.7, 0.42 * k, 'bandpass', 0, o); AU.tone(140, 0.06, 0.14 * k, 'square', 60, 0, null, o); },
+    sniper: (k, o) => { AU.noise(0.5, 1200, 0.5, 0.8 * k, 'lowpass', 0, Object.assign({ f2: 200 }, o)); AU.tone(70, 0.35, 0.4 * k, 'sine', 30, 0, null, o); AU.noise(0.9, 300, 0.3, 0.15 * k, 'lowpass', 0.08, o); },
+    turret: (k, o) => { AU.noise(0.06, 2200, 1, 0.3 * k, 'bandpass', 0, o); AU.tone(300, 0.04, 0.08 * k, 'square', 120, 0, null, o); },
+  };
+  // d : distance ; pan : position stéréo
+  AU.shot = function (w, d = 0, pan = 0) {
+    if (!this.c) return;
+    const k = d <= 0 ? 1 : 1 / (1 + d * 0.09);
+    (GUN[w] || GUN.enemy)(k, { pan, rv: d > 0 ? 0.6 : 0.25 });
+  };
+  AU.boom = function (d = 0, big) {
+    const k = 1 / (1 + d * 0.05);
+    this.noise(big ? 2.4 : 1.6, 600, 0.4, 0.9 * k, 'lowpass', 0, { brown: false, f2: 60, rv: 0.8 });
+    this.noise(big ? 3 : 2, 120, 0.3, 0.9 * k, 'lowpass', 0, { brown: true, rv: 0.5 });
+    this.tone(55, 0.8, 0.6 * k, 'sine', 25);
+    this.noise(0.08, 3000, 0.6, 0.3 * k, 'highpass');
+  };
+  AU.hit = function (head) { this.tone(head ? 1600 : 1100, 0.05, 0.12, 'square'); if (head) this.tone(2400, 0.06, 0.06, 'triangle', null, 0.02); };
+  AU.kill = function () { this.tone(520, 0.16, 0.14, 'square', 200); this.noise(0.12, 600, 1, 0.12, 'lowpass'); };
+  AU.hurt = function () { this.noise(0.18, 400, 0.8, 0.45, 'lowpass'); this.tone(90, 0.15, 0.2, 'sine', 50); };
+  AU.armorHit = function () { this.tone(2200, 0.05, 0.08, 'square', 1500); this.noise(0.08, 3500, 2, 0.12); };
+  AU.ricochet = function (d) { const k = 1 / (1 + d * 0.2); this.tone(2500 + Math.random() * 1500, 0.12, 0.05 * k, 'sine', 900 + Math.random() * 400); };
+  AU.impact = function (d, metal) { const k = 1 / (1 + d * 0.25); if (metal) this.tone(1800 + Math.random() * 600, 0.08, 0.05 * k, 'triangle', 900); else this.noise(0.05, 1800, 1, 0.08 * k); };
+  AU.door = function () { this.noise(0.6, 260, 0.6, 0.22, 'lowpass', 0, { rv: 0.3 }); this.tone(80, 0.5, 0.12, 'sawtooth', 50); };
+  AU.pick = function () { this.tone(880, 0.08, 0.13, 'triangle'); this.tone(1320, 0.14, 0.13, 'triangle', null, 0.07); };
+  AU.cash = function () { [1320, 1760, 2093].forEach((f, i) => this.tone(f, 0.09, 0.08, 'triangle', null, i * 0.05)); this.noise(0.15, 5000, 2, 0.05, 'bandpass', 0.05); };
+  AU.beep = function (ok) { this.tone(ok ? 1200 : 300, 0.1, 0.12, 'square'); };
+  AU.duck = function () { [660, 880, 990, 1320, 1760].forEach((f, i) => this.tone(f, 0.25, 0.14, 'triangle', null, i * 0.09)); };
+  AU.click = function () { this.tone(2000, 0.02, 0.08, 'square'); };
+  AU.empty = function () { this.tone(3000, 0.015, 0.1, 'square'); this.noise(0.02, 4000, 2, 0.08); };
+  AU.reload = function (t = 1) { this.noise(0.05, 3000, 2, 0.15); this.noise(0.06, 2000, 2, 0.16, 'bandpass', t * 0.45); this.tone(700, 0.03, 0.06, 'square', null, t * 0.8); };
+  AU.swap = function () { this.noise(0.08, 2500, 1.5, 0.1); };
+  AU.thunder = function () { this.noise(3, 90, 0.4, 0.8, 'lowpass', 0, { brown: true, rv: 0.6 }); this.noise(0.4, 1500, 0.5, 0.3, 'lowpass', 0, { f2: 100 }); };
+  AU.step = function (run, surf) {
+    const f = surf === 'metal' ? 2600 : surf === 'soft' ? 500 : 1100;
+    this.noise(run ? 0.07 : 0.05, f * (0.85 + Math.random() * 0.3), 1.2, run ? 0.05 : 0.03, 'bandpass');
+    if (surf === 'metal') this.tone(400 + Math.random() * 120, 0.05, 0.015, 'triangle');
+  };
+  AU.takedown = function () { this.noise(0.15, 300, 1, 0.3, 'lowpass'); this.tone(120, 0.12, 0.2, 'sine', 50); };
+  AU.alert = function () { this.tone(880, 0.09, 0.09, 'square'); this.tone(1320, 0.14, 0.09, 'square', null, 0.09); };
+  AU.sus = function () { this.tone(520, 0.12, 0.05, 'triangle', 620); };
+  AU.nadeBounce = function (d) { const k = 1 / (1 + d * 0.2); this.tone(900, 0.05, 0.08 * k, 'triangle', 500); };
+  AU.pin = function () { this.tone(1800, 0.04, 0.08, 'square'); this.noise(0.05, 4000, 2, 0.08, 'bandpass', 0.05); };
+  AU.scan = function () { this.tone(400, 0.6, 0.12, 'sine', 1600, 0, null, { att: 0.05 }); this.tone(800, 0.6, 0.06, 'sine', 3200, 0.05); };
+  AU.rage = function () { this.noise(0.6, 200, 0.5, 0.4, 'lowpass', 0, { brown: true }); this.tone(60, 0.6, 0.4, 'sawtooth', 120); };
+  AU.ping = function () { this.tone(1500, 0.12, 0.1, 'sine'); this.tone(2000, 0.15, 0.08, 'sine', null, 0.08); };
+  AU.heart = function () { this.tone(60, 0.12, 0.25, 'sine', 40); this.tone(55, 0.12, 0.2, 'sine', 38, 0.18); };
+  AU.laser = function () { this.tone(1200, 0.4, 0.06, 'sawtooth', 1150); };
+  AU.jam = function () { this.tone(200, 0.3, 0.15, 'sawtooth', 80); this.noise(0.3, 800, 1, 0.15); };
+  AU.engine = null;
+  // grondement continu (camion de la course-poursuite, rotor)
+  AU.loop = function (id, on, f, vol) {
+    if (!this.c) return;
+    this.loops = this.loops || {};
+    let L = this.loops[id];
+    if (on && !L) {
+      const c = this.c, s = c.createBufferSource(); s.buffer = this.bb; s.loop = true;
+      const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f;
+      const g = c.createGain(); g.gain.value = vol;
+      s.connect(fl); fl.connect(g); g.connect(this.sfx); s.start();
+      this.loops[id] = L = { s, fl, g };
+    } else if (!on && L) { try { L.s.stop(); } catch (e) {} delete this.loops[id]; }
+    else if (on && L) { L.fl.frequency.value = f; L.g.gain.value = vol; }
+  };
+  AU.siren = function (on) {
+    if (!this.c) return;
+    if (on && !this.sir) {
+      const c = this.c, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+      o.type = 'square'; o.frequency.value = 700; l.frequency.value = 1.2; lg.gain.value = 220;
+      l.connect(lg); lg.connect(o.frequency); g.gain.value = 0.025; o.connect(g); g.connect(this.sfx);
+      o.start(); l.start(); this.sir = { o, l };
+    } else if (!on && this.sir) { try { this.sir.o.stop(); this.sir.l.stop(); } catch (e) {} this.sir = null; }
+  };
+  AU.stopAll = function () { this.siren(false); for (const k in this.loops || {}) this.loop(k, false); };
+
+  /* ---------------------------------------------------------------- musique dynamique */
+  // tension : 0 calme, 1 soupçon, 2 combat. Gamme mineure, tempo qui monte avec la tension.
+  const SC = [0, 3, 5, 7, 10, 12];
+  AU.musicOn = function (style) {
+    if (!this.c || this.seq) return;
+    this.style = style || 0;
+    let step = 0, next = this.c.currentTime + 0.1, bar = 0;
+    const roots = [[45, 45, 41, 43], [40, 40, 36, 38], [42, 42, 38, 40], [47, 47, 43, 45]][this.style % 4];
+    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    this.seq = setInterval(() => {
+      if (!this.c) return;
+      const ten = this.tension;
+      const spb = ten >= 2 ? 0.115 : ten >= 1 ? 0.15 : 0.19;
+      while (next < this.c.currentTime + 0.35) {
+        const s = step % 16, d = next - this.c.currentTime;
+        const root = roots[bar % 4];
+        if (ten < 2) {
+          if (s === 0) { this.tone(mtof(root - 12), spb * 15, 0.2, 'sine', null, d, this.mus, { att: 0.4 }); this.tone(mtof(root + 7), spb * 15, 0.035, 'sawtooth', null, d, this.mus, { att: 0.8 }); }
+          if (s === 8 && Math.random() < 0.6) this.tone(mtof(root + 12 + SC[(Math.random() * SC.length) | 0]), spb * 6, 0.03, 'triangle', null, d, this.mus, { att: 0.05, rv: 0.6 });
+          if (ten >= 1 && s % 4 === 0) this.noiseM(0.03, 7000, d, 0.04);
+          if (ten >= 1 && s % 8 === 4) this.tone(mtof(root), spb * 2, 0.12, 'triangle', null, d, this.mus);
+        } else {
+          if (s % 4 === 0) { this.tone(110, 0.14, 0.45, 'sine', 40, d, this.mus); }
+          if (s % 8 === 4) this.noiseM(0.12, 1800, d, 0.16, 'bandpass');
+          if (s % 2 === 1) this.noiseM(0.025, 8000, d, 0.07);
+          const bl = [0, 0, 12, 0, 7, 0, 10, 12];
+          if (s % 2 === 0) this.tone(mtof(root - 12 + bl[(s / 2) % 8]), spb * 1.6, 0.16, 'sawtooth', null, d, this.mus);
+          if (s === 0 && bar % 2 === 0) this.tone(mtof(root + 12), spb * 12, 0.04, 'square', null, d, this.mus, { att: 0.1 });
+        }
+        next += spb; step++;
+        if (step % 16 === 0) bar++;
+      }
+    }, 100);
+  };
+  AU.noiseM = function (dur, f, delay, vol, type = 'highpass') {
+    const c = this.c, t = c.currentTime + delay;
+    const s = c.createBufferSource(); s.buffer = this.nb;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(this.mus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  };
+  AU.musicOff = function () { clearInterval(this.seq); this.seq = null; };
+})();
