@@ -25,6 +25,7 @@ node ../studio/tools/render.js --dir . --page partie-2.html --son son-2.wav --no
 ## Partie 3 : où va ce métro (60 s)
 
 - `partie-3.js` : utilise `film.js` et `partie-2.js`. Temps dans `T3`, un plan par fonction (`wagon`, `plan3`, `visage3`, `course`, `couloir`, `cabine`).
+- `visages.js` : les visages du personnage, fabriqués par `tools/visages.py` à partir de `../reflet/`. Ils sont rendus sans grain ni tramage.
 - `tools/voix3.py` : les annonces (Kokoro), enregistrées dans `voix/`. `tools/son3.py` : la bande-son.
 
 ```bash

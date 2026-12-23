@@ -9,8 +9,8 @@ const vn=(x,y,s)=>{const i=floor(x),j=floor(y),u=IO(x-i),v=IO(y-j);return mix(mi
 const T={rat:1,gronde:2.7,entre:4.5,gp1:5.7,gp1f:7,arret:8.3,ouvre:8.8,yeux:9.8,gp2:10.5,regard:11,gp2f:11.9,ferme:13.6,part:14.05,vide:15.7,etui:16.3,noir:17.3,gp3:16.1};
 
 /* ---------- pixels ---------- */
-let A=new Float32Array(N*3),E=new Float32Array(N),M=new Uint8Array(N),MK=0,CL=null; // CL : bornes [x0, x1] quand on est derrière une ouverture
-const px=(x,y,c,e=0)=>{x|=0;y|=0;if(x<0||y<0||x>=W||y>=H||CL&&(x<CL[0]||x>=CL[1]))return;const i=y*W+x;A[i*3]=c[0];A[i*3+1]=c[1];A[i*3+2]=c[2];E[i]=e;M[i]=MK};
+let A=new Float32Array(N*3),E=new Float32Array(N),M=new Uint8Array(N),MK=0,CL=null,NET=null; // NET : pixels à rendre tels quels, sans grain ni tramage (0 = aucun) ; CL : bornes [x0, x1] quand on est derrière une ouverture
+const px=(x,y,c,e=0)=>{x|=0;y|=0;if(x<0||y<0||x>=W||y>=H||CL&&(x<CL[0]||x>=CL[1]))return;const i=y*W+x;A[i*3]=c[0];A[i*3+1]=c[1];A[i*3+2]=c[2];E[i]=e;M[i]=MK;if(NET)NET[i]=0};
 const sale=(c,x,y,a)=>{const k=1+(h2(x,y,5)-.5)*a+(vn(x*.18,y*.18,6)-.5)*a*1.3;return[c[0]*k,c[1]*k,c[2]*k]};
 const rect=(x,y,w,h,c,e=0,a=0)=>{x=round(x);y=round(y);w=round(w);h=round(h);for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)px(i,j,a?sale(c,i-x,j-y,a):c,e)};
 const poly=(p,c,e=0,a=0)=>{let y0=1e9,y1=-1e9;for(const q of p){y0=min(y0,q[1]);y1=max(y1,q[1])}const ox=round(p[0][0]),oy=round(p[0][1]);for(let y=max(0,floor(y0));y<=min(H-1,y1);y++){const Y=y+.5,xs=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if(a[1]<=Y&&b[1]>Y||b[1]<=Y&&a[1]>Y)xs.push(a[0]+(Y-a[1])/(b[1]-a[1])*(b[0]-a[0]))}xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2)for(let x=round(xs[i]);x<round(xs[i+1]);x++)px(x,y,a?sale(c,x-ox,y-oy,a):c,e)}};
@@ -171,7 +171,7 @@ function frame(t){t=clamp(t,0,DUR-.001);const gp=t>=T.gp1&&t<T.gp1f||t>=T.gp2&&t
 /* crasse, grain, dérèglements, puis réduction à la palette */
 function sortie(t,gl,s,coupe){const f=floor(t*24),sx=round((h2(f,1,100)-.5)*2*s),sy=round((h2(f,2,100)-.5)*2*s)+(h2(f,3,100)>.965?1:0),D=IM.data;
   const ra=[];for(let i=0;i<3;i++)if(h2(floor(t*8),i,101)>.55)ra.push(floor(h2(floor(t*8),i,102)*W));
-  for(let y=0;y<H;y++){const bande=floor(y/(3+floor(h2(f,7,103)*9))),dec=gl&&h2(bande,f,104)<.42*gl?round((h2(bande,f,105)-.5)*46*gl):0;for(let x=0;x<W;x++){const X0=clamp(x+sx+dec,0,W-1),Y0=clamp(y+sy,0,H-1),j=(Y0*W+X0)*3,i=y*W+x,k=CR[i],n=(h2(x,y,f+200)-.5)*(9+gl*16),bd=BAY[(x&3)+4*(y&3)];
+  for(let y=0;y<H;y++){const bande=floor(y/(3+floor(h2(f,7,103)*9))),dec=gl&&h2(bande,f,104)<.42*gl?round((h2(bande,f,105)-.5)*46*gl):0;for(let x=0;x<W;x++){const X0=clamp(x+sx+dec,0,W-1),Y0=clamp(y+sy,0,H-1),j=(Y0*W+X0)*3,i=y*W+x,k=CR[i],nt=NET?NET[Y0*W+X0]:0;if(nt){const q=i*4;D[q]=nt>>16&255;D[q+1]=nt>>8&255;D[q+2]=nt&255;D[q+3]=255;continue}const n=(h2(x,y,f+200)-.5)*(9+gl*16),bd=BAY[(x&3)+4*(y&3)];
       const lum=(F[j]+F[j+1]+F[j+2])/3,am=9+min(26,lum*.32);let r=F[j]*k+n+bd*am,g=F[j+1]*k+n+bd*am,b=F[j+2]*k+n+bd*am;if(ra.includes(x)&&h2(y>>3,f,106)>.35){r+=20;g+=19;b+=15}if(dec&&gl>.5){r+=14}
       const c=PAL[LUT[clamp(r/8.2,0,31)<<10|clamp(g/8.2,0,31)<<5|clamp(b/8.2,0,31)]],q=i*4;D[q]=c[0];D[q+1]=c[1];D[q+2]=c[2];D[q+3]=255}}
   if(t>coupe)for(let q=0;q<D.length;q+=4)D[q]=5,D[q+1]=4,D[q+2]=6;

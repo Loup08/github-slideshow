@@ -7,6 +7,12 @@ const vac=(t,s)=>sin(t*5.1+s)*.6+sin(t*8.3+s*2)*.4; // le wagon qui brinquebale
 const COUPURES=[[T3.n1,.45],[T3.n2,.4],[T3.n3,.5],[T3.n4,.3]];
 const neon3=t=>{if(t>T3.avale&&t<T3.lumiere)return 0;if(t>T3.noir)return 0;for(const[a,d]of COUPURES)if(t>=a&&t<a+d)return 0;if(t>T3.lumiere)return IO(at(t,T3.lumiere,1.2))*(h2(floor(t*10),1,300)<.12?.7:.95);if(t>T3.yeux&&t<T3.visage)return .5;for(const[a,d]of[[7.9,.12],[17.9,.1],[20.2,.12],[22.6,.1]])if(t>a&&t<a+d)return .3;return .95+.05*sin(t*50)};
 
+/* ---------- les visages : du vrai pixel art, posé net au milieu de la crasse ---------- */
+NET=new Uint32Array(N);let CRAN=0; // CRAN : crans d'ombre en moins quand la lumière baisse
+const TEINTE=[.95,.92,.84],net=(x,y,p)=>{x=round(x);y=round(y);if(x<0||y<0||x>=W||y>=H)return;if(p[2]>p[0]&&p[0]<150){const g=(p[0]+p[1]+p[2])/3;p=[mix(p[0],g,.6)*1.08,mix(p[1],g,.6)*.94,mix(p[2],g,.6)*.92]}px(x,y,p);NET[y*W+x]=1<<24|round(p[0]*TEINTE[0])<<16|round(p[1]*TEINTE[1])<<8|round(p[2]*TEINTE[2])};
+/* x, y : milieu du haut du crâne ; z : taille d'un pixel */
+function visage(x,y,z,grand,o){const v=VISAGE(grand,o);for(let j=0;j<v.h;j++)for(let i=0;i<v.l;i++){let c=v.c[j*v.l+i];if(c<0)continue;if(!v.e[j*v.l+i])c=c-c%6+max(0,c%6+CRAN);for(let b=0;b<z;b++)for(let a=0;a<z;a++)net(x+(i-v.cx)*z+a,y+(j-v.cy)*z+b,v.COUL[c])}}
+
 /* ---------- le wagon, vu de face ---------- */
 const FEN=(x,y)=>y>=86&&y<166&&(x<34||x>=46&&x<134||x>=146);
 const WAG=(()=>{const a=new Float32Array(N*3),SA=A,SE=E;A=a;E=new Float32Array(N);
@@ -33,9 +39,8 @@ function assis(x,y,t,{tete=0,regard=0,blanc=0,peur=0}={}){MK=1;const P=(p,c,a=.4
   for(const s of[-1,1]){P([[s*5,-40],[s*16,-40],[s*14,-8],[s*6,-8]],JEAN.map(v=>v*.62));P([[s*2,-56],[s*19,-56],[s*21,-44],[s*18,-34],[s*6,-34],[s*2,-42]],JEAN.map(v=>v*1.12));P([[s*3,-12],[s*14,-12],[s*18,0],[s*3,0]],BOTTE,.3);line(x+s*4,y-1,x+s*17,y-1,[120,104,84])}
   P([[-13,-104-b],[13,-104-b],[21,-94-b],[25,-66],[23,-51],[-23,-51],[-25,-66],[-21,-94-b]],ORA,.5);line(x,y-100,x,y-53,[118,54,24]);for(let k=0;k<4;k++)px(x+2,y-92+k*12,[240,214,150]);
   for(const s of[-1,1]){P([[s*17,-96-b],[s*24,-84-b],[s*24,-62],[s*10,-52],[s*5,-58],[s*15,-68]],[176,90,34],.5);disc(x+s*6,y-54,4,CHAIR)}line(x-19,y-70,x-15,y-52,[120,56,26]);line(x+19,y-70,x+15,y-52,[120,56,26]);
-  const hx=x+tr+d*4,hy=y-118-b+d*11;disc(hx,hy,16,[214,122,50],0,18);disc(hx,hy+2,13,[128,58,26],0,14);disc(hx,hy+3,11,CHAIR,0,12);
-  for(let i=-10;i<=10;i++){const l=5+h2(i,2,317)*5+d*5;for(let k=0;k<l;k++)if(hypot(i,k-9)<13)px(hx+i,hy-8+k,[44,32,30])}
-  if(d<.5){for(const s of[-1,1]){const ex=hx+s*5;if(blanc>0){disc(ex,hy+3,3.4*blanc+.6,[255,250,226],1);for(let k=0;k<blanc*12;k++)px(ex+(s>0?1:-1),hy+6+k,[236,226,196],.9)}else if(mod(t+.4,2.7)<.1||tete<-.25)line(ex-2,hy+4,ex+2,hy+4,[70,40,34]);else{const g=peur?3:2;disc(ex,hy+3,g,[246,240,220],.25);rect(ex+round(regard*1.6),hy+2,2,3,[14,12,14])}}rect(hx-2+round(regard),hy+10,4,peur?3:1,[84,30,30])}else rect(hx-3,hy+12,3,1,[110,60,50]);MK=0}
+  const hx=x+tr+d*4,hy=y-118-b+d*11;disc(hx,hy,16,[214,122,50],0,18);disc(hx,hy+2,13,[128,58,26],0,14);visage(hx,hy-8,1,0,{yeux:d>=.5||tete<-.25?'ferme':blanc>0?'blanc':peur?'peur':mod(t+.4,2.7)<.1?'ferme':'normal',rx:peur?0:round(regard),bouche:'neutre'});
+  if(blanc>0&&d<.5)for(const s of[-1,1])for(let k=0;k<blanc*11;k++)px(hx+s*4+(s>0?1:-1),hy+6+k,[236,226,196],.9);MK=0}
 /* une ombre. tourne : la tête se penche vers le voyageur */
 function ombre(x,y,s,t,{yeux=0,tourne=0,debout=0,k=0}={}){const b=vac(t,k)*.8,hx=x+tourne*5*s,hy=y-(debout?168:114)*s+b+abs(tourne)*2,c=NOIRO;MK=3;disc(hx,hy,10*s,c,0,13*s);poly([[x-5*s,hy+9*s],[x+5*s,hy+9*s],[x+20*s,hy+24*s],[x+22*s,hy+66*s],[x+18*s,y],[x-18*s,y],[x-22*s,hy+66*s],[x-20*s,hy+24*s]],c);if(debout)membre([x+16*s,hy+26*s],[x+(k%2?20:-4)*s,68],62*s,62*s,k%2?1:-1,5*s,c);MK=0;if(yeux)oeil(round(hx+tourne*2),round(hy),max(2,round(4*s)),t,k),s>1&&!(mod(t+k*.37,3.1)<.1)&&[-1,1].forEach(z=>rect(hx+tourne*2+z*round(4*s)-1,hy,3,2,[255,250,225],1))}
 const FOULE=[[22,1,1.0],[158,2,1.02],[56,2,.98],[124,3,1.04]]; // place, vague d'arrivée, taille
@@ -75,18 +80,16 @@ function plan3(t){E.fill(0);M.fill(0);const cam=mix(-6+t*2-18,QZ-214,IO(at(t,T3.
   const I=t>T3.nom?(h2(floor(t*8),1,331)<.15?.6:1.05):.95;lum((x,y)=>{const k=I*clamp(1.16-hypot(x-96,y-110)/300,.12,1);return[k,k*.99,k*.86]})}
 
 /* ---------- le visage du voyageur ---------- */
+const palier3=(t,L)=>{let v=L[0][1];for(const[a,x]of L)if(t>=a)v=x;return v};
 function visage3(t){const q=floor(t*12)/12,u=at(t,T3.visage,3),jx=round((h2(floor(t*18),1,340)-.5)*2),X0=84+jx,Y0=round(sin(q*6)*1.5);E.fill(0);M.fill(0);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const m=.55+fb(x*.03,y*.03,341)*.6;px(x,y,y>40&&y<230&&x>6&&x<174?[20*m,30*m,32*m]:[92*m,110*m,104*m])}
   for(const[i,x]of[14,46,78,112,150].entries()){disc(x,78+h2(i,1,342)*20,15,NOIRO,0,19);poly([[x-8,92],[x+8,92],[x+30,122],[x+30,H],[x-30,H],[x-30,122]],NOIRO);const y=80+h2(i,1,342)*20;for(const s of[-1,1])disc(x+s*6,y,2,[255,250,226],1)}
   MK=1;const P=(p,c,a=.45)=>poly(p.map(v=>[X0+v[0],Y0+v[1]]),c,0,a);
   P([[-44,232],[44,232],[84,262],[96,330],[-96,330],[-84,262]],ORA,.5);line(X0,238,X0,320,[118,54,24],0,2);for(let i=0;i<4;i++)rect(X0+4,Y0+250+i*22,4,4,[240,214,150]);
   P([[0,44],[32,54],[56,86],[63,138],[56,192],[36,232],[-36,232],[-56,192],[-63,138],[-56,86],[-32,54]],[216,120,48],.5);P([[0,64],[28,74],[45,104],[49,146],[42,190],[24,222],[-24,222],[-42,190],[-49,146],[-45,104],[-28,74]],[96,44,24],.5);
-  P([[-36,108],[36,108],[41,140],[36,176],[20,206],[8,214],[-8,214],[-20,206],[-36,176],[-41,140]],CHAIR,.35);P([[-36,150],[-28,168],[-24,200],[-36,176]],[150,112,92],.3);
-  for(let i=0;i<46;i++){const a=-42+i*1.85,l=30+h2(i,1,343)*26;for(let k=0;k<l;k++)px(X0+a+sin(k*.09+i)*2.4,Y0+84+k,h2(i,2,343)>.6?[74,54,46]:[42,31,30])}
-  // les yeux glissent vers la droite, très lentement, puis restent bloqués
-  const rg=pose(q,[[0,[-1]],[28.5,[0]],[29.1,[.7]],[29.9,[1]]])[0],cl=t>28.9&&t<28.98,op=t>30.2?1.25:1;for(const s of[-1,1]){const ex=X0+s*19,ey=Y0+146;disc(ex,ey,13,[128,88,76],0,11*op);disc(ex,ey,11,[240,234,212],.22,cl?.7:8.5*op);if(!cl){const a=ex+rg*6;disc(a,ey,4.6,[88,112,60],.1);disc(a,ey,t>30.2?1.5:2.6,[8,7,9]);rect(a-3,ey-3,2,2,[255,255,240],1)}for(let i=0;i<3;i++)line(ex+s*(9-i),ey-3+i*3,ex+s*(4+i),ey-1+i,[190,60,50]);line(ex-10,ey+13,ex+9,ey+14,[142,98,84]);line(ex-s*9,ey-16*op,ex+s*10,ey-13*op,[50,36,32],0,3)}
-  line(X0-2,Y0+160,X0-5,Y0+176,[150,108,88],0,1);line(X0-5,Y0+176,X0+4,Y0+178,[132,88,74]);const o=1.5+at(t,30.1,.4)*6;disc(X0,Y0+193,8,[132,64,56],0,o+2);disc(X0,Y0+193,6,[34,14,18],0,o);if(o>4)rect(X0-4,Y0+193-o+1,9,2,[226,214,184]);
-  for(const[a,b]of[[-30,122],[27,166],[-24,182]]){const d=round(mod(t*7+a,18));rect(X0+a,Y0+b+d,2,4,[226,236,226],.4)}
+  // le visage, sur un col de pull sombre
+  P([[-15,182],[15,182],[20,196],[34,214],[30,236],[-30,236],[-34,214],[-20,196]],[58,54,58],.5);
+  const rg=palier3(t,[[0,-1],[28.5,0],[29.1,1],[29.9,2]]),cri=t>30.1;visage(X0,Y0+92,2,1,{yeux:cri||t>29.1?'peur':t>28.9&&t<28.98?'ferme':'normal',rx:rg,bouche:cri?'cri':t>29.1?'petite':'neutre',sourcil:t>29?-2:-1,sueur:t});
   // quelque chose se penche à son oreille
   MK=0;const cx=round(mix(232,152,IO(at(t,28.7,2.1)))),cy=round(146+(1-u)*14);disc(cx,cy,27,NOIRO,0,36);poly([[cx-6,cy+24],[cx+20,cy+20],[cx+60,cy+70],[cx+60,H],[cx-4,H],[cx-12,cy+80]],NOIRO);for(const s of[-1,1])disc(cx-7+s*8,cy-2,s<0?3:3.6,[255,250,226],1);if(t>30.1){const k=at(t,30.1,.3);for(let i=0;i<=26*k;i++)rect(cx-20+i,cy+14+round(sin(i/26*PI)*6),1,h2(i,1,344)>.4?4:2,[232,216,172],.9)}
   // buée
@@ -100,7 +103,8 @@ const BL=420,BANDE=(()=>{const c=new Float32Array(BL*H*3),SA=A,SE=E,SW=[];A=new 
     if(y===268||y===269)k=[24,22,22];if(y===66||y===67)k=[150,158,148];c.set(k,(y*BL+u)*3)}A=SA;E=SE;return c})();
 function coureur(x,y,ph,t){MK=1;const b=abs(sin(ph))*5,hy=y-46-b,sx=x+9,sy=y-78-b;const jambe=(p,c)=>{const f=[x+sin(p)*25,y-3-max(0,cos(p))*19];membre([x,hy],f,25,25,-1,6,c);poly([[f[0]-5,f[1]-4],[f[0]+3,f[1]-4],[f[0]+10,f[1]+1],[f[0]+9,f[1]+4],[f[0]-5,f[1]+4]],BOTTE)},bras=(p,c)=>{const m=[sx+sin(p)*22,sy+20-max(0,sin(p))*15];membre([sx,sy+4],m,16,16,1,5,c);disc(m[0],m[1],3.4,CHAIR)};
   jambe(ph+PI,JEAN.map(v=>v*.6));bras(ph,[140,70,28]);poly([[sx-8,sy-4],[sx+7,sy-4],[sx+10,sy+10],[x+10,hy+4],[x-8,hy+8],[x-22-sin(ph*2)*5,hy+7+cos(ph*2)*4],[x-14,hy-6],[sx-13,sy+8]],ORA,0,.5);jambe(ph,JEAN);bras(ph+PI,[190,100,38]);
-  const hx=sx+5,yy=sy-15;disc(hx-2,yy,13,[214,122,50],0,14);poly([[hx-14,yy-4],[hx-24,yy-2+sin(ph*2)*3],[hx-12,yy+8]],[190,100,38]);disc(hx+4,yy+2,9,CHAIR,0,10);rect(hx+12,yy+2,3,3,CHAIR);rect(hx+1,yy-9,11,6,[44,32,30]);disc(hx+8,yy,2,[246,240,220],.4);px(hx+9,yy,[10,8,10]);rect(hx+8,yy+7,4,3,[60,20,22]);MK=0}
+  const hx=sx+5,yy=sy-15;disc(hx-2,yy,13,[214,122,50],0,14);poly([[hx-14,yy-4],[hx-24,yy-2+sin(ph*2)*3],[hx-12,yy+8]],[190,100,38]);const K=[8,6,12],p2=[201,132,94],p1=[147,80,63],p3=[236,185,140],bl=[247,243,226],ch=[42,33,64];
+  ['...KKKKKKKK...','..KHHHHHHHHK..','.KHHHHHHHHHK..','.KHHhHHhHHhK..','.KHHSHHSSSSK..','.KHSSSSKKKKK..','.KSSSSSWWWKK..','.KsSSSSWKKWKK.','.KsSSSSWKKWSSK','.KssSSSSSSSSSK','..KsSSSSSSSKK.','..KsSSSSKKKK..','..KssSSKRRRK..','...KssSSKKKK..','...KKssSSSK...','.....KKKKK....'].forEach((l,b)=>[...l].forEach((q,a)=>{const c={K,H:ch,h:[95,80,128],S:p2,s:p1,W:bl,R:[201,38,50],L:p3}[q];if(c)net(hx-2+a,yy-7+b,c)}));MK=0}
 /* la créature au galop : tout en bras, bouche ouverte */
 function galop(x,y,ph,t){MK=1;const b=sin(ph*2)*5,hx=x+48,hy=y-72+b,c=PEAU;const pat=(ax,ay,p,r,l,k)=>{const f=[ax+16+sin(p)*46,y-max(0,cos(p))*30];const m=membre([ax,ay],f,l,l,k,r,c);for(const z of[-3,0,3])line(f[0],f[1],f[0]+7+z,f[1]+3-abs(z),OS);return m};
   pat(x-46,y-78-b,ph+2.4,3.4,52,-1);pat(x+20,y-82+b,ph+PI,3.4,54,-1);for(let i=0;i<=22;i++){const u=i/22,r=u<.45?13:u<.55?9:11;disc(mix(x-50,x+24,u),y-80-sin(u*PI)*12+mix(-b,b,u),r,sale(PEAU,i*4,3,.6),0,r)}for(let i=0;i<6;i++)line(x-24+i*8,y-96+b*.4,x-20+i*8,y-74,OS);
@@ -133,8 +137,8 @@ function couloir(t){const q=floor(t*15)/15,u=at(t,T3.face,T3.course2-T3.face),s=
   const X0=round(90+sin(q*5.7)*4),ph=q*11.5,Y0=round(250-abs(sin(ph))*7);const R=(p,c,a=.45)=>poly(p.map(v=>[X0+v[0],Y0+v[1]]),c,0,a);
   for(const z of[-1,1]){const l=max(0,sin(ph+(z>0?PI:0)));os(X0+z*9,Y0+8,X0+z*12,Y0+40-l*10,8,8,JEAN);os(X0+z*12,Y0+40-l*10,X0+z*10,Y0+78-l*34,7,6,JEAN.map(v=>v*(l>.3?.7:1)));disc(X0+z*10,Y0+80-l*34,8,BOTTE,0,l>.3?9:6)}
   R([[-16,-48],[16,-48],[25,-38],[24,-4],[30+sin(ph)*4,22],[-30+sin(ph)*4,22],[-24,-4],[-25,-38]],ORA,.5);line(X0,Y0-46,X0,Y0+20,[118,54,24],0,2);for(const z of[-1,1]){const l=sin(ph+(z>0?0:PI));const f=[X0+z*(22-l*8),Y0-14-l*16];membre([X0+z*21,Y0-38],f,20,20,-z,6.5,[190,100,38]);disc(f[0],f[1],5,CHAIR)}
-  const hy=Y0-68;disc(X0,hy,20,[214,122,50],0,22);disc(X0,hy+2,16,[112,50,24],0,18);disc(X0,hy+4,13.5,CHAIR,0,15);for(let i=-13;i<=13;i++)for(let j=0;j<7+h2(i,1,361)*6;j++)if(hypot(i,j-9)<16)px(X0+i,hy-10+j,[44,32,30]);const re=t>36.6&&t<37.3?1:0;for(const z of[-1,1]){disc(X0+z*6,hy+4,4,[246,240,220],.3,3.6);rect(X0+z*6-1+re*2,hy+3,2,3,[10,8,10])}disc(X0,hy+13,4,[50,16,20],0,3+abs(sin(ph))*1.6);rect(X0-2,hy+11,5,1,[226,214,184]);MK=0;
-  lum((x,y,i)=>{const z=Z[i];if(M[i]===1){const pl=hypot((x-X0)*.9,(y-(Y0-10))*.55)<52&&y>hy-24,b=!M[i-W]||!M[i-1]||!M[i+1]?.35:0;if(pl)return[1*clamp(1.1-(y-140)/330)+b,.98*clamp(1.1-(y-140)/330)+b*.6,.86*clamp(1.1-(y-140)/330)+b*.4];const g=exp(-hypot(x-cx,y-cy-24*h)/(30*h+8));return[.32+g*.95+b,.26+g*.22+b*.6,.24+g*.18+b*.5]}
+  const hy=Y0-70;disc(X0,hy,27,[214,122,50],0,30);disc(X0,hy+2,24,[112,50,24],0,27);visage(X0,hy-22,1,1,{yeux:'peur',bouche:'cri',sourcil:-2,sueur:t,rx:t>36.6&&t<37.3?2:0});MK=0;
+  lum((x,y,i)=>{const z=Z[i];if(M[i]===1){const pl=hypot((x-X0)*.9,(y-(Y0-10))*.55)<52&&y>hy-32,b=!M[i-W]||!M[i-1]||!M[i+1]?.35:0;if(pl)return[1*clamp(1.1-(y-140)/330)+b,.98*clamp(1.1-(y-140)/330)+b*.6,.86*clamp(1.1-(y-140)/330)+b*.4];const g=exp(-hypot(x-cx,y-cy-24*h)/(30*h+8));return[.32+g*.95+b,.26+g*.22+b*.6,.24+g*.18+b*.5]}
     const on=clamp((noirZ-z)*1.1+.2),k=(on*(.95/(1+z*.12))),g=.55*exp(-hypot(x-cx,y-cy)/(k*20+46))*(1-on);return[.02+k*.95+g,.02+k+g*.16,.025+k*.9+g*.14]})}
 
 /* ---------- la cabine : ce qu'il y a au bout de la ligne ---------- */
@@ -158,7 +162,7 @@ function cabine(t){const q=floor(t*15)/15,g=IO(at(t,T3.cotes,1.6)),u=at(t,T3.gue
   if(ferme>=1)F.fill(0)}
 
 const CHOCS3=[[T3.plan,.1,.5],[T3.suite,.14,.6],[T3.retour,.1,.5],...COUPURES.map(([a,d])=>[a+d,.1,.5]),[T3.visage,.12,.6],[30.1,.12,.5],[T3.course,.2,1],[T3.face,.14,.7],[T3.course2,.14,.7],[T3.porte,.12,.6],[T3.cabine,.14,.7],[T3.gueule,.2,.8],[T3.avale-.08,.1,1.2],[T3.leve,.16,.7],[T3.noir,.12,.6]];
-function frame3(t){t=clamp(t,0,D3-.001);let gl=0;for(const[a,d,g]of CHOCS3)if(t>=a&&t<a+d)gl=max(gl,g*(1-(t-a)/d*.6));
+function frame3(t){t=clamp(t,0,D3-.001);NET.fill(0);CRAN=t<T3.plan||t>=T3.retour&&t<T3.visage||t>=T3.avale?(v=>v<.05?-5:v<.35?-2:v<.6?-1:0)(neon3(t)):0;let gl=0;for(const[a,d,g]of CHOCS3)if(t>=a&&t<a+d)gl=max(gl,g*(1-(t-a)/d*.6));
   const p=t<T3.plan?wagon:t<T3.retour?plan3:t<T3.visage?wagon:t<T3.course?visage3:t<T3.face?course:t<T3.course2?couloir:t<T3.cabine?course:t<T3.avale?cabine:wagon;p(t);
   sortie(t,gl,t<T3.plan?.75:t<T3.retour?.5:t<T3.visage?.75:t<T3.course?.6:t<T3.cabine?1.7:t<T3.avale?.8+at(t,T3.gueule,3)*2.6:0,59.75)}
 window.FILM={dur:D3,sons:[],beats:T3,frame:frame3,ready:Promise.resolve(),jpg:t=>{frame3(t);return cv.toDataURL('image/jpeg',.96).split(',')[1]}};
