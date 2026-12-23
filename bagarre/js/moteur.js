@@ -10,7 +10,7 @@ async function degonfler(r) {
 }
 export function charger(url) {
   if (!cache.has(url)) cache.set(url, (async () => {
-    for (let essai = 0; ; essai++) { try { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return lire(await degonfler(r)); } catch (e) { if (essai > 2) { cache.delete(url); throw e; } await new Promise((k) => setTimeout(k, 400 * (essai + 1))); } }
+    for (let essai = 0; ; essai++) { try { const r = await fetch(globalThis.EXT ? url.replace('.bin', '.json') : url); if (!r.ok) throw new Error(url + ' ' + r.status); return lire(await degonfler(globalThis.EXT ? new Response(Uint8Array.from(atob((await r.json())[0]), (c) => c.charCodeAt(0))) : r)); } catch (e) { if (essai > 2) { cache.delete(url); throw e; } await new Promise((k) => setTimeout(k, 400 * (essai + 1))); } }
   })());
   return cache.get(url);
 }
