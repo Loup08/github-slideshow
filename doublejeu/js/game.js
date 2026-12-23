@@ -2596,7 +2596,7 @@
         return `<button class="mc ct${k === G.sel.i ? ' sel' : ''}" data-i="${k}"><img src="img/m_contract.jpg" alt=""><span class="duck">${'★'.repeat(o.tier)}${'☆'.repeat(3 - o.tier)}</span><span class="lbl"><small>Contrat n°${o.seed} · ${['', 'Facile', 'Sérieux', 'Gros coup'][o.tier]}</small><strong>${esc(d.name)}</strong><span class="sub">${esc(DJ.PROC.VARIANTS[d.variant])} · ${esc(d.bag)}</span></span></button>`;
       }).join('') + (host ? '<button class="mc reroll" data-i="r"><span class="lbl"><strong>↻ Nouveaux contrats</strong><small>Lou passe quelques coups de fil</small></span></button>' : '');
     } else if (G.sel.mode === 'duel') {
-      html = DU.CARTES.map((c, k) => `<button class="mc du${k === G.sel.i ? ' sel' : ''}" data-i="${k}"><img src="${c.img}" alt=""><span class="duck">🎯 au premier à 5</span><span class="lbl"><small>Duel de snipers</small><strong>${esc(c.name)}</strong><span class="sub">${esc(c.desc)}</span></span></button>`).join('');
+      html = DU.CARTES.map((c, k) => `<button class="mc du${k === G.sel.i ? ' sel' : ''}" data-i="${k}"><img src="${c.img}" alt=""><span class="duck">🎯 5</span><span class="lbl"><small>Au premier à 5</small><strong>${esc(c.name)}</strong><span class="sub">${esc(c.desc)}</span></span></button>`).join('');
     } else {
       html = DJ.PROC.ARENAS.map((a, k) => `<button class="mc${k === (G.sel.arena || 0) ? ' sel' : ''}" data-i="${k}"><img src="img/m_siege.jpg" alt=""><span class="duck">record : vague ${(pr.siege || [])[k] || 0}</span><span class="lbl"><small>Siège · vagues infinies</small><strong>${esc(a.name)}</strong></span></button>`).join('');
     }

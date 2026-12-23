@@ -245,7 +245,7 @@ body.duel.touch #hud.lu #bNade{display:flex!important;font-size:12px;width:58px;
 #bAb.lit{background:rgba(120,200,255,.45);border-color:#fff}
 body.cine :is(#xh,#pt,#lunette,#me,#ammo,.tb,#touch,#joyHint,#dirs){display:none!important}
 body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000}body.cine #hud::before{top:0}body.cine #hud::after{bottom:0}
-.mc.du .sub{white-space:normal}
+.mc.du .sub{white-space:normal}@media(max-height:520px){.missions:has(.mc.du){grid-template-columns:repeat(3,1fr)}.mc.du .lbl{padding:6px 8px}.mc.du .sub{font-size:12px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 @media (prefers-reduced-motion:reduce){#alarm,#mate.dn,#nadeWarn.on{animation:none}#toasts div{animation:none}}
 </style>
 </head>
