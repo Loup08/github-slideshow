@@ -19,7 +19,7 @@ class Scene(film.Film):
         for o in s.maillons: o.hide_render=False
         for o in s.portrait: o.hide_render=True
         for o,x in zip(s.jam,(-.13,.12)): o.location=(x,-1.95,.4); o.hide_render=False
-        s.goutte.hide_render=True; s.comb.parent=s.tel; s.comb.matrix_parent_inverse=Matrix(); s.comb.matrix_basis=s.repos; s.O['ToucheLecture'].location=s.touche0
+        s.goutte.hide_render=True; [setattr(q,'hide_render',True) for q in bpy.data.objects if q.name=='Filet']; s.comb.parent=s.tel; s.comb.matrix_parent_inverse=Matrix(); s.comb.matrix_basis=s.repos; s.O['ToucheLecture'].location=s.touche0
         for i,p in s.keys.items(): s.O[f'Touche{i}'].location=p
         h,c=E.heure(t),E.compte(t)
         for cur,txt,anc,hh,on in((s.h,h,'AncreHeure',.034,'Chiffres'),(s.c,c,'AncreCompteur',.015,'Compteur')):
@@ -261,8 +261,20 @@ class Scene(film.Film):
         u=out(42.3,43.5,t); y=-.95+1.75*u; s.base(E,t,1); L=s.lea_(t,(.05,y,0),0,peur=1.15,penche=-8*(1-u)-2,pitch=-6*(1-u),pas=math.pi*(1+np.interp(t,[42.3,42.39,42.71,43.45],[0,.2,1.2,2])),amp=.55*(1-u),bouche=.25,pup=.10,sway=(0,-.18*(1-u)),bras={'L':dict(but=V((.17,y-.33,1.24+.05*u)),F=(-.15,-.35,.93),K=(-.9,.1,.1),plie=30,bout='paume'),'R':dict(but=V((-.11,y-.31,1.20+.06*u)),F=(.15,-.35,.93),K=(.9,.1,.1),plie=24,bout='paume')}); s.lum_C(L,Dessous=4*(1-u)+1,Fond=14*s.lp); s.bosse(t,(.10,-1.44,1.30),(.05,y,1.24),30,(0,y-.13,s.ez),3.2,2.2)
     def panique(s,E,t): s.base(E,t,1); L=s.lea_(t,(0,0,0),0,peur=1.1,bouche=.12+.10*math.sin(t*9),br=math.sin(t*9),yaw=tr([[43.5,0],[44.5,0],[44.7,-20,1]],t)+2*dr(t,6,2),gx=tr([[44.45,0],[44.55,-16,1]],t),gy=tr([[44.5,0],[44.6,-5,1]],t),lid=cligne(t,[44.5]),pup=.11); s.lum_C(L); s.bosse(t,(.05,mix(-.80,-.88,(t-43.5)/1.5),s.ez+.01+.004*math.sin(t*9)),(.02,0,s.ez-.035),50,(0,-.13,s.ez),2.4,2.)
     def larme_(s,t,u):
-        dg=bpy.context.evaluated_depsgraph_get(); o=s.O['Corps'].evaluated_get(dg); e=s.O['OeilLea.L'].matrix_world.translation; r=s.lea.matrix_world.to_3x3(); x=e+r@V((.006,0,0)); z=e.z-.0135-.052*u; a=V((x.x,x.y,z))+r@V((.004*math.sin(u*5),-.2,0)); I=o.matrix_world.inverted(); ok,p,n,_=o.ray_cast(I@a,(I.to_3x3()@(r@V((0,1,0)))).normalized())
-        if ok: s.goutte.hide_render=False; s.goutte.location=o.matrix_world@p; g=.6+.4*math.sin(math.pi*min(1,u*1.4)); s.goutte.scale=(.0021*g,.0014*g,.0034*g)
+        """Une larme : la goutte, et la trace mouillée qu'elle laisse sur la joue."""
+        if 'Filet' not in bpy.data.objects:
+            m=bpy.data.materials.new('Larme2'); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; n.clear(); T=n.new('ShaderNodeBsdfTransparent'); T.inputs[0].default_value=(.95,.93,.92,1); G=n.new('ShaderNodeBsdfGlossy'); G.inputs['Roughness'].default_value=.16; G.inputs['Color'].default_value=(1,1,1,1); w=n.new('ShaderNodeLayerWeight'); w.inputs[0].default_value=.45; r=n.new('ShaderNodeMapRange'); r.inputs['To Min'].default_value=.26; r.inputs['To Max'].default_value=.62; x=n.new('ShaderNodeMixShader'); o=n.new('ShaderNodeOutputMaterial')
+            l.new(w.outputs['Facing'],r.inputs['Value']); l.new(r.outputs['Result'],x.inputs[0]); l.new(T.outputs[0],x.inputs[1]); l.new(G.outputs[0],x.inputs[2]); l.new(x.outputs[0],o.inputs[0]); s.goutte.data.materials[0]=m; s.goutte.visible_shadow=False
+            c=bpy.data.curves.new('Filet','CURVE'); c.dimensions='3D'; c.bevel_depth=.0011; c.bevel_resolution=4; c.materials.append(m); f=bpy.data.objects.new('Filet',c); f.visible_shadow=False; bpy.context.scene.collection.objects.link(f)
+        dg=bpy.context.evaluated_depsgraph_get(); o=s.O['Corps'].evaluated_get(dg); e=s.O['OeilLea.L'].matrix_world.translation; r=s.lea.matrix_world.to_3x3(); I=o.matrix_world.inverted(); f=bpy.data.objects['Filet']; f.hide_render=True; P=[]
+        for k in range(29):
+            v=u*k/28; a=V((e.x,e.y,e.z-.0135-.052*v))+r@V((.006+.004*math.sin(v*5),-.2,0)); ok,p,n,_=o.ray_cast(I@a,(I.to_3x3()@(r@V((0,1,0)))).normalized())
+            if ok: P.append(o.matrix_world@p)
+        if not P: return
+        g=.75+.25*math.sin(math.pi*min(1,u*1.4)); s.goutte.hide_render=u<=0; s.goutte.location=P[-1]; s.goutte.scale=(.0022*g,.0014*g,.0034*g)
+        if len(P)>3 and u>.03:
+            f.data.splines.clear(); q=f.data.splines.new('POLY'); q.points.add(len(P)-1); f.hide_render=False
+            for k,p in enumerate(P): q.points[k].co=(*p,1); q.points[k].radius=.45+.55*k/len(P)
     def larme(s,E,t):
         """La voix de maman. La vraie."""
         s.base(E,t,1); L=s.table_(t,peur=.85,pitch=5,yaw=2*dr(t,6),roll=3,gx=0,gy=-9,lid=max(cligne(t,[54.1,55.6]),.12),bouche=.05+.04*math.sin(t*5),pup=.23); s.larme_(t,sm(54.2,56.5,t)); s.lum_table(L,RougeLed=1.2,Visage=2.6*s.lp+1.4); s.cam_table(t,1.05,.5+.4*(t-53.6)/3)
