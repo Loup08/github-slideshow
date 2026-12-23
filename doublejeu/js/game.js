@@ -323,61 +323,34 @@
   /* ================================================================ course-poursuite : décor qui défile */
   let chaseW = null;
   const ROADY = -1.4;
+  // La Fuite : le camion est fixe, l'autoroute défile par tronçons de 72 m
   function setupChase(L) {
-    const g = new T.Group();
-    const cx = 8.5 * CELL, cz = 36;
-    // route
-    const rt = E.tex('road');
-    const rtex = rt.clone(); rtex.needsUpdate = true; rtex.wrapS = rtex.wrapT = T.RepeatWrapping; rtex.repeat.set(1, 30);
-    const road = new T.Mesh(new T.PlaneGeometry(26, 420), new T.MeshLambertMaterial({ map: rtex }));
-    road.rotation.x = -Math.PI / 2; road.position.set(cx, ROADY, cz); g.add(road);
-    const side = new T.Mesh(new T.PlaneGeometry(400, 420), new T.MeshLambertMaterial({ color: 0x0d0f14 }));
-    side.rotation.x = -Math.PI / 2; side.position.set(cx, ROADY - 0.05, cz); g.add(side);
-    // camion (cabine + plateau)
-    const tm = new T.MeshLambertMaterial({ vertexColors: true });
-    const truck = new T.Mesh(MD.merge([
-      [MD.BOX(7.6, 0.5, 17.6), 0x2a2d33, cx, -0.27, 38.75], [MD.BOX(7.7, 0.6, 0.2), 0xc8a020, cx, 0.25, 47.6], [MD.BOX(0.2, 0.55, 17.6), 0xc8a020, cx - 3.8, 0.25, 38.75], [MD.BOX(0.2, 0.55, 17.6), 0xc8a020, cx + 3.8, 0.25, 38.75],
-      [MD.BOX(6.6, 3.2, 6.8), 0x7a1a14, cx, 1.1, 26.2], [MD.BOX(6.2, 1.2, 0.1), 0x0a1018, cx, 1.9, 22.75], [MD.BOX(6.8, 0.4, 7), 0x222222, cx, -0.4, 26.2],
-      ...[[-3.1, 24], [3.1, 24], [-3.1, 33], [3.1, 33], [-3.1, 44], [3.1, 44]].map(([x, z]) => [MD.CYL(0.6, 0.6, 0.6, 12), 0x111111, cx + x, -0.85, z, 0, 0, Math.PI / 2]),
-    ]), tm);
-    g.add(truck);
-    // décor latéral (bâtiments + lampadaires) qui défile
-    const bG = new T.BoxGeometry(1, 1, 1); bG.translate(0, 0.5, 0);
-    const winT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0a0c12'; x.fillRect(0, 0, 64, 128); for (let j = 4; j < 124; j += 10) for (let i = 4; i < 60; i += 10) if (Math.random() < 0.4) { x.fillStyle = Math.random() < 0.7 ? '#ffcf80' : '#80b8ff'; x.fillRect(i, j, 6, 6); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
-    const NB = 36;
-    const bIM = new T.InstancedMesh(bG, new T.MeshLambertMaterial({ map: winT, emissive: 0xffffff, emissiveMap: winT, emissiveIntensity: 0.9 }), NB);
-    const NL = 16;
-    const pole = new T.InstancedMesh(new T.BoxGeometry(0.2, 7, 0.2).translate(0, 3.5, 0), new T.MeshLambertMaterial({ color: 0x30343a }), NL);
-    const head = new T.InstancedMesh(new T.BoxGeometry(1.4, 0.2, 0.5), new T.MeshBasicMaterial({ color: new T.Color(4, 2.8, 1.5) }), NL);
-    const glowM = new T.SpriteMaterial({ map: GFX.glowTex || null, color: 0xffb060, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.5 });
-    const items = [];
-    for (let i = 0; i < NB; i++) { const left = i % 2 === 0; items.push({ t: 'b', i, x: left ? cx - 16 - Math.random() * 10 : cx + 16 + Math.random() * 10, z: -150 + (i / 2 | 0) * 17, w: 6 + Math.random() * 8, h: 6 + Math.random() * 22, d: 8 + Math.random() * 6 }); }
-    for (let i = 0; i < NL; i++) items.push({ t: 'l', i, x: i % 2 ? cx - 11 : cx + 11, z: -150 + (i / 2 | 0) * 38 });
-    g.add(bIM, pole, head);
-    bIM.frustumCulled = pole.frustumCulled = head.frustumCulled = false;
-    void glowM;
-    chaseW = { group: g, road: rtex, items, bIM, pole, head, cx, cz, speed: 24, o: new T.Object3D(), pulse: 0 };
-    scene.add(g);
+    const g = new T.Group(), cx = 8.5 * CELL, cz = 36, LG = 72, NT = 5, R = Math.random;
+    const ca = A.objet('camion'); ca.position.set(cx, 0, 38.75); g.add(ca);
+    const mR = A.surface('route', { vc: true, env: GFX.env }), mH = A.surface('herbe', { vc: true, env: GFX.env }), mP = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMap: GFX.env }), mV = new T.MeshBasicMaterial({ map: A.pl, vertexColors: true, side: T.DoubleSide }); A.patche(mP, {});
+    // lumière au sol : flaque claire sous chaque lampadaire (tous les 36 m)
+    const cl = (x, z) => { const dz = ((((z % 36) + 36) % 36) - 18), d = Math.abs(Math.abs(x) - 11); return 0.4 + 1.9 * Math.exp(-(dz * dz) / 70 - (d * d) / 60); };
+    const plan = (x0, x1, nx, nz, y, k, m, f) => { const b = { p: [], n: [], u: [], c: [], i: [] }; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + ((x1 - x0) * i) / nx, z = (LG * j) / nz; b.p.push(x, y, z); b.n.push(0, 1, 0); b.u.push(x / k, -z / k); const v = cl(x, z) * f; b.c.push(v, v * 0.93, v * 0.82); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; b.i.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } return new T.Mesh(DJ.LX.geom(b), m); };
+    const tr = [];
+    for (let t = 0; t < NT; t++) {
+      const G_ = new T.Group(); G_.add(plan(-13, 13, 13, 24, 0, 4, mR, 1), plan(13, 90, 6, 12, -0.12, 3, mH, 0.8), plan(-90, -13, 6, 12, -0.12, 3, mH, 0.8));
+      const q = { p: [], n: [], c: [], u: [], i: [] }, tait = (x, z, w, l, k) => { const a = q.p.length / 3; q.p.push(x - w, 0.012, z, x + w, 0.012, z, x + w, 0.012, z + l, x - w, 0.012, z + l); for (let i = 0; i < 4; i++) { const v = 0.5 * cl(x, z + (i > 1 ? l : 0)); q.n.push(0, 1, 0); q.u.push(0, 0); q.c.push(v * k[0], v * k[1], v * k[2]); } q.i.push(a, a + 2, a + 1, a, a + 3, a + 2); };
+      for (let z = 0; z < LG; z += 4) for (const x of [-12.2, 12.2]) tait(x, z, 0.11, 4, [1, 1, 1]); for (let z = 1; z < LG; z += 12) for (const x of [-8.2, -4.3, 4.3, 8.2]) tait(x, z, 0.075, 4, [1, 1, 1]); G_.add(new T.Mesh(DJ.LX.geom(q), mP));
+      const as = new A.Assemblage(1e4); for (let z = 2; z < LG; z += 4) for (const s of [-1, 1]) as.pose('glissiere', s * 13.3, 0, z, s > 0 ? Math.PI : 0, 1, null, 'g');
+      for (const z of [18, 54]) for (const s of [-1, 1]) as.pose('lampadaire', s * 14.3, -0.1, z, 0, 1, null, 'g');
+      if (t === 1) as.pose('portique', 0, 0, 36, 0, 1, null, 'g'); if (t % 2 === 0) for (let i = 0; i < 7; i++) as.pose(R() < 0.6 ? 'pin' : 'cypres', (R() < 0.5 ? -1 : 1) * (18 + R() * 14), -0.1, R() * LG, R() * 6, 0.8 + R() * 0.5, null, 'g'); G_.add(as.finit());
+      // immeubles de part et d'autre
+      const b = { p: [], n: [], u: [], c: [], i: [] };
+      for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, w = 10 + R() * 9, d = 10 + R() * 8, h = 9 + R() * R() * 46, x = s * (34 + R() * 26), z = ((i + R() * 0.8) / 9) * LG, [cu, cv, cw, ch] = A.inf.planche['ville' + Math.floor(R() * 4)];
+        for (const [nx, nz, W, br] of [[-s, 0, d, 0.72], [0, 1, w, 0.5], [0, -1, w, 0.5]]) { const a = b.p.length / 3, tx = nz, tz = -nx; for (const [u, v] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { b.p.push(x + (nx * w) / 2 + tx * u * W, v * h - 0.2, z + (nz * d) / 2 + tz * u * W); b.n.push(0, 1, 0); b.u.push(cu + cw * (u + 0.5) * Math.min(1, W / 20), cv + ch * (1 - v * Math.min(1, h / 30))); b.c.push(br, br * 0.97, br); } b.i.push(a, a + 1, a + 2, a, a + 2, a + 3); } }
+      G_.add(new T.Mesh(DJ.LX.geom(b), mV)); G_.position.set(cx, ROADY, -190 + t * LG); g.add(G_); tr.push(G_);
+    }
+    chaseW = { group: g, tr, LG, NT, cx, cz, speed: 24, pulse: 0 }; L.group.add(g);
   }
   function updateChase(dt) {
-    const C = chaseW; if (!C) return;
-    C.road.offset.y += (C.speed * dt) / 14;
-    const o = C.o;
-    let near = 0;
-    for (const it of C.items) {
-      it.z += C.speed * dt;
-      if (it.z > 200) it.z -= 350;
-      o.position.set(it.x, ROADY, it.z); o.rotation.set(0, 0, 0);
-      if (it.t === 'b') { o.scale.set(it.w, it.h, it.d); o.updateMatrix(); C.bIM.setMatrixAt(it.i, o.matrix); }
-      else {
-        o.scale.set(1, 1, 1); o.updateMatrix(); C.pole.setMatrixAt(it.i, o.matrix);
-        o.position.set(it.x + (it.x < C.cx ? 0.6 : -0.6), ROADY + 7, it.z); o.updateMatrix(); C.head.setMatrixAt(it.i, o.matrix);
-        const d = Math.abs(it.z - P.z); if (d < 12) near = Math.max(near, 1 - d / 12);
-      }
-    }
-    C.bIM.instanceMatrix.needsUpdate = C.pole.instanceMatrix.needsUpdate = C.head.instanceMatrix.needsUpdate = true;
-    C.pulse += (near - C.pulse) * Math.min(1, dt * 8);
-    A.U.uGain.value = 1 + C.pulse * 1.5;
+    const C = chaseW; if (!C) return; let near = 0;
+    for (const t of C.tr) { t.position.z += C.speed * dt; if (t.position.z > 130) t.position.z -= C.LG * C.NT; for (const z of [18, 54]) { const d = Math.abs(t.position.z + z - P.z); if (d < 14) near = Math.max(near, 1 - d / 14); } }
+    C.pulse += (near - C.pulse) * Math.min(1, dt * 8); A.U.uGain.value = 0.6 + C.pulse * 0.9;
   }
 
   /* ================================================================ signaux, portes, états */
@@ -2046,7 +2019,8 @@
       if (R.fl && !R.down) A.lumiere(3, _fp.set(R.x, 1.4, R.z), FLC, 4, 24, _fd.set(-Math.sin(R.yaw), Math.sin(R.pitch) - 0.05, -Math.cos(R.yaw)).normalize(), 0.885); else A.eteint(3);
     }
     // pluie, ciel, mer
-    if (rain) { rain.position.set(P.x, 0, P.z); rain.position.y = -((W.t * 14) % 8); }
+    if (G.L.clarte) { const k = Math.max(0.3, Math.min(1.6, Math.pow(0.36 / (G.L.clarte(P.x, P.z) + 0.07), 0.65))); P.oeil = P.oeil ? P.oeil + (k - P.oeil) * Math.min(1, dt * 1.8) : k; }
+    if (rain) { rain.visible = !G.L.ceil[Math.floor(P.z / CELL) * G.L.W + Math.floor(P.x / CELL)]; rain.position.set(P.x, 0, P.z); rain.position.y = -((W.t * 14) % 8); }
     if (sky) { sky.position.set(camera.position.x, 0, camera.position.z); if (GFX.uCiel) GFX.uCiel.uT.value = W.t; }
     if (sea) { sea.material.uniforms.uCam.value.copy(camera.position); }
     if (G.L.th.rain) {
@@ -2780,8 +2754,8 @@
     if (rage) { tint[0] *= 1.12; tint[2] *= 0.9; }
     if (scan) { tint[2] *= 1.12; tint[0] *= 0.94; }
     GFX.render(scene, camera, vScene, vCam, {
-      exposure: (gr.exposure || 1) * (G.L.P.st.expo || 1), bloom: gr.bloom != null ? gr.bloom : 0.8, sat: (gr.sat || 1) * (P.down ? 0.25 : low ? 0.7 : 1), con: gr.con || 1.05,
-      tint, lift: gr.lift || [0, 0, 0], vig: (gr.vig || 0.5) + low * 0.25 + (P.down ? 0.4 : 0), dmg: Math.max(dmgV, low * 0.25), ab: dmgV * 0.8 + (rage ? 0.35 : 0), grain: 0.045, flash: Math.max(0, flashT) * 2,
+      exposure: (gr.exposure || 1) * (P.oeil || 1), bloom: 0.62 * (gr.bloom != null ? gr.bloom : 0.8), sat: (gr.sat || 1) * (P.down ? 0.25 : low ? 0.7 : 1), con: gr.con || 1.05,
+      tint, lift: gr.lift || [0, 0, 0], vig: (gr.vig || 0.5) + low * 0.25 + (P.down ? 0.4 : 0), dmg: Math.max(dmgV, low * 0.25), ab: dmgV * 0.8 + (rage ? 0.35 : 0), grain: 0.5 * 0.045, flash: Math.max(0, flashT) * 2,
     });
     // résolution dynamique si le téléphone rame
     fpsAcc += dt; fpsN++; fpsT += dt;

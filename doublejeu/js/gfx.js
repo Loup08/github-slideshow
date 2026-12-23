@@ -35,7 +35,7 @@
         void main(){vec2 d=vUv-.5;vec3 c;
           if(uAb>0.){vec2 o=d*uAb*dot(d,d)*4.;c=vec3(texture2D(tScene,vUv+o).r,texture2D(tScene,vUv).g,texture2D(tScene,vUv-o).b);}else c=texture2D(tScene,vUv).rgb;
           c+=(texture2D(tB1,vUv).rgb*.55+texture2D(tB2,vUv).rgb*.9)*uBloom;
-          c*=uExp*(1.+uFlash)*2.9;{float m=max(c.r,max(c.g,c.b));vec3 a=aces(c);float n=aces(vec3(m)).r;c=mix(a,c*(n/max(m,1e-4)),.45);}
+          c*=uExp*(1.+uFlash)*2.9;{float m=max(c.r,max(c.g,c.b));vec3 a=aces(c);float n=aces(vec3(m)).r;c=mix(a,c*(n/max(m,1e-4)),.25);}
           float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat);c=clamp(mix(c,c*c*(3.-2.*c),(uCon-1.)*2.2),0.,1.);c*=uTint;c+=uLift*(1.-c);
           float r=length(d*vec2(1.,.82));c*=1.-uVig*smoothstep(.32,.85,r);
           c=mix(c,vec3(.55,0.,0.),uDmg*smoothstep(.22,.75,r));

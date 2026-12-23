@@ -222,6 +222,12 @@
     };
     bloc(0, 0, SW, SH, 1); bloc(SW, 0, SW, SH, 1);
     for (let f = 0; f < nF; f++) bloc((f % col) * wx, SH + Math.floor(f / col) * wy, wx, wy, 1);
+    // raccord entre deux panneaux voisins du même mur
+    for (let f = 0; f < nF; f++) {
+      const x = D.faces[f * 4], z = D.faces[f * 4 + 1], dx = D.faces[f * 4 + 2], dz = D.faces[f * 4 + 3], X = x + (dx ? 0 : 1), Z = z + (dx ? 1 : 0); if (X >= W || Z >= H) continue; const g = fIdx[(Z * W + X) * 4 + dirI(dx, dz)]; if (g < 0) continue;
+      const lu = (q, a, b, c) => ((SH + Math.floor(q / col) * wy + b) * AW + (q % col) * wx + a) * 3 + c, n = Math.floor(wx / 2);
+      for (let b = 0; b < wy; b++) for (let c = 0; c < 3; c++) { const d = (F[lu(g, 0, b, c)] - F[lu(f, wx - 1, b, c)]) / 2; for (let a = 0; a < n; a++) { const k = 1 - a / n, p = lu(f, wx - 1 - a, b, c), q = lu(g, a, b, c); F[p] = Math.max(0, F[p] + d * k); F[q] = Math.max(0, F[q] - d * k); } }
+    }
     // étend les valeurs dans les murs et sous les objets (interpolation propre aux bords)
     const etend = (x0, it) => {
       for (let t = 0; t < it; t++) { const add = []; for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) { const k = j * AW + x0 + i; if (M[k] === 1) continue; let R = 0, G = 0, B = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= SW || q >= SH) continue; const m = q * AW + x0 + p; if (M[m] !== 1) continue; R += F[m * 3]; G += F[m * 3 + 1]; B += F[m * 3 + 2]; n++; } if (n) add.push(k, R / n, G / n, B / n, M[k]); } if (!add.length) break; for (let q = 0; q < add.length; q += 5) { const k = add[q], s = add[q + 4] === 2 ? 0.72 : 1; F[k * 3] = add[q + 1] * s; F[k * 3 + 1] = add[q + 2] * s; F[k * 3 + 2] = add[q + 3] * s; M[k] = 1; } }

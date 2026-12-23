@@ -30,17 +30,17 @@
 
   /* ---------------------------------------------------------------- styles */
   const S = (LX.S = {
-    docks: { sol: { '.': ['beton'], ':': ['asphalte', { mouille: 0.95 }] }, plaf: { '.': 'tole' }, mur: { '=': ['brique', 'brique'] }, conteneurs: true, lampe: { n: 'suspension', c: 0xffb46a, i: 9 }, ext: { c: 0xffa85a, i: 26 }, appoint: 0,
+    docks: { sol: { '.': ['beton'], ':': ['asphalte', { mouille: 0.95 }] }, plaf: { '.': 'tole' }, mur: { '=': ['brique', 'brique'] }, conteneurs: true, lampe: { n: 'suspension', c: 0xffc890, i: 15 }, ext: { c: 0xffa85a, i: 26 }, appoint: 0,
       ciel: [0.028, 0.038, 0.062], lune: 0.16, fond: 0.004, porte: { metal: 'porte_metal', gate: 'porte_grille' }, etagere: 'etagere1', bureau: ['bureau0'], pilier: 'pilier_beton', bazar: ['palette', 'cartons', 'cables', 'poubelle'], loin: 'port', expo: 1.25 },
-    bank: { sol: { '.': ['granito', { reflet: 1 }], ',': ['damier', { reflet: 1 }], ':': ['asphalte', { mouille: 0.6 }] }, plaf: { '.': 'faux_plafond', ',': 'caissons' }, mur: { '#': ['banque', 'ville'], '=': ['banque', 'ville'] }, murB: 'bureau', lampe: { n: 'lustre', c: 0xffcf90, i: 15 }, lampeB: { n: 'plafonnier', c: 0xfff0dc, i: 10 }, ext: { c: 0xffb468, i: 24 }, appoint: 1,
+    bank: { sol: { '.': ['granito', { reflet: 1 }], ',': ['damier', { reflet: 1 }], ':': ['asphalte', { mouille: 0.6 }] }, plaf: { '.': 'faux_plafond', ',': 'caissons' }, mur: { '#': ['banque', 'ville'], '=': ['banque', 'ville'] }, murB: 'bureau', lampe: { n: 'lustre', c: 0xffd8a8, i: 11 }, lampeB: { n: 'plafonnier', c: 0xfff0dc, i: 10 }, ext: { c: 0xffb468, i: 24 }, appoint: 1,
       ciel: [0.03, 0.036, 0.055], lune: 0.1, fond: 0.006, porte: { wood: 'porte_bois', vault: 'porte_coffre', gate: 'porte_grille', metal: 'porte_metal', gold: 'porte_or' }, etagere: 'etagere0', comptoir: true, bureau: ['bureau0', 'bureau0b'], pilier: 'colonne', bazar: ['plante', 'papiers', 'poubelle'], deco: { tableau: 0.16, applique: 0.2 }, facade: 'pierre', loin: 'ville', expo: 1.0 },
     casino: { sol: { '.': ['parquet', { reflet: 1 }], ',': ['moquette'], ':': ['asphalte', { mouille: 0.8 }] }, plaf: { '.': 'plafond_nuit', ',': 'plafond_nuit' }, mur: { '#': ['casino', 'ville'], '=': ['casino_or', 'ville'] }, lampe: { n: 'lustre', c: 0xffb070, i: 17 }, ext: { c: 0xff9ad0, i: 22 }, appoint: 1,
       ciel: [0.045, 0.026, 0.06], lune: 0.08, fond: 0.006, porte: { gold: 'porte_or', vault: 'porte_coffre', gate: 'porte_grille', metal: 'porte_metal', wood: 'porte_bois' }, etagere: 'etagere1', comptoir: true, bureau: ['bureau0c'], pilier: 'colonne', bazar: ['plante', 'poubelle', 'cartons'], deco: { tableau: 0.1, applique: 0.32 }, facade: 'pierre', loin: 'ville', expo: 1.05 },
     museum: { sol: { '.': ['parquet', { reflet: 1 }], ',': ['parquet', { reflet: 1 }], ':': ['asphalte', { mouille: 0.5 }] }, plaf: { '.': 'platre', ',': 'platre' }, mur: { '#': ['musee', 'ville'], '=': ['musee_rouge', 'ville'] }, lampe: { n: 'plafonnier', c: 0xeef0ff, i: 15 }, ext: { c: 0xffc890, i: 22 }, appoint: 1,
       ciel: [0.026, 0.036, 0.062], lune: 0.12, fond: 0.006, porte: { wood: 'porte_bois', gate: 'porte_grille', vault: 'porte_coffre', metal: 'porte_metal', gold: 'porte_or' }, etagere: 'etagere1', bureau: ['bureau0'], pilier: 'colonne', bazar: ['plante', 'cartons'], deco: { tableau: 0.62, applique: 0 }, facade: 'pierre', loin: 'ville', expo: 0.95 },
-    datacenter: { sol: { '.': ['dalle_tech', { reflet: 1 }], ',': ['caillebotis'], ':': ['asphalte', { mouille: 0.5 }] }, plaf: { '.': 'beton_sombre' }, mur: { '#': ['tech', 'ville_beton'], '=': ['tech', 'ville_beton'] }, lampe: { n: 'plafonnier', c: 0x9fd4ff, i: 9 }, ext: { c: 0xc0dcff, i: 20 }, appoint: 0.7,
+    datacenter: { sol: { '.': ['dalle_tech', { reflet: 1 }], ',': ['caillebotis'], ':': ['asphalte', { mouille: 0.5 }] }, plaf: { '.': 'beton_sombre' }, mur: { '#': ['tech', 'ville_beton'], '=': ['tech', 'ville_beton'] }, lampe: { n: 'plafonnier', c: 0xa8d8ff, i: 17 }, ext: { c: 0xc0dcff, i: 20 }, appoint: 0.7,
       ciel: [0.02, 0.028, 0.045], lune: 0.08, fond: 0.006, porte: { metal: 'porte_metal', vault: 'porte_coffre', gate: 'porte_grille', wood: 'porte_metal', gold: 'porte_or' }, etagere: 'serveurs', bureau: ['bureau2'], pilier: 'pilier_beton', bazar: ['cables', 'cables', 'cartons'], deco: {}, facade: 'beton', loin: 'ville', chemins: true, expo: 1.2 },
-    villa: { sol: { '.': ['marbre', { reflet: 1 }], ',': ['damier', { reflet: 1 }], ':': ['dalles', { mouille: 1 }], h: ['herbe'] }, plaf: { '.': 'caissons', ',': 'caissons' }, mur: { '#': ['villa', 'villa_ext'], '=': ['haie', 'haie'] }, lampe: { n: 'lustre', c: 0xffc27a, i: 16 }, ext: { c: 0xffb060, i: 22 }, appoint: 0.8, haieH: 2.7,
+    villa: { sol: { '.': ['marbre', { reflet: 1 }], ',': ['damier', { reflet: 1 }], ':': ['dalles', { mouille: 1 }], h: ['herbe'] }, plaf: { '.': 'caissons', ',': 'caissons' }, mur: { '#': ['villa', 'villa_ext'], '=': ['haie', 'haie'] }, lampe: { n: 'lustre', c: 0xffd09a, i: 9 }, ext: { c: 0xffb060, i: 22 }, appoint: 0.8, haieH: 2.7,
       ciel: [0.045, 0.055, 0.085], lune: 0.12, fond: 0.005, porte: { wood: 'porte_bois', vault: 'porte_coffre', gate: 'porte_grille', metal: 'porte_metal', gold: 'porte_or' }, etagere: 'etagere0', bureau: ['bureau0'], pilier: 'colonne', bazar: ['plante'], deco: { tableau: 0.3, applique: 0.2 }, dehors: ['applique'], toit: 'tuile', loin: 'colline', expo: 1.1 },
     island: { sol: { '.': ['beton', { mouille: 0.35 }], ':': ['sable'], h: ['herbe'] }, plaf: { '.': 'beton_sombre' }, mur: { '#': ['bunker', 'roche'], '=': ['haie', 'haie'] }, lampe: { n: 'plafonnier', c: 0xffd8a0, i: 11 }, ext: { c: 0xffa858, i: 20 }, appoint: 0.6, haieH: 3.0,
       ciel: [0.075, 0.075, 0.12], lune: 0.3, fond: 0.005, porte: { metal: 'porte_metal', vault: 'porte_coffre', gate: 'porte_grille', wood: 'porte_metal', gold: 'porte_or' }, etagere: 'etagere1', bureau: ['bureau0c'], pilier: 'pilier_beton', bazar: ['caisse_ravit', 'cartons', 'cables'], deco: {}, loin: 'mer', expo: 1.15 },
@@ -56,7 +56,7 @@
     const fab = (n, L) => {
       const b = {};
       for (const [w, h, d, x, y, z, slot, te = 0xffffff] of L) {
-        const k = slot === 'lum' ? 'lum' : 'couches', g = new T.BoxGeometry(w, h, d), r = (b[k] = b[k] || { p: [], n: [], u: [], c: [], k: [], i: [], nv: 0 }), c = new T.Color(te); if (k === 'lum') c.multiplyScalar(3.4);
+        const k = slot === 'lum' ? 'lum' : 'couches', g = new T.BoxGeometry(w, h, d), r = (b[k] = b[k] || { p: [], n: [], u: [], c: [], k: [], i: [], nv: 0 }), c = new T.Color(te); if (k === 'lum') c.multiplyScalar(2);
         const P = g.attributes.position, N = g.attributes.normal, t = k === 'lum' ? 1 : A.taille(slot), co = A.inf.couches.indexOf(slot);
         for (let i = 0; i < P.count; i++) { const px = P.getX(i) + x, py = P.getY(i) + y, pz = P.getZ(i) + z, nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); r.p.push(px, py, pz); r.n.push(nx, ny, nz); r.c.push(c.r, c.g, c.b); r.k.push(co < 0 ? 0 : co); if (Math.abs(ny) > 0.5) r.u.push(px / t, pz / t); else if (Math.abs(nx) > 0.5) r.u.push(pz / t, py / t); else r.u.push(px / t, py / t); }
         for (const q of g.index.array) r.i.push(q + r.nv); r.nv += P.count;
@@ -156,10 +156,10 @@
           const te = TE[Math.floor(R() * TE.length)], inv = R() < 0.5;
           for (let i = 0; i < n; i++) {
             const X = hor ? x + i : x, Z = hor ? z : z + i; pris[Z * W + X] = 1;
-            const deb = i === 0, fin = i === n - 1; let nm = 'conteneur_milieu', r = hor ? PI / 2 : 0;
-            // extrémité vers -z du modèle ; hor : -z → -x
-            if (n === 1) { nm = 'conteneur_porte'; const o = L.openDir(X, Z); r = face(o[0], o[1]); }
-            else if (deb || fin) { nm = (deb ? !inv : inv) ? 'conteneur_porte' : 'conteneur_bout'; r = hor ? (deb ? PI / 2 : -PI / 2) : deb ? 0 : PI; }
+            const deb = i === 0, fin = i === n - 1; let nm = 'conteneur_milieu', r = hor ? 0 : PI / 2;
+            // le modèle est couché le long de x, extrémité fermée vers -x
+            if (n === 1) { nm = 'conteneur_porte'; const o = L.openDir(X, Z); r = Math.atan2(o[1], -o[0]); pose('conteneur_bout', cen(X), e * 2.62, cen(Z), r + PI, [0.98, 0.999, 0.998], te); }
+            else if (deb || fin) { nm = (deb ? !inv : inv) ? 'conteneur_porte' : 'conteneur_bout'; r = hor ? (deb ? 0 : PI) : deb ? -PI / 2 : PI / 2; }
             pose(nm, cen(X), e * 2.62, cen(Z), r, [0.985, 1, 1], te);
           }
         }
@@ -168,7 +168,7 @@
         let a = 1, b = 1; while (c0(x + a, z) && a < 5) a++; while (c0(x, z + b) && b < 5) b++;
         const lib = (n, hor) => n; if (a >= b) cont(x, z, lib(a), true); else cont(x, z, lib(b), false);
       }
-      for (const e of L.ents) if (e.t === 'fake') { const o = L.openDir(e.cx, e.cz); P.cont.push([e, face(o[0], o[1])]); }
+      for (const e of L.ents) if (e.t === 'fake') { const o = L.openDir(e.cx, e.cz); P.cont.push([e, Math.atan2(o[1], -o[0])]); }
     }
 
     /* lampes */
@@ -317,7 +317,7 @@
       }
       for (const seg of PROFILS[nm]) {
         const b = bac(R, seg.s), k = seg.s === 'lum' ? 1 : A.taille(seg.s), te = new T.Color(seg.t);
-        if (seg.s === 'lum') te.multiplyScalar(3);
+        if (seg.s === 'lum') te.multiplyScalar(1.7);
         for (let q = 0; q < seg.p.length - 1; q++) {
           let [y0, o0] = seg.p[q], [y1, o1] = seg.p[q + 1]; if (y0 < 0) y0 += h; if (y1 <= 0) y1 += h; if (y1 - y0 < 1e-4 && Math.abs(o1 - o0) < 1e-4) continue;
           const l = Math.hypot(y1 - y0, o1 - o0) || 1, nn = [(dx * (y1 - y0)) / l, -(o1 - o0) / l, (dz * (y1 - y0)) / l], a = b.p.length / 3;

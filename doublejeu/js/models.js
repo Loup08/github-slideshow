@@ -83,7 +83,7 @@
   function matiere(src, ecl, monde) { // matériau PBR issu de Blender, éclairé par les sondes
     if (src.name.startsWith('lueur')) { const c = src.emissive.clone(); const m = new T.MeshBasicMaterial({ color: c.multiplyScalar(src.name === 'lueur' ? 3.2 : 2.6) }); m.userData.partage = true; return m; }
     const m = new T.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: src.roughness, metalness: src.metalness, color: src.color, envMap: DJ.GFX.envL || DJ.GFX.env });
-    A.patche(m, { monde, ecl }); m.userData.partage = true; mats.push(m); return m;
+    if (ecl) m.color.multiplyScalar(1.4); A.patche(m, { monde, ecl }); m.userData.partage = true; mats.push(m); return m;
   }
   MD.majEnv = (e) => { DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
   MD.oublie = () => { mats.length = 0; for (const k in armeM) delete armeM[k]; };
@@ -123,7 +123,7 @@
   const vise = (u, n, w, dt, v = 7) => { const c = u.poids[n] || 0, k = c + (w - c) * Math.min(1, dt * v), a = u.act[n]; if (!a) return; u.poids[n] = k < 0.004 && !w ? 0 : k; if (u.poids[n] > 0) { if (!a.isRunning() && !a._un) a.play(); a.setEffectiveWeight(u.poids[n]); } else if (a.isRunning()) a.stop(); };
   // st : { mv (0..1), dead, deadT, pitch, carry, rage, aim, down, rel }
   MD.anim = function (g, dt, st) {
-    const u = g.userData; if (!u.root) return animOther(g, dt, st);
+    const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
     // couleur d'impact / rage
     if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.5, 0.03, 0.01); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
     if (!u.mix) return;
@@ -208,7 +208,7 @@
     const pi = {}; for (const c in P) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
     const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
     if (FP[look]) {
-      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, null, MD.monde); o.frustumCulled = false; } });
+      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) mt[n].color.setScalar(0.62); } o.material = mt[n]; o.frustumCulled = false; } });
       u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
     }
     return g;

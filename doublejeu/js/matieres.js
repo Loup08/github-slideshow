@@ -212,7 +212,7 @@
     A.inf.couches.forEach((k, i) => { A.met.value[i] = A.inf.mat[k].m; }); A.met.value[n] = 0;
   }
   const mats = {};
-  const LUMI = 3.4;
+  const LUMI = 2.0;
   // clés : couches, planche, ecran, tableaux, feuilles, verre, cristal, lum
   A.matObjet = function (k, monde) {
     const key = k + (monde ? '@' : ''); if (mats[key]) return mats[key];
@@ -328,8 +328,10 @@
       let nb = 0; const pas = (p) => p.then((x) => { nb++; avance && avance(0.1 + nb * 0.16); return x; });
       const [pl, tb, fe, , ob] = await Promise.all([pas(at('planche', A.q >= 1 ? 1 : 0.5)), pas(at('tableaux', A.q >= 1 ? 1 : 0.5)), pas(at('feuilles', 1)), pas(couches()), pas(A.modele('objets'))]);
       A.pl = pl; A.tb = tb; A.fe = fe; for (const t of [pl, tb, fe]) t.flipY = false;
-      const parse = (n, nom) => { const L = []; n.children.forEach((c) => { if (c.isMesh) L.push(c); }); if (n.isMesh) L.push(n); n.updateWorldMatrix(true, false); if (L.length) OBJ[nom] = { b: extrait(L), pos: n.getWorldPosition(new T.Vector3()) }; };
-      ob.scene.traverse((n) => { if (n.name && !n.isMesh) parse(n, n.userData.name || n.name); else if (n.isMesh && n.parent && !(n.parent.children.length > 1 && n.parent.name && OBJ[n.parent.userData.name || n.parent.name])) { const nm = n.userData.name || n.name; if (!OBJ[nm]) parse(n, nm); } });
+      // un nœud du fichier = un objet ; ses enfants sans nœud propre sont ses matières
+      const as = ob.parser.associations, noeud = (n) => (as.get(n) || {}).nodes !== undefined;
+      ob.scene.updateMatrixWorld(true);
+      ob.scene.traverse((n) => { if (!noeud(n)) return; const L = n.isMesh ? [n] : n.children.filter((c) => c.isMesh && !noeud(c)); if (L.length) OBJ[n.userData.name || n.name] = { b: extrait(L), pos: n.getWorldPosition(new T.Vector3()) }; });
       A.pret = true; avance && avance(1);
     })();
     init.catch(() => { init = null; });

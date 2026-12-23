@@ -105,7 +105,7 @@
     for (const k in st.sol) sl.push(st.sol[k][0]); for (const k in st.plaf) sl.push(st.plaf[k]);
     const L = layout(M); LX.plan(L); L.faces = LX.faces(L);
     const prof = new Set(L.faces.map((f) => LX.profil(L, f))); for (const p of prof) { if (p === 'conteneur') continue; if (p === 'haie' || p === 'roche') sl.push(p); else sl.push(...LX.matsProfil(p)); }
-    sl.push('acier'); if (st.facade) sl.push('bossage'); if (st.toit) sl.push('ocre', 'tuile'); if (st.loin === 'colline') sl.push('carrelage'); if (st.loin === 'route') sl.push('route');
+    sl.push('acier'); if (st.facade) sl.push('bossage'); if (st.toit) sl.push('ocre', 'tuile'); if (st.loin === 'colline') sl.push('carrelage'); if (st.loin === 'route') sl.push('route', 'herbe');
     const slots = [...new Set(sl)].filter((s) => s !== 'lum');
     A.libere(slots); let n = 0; const tot = slots.length + 1; const pas = (p) => p.then((r) => { n++; av(0.3 + (0.4 * n) / tot, 'Matières'); return r; });
     const kinds = new Set(looks || []); L.enemies.forEach((e) => kinds.add(e.kind)); JSON.stringify([M.stages, M.reinf, M.type === 'siege' || M.contract ? 'ghnqwoB' : '', M.type === 'chase' ? 'm' : ''], (k, v) => { if (k === 'kind' && typeof v === 'string') for (const c of v) kinds.add(c); return v; }); if (M.type === 'siege' || M.contract) for (const c of 'ghnqwB') kinds.add(c); if (M.type === 'chase') kinds.add('m');
@@ -252,7 +252,9 @@
       for (const s in mu.G) { const m = new T.Mesh(LX.geom(mu.G[s]), (ms[s] = mat(s))); m.matrixAutoUpdate = false; L.group.add(m); }
       L.murEnt = (e) => { const g = new T.Group(), q = mu.EN.get(e); if (q) for (const s in q) { const b = LX.geom(q[s]); b.translate(-e.x, 0, -e.z); g.add(new T.Mesh(b, ms[s] || (ms[s] = mat(s)))); } return g; };
       L.group.add(LX.etages(L));
-      L.lmTex = lm;
+      L.lmTex = lm; pelouse(L);
+      // clarté du lieu à un endroit donné : l'œil s'y adapte
+      L.clarte = (x, z) => { const i = (Math.max(0, Math.min(H - 1, Math.floor(z / CELL))) + H) * W * 4 + Math.max(0, Math.min(W - 1, Math.floor(x / CELL))), f = T.DataUtils.fromHalfFloat; return 0.3 * f(R.sonde[i * 4]) + 0.5 * f(R.sonde[i * 4 + 1]) + 0.2 * f(R.sonde[i * 4 + 2]); };
     } else {
       // course-poursuite : éclairage uniforme
       const s = new Uint16Array(4 * 2 * 4), hf = T.DataUtils.toHalfFloat, a = [0.3, 0.27, 0.34], y = [0.2, 0.17, 0.2]; for (let i = 0; i < 8; i++) for (let c = 0; c < 3; c++) s[i * 4 + c] = hf([a[c], 0, y[c], 0][i % 4]);
@@ -271,6 +273,14 @@
     let tv = 0; const dl = [9, 16, 26][A.q] || 16;
     L.anim.push((dt) => { tv -= dt; if (tv <= 0) { tv = 0.18; asm.maj(E.cam.x, E.cam.z, dl); visibles(L, asm); } });
     return L;
+  }
+  // pelouses : vrais brins d'herbe
+  function pelouse(L) {
+    const { W, H } = L, p = [], n = [], c = [], N = [26, 70, 130][A.q] || 70; let sd = 11; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { if (L.solC[z * W + x] !== 'h' || L.solid[z * W + x] >= 99) continue;
+      for (let i = 0; i < N; i++) { const px = (x + R()) * CELL, pz = (z + R()) * CELL, a = R() * 6.283, h = 0.05 + R() * R() * 0.17, w = 0.008 + R() * 0.007, l = (R() - 0.3) * h * 0.9, ca = Math.cos(a), sa = Math.sin(a), k = 0.6 + R() * 0.7, j = R() * 0.5; p.push(px - ca * w, 0, pz - sa * w, px + ca * w, 0, pz + sa * w, px - sa * l, h, pz + ca * l); for (let q = 0; q < 3; q++) { n.push(ca * 0.2, 0.96, sa * 0.2); const t = q === 2 ? 1 : 0.35; c.push((0.09 + j * 0.10) * k * t, (0.19 + j * 0.05) * k * t, 0.045 * k * t); } } }
+    if (!p.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeBoundingSphere();
+    const ix = []; for (let i = 0; i < p.length / 3; i += 3) ix.push(i, i + 1, i + 2, i, i + 2, i + 1); g.setIndex(ix); const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMap: DJ.GFX.env }); A.patche(m, {}); L.group.add(new T.Mesh(g, m));
   }
   const _vu = new Set();
   function visibles(L, asm) {
@@ -298,7 +308,7 @@
     let lum = 0.3; if (R) { const i = Math.floor(p.z / CELL) * W * 4 + Math.floor(p.x / CELL), f = T.DataUtils.fromHalfFloat; lum = Math.max(0.12, 0.3 * f(R.sonde[i * 4]) + 0.5 * f(R.sonde[i * 4 + 1]) + 0.2 * f(R.sonde[i * 4 + 2])); }
     const rt = new T.WebGLCubeRenderTarget(256, { type: DJ.GFX.hdr ? T.HalfFloatType : T.UnsignedByteType, generateMipmaps: false }), cam = new T.CubeCamera(0.15, 220, rt); cam.position.copy(p); scene.add(cam); const tm = r.toneMapping; r.toneMapping = T.NoToneMapping; for (const g of L.asm.grp.values()) g.visible = true;
     const fog = scene.fog; A.U.uEnvK.value = 0.4; cam.update(r, scene); scene.fog = fog; r.toneMapping = tm; scene.remove(cam);
-    const pm = new T.PMREMGenerator(r), e = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose(); if (E._env) E._env.dispose(); E._env = e; A.U.uEnvK.value = 1 / lum;
+    const pm = new T.PMREMGenerator(r), e = pm.fromCubemap(rt.texture); pm.dispose(); rt.dispose(); if (E._env) E._env.dispose(); E._env = e; A.U.uEnvK.value = R ? 1 / lum : 0.7;
     L.group.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial && !o.userData.partage) o.material.envMap = e.texture; }); A.majEnv(e.texture); MD.majEnv && MD.majEnv(e.texture); r.setRenderTarget(null);
   };
   E.jette = function (L) { L.group.traverse((o) => { if (!o.isMesh || o.userData.partage || o.isSkinnedMesh) return; if (o.geometry && !o.geometry.userData.partage) o.geometry.dispose(); const m = o.material; if (m && !m.userData.partage && m.dispose) m.dispose(); }); for (const t of L.jet || []) t.dispose(); };
