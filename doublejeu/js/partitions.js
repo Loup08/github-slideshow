@@ -1,0 +1,2 @@
+/* DOUBLE JEU — morceaux rendus par LMMS (musique/*.mmp) : durée de la boucle en secondes, couches. Écrit par outils/musique.py */
+window.DJ = window.DJ || {}; DJ.MUS = {"noir":{"d":60.0,"c":["calme","soupcon","combat"]},"mirage":{"d":61.93548,"c":["calme","soupcon","combat"]},"gagne":{"d":0,"c":["calme"]},"perdu":{"d":0,"c":["calme"]},"cavale":{"d":58.18182,"c":["calme","soupcon","combat"]},"pulse":{"d":51.42857,"c":["calme","soupcon","combat"]},"titre":{"d":57.6,"c":["calme"]},"duel":{"d":45.71429,"c":["calme","combat"]}};

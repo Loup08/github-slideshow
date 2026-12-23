@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 8;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 9;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -319,7 +319,7 @@
     if (M.libre) DU.debut(o);
     AU.init();
     AU.tension = 0;
-    AU.musicOn(['docks', 'bank', 'chase', 'casino', 'museum', 'datacenter', 'villa', 'island'].indexOf(M.id) + 4);
+    AU.musicOn(M.libre ? 'duel' : M.type === 'siege' ? 'cavale' : M.type === 'stand' ? 'titre' : AU.LIEUX[M.id] || ['noir', 'mirage', 'pulse', 'cavale'][M.contract ? M.contract.seed % 4 : 0]);
     if (M.type === 'chase') AU.loop('truck', true, 140, 0.35);
     if (th.sea) AU.loop('sea', true, 380, 0.05);
     if (th.rain) AU.loop('rain', true, 2600, 0.06);
@@ -2209,7 +2209,7 @@
     // ambiance musicale
     const fight = enemies.some((e) => !e.dead && e.st === 'combat' && !e.friendly);
     const sus = enemies.some((e) => !e.dead && e.sus > 0.3 && e.st !== 'combat');
-    AU.tension = W.alarm || fight ? 2 : sus ? 1 : 0;
+    AU.tension = W.stand ? 0 : DU.on ? (DU.balle() ? 2 : 0) : W.alarm || fight ? 2 : sus ? 1 : 0; AU.musicT(dt);
     // battement de cœur quand la santé est basse
     hbT -= dt;
     if (P.hp < P.max * 0.3 && !P.down && hbT <= 0) { hbT = 0.9; AU.heart(); }
@@ -2608,7 +2608,7 @@
     $('hud').classList.remove('on');
     document.body.classList.remove('playing');
     ['keypad', 'note', 'pause', 'arsenal'].forEach((id) => $(id).classList.remove('on')); document.body.classList.remove('stand');
-    AU.musicOff(); AU.siren(false);
+    AU.tension = 0; if (!AU.enFin()) AU.musicOn('titre'); AU.siren(false);
     releaseInput();
     G.state = 'menu';
     G.paused = false;
@@ -2758,7 +2758,7 @@
   function endMission(m) {
     const W = G.W;
     if (!W || W.shown) return;
-    W.ended = true; W.shown = true;
+    W.ended = true; W.shown = true; AU.fin(!m.fail);
     const spec = m.spec || G.spec, M = missionFor(spec);
     const Df = DIFF[m.diff != null ? m.diff : W.diff];
     let reward = 0, medals = null, newMed = [];
@@ -2822,7 +2822,7 @@
   }
   // fin d'un duel : chacun sur son écran
   function finDuel(r) {
-    if (G.W) G.W.ended = true; leavePlay(); G.state = 'end'; scr('end'); const inv = G.mode === 'guest';
+    if (G.W) G.W.ended = true; leavePlay(); AU.fin(r.gagne); G.state = 'end'; scr('end'); const inv = G.mode === 'guest';
     $('eNum').textContent = r.gagne ? 'Duel gagné' : 'Duel perdu'; $('eTitle').textContent = r.titre; $('eStats').innerHTML = r.stats.map(([a, b]) => `<div>${esc(a)}<b>${esc(b)}</b></div>`).join(''); $('eMedals').innerHTML = '';
     $('eText').innerHTML = `<p class="${r.gagne ? 'gold' : ''}">${r.gagne ? 'Une balle, un nom de moins sur la liste.' : "Raté cette fois. La revanche n'attend pas."}</p>`; $('eGo').style.display = inv ? 'none' : ''; $('eRetry').style.display = inv ? 'none' : ''; $('eHint').textContent = inv ? "En attente de l'hôte…" : ''; $('eMoney').textContent = 'Total : ' + fmt(prog.money);
   }
