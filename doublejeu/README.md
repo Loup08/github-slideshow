@@ -17,6 +17,16 @@ python blender/duel.py village ciel
 python blender/lisse.py village
 ```
 
+## Armes originales
+
+- Collection maudite : modèles `blender/maudites.py`, gestes `blender/fpmaudit.py`, effets et sons `js/maudites.js`
+- Cabinet de curiosités (Crapaud, Diva, Narval, Sablier, Gramophone, Planétaire) : modèles `blender/curiosites.py`, gestes `blender/fpcurio.py` (ajoutés aux bras par `blender/fpajoute.py`), effets et sons `js/curiosites.js`
+- Vignettes de la boutique : `python blender/vignettes.py <arme>…` ; image du stand de tir : `python blender/affiche.py img/m_stand.jpg 90`
+
+Le stand de tir (`PROC.stand` dans `js/procgen.js`) permet d'essayer toutes les armes sans les acheter.
+
+À chaque publication, augmenter `DJ.VERSION` dans `js/game.js` et tous les `?v=` : deux joueurs dont les versions diffèrent sont prévenus.
+
 ## Refabriquer l'éclairage
 
 À refaire si un plan de niveau ou une lampe change (sinon le jeu le recalcule au chargement, en moins fin) :
