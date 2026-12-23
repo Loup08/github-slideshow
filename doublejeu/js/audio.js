@@ -111,6 +111,8 @@
   AU.swap = function () { this.noise(0.08, 2500, 1.5, 0.1); };
   AU.thunder = function () { this.noise(3, 90, 0.4, 0.8, 'lowpass', 0, { brown: true, rv: 0.6 }); this.noise(0.4, 1500, 0.5, 0.3, 'lowpass', 0, { f2: 100 }); };
   AU.step = function (run, surf) {
+    if (surf === 'neige') { const k = run ? 1.5 : 1; this.noise(0.13, 1500 * (0.8 + Math.random() * 0.4), 0.9, 0.05 * k, 'bandpass', 0, { f2: 700, att: 0.03 }); for (let i = 0; i < 4; i++) this.noise(0.025, 2600 + Math.random() * 1800, 3, 0.03 * k, 'bandpass', 0.02 + i * 0.026 + Math.random() * 0.01); return; }
+    if (surf === 'dur') { this.noise(0.045, 1700 * (0.85 + Math.random() * 0.3), 1.6, run ? 0.06 : 0.035, 'bandpass'); this.tone(190 + Math.random() * 40, 0.035, run ? 0.05 : 0.025, 'triangle', 90); return; }
     const f = surf === 'metal' ? 2600 : surf === 'soft' ? 500 : 1100;
     this.noise(run ? 0.07 : 0.05, f * (0.85 + Math.random() * 0.3), 1.2, run ? 0.05 : 0.03, 'bandpass');
     if (surf === 'metal') this.tone(400 + Math.random() * 120, 0.05, 0.015, 'triangle');

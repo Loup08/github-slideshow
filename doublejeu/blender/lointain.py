@@ -168,13 +168,16 @@ def port_ciel(monde):
 # ---------------------------------------------------------------------- la banquise : montagnes, séracs, icebergs, étoiles
 def polaire():
     haze = (.050, .115, .150)
-    def h(x, y): r = np.hypot(x, y); m = 1 - np.abs(bruit(x * .0008 + 2, y * .0008 + 5, 61, 7) * 2 - 1); return -2 + (bruit(x * .02, y * .02, 63, 4) - .5) * 9 * ss(60, 200, r) + ss(700, 3000, r) * (m ** 2.6 * 1250) + ss(150, 500, r) * 14 * bruit(x * .004, y * .004, 65, 3)
-    def c(x, y, z, p): k = ss(.7, 1.25, p)[..., None]; return np.array([.80, .86, .92]) * (1 - k) + np.array([.10, .115, .14]) * k
-    terrain(h, c, mat_brume('neige', haze, 6500., rug=.7, bosse=(.12, .35, 1.5)), 60, 8000, 1600, 280)
+    cr = lambda x, y, f, g, o=2: 1 - np.abs(bruit(x * f + 3, y * f + 5, g, o, .4) * 2 - 1) # lignes de crête
+    def h(x, y):
+        r = np.hypot(x, y); wx, wy = x + 260 * (bruit(x * .0016, y * .0016, 71, 2) - .5), y + 260 * (bruit(x * .0016, y * .0016, 73, 2) - .5); a = cr(wx, wy, .00075, 61, 1) ** 3; b = cr(wx, wy, .0022, 67, 1) ** 2; c = cr(wx, wy, .0062, 69, 1) ** 2
+        return -2 + (bruit(x * .02, y * .02, 63, 4) - .5) * 9 * ss(60, 200, r) * (1 - ss(600, 1500, r)) + ss(650, 2600, r) * (a * 1050 + b * (90 + 420 * a) + c * (24 + 130 * a)) + ss(150, 500, r) * 14 * bruit(x * .004, y * .004, 65, 3)
+    def c(x, y, z, p): k = (ss(1.5, 2.2, p + .5 * (bruit(x * .012, y * .012, 75, 4) - .5)) * ss(40, 200, z))[..., None]; return np.array([.80, .86, .92]) * (1 - k) + np.array([.085, .10, .125]) * k
+    terrain(h, c, mat_brume('neige', haze, 6500., rug=.7, bosse=(.05, .3, 3.)), 24, 8000, 2000, 320)
     r = R(8); V, C, F, b = [], [], [], 0; from scipy.spatial import ConvexHull
     for i in range(420): # séracs et aiguilles
-        a = r.uniform(0, 6.283); d = 90 * (1500 / 90) ** r.rand(); x, y = math.cos(a) * d, math.sin(a) * d; z = float(h(np.array([x]), np.array([y]))[0]); w = r.uniform(3, 9) * (1 + d / 500); q = r.uniform(-1, 1, (18, 3)) * (w, w * .8, w * r.uniform(.5, 1.5)); q[:, 2] += z; H_ = ConvexHull(q)
+        a = r.uniform(0, 6.283); d = 90 * (1500 / 90) ** r.rand(); x, y = math.cos(a) * d, math.sin(a) * d; z = float(h(np.array([x]), np.array([y]))[0]); w = r.uniform(3, 9) * (1 + d / 500); q = r.uniform(-1, 1, (18, 3)) * (w, w * .8, w * r.uniform(.5, 1.5)) + (x, y, z); H_ = ConvexHull(q)
         for t in H_.simplices: V.append(q[t]); F.append((b, b + 1, b + 2)); C += [(.34, .60, .74)] * 3; b += 3
     objet('seracs', np.concatenate(V), np.array(F), mat_brume('glace', haze, 6500., rug=.35, spec=.5), np.array(C), False)
-    a = r.uniform(0, 6.283, 2600); e = np.arcsin(r.uniform(.03, 1, 2600)); D = 15000; P = np.stack([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)], 1) * D; t = r.rand(2600) ** 6; lampes(P, (.75, .87, 1.), 3.2, 9 + 26 * t, 'etoiles')
+    # les étoiles sont dessinées par le jeu, nettes à toute focale
     m = mat_brume('feux', haze, 6500., coul=(0, 0, 0), emi=((1., .5, .18), 9.)); boites([(-820, 510, float(h(np.array([-820.]), np.array([510.]))[0]) + 4, 26, 7, 5, .4), (1150, -300, float(h(np.array([1150.]), np.array([-300.]))[0]) + 4, 30, 8, 6, -.3)], 'avant-poste', m)

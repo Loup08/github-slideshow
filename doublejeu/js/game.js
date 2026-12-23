@@ -1484,7 +1484,7 @@
       }
       if (assist) _d.lerp(assist, 0.75).normalize();
     }
-    const vk = P.vk || 0, spread = B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78));
+    const vk = P.vk || 0, spread = B.lunette && vk > 0.9 ? (P.mv ? 0.004 : 0.0003) + (P.sol === false ? 0.02 : 0) : B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78));
     P.arc = null;
     if (B.arc) tirArc(B, s, w);
     else if (B.proj && B.proj !== true) {

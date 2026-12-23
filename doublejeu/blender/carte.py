@@ -442,7 +442,7 @@ def exporte(nom, K, monde, soleil, theme, S=2048, ech=128, cell=1.5, hs=(1.3, 8.
         for p in sc.de: p['e'] = k[o:o + len(p['V'])]; o += len(p['V'])
         log('détails', nv)
     # --- planche de lumière, puis usure
-    im = sc.cuit(sc.olm, (S, S), 24 if rapide else ech); log('planche cuite'); cr = crasse(None, **(sale or {})); sc.olm.data.materials.clear(); sc.olm.data.materials.append(cr); sc.olm.data.polygons.foreach_set('material_index', np.zeros(len(sc.olm.data.polygons), np.int32)); us = sc.cuit(sc.olm, (S, S), 8 if rapide else 24, 'EMIT'); log('usure cuite')
+    im = sc.cuit(sc.olm, (S, S), 8 if rapide else ech); log('planche cuite'); cr = crasse(None, **(sale or {})); sc.olm.data.materials.clear(); sc.olm.data.materials.append(cr); sc.olm.data.polygons.foreach_set('material_index', np.zeros(len(sc.olm.data.polygons), np.int32)); us = sc.cuit(sc.olm, (S, S), 8 if rapide else 24, 'EMIT'); log('usure cuite')
     a = im[..., :3].astype(float); from scipy.ndimage import median_filter
     lu = a.mean(2); md = median_filter(lu, 3); f = np.abs(lu - md) > .5 * md + .02; k = np.where(f, md / np.maximum(lu, 1e-5), 1); a *= k[..., None] # points brûlés
     a *= np.where(us[..., 3:] > .5, us[..., :3], 1); a = np.maximum(a, 0); dit = (np.random.RandomState(0).rand(S, S, 1) - .5) / 255

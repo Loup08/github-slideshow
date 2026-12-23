@@ -14,7 +14,7 @@
     { id: 'village', name: 'Les Deux Clochers', desc: 'Village perché, soleil couchant. Deux clochers se font face : tout le monde les surveille.', img: 'img/d_village.jpg',
       theme: { fog: [0xe8b890, 60, 340], grade: { exposure: 0.92, sat: 1.08, con: 1.06, vig: 0.42, tint: [1.03, 1, 0.96], bloom: 0.7 }, out: true, amb: 1, pas: 'dur', ciel: [-12, 78, 1], poussiere: 0xffd8a0 } },
     { id: 'port', name: 'Minuit au port', desc: "Conteneurs, portiques et passerelles sous l'orage. Chaque éclair trahit une silhouette.", img: 'img/d_port.jpg',
-      theme: { fog: [0x16202c, 30, 190], grade: { exposure: 1.05, sat: 1, con: 1.08, vig: 0.5, tint: [0.97, 1, 1.05], bloom: 0.95 }, out: true, amb: 0.5, pas: 'metal', ciel: [-12, 78, 1], rain: true, mouille: 0.8 } },
+      theme: { fog: [0x16202c, 30, 190], grade: { exposure: 1.05, sat: 1, con: 1.08, vig: 0.5, tint: [0.97, 1, 1.05], bloom: 0.95 }, out: true, amb: 0.5, pas: 'dur', ciel: [-12, 78, 1], rain: true, mouille: 0.8 } },
     { id: 'polaire', name: 'Station Aurore', desc: 'Base polaire, aurore boréale. La neige crisse, le vent couvre les pas, et rien ne cache une ombre.', img: 'img/d_polaire.jpg',
       theme: { fog: [0x5a7a98, 45, 260], grade: { exposure: 1, sat: 1.05, con: 1.05, vig: 0.42, tint: [0.97, 1, 1.04], bloom: 0.85 }, out: true, amb: 0.8, pas: 'neige', ciel: [-12, 78, 1], neige: true } },
   ];
@@ -140,6 +140,7 @@
         float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(fract(sin(i*127.1)*43758.5),fract(sin((i+1.)*127.1)*43758.5),f);}
         void main(){vec3 d=normalize(vD);float la=asin(clamp(d.y,-1.,1.));vec2 q=vec2(.5+atan(-d.x,d.z)/6.2831853,1.-(la-uB.x)/(uB.y-uB.x));vec3 c=textureLod(tC,vec2(q.x,clamp(q.y,.001,.999)),0.).rgb;c*=c;c=c/(1.004-c)*uB.z;
         if(uAu>0.&&d.y>.05){vec2 p=d.xz/(d.y+.35);for(int i=0;i<3;i++){float f=float(i);float w=p.y*1.3+f*1.1+sin(p.x*1.1+uT*.05+f*2.)*.5+n1(p.x*2.3+uT*.08+f*7.)*.55-1.2;float r=exp(-abs(w)*(5.+3.*n1(p.x*9.+uT*.2+f)))*step(0.,w)+exp(-abs(w)*26.)*step(w,0.);float ray=.55+.45*n1(p.x*26.+uT*.35+f*13.);c+=mix(vec3(.10,.95,.45),vec3(.55,.15,.85),clamp(w*1.7,0.,1.))*r*ray*.34*smoothstep(.05,.3,d.y)*(.6+.4*sin(uT*.11+f*2.));}}
+        if(uAu>0.&&d.y>.3){vec3 g=d*92.,f=floor(g);float h=fract(sin(dot(f,vec3(127.1,311.7,74.7)))*43758.5453);if(h>.90){vec3 o=vec3(fract(h*91.7),fract(h*517.3),fract(h*1931.1))*.6+.2;float r=length(g-f-o);float m=pow(fract(h*7331.),5.);c+=mix(vec3(.75,.85,1.),vec3(1.,.86,.7),fract(h*777.))*(.25+2.4*m)*smoothstep(.10+.07*m,0.,r)*(.75+.25*sin(uT*(2.+h*5.)+h*900.))*smoothstep(.3,.45,d.y);}}
         c+=vec3(.55,.65,.95)*uFlash*(.25+.5*max(0.,1.-d.y*1.5));gl_FragColor=vec4(c,1.);}` }));
     d.renderOrder = -10; d.frustumCulled = false; g.add(d); g.userData = { dome: d, stat: new T.Group() }; GFX.uCiel = u; return g;
   };
@@ -179,6 +180,7 @@
   /* ---------------------------------------------------------------- déplacement : pas, chute, saut, accroupi */
   M.marche = function (p, vx, vz, dt, saut) {
     const L = G.L, n = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / 0.16)), h = p.acc ? 1.2 : 1.72; for (let i = 0; i < n; i++) { p.x += (vx * dt) / n; p.z += (vz * dt) / n; L.pousse(p, 0.32, h); }
+    p.x = cl(p.x, 0.6, L.J.zone[0] - 0.6); p.z = cl(p.z, 0.6, L.J.zone[1] - 0.6);
     const g = L.appui(p.x, p.y, p.z, 0.46, 0.14);
     if (p.sol && saut) { p.vy = 5.4; p.sol = false; }
     if (p.sol) { if (g < p.y - 0.55) { p.sol = false; p.vy = 0; } else p.y += (g - p.y) * Math.min(1, dt * (g > p.y ? 18 : 24)); }
@@ -283,15 +285,15 @@
   /* ================================================================ le robot : « L'Araignée » */
   function bruit(p) { if (D && D.robot) D.robot.entend(p); }
   M.bruitPas = (fort) => { const r = D && D.robot; if (!r) return; const P = P_(), R = R_(); if (Math.hypot(P.x - R.x, P.z - R.z) < (fort ? 16 : 7)) r.entend(P); };
-  function reseau(L) { // points où l'on peut marcher, en simulant de vrais pas
-    const g = 1.25, N = [], K = new Map(), cle = (i, j, y) => i + ',' + j + ',' + Math.round(y / 0.9), Q = [], aj = (i, j, y) => { for (const d of [0, 1, -1]) { const q = K.get(i + ',' + j + ',' + (Math.round(y / 0.9) + d)); if (q !== undefined && Math.abs(N[q].y - y) < 0.7) return q; } const n = { i, j, x: (i + 0.5) * g, y, z: (j + 0.5) * g, v: [] }; K.set(cle(i, j, y), N.length); N.push(n); Q.push(N.length - 1); return N.length - 1; };
-    const p = { x: 0, y: 0, z: 0 }; for (const s of L.spawns.flat()) { const i = Math.floor(s.x / g), j = Math.floor(s.z / g); p.x = (i + 0.5) * g; p.y = s.y; p.z = (j + 0.5) * g; if (!L.pousse(p, 0.32, 1.7)) aj(i, j, L.appui(p.x, s.y, p.z)); }
-    for (let q = 0; q < Q.length && N.length < 9000; q++) { const n = N[Q[q]]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { p.x = n.x; p.y = n.y; p.z = n.z; const tx = n.x + dx * g, tz = n.z + dz * g; let ok = true; for (let k = 1; k <= 6; k++) { p.x += (dx * g) / 6; p.z += (dz * g) / 6; if (L.pousse(p, 0.32, 1.7)) { ok = Math.hypot(p.x - (n.x + (dx * g * k) / 6), p.z - (n.z + (dz * g * k) / 6)) < 0.12; if (!ok) break; } const s = L.appui(p.x, p.y, p.z, 0.46, 0.14); if (s < p.y - 0.6) { ok = false; break; } p.y = s; } if (!ok || Math.hypot(p.x - tx, p.z - tz) > 0.2) continue; const m = aj(n.i + dx, n.j + dz, p.y); if (m !== Q[q]) n.v.push(m); } }
+  function reseau(L, g = 0.625) { // points où l'on peut marcher, en simulant de vrais pas
+    const N = [], K = new Map(), cle = (i, j, y) => i + ',' + j + ',' + Math.round(y / 0.9), Q = [], aj = (i, j, y) => { for (const d of [0, 1, -1]) { const q = K.get(i + ',' + j + ',' + (Math.round(y / 0.9) + d)); if (q !== undefined && Math.abs(N[q].y - y) < 0.7) return q; } const n = { i, j, x: (i + 0.5) * g, y, z: (j + 0.5) * g, v: [] }; K.set(cle(i, j, y), N.length); N.push(n); Q.push(N.length - 1); return N.length - 1; };
+    const p = { x: 0, y: 0, z: 0 }; for (const s of L.spawns.flat()) { const i = Math.floor(s.x / g), j = Math.floor(s.z / g); p.x = (i + 0.5) * g; p.y = s.y; p.z = (j + 0.5) * g; L.pousse(p, 0.32, 1.7); if (Math.hypot(p.x - (i + 0.5) * g, p.z - (j + 0.5) * g) < 0.15) aj(i, j, L.appui(p.x, s.y, p.z)); }
+    for (let q = 0; q < Q.length && N.length < 30000; q++) { const n = N[Q[q]]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { p.x = n.x; p.y = n.y; p.z = n.z; const tx = n.x + dx * g, tz = n.z + dz * g; let ok = true; for (let k = 1; k <= 3; k++) { p.x += (dx * g) / 3; p.z += (dz * g) / 3; if (L.pousse(p, 0.33, 1.72, 0.38)) { ok = Math.hypot(p.x - (n.x + (dx * g * k) / 3), p.z - (n.z + (dz * g * k) / 3)) < 0.12; if (!ok) break; } const s = L.appui(p.x, p.y, p.z, 0.39, 0.14); if (s < p.y - 0.6) { ok = false; break; } p.y = s; } if (!ok || Math.hypot(p.x - tx, p.z - tz) > 0.2) continue; const m = aj(n.i + dx, n.j + dz, p.y); if (m !== Q[q]) n.v.push(m); } }
     return N;
   }
   M.reseau = reseau;
   function chemin(N, a, b) { if (a === b) return [b]; const n = N.length, d = new Float32Array(n).fill(1e9), pr = new Int32Array(n).fill(-1), T_ = [[]]; d[a] = 0; const F = [[a]]; for (let c = 0; c < F.length && c < 900; c++) { const l = F[c]; if (!l) continue; for (let k = 0; k < l.length; k++) { const q = l[k]; if (Math.floor(d[q] * 2) !== c) continue; if (q === b) { const o = []; for (let x = b; x !== a; x = pr[x]) o.push(x); return o.reverse(); } for (const v of N[q].v) { const w = d[q] + Math.hypot(N[v].x - N[q].x, N[v].z - N[q].z) + Math.abs(N[v].y - N[q].y) * 0.6 + N[v].ex; if (w < d[v] - 1e-3) { d[v] = w; pr[v] = q; const i = Math.floor(w * 2); (F[i] = F[i] || []).push(v); } } } } return null; }
-  const DIFR = [{ reac: 1.9, err: 0.0105, champ: 0.62, relache: 2.4, vit: 0.86, tete: 0.15 }, { reac: 1.15, err: 0.0058, champ: 0.78, relache: 1.7, vit: 1, tete: 0.3 }, { reac: 0.68, err: 0.0030, champ: 0.95, relache: 1.25, vit: 1.12, tete: 0.55 }];
+  const DIFR = [{ reac: 2.2, err: 0.0135, champ: 0.6, relache: 2.6, vit: 0.86, tete: 0.15 }, { reac: 1.15, err: 0.0058, champ: 0.78, relache: 1.7, vit: 1, tete: 0.3 }, { reac: 0.68, err: 0.0030, champ: 0.95, relache: 1.25, vit: 1.12, tete: 0.55 }];
   function robot(L) {
     const N = reseau(L), B = { N, S: DIFR[G.diff] || DIFR[1], P: [], but: null, ch: null, i: 0, st: 'va', t: 0, vu: 0, der: null, derT: -99, cool: 2, aim: 0, tirs: 0, mun: 5, bl: 0, coince: 0 }; for (const n of N) n.ex = 0;
     B.pres = (x, y, z) => { let b = -1, bd = 1e9; for (let i = 0; i < N.length; i++) { const n = N[i], d = (n.x - x) ** 2 + (n.z - z) ** 2 + ((n.y - y) * 2) ** 2; if (d < bd) { bd = d; b = i; } } return b; };

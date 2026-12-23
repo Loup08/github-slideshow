@@ -236,3 +236,9 @@ def monde(n):
 
 SOL = ((.55, .42, .40), 0xa9c8ff, 1.15, 1.2)
 VUES = [((-6, 2.2, 36), (2, 3, 0)), ((21.4, 9.9, 22.6), (-6, 1, -8)), ((-15, 3.9, 28.4), (-2, 1, 4)), ((3.4, 1.8, 3.6), (-2, 3, -2)), ((-20, 2.2, 14), (8, 2, 14)), ((12, 32, 62), (0, 0, 0)), ((26, 2.8, 26), (0, 4, 30)), ((-23.2, 1.6, 13.4), (-25, 1.0, 19))]
+
+
+def monde_ciel(n):
+    """le même ciel, plus sombre en haut : l'aurore et les étoiles, vivantes, sont ajoutées par le jeu"""
+    monde(n); e = next(q for q in n.nodes if q.type == 'VALTORGB').color_ramp.elements
+    for i, c in enumerate(((.050, .115, .150, 1), (.016, .070, .080, 1), (.004, .012, .026, 1))): e[i].color = c

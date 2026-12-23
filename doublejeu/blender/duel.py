@@ -164,7 +164,7 @@ def demi(K, s):
         for i, (z, w, h) in enumerate(((22, 8.4, 8.4), (31, 9, 6.6), (39.5, 7.6, 8.8))): maison(K, 32.2, z, w, 5, h, -90, ['ocre', 'platre', 'platre'][(i + s) % 3], [0xf6e4c4, 0xe6b498, 0xf2e6cc][i], v[(i + 1) % 4], 0, 1.5, seed=50 + i + 10 * s, faces='v', chem=i == 1)
         for i, (z, w, h) in enumerate(((23, 8.4, 6.4), (32, 9, 8.2), (40.5, 7.6, 6.0))): maison(K, -32.2, z, w, 5, h, 90, ['platre', 'ocre', 'platre'][(i + s) % 3], [0xe6b498, 0xf6e4c4, 0xf2e6cc][i], v[(i + 2) % 4], 0, 1.5, seed=70 + i + 10 * s, faces='v', chem=i == 0)
     # place basse : belvédère sur la mer d'un côté, façades de l'autre
-    K.garde(-30.4, -4, -30.4, 17.2, 0, 1.05, 'pierre', 0xf0e4cc, style='pierre', col=1); K.col(-31.2, 0, 6.5, 1, 6, 22, f=2)
+    K.garde(-30.4, -4, -30.4, 17.2, 0, 1.05, 'pierre', 0xf0e4cc, style='pierre', col=1); K.col(-31.2, 0, 6.5, 1, 6, 30, f=2)
     for z in (-1, 7.5, 15): cypres(K, -28.6, z, 0, .75)
     maison(K, 32.4, 11.6, 11, 5, 7.4, -90, 'ocre', 0xffffff, v[3], 0, 1.6, seed=90 + s, faces='v'); K.fin = True; arche(K, 29.9, 4.6, 90)
     # couverts de la place
@@ -248,8 +248,9 @@ def eglise(K, s, Y):
         K.escalier(0, c, 4 + H4, w, H4, L, -90, 'bois', 0xb89468, 7, plein=False); palier(-c, c, 4 + 2 * H4)
         K.escalier(-c, 0, 4 + 2 * H4, w, H4, L, 180, 'bois', 0xb89468, 7, plein=False)
         # plancher des cloches, percé au-dessus de la dernière volée
-        for x, z, ww, d in ((w / 2, 0, 2 * i_ - w, 2 * i_), (-c, -i_ + w / 2, w, w)): K.B(x, hb - .2, z, ww, .2, d, 'bois', 0xb08a60, .0, dens=.8)
-        K.garde(-c + w / 2, -i_ + w, -c + w / 2, i_, hb, .95, 'bois', 0x7a5638, .3)
+        xk = -.15; zk = i_ - w # percé aussi au-dessus de la fin de la deuxième volée
+        for x, z, ww, d in ((w / 2, -w / 2, 2 * i_ - w, 2 * i_ - w), ((xk + i_) / 2, c, i_ - xk, w), (-c, -i_ + w / 2, w, w)): K.B(x, hb - .2, z, ww, .2, d, 'bois', 0xb08a60, .0, dens=.8)
+        K.garde(-c + w / 2, -i_ + w, -c + w / 2, zk, hb, .95, 'bois', 0x7a5638, .3); K.garde(-c + w / 2, zk, xk, zk, hb, .95, 'bois', 0x7a5638, .3); K.garde(xk, zk, xk, i_, hb, .95, 'bois', 0x7a5638, .3)
         for e, q in ((0, 0),): cloche(K, .35, hb + 3.1, 0, 1.0)
         for e in (-1, 1): K.B(0, ht - .75, e * .5, 2 * a, .2, .2, 'bois', 0x7a5638, .015, col=0, dens=.6)
         # flèche
@@ -371,7 +372,7 @@ CARTES = dict(
     village=dict(f=village, monde=monde_v, soleil=SOL_V, zone=VZ, hs=(1.6, 8.5), sale=dict(force=.8), nom='Les Deux Clochers', ciel=(monde_vc, LO.village, SOL_V),
                  vues=[((-6.5, 2.9, 41), (4, 3, 0)), ((22, 6.7, 20.3), (-4, 1.5, -10)), ((-15.4, 11.3, 26), (6, 3, -20)), ((-24, 1.7, 8), (0, 3, 20)), ((26, 1.7, 4), (-8, 4, 14)), ((9, 30, 60), (0, 0, 0)), ((10.5, 6.2, 25), (6, 4.5, 15)), ((14, 1.65, 6), (6, 4.5, 24))]),
     port=dict(f=PO.port, monde=PO.monde, soleil=PO.SOL, zone=VZ, hs=(1.6, 10.5), sale=dict(force=1.), nom='Minuit au port', ciel=(LO.port_ciel(PO.monde), LO.port, None), vues=PO.VUES),
-    polaire=dict(f=PL_.polaire, monde=PL_.monde, soleil=PL_.SOL, zone=VZ, hs=(1.8, 9.), sale=dict(force=.35, bas=(.80, .84, .88), mousse=(.86, .91, .95)), nom='Station Aurore', ciel=(PL_.monde, LO.polaire, PL_.SOL), vues=PL_.VUES),
+    polaire=dict(f=PL_.polaire, monde=PL_.monde, soleil=PL_.SOL, zone=VZ, hs=(1.8, 9.), sale=dict(force=.35, bas=(.80, .84, .88), mousse=(.86, .91, .95)), nom='Station Aurore', ciel=(PL_.monde_ciel, LO.polaire, PL_.SOL), vues=PL_.VUES),
 )
 
 
