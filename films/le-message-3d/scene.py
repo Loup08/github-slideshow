@@ -13,6 +13,33 @@ class Scene(film.Film):
         s.repos=s.comb.matrix_basis.copy(); s.repos.translation=V((0,.062,.083)); s.tel=O['Telephone']; s.touche0=O['ToucheLecture'].location.copy(); s.keys={i:O[f'Touche{i}'].location.copy() for i in range(12)}
         s.em=lambda n:s.M[n].node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; s.eau=s.M['Pluie'].node_tree.nodes['temps'].outputs[0]; s.ciel=s.M['Ciel'].node_tree.nodes['ciel'].inputs['Emission Strength']; s.jam=(O['JambeG'],O['JambeD'])
         bpy.context.view_layer.update(); A=O['Repondeur'].matrix_world; O['RougeLed'].location=A@V((.072,-.094,.036)); s.neon=s.em('Neon')
+        s.paupieres()
+    def paupieres(s):
+        """Prépare le contact paupières / globe : l'œil ne peut plus traverser la peau (voir contact)."""
+        O=s.O; s.cont=[]; arm=s.lea; h=arm.pose.bones['head']; bpy.context.view_layer.update(); M=h.bone.matrix_local@h.matrix.inverted()@arm.matrix_world.inverted()
+        c=O['Corps']; K=c.data.shape_keys.key_blocks; n=len(c.data.vertices); g=lambda k:(lambda a:(k.data.foreach_get('co',a),a.reshape(-1,3).copy())[1])(np.empty(n*3,np.float32)); B=g(K[0]); no=np.empty(n*3,np.float32); c.data.vertices.foreach_get('normal',no); no=no.reshape(-1,3)
+        s.kc=c.shape_key_add(name='contact',from_mix=False); s.kc.value=1; s.kB=B; D={k.name:g(k)-B for k in K[1:] if k.name!='contact'}
+        L=O['Cils']; m=len(L.data.vertices); s.lB=np.empty(m*3,np.float32); L.data.shape_keys.key_blocks[0].data.foreach_get('co',s.lB); s.lB=s.lB.reshape(-1,3); s.kl=L.shape_key_add(name='contact',from_mix=False); s.kl.value=1; s.liens=[]
+        for k in 'LR':
+            e=O['OeilLea.'+k]; w=M@e.matrix_world; C=np.array(w.translation); R=w.to_scale()[0]; v=B-C; r=np.linalg.norm(v,axis=1); i=np.flatnonzero((r<2.1*R)&(v[:,1]<.35*R)&((no*v).sum(1)>-.35*r)); 
+            j=np.flatnonzero(np.linalg.norm(s.lB-C,axis=1)<2.4*R); d=np.linalg.norm(s.lB[j,None]-B[i][None],axis=2); q=np.argsort(d,1)[:,:4]; p=1/(np.take_along_axis(d,q,1)+1e-4)**2; p/=p.sum(1,keepdims=True)
+            s.cont.append((e,i,C,R,{a:b[i] for a,b in D.items() if np.abs(b[i]).max()>1e-5},j,q,p))
+        for n in O['OeilLea.L'].data.materials[0].node_tree.nodes:      # iris un peu plus petit, plus sombre au bord
+            if n.type=='VALTORGB':
+                P=[round(q.position,3) for q in n.color_ramp.elements]
+                if P in([.485,.535],[0.,.24,.40,.49,.56]):
+                    for q in n.color_ramp.elements: q.position*=.93
+                    if len(P)==5:                                   # brun plus profond, plus sombre autour de la pupille
+                        for q,c in zip(n.color_ramp.elements,((.030,.012,.006),(.185,.085,.032),(.060,.024,.010),(.022,.009,.004),(.007,.004,.003))): q.color=(*c,1)
+            if n.type=='TEX_NOISE' and abs(n.inputs['Roughness'].default_value-.7)<.01: n.inputs['Scale'].default_value=8.
+            if n.type=='MATH' and n.operation=='MULTIPLY' and abs(n.inputs[1].default_value-.10)<1e-4: n.inputs[1].default_value=.55   # fibres de l'iris bien visibles
+    def contact(s,vals,marge=.036):
+        """Repousse la peau qui passerait sous la surface du globe, bombé de la cornée compris."""
+        X=s.kB.copy(); Y=s.lB.copy(); h=s.lea.pose.bones['head']; M=h.bone.matrix_local@h.matrix.inverted()@s.lea.matrix_world.inverted()
+        for e,i,C,R,D,j,q,p in s.cont:
+            v=s.kB[i]-C+sum(vals.get(a,0.)*b for a,b in D.items()); r=np.linalg.norm(v,axis=1); u=v/r[:,None]; W=np.array((M@e.matrix_world).to_3x3().normalized()); l=u@W; s2=np.hypot(l[:,0],l[:,2])
+            surf=1+np.where((l[:,1]<0)&(s2<.60),.075*(1-(s2/.60)**2),0)*np.abs(l[:,1]); t=R*(surf+marge); f=np.maximum(0,t-r)*np.clip((.35-u[:,1])/.35,0,1); d=u*f[:,None]; X[i]+=d; Y[j]+=(d[q]*p[...,None]).sum(1)
+        s.kc.data.foreach_set('co',X.astype(np.float32).ravel()); s.kl.data.foreach_set('co',Y.astype(np.float32).ravel())
     # ------------------------------------------------ remise à zéro avant chaque image
     def base(s,E,t,lea=0,ch=0,couloir=0,**li):
         s.E=E; s.fl=0; s.show(lea,ch); s.coul.hide_render=not couloir; s.batt.rotation_euler.z=0; s.batt.location=(-.45,0,0); s.O['Porte'].location=(0,-1.55,0); s.hand.rotation_euler.y=0
@@ -52,7 +79,7 @@ class Scene(film.Film):
                 e=v['env']; f=(t-a)*30; j=int(f); g=lambda n:e[n] if 0<=n<len(e) else 0; return cl((mix(g(j),g(j+1),f-j)*.7+.15*g(j-1)+.15*g(j+2)))
         return 0.
     def lea_(s,t,pos=(0,0,0),rot=0,yaw=0,pitch=0,roll=0,peur=.4,bouche=0.,lid=0.,gx=0,gy=0,pup=.17,br=None,pas=None,amp=0.,penche=0,E=None,bras=None,sway=(0,0),levres=True):
-        a=s.lea; g=rig; g.reset(a); br=math.sin(t*(1.9+2.4*peur)) if br is None else br; ph=pas or 0.; bob=.018*amp*abs(math.cos(ph)); a.location=(pos[0],pos[1],pos[2]-bob); a.rotation_euler=(0,0,math.radians(rot))
+        gy=gy*.6 if gy<0 else gy*.85; a=s.lea; g=rig; g.reset(a); br=math.sin(t*(1.9+2.4*peur)) if br is None else br; ph=pas or 0.; bob=.018*amp*abs(math.cos(ph)); a.location=(pos[0],pos[1],pos[2]-bob); a.rotation_euler=(0,0,math.radians(rot))
         b_=bras or {}
         for k,m in(('L',1),('R',-1)):
             sw=20*amp*math.sin(ph)*(-m if m==1 else 1)*(1 if m==1 else 1)
@@ -65,11 +92,11 @@ class Scene(film.Film):
         g.rot(a,'spine02',x=-.8*br+penche*.5); g.rot(a,'spine01',x=-.6*br+penche*.5)
         for b,f in(('neck01',.25),('neck02',.25),('head',.5)): g.rot(a,b,x=pitch*f,y=roll*f,z=yaw*f)
         L=s.levres(t) if levres else 0.; v=.5+.5*math.sin(t*9.7+2*math.sin(t*5.3)); p=peur
-        e={'eyebrows-left-inner-up':1.15*p,'eyebrows-right-inner-up':1.08*p,'eyebrows-left-up':.35*max(0,p-.6),'eyebrows-right-up':.35*max(0,p-.6),'eye-left-opened-up':1.0*max(0,p-.45),'eye-right-opened-up':1.0*max(0,p-.45),
+        e={'eyebrows-left-inner-up':1.15*p,'eyebrows-right-inner-up':1.08*p,'eyebrows-left-up':.35*max(0,p-.6),'eyebrows-right-up':.35*max(0,p-.6),'eye-left-opened-up':.30+.95*max(0,p-.45),'eye-right-opened-up':.30+.95*max(0,p-.45),
            'mouth-open':.04+.07*p+.22*max(0,p-.7)+bouche+.36*L,'mouth-parling':.10+.35*L*v,'mouth-pursing':.45*L*(1-v),'mouth-depression':.18*p,'neck-platysma':.45*max(0,p-.35),'nose-left-dilatation':.6*p,'nose-right-dilatation':.6*p,'mouth-retraction':.3*max(0,p-.5)+.25*L*v}
-        e.update({k:e.get(k,0)+v for k,v in (E or {}).items()}); r0=.13+.17*cl(1-p*1.1); l=cl(r0+lid*(1.02-r0)+max(0,-gy)*.008,0,1.03); e['eye-left-closure']=e['eye-right-closure']=l
+        e.update({k:e.get(k,0)+v for k,v in (E or {}).items()}); r0=.02+.13*cl(1-p*1.1); l=cl(r0+lid*(1.02-r0)+max(0,-gy)*.013*(1-lid),0,1.04); e['eye-left-closure']=e['eye-right-closure']=l
         if lid>.3: e['eye-left-opened-up']*=1-lid; e['eye-right-opened-up']*=1-lid
-        e['eye-left-mid']=e['eye-right-mid']=max(0,4*l*(1-l)) if l>.2 else 4*l*(1-l)*l*5; g.express(s.face,e); g.gaze(s.eyL,gx+.8*dr(t,9,2.5)*(1-lid),gy+.5*dr(t,19,2.5)*(1-lid),1-.06*min(1,lid*1.6)); s.pup.default_value=pup
+        e['eye-left-mid']=e['eye-right-mid']=0; g.express(s.face,e); g.gaze(s.eyL,gx+.8*dr(t,9,2.5)*(1-lid),gy+.5*dr(t,19,2.5)*(1-lid)-5*lid,1.); bpy.context.view_layer.update(); s.contact(e,.036+.03*min(1,lid*1.5)); s.kc.value=s.kl.value=1; s.pup.default_value=pup
         bpy.context.view_layer.update()
         for k,q in b_.items(): s.main(a,k,**q)
         s.hang('Queue',.02,.10,sway); return a.matrix_world.copy()
@@ -297,23 +324,38 @@ class Scene(film.Film):
         w=sm(79.4,80.1,t); s.base(E,t,1); L=s.table_(t,peur=.55+.45*w,pitch=mix(7,0,w),yaw=1.5*dr(t,6)+tr([[80.6,0],[81,-7],[81.5,6],[82,0]],t),roll=dr(t,8),gx=0,gy=mix(-13,0,out(79.9,80.1,t)),lid=cligne(t,[78.3,80.15,81.9]),pup=.23); s.lum_table(L,RougeLed=1.0*s.ledon); s.cam_table(t,1.,.2+.6*(t-77.7)/4.9)
 
     # ------------------------------------------------ calcul d'une image
-    def image(s,p,t,chemin,spp):
+    VISAGE='voix_entree voit ecoute leve recule final oeil_accroche oeil regarde marche pas_elle tes_cles bond panique larme derriere pas_encore'.split()
+    def visage(s,p,t,avant,chemin,spp):
+        """Ne recalcule que le visage de Léa et le fond dans l'image déjà calculée (après une retouche des yeux ou des lèvres)."""
+        from PIL import Image,ImageDraw,ImageFilter; from bpy_extras.object_utils import world_to_camera_view as w2c; r=s.sc.render; tmp=chemin+'.v.png'
+        def cadre():
+            bpy.context.view_layer.update(); h=s.lea.pose.bones['head']; M=s.lea.matrix_world@h.matrix@h.bone.matrix_local.inverted(); P=[w2c(s.sc,s.cam,M@V((x,y,s.ez+z))) for x in(-.082,.082) for y in(-.17,-.05) for z in(-.135,.050)]
+            m=.015; r.border_min_x,r.border_max_x=max(0,min(q.x for q in P)-m),min(1,max(q.x for q in P)+m); r.border_min_y,r.border_max_y=max(0,min(q.y for q in P)-m),min(1,max(q.y for q in P)+m); r.use_border=True; r.use_crop_to_border=False
+        s.image(p,t,tmp,spp,cadre); r.use_border=False; a=Image.open(avant).convert('RGB'); b=Image.open(tmp).convert('RGB'); W,H=a.size; f=max(4,W//60); box=[r.border_min_x*W,(1-r.border_max_y)*H,r.border_max_x*W,(1-r.border_min_y)*H]
+        box=[int(v)+(f if (0 if i<2 else (W,H)[i-2])!=round(v) else 0)*(1 if i<2 else -1) for i,v in enumerate(box)]; k=Image.new('L',(W,H),0); ImageDraw.Draw(k).rectangle(box,fill=255); k=k.filter(ImageFilter.GaussianBlur(f/2.5)); a.paste(b,(0,0),k); a.save(chemin+'.t.png'); os.replace(chemin+'.t.png',chemin); os.remove(tmp)
+    def image(s,p,t,chemin,spp,cadre=None):
         E,ts,n,o,u,_=plan(p,t); r=s.sc.render; s.carre=False; r.resolution_x=s.res; r.resolution_y=round(s.res*16/9/2)*2; s.cam.data.type='PERSP'; s.cam.data.dof.use_dof=True; s.O['Rappel'].data.color=(1,.60,.34); s.O['AppointSerrure'].data.color=(1,.62,.33)
         if 'zoom' in o: r.resolution_x=round(s.res*1.22/2)*2; r.resolution_y=round(s.res*1.22*16/9/2)*2
-        getattr(s,n)(E,ts); s.sc.cycles.seed=7; s.sc.cycles.samples=spp+(4 if 'fige' in o else 0); r.filepath=chemin; bpy.ops.render.render(write_still=True)
+        getattr(s,n)(E,ts); s.sc.cycles.seed=7; s.sc.cycles.samples=spp+(4 if 'fige' in o else 0); r.filepath=chemin; cadre and cadre(); bpy.ops.render.render(write_still=True)
 def main(a):
     def opt(n,d,f=int):
         if n in a: i=a.index(n); a.pop(i); return f(a.pop(i))
         return d
-    res,spp,part,pas=opt('--res',540),opt('--spp',6),opt('--part','1/1',str),opt('--pas',1); mode,dos,q=a[:3]; os.makedirs(dos,exist_ok=True); S=Scene(); film.config(res,spp); S.res=res
+    res,spp,part,pas=opt('--res',540),opt('--spp',6),opt('--part','1/1',str),opt('--pas',1); avant,seul=opt('--avant','',str),opt('--images','',str); mode,dos,q=a[:3]; os.makedirs(dos,exist_ok=True); S=Scene(); film.config(res,spp); S.res=res
     if mode=='essai': L=[(x.split(':')[0],float(x.split(':')[1])+PARTIES[x.split(':')[0]][0].OFF,x.replace(':','_')) for x in q.split(',')]
     else:
         L=[]; vu=set()
         for i in range(0,nimages(q),pas):
             f=fichier(q,i/FPS)
             if f and f not in vu: vu.add(f); L.append((q,i/FPS,f))
+        if seul: L=[q for q in L if q[2][4:].isdigit() and int(q[2][4:]) in {int(v) for v in seul.split(',')}]
         k,n=map(int,part.split('/')); L=L[k-1::n]
     for p,t,f in L:
         c=os.path.join(dos,f+'.png')
-        if mode=='rendre' and os.path.exists(c): continue
+        if mode in('rendre','visage') and os.path.exists(c): continue
+        if mode=='visage':
+            a=os.path.join(avant,f+'.png'); t0=time.time()
+            if plan(p,t)[2] in S.VISAGE: S.visage(p,t,a,c,spp); print('visage',f,round(time.time()-t0,1),flush=True)
+            else: os.link(a,c)
+            continue
         t0=time.time(); tmp=os.path.join(dos,'.'+f+'.png'); S.image(p,t,tmp,spp); os.replace(tmp,c); print('image',f,round(time.time()-t0,1),flush=True)

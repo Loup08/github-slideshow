@@ -206,7 +206,7 @@ function frame(t){
 /* ---------- sous-titres ---------- */
 function cue(t){
   const idx=EP.voiceIndex||{};
-  for(const[g,id]of[...COLD_VO,...VO.map(([s,id])=>[s+OFF,id])]){const v=idx[id];if(v&&t>=g&&t<g+v.dur+.3)return{start:g,dur:v.dur,role:v.role,sub:v.sub}}
+  for(const[g,id]of[...COLD_VO,...VO.map(([s,id])=>[s+OFF,id])]){const v=idx[id];if(v&&t>=g&&t<g+Math.max(v.dur,1)+.3)return{start:g,dur:Math.max(v.dur,1),role:v.role,sub:v.sub,mots:v.mots}}
   return null;
 }
 

@@ -76,7 +76,7 @@ class Film:
         for k,m in(('L',1),('R',-1)): g.rot(a,'clavicle.'+k,y=(-1.5*br)*m); g.rot(a,'upperarm01.'+k,y=41*m,x=4); g.rot(a,'lowerarm01.'+k,x=-10)
         g.rot(a,'spine02',x=-.8*br); g.rot(a,'spine01',x=-.6*br)
         for b,f in(('neck01',.25),('neck02',.25),('head',.5)): g.rot(a,b,x=pitch*f,y=roll*f,z=yaw*f)
-        e=dict(E or {}); e['eye-left-closure']=e['eye-right-closure']=cl(.13+lid*.95+max(0,-gy)*.008,0,1.05); l=e['eye-left-closure']; e['eye-left-mid']=e['eye-right-mid']=max(0,4*l*(1-l)) if l>.2 else 4*l*(1-l)*l*5; g.express(s.face,e); g.gaze(s.eyL,gx,gy,1-.06*min(1,lid*1.6)); s.pup.default_value=pupil; bpy.context.view_layer.update(); s.hang('Queue',.02,.10,sway)
+        e=dict(E or {}); e['eye-left-closure']=e['eye-right-closure']=cl(.13+lid*.95+max(0,-gy)*.008,0,1.05); l=e['eye-left-closure']; e['eye-left-mid']=e['eye-right-mid']=0; g.express(s.face,e); g.gaze(s.eyL,gx,gy); s.pup.default_value=pupil; bpy.context.view_layer.update(); s.contact(e,.036+.03*min(1,lid*1.5)); s.kc.value=s.kl.value=1; s.hang('Queue',.02,.10,sway)
     # ---------------------------------------------------------------- plans
     def A(s,t):
         """La porte. Deux ombres de jambes dans la lumière du couloir. On frappe."""

@@ -307,15 +307,15 @@ const SUBF={lea:['800 58px Inter, system-ui, sans-serif','#ffffff'],msg:['italic
   porte:['italic 600 54px Inter, system-ui, sans-serif','#cbbfae'],souvenir:['italic 700 54px Inter, system-ui, sans-serif','rgba(245,201,185,.72)']};
 function subtitle(cue,t,y=1505){
   if(!cue)return;
-  const{start:a,dur,role,sub}=cue,b=a+dur,[font,color]=SUBF[role]||SUBF.lea;
+  const{start:a,dur,role,sub,mots}=cue,b=a+dur,[font,color]=SUBF[role]||SUBF.lea;
   screen(c);c.font=font;c.textBaseline='alphabetic';c.textAlign='left';
   const words=sub.split(' '),sp=c.measureText(' ').width,ws=words.map(w=>c.measureText(w).width);
   const lines=[[]];let lw=0;words.forEach((w,i)=>{if(lw+ws[i]>840&&lines[lines.length-1].length){lines.push([]);lw=0}lines[lines.length-1].push(i);lw+=ws[i]+sp});
-  const fade=clamp((b+.3-t)/.3),per=Math.max(.08,(dur*.85)/words.length);
+  const fade=clamp((b+.3-t)/.3),per=Math.max(.08,(dur*.85)/words.length),at=i=>a+(mots?Math.max(0,mots[i]-.05):i*per);  /* mots : instant de chaque mot dans la prise */
   lines.forEach((ln,li)=>{
     const tot=ln.reduce((s,i)=>s+ws[i]+sp,-sp);let x=W/2-tot/2;const yy=y+li*74-(lines.length-1)*37;
     for(const i of ln){
-      const u=clamp((t-a-i*per)/.12),pop=1+.12*(1-E.p2out(clamp((t-a-i*per)/.25)));
+      const u=clamp((t-at(i))/.12),pop=1+.12*(1-E.p2out(clamp((t-at(i))/.25)));
       const jit=role==='chose'?1:role==='porte'?.45:0,jx=jit*Math.sin(t*40+i*3)*3,jy=jit*Math.cos(t*33+i)*2.5;
       c.save();c.globalAlpha=u*fade;c.translate(x+ws[i]/2+jx,yy+jy);c.scale(pop,pop);
       c.lineWidth=12;c.strokeStyle='rgba(0,0,0,.85)';c.lineJoin='round';c.strokeText(words[i],-ws[i]/2,0);
