@@ -57,13 +57,13 @@ Pistes possibles : Léa monte, et l'étage est le salon vu d'en haut, avec elle-
 
 ## Les personnages
 
-| Personnage | Apparence | Voix (ElevenLabs via Higgsfield, effets dans `tools/decoupe.py`) |
+| Personnage | Apparence | Voix (Qwen3-TTS en local, effets dans `tools/voix_locales.py`) |
 | --- | --- | --- |
-| Léa | Sweat bleu-gris `#59607a`, jean `#3c4766`, queue de cheval brune qui suit chaque mouvement | Elodie, écho léger de petite pièce |
+| Léa | Sweat bleu-gris `#59607a`, jean `#3c4766`, queue de cheval brune qui suit chaque mouvement | Timbre `lea`, très légère réverbération de pièce |
 | Le message | (voix seulement) | Voix de Léa, bande téléphone, cassette usée |
-| La chose | Silhouette noire très grande et maigre, tête allongée, bras jusqu'aux genoux, doigts longs, yeux pâles | Voix de Léa (Elodie) à 0,62 de la hauteur normale, doublée d'une octave fantôme, écho |
-| Le répondeur | Boîtier gris, voyant rouge, compteur vert | Arthur, bande étroite, léger grain numérique |
-| Maman | Pas encore montrée à l'écran | Giselle, bande téléphone |
+| La chose | Silhouette noire très grande et maigre, tête allongée, bras jusqu'aux genoux, doigts longs, yeux pâles | Voix de Léa à 0,72 de la hauteur normale, mêlée à un chuchotement et une octave grave, écho |
+| Le répondeur | Boîtier gris, voyant rouge, compteur vert | Timbre `robot`, bande téléphone |
+| Maman | Pas encore montrée à l'écran | Timbre `maman`, bande téléphone (`porte` : trop gentille, derrière la porte) |
 
 Le visage de Léa (gros plans) est dans `cine.js`, fonction `face` : yeux noisette, taches de rousseur, mèche sur le front, sweat à capuche. Ses lèvres suivent le volume de la voix.
 
