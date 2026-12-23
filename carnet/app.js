@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-window.CDF_APP_V='3.14.0';
+window.CDF_APP_V='3.15.0';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
