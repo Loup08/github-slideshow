@@ -47,6 +47,6 @@ Dix-sept plans, 65,5 s à 24 images par seconde (1 572 images), tout en Blender 
 1. `sculpt.py`, `joueurs.py`, `croupiere.py`, `leviathan.py` : les sculptures (`.npz`) ; `maquille.py entree.npz sortie.npz dame|joker|hotesse|geante` pose le rouge sur les lèvres.
 2. `python film.py sculptures matieres jeu images --plan porte --de 0 --a 84 --taille 612,1088 --spp 4` : une tranche d'images ; un deuxième lancement reprend où le premier s'est arrêté. `--argile` rend la version en terre des plans qui se dévoilent.
 3. `--retouche dossier` ne recalcule que les visages dans des images déjà faites, `--zone` un rectangle (`ZONES`), `--fuite` la nuque.
-4. `python son.py` : la bande-son. `python montage.py images polices son.wav film.mp4` : dévoilement, titres, assemblage en 1080 × 1920.
+4. `python son.py son.wav` : la bande-son. `python montage.py images polices son.wav film.mp4` : dévoilement, titres, assemblage en 1080 × 1920.
 
 Fichiers : `ordre.py` ordre et durée des plans · `plans.py` caméras et jeu · `perso.py` squelette, mains, expressions · `mains.py` mains · `nef.py` et `salon.py` décor · `matieres.py` matières.
