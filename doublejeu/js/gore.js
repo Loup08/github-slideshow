@@ -53,9 +53,9 @@
     aT.setXYZW(i, c, 0, 0, 1); aT.needsUpdate = true; pose(i, p, n, duree ? s * 0.12 : s, rot); pousse.push({ i, p: p.clone(), n: { x: n.x, y: n.y, z: n.z }, s, rot, t: 0, d: duree, sec: 14 + R() * 10 });
   };
   // sur un mur : seulement un vrai mur (pas une colonne ni un meuble), et la tache ne dépasse pas de l'angle
-  const vraiMur = (x, z) => { const c = CELL(); return L.libre ? L.mur(x, z) : L.murV(L.ch(Math.floor(x / c), Math.floor(z / c))); };
+  const vraiMur = (x, z, y) => { const c = CELL(); return L.libre ? L.mur(x, z, y) : L.murV(L.ch(Math.floor(x / c), Math.floor(z / c))); };
   function auMur(c, p, n, s, rot, d) {
-    if (!vraiMur(p.x - n.x * 0.12, p.z - n.z * 0.12)) return false; const q = p.clone(), tx = -n.z, tz = n.x; const ok = (k) => vraiMur(q.x - n.x * 0.12 + tx * k, q.z - n.z * 0.12 + tz * k) && !vraiMur(q.x + n.x * 0.12 + tx * k, q.z + n.z * 0.12 + tz * k); const r = s * 0.78;
+    if (!vraiMur(p.x - n.x * 0.12, p.z - n.z * 0.12, p.y)) return false; const q = p.clone(), tx = -n.z, tz = n.x; const ok = (k) => vraiMur(q.x - n.x * 0.12 + tx * k, q.z - n.z * 0.12 + tz * k, q.y) && !vraiMur(q.x + n.x * 0.12 + tx * k, q.z + n.z * 0.12 + tz * k, q.y); const r = s * 0.78;
     for (let i = 0; i < 4; i++) { const a = ok(r), b = ok(-r); if (a && b) break; if (!a && !b) { s *= 0.6; break; } const m = (a ? 1 : -1) * r * 0.35; q.x += tx * m; q.z += tz * m; if (i === 3) s *= 0.7; }
     GO.tache(c, q, n, s, rot, d); return true;
   }

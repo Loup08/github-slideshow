@@ -138,7 +138,7 @@
     // couleur d'impact / rage
     if (u.hurtT > 0) { u.hurtT -= dt; u.ecl.value.setRGB(0.5, 0.03, 0.01); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
     if (!u.mix) return;
-    const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
+    const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z) / (DJ.GFX.zoomK || 1), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
     // vitesse réelle, et sens de la marche
     if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
     if (st.dead) {
@@ -152,7 +152,8 @@
     if (u.mort) { for (const n in u.act) u.act[n].stop(); u.mort = null; u.poids = {}; if (u.ombre) u.ombre.visible = true; }
     u.sk = (u.sk || 0) + dt; if (d > 26 && u.sk < 0.066) return; dt = u.sk; u.sk = 0;
     const v = u.vit, wr = Math.max(0, Math.min(1, (v - 1.5) / 1.4)), wi = v < 0.25 ? 1 - v / 0.25 : 0, ww = Math.max(0, 1 - wr - wi);
-    vise(u, 'l_idle', wi, dt, 9); vise(u, 'l_walk', ww, dt, 9); vise(u, 'l_run', wr, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
+    { const b = (u.bk = (u.bk || 0) + ((st.bas && u.act.l_bas ? 1 : 0) - (u.bk || 0)) * Math.min(1, dt * 10)); if (b > 0.01 || u.poids.l_bas) { const q = Math.min(1, v / 0.9); vise(u, 'l_bas', b < 0.02 ? 0 : b * (1 - q), dt, 30); vise(u, 'l_bas_marche', b < 0.02 ? 0 : b * q, dt, 30); if (u.act.l_bas_marche) u.act.l_bas_marche.timeScale = sens * Math.max(0.6, v / 0.95); } u.hk = 1 - b; }
+    vise(u, 'l_idle', wi * u.hk, dt, 9); vise(u, 'l_walk', ww * u.hk, dt, 9); vise(u, 'l_run', wr * u.hk, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
     if (u.act.l_run && u.act.l_walk && wr > 0 && ww > 0) u.act.l_run.time = (u.act.l_walk.time / 1.0) * 0.64;
     if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
     if (u.un) { u.unT -= dt; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; } }

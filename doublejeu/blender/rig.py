@@ -199,6 +199,10 @@ def clips(g):
         return P
     make('l_walk', LOWER, 1.0, lambda t: gait(t, .30, .07, .014, .045, 3, .6))
     make('l_run', LOWER, .64, lambda t: gait(t, .48, .20, .032, .075, 10, .42, 4, 9))
+    # accroupi (mode Duel) : appuis larges, bassin bas ; marche ramassée
+    def bas_(t):
+        P = stance(g, .42 + .004 * S(t), 26, .30); P.loc('pelvis', eul(9, -26, 0)); P.leg('l', [a[0] + .06, a[1] - .24, gz], 10); P.leg('r', [-a[0] - .05, a[1] + .30, gz + .05], -22, 38, -38); return P
+    make('l_bas', LOWER, 3., bas_); make('l_bas_marche', LOWER, .95, lambda t: gait(t, .24, .10, .012, .36, 12, .58, 3, 7))
 
     # -- haut du corps
     def aim(kind, br=0., kick=0., low=0.):

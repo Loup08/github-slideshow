@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU;
+  const MAU = DJ.MAU, DU = DJ.DUEL;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -59,7 +59,7 @@
   const SAC = 6; // armes emportées en mission
   const sac = (pr) => { const o = WORDER.filter((w) => pr.owned.includes(w)); const c = (pr.sac || o.slice(-SAC)).filter((w) => o.includes(w)).slice(0, SAC); return WORDER.filter((w) => c.includes(w) || (!c.length && w === 'pistol')); };
   const wstat = (w) => {
-    const b = WEAP[w], l = prog.up[w] || 0;
+    const b = WEAP[w], l = DU.on ? 0 : prog.up[w] || 0;
     return { dmg: b.dmg * (1 + 0.12 * l), mag: Math.round(b.mag * (1 + 0.15 * l)), reload: b.reload * (1 - 0.08 * l), res: b.res === Infinity ? Infinity : Math.round(b.res * (1 + 0.15 * l)) };
   };
   const KIND = {
@@ -172,6 +172,7 @@
   /* ================================================================ niveau */
   const sprites = { icon: [], mark: [] };
   function clearLevel() {
+    DU.quitte(); vGun.visible = true;
     if (G.L) { scene.remove(G.L.group); E.jette(G.L); }
     for (const e of enemies) if (e.model.parent) e.model.parent.remove(e.model);
     enemies = []; byId.clear(); trepas.length = 0; DJ.GORE.vide();
@@ -224,6 +225,7 @@
   function missionFor(spec) {
     if (spec.kind === 'contract') return DJ.PROC.contract(spec.seed, spec.tier);
     if (spec.kind === 'siege') return DJ.PROC.siege(spec.arena);
+    if (spec.kind === 'duel') return DU.mission(spec.map);
     return DJ.MISSIONS[spec.mi];
   }
   function startMission(spec, o) {
@@ -232,12 +234,12 @@
     G.spec = spec; G.M = M;
     const th = M.theme;
     if (th.moon) { th.moonDir = th.moon.dir; th.moonCol = th.moon.c; }
-    const L = (G.L = E.buildLevel(M));
+    const L = (G.L = M.libre ? DU.construit(M) : E.buildLevel(M));
     scene.add(L.group);
     scene.background = null;
     scene.fog = new T.Fog(th.fog[0], th.fog[1], th.fog[2]);
     const cx = (L.W * CELL) / 2, cz = (L.H * CELL) / 2;
-    sky = GFX.makeSky(th, cx, cz); scene.add(sky); scene.add(sky.userData.stat);
+    sky = M.libre ? DU.ciel(M) : GFX.makeSky(th, cx, cz); scene.add(sky); scene.add(sky.userData.stat);
     if (th.sea) { sea = GFX.makeSea(th, cx, cz); scene.add(sea); }
     if (th.rain) {
       const pts = [];
@@ -264,7 +266,7 @@
     const meIdx = G.me;
     const sp = L.spawns[meIdx][0] || L.spawns[0][0];
     const look = o.skins ? o.skins[meIdx] : prog.skin[meIdx];
-    const owned = sac(prog);
+    const owned = M.libre ? ['veuve'] : sac(prog);
     const maxHp = 100 + 15 * prog.hpLvl;
     P = {
       x: sp.x, z: sp.z, yaw: Math.PI, pitch: 0, hp: maxHp, max: maxHp, armor: [0, 25, 50, 75][prog.vest] + (W.flags.armor ? 25 : 0), down: false, out: false, outT: 0, bleed: 0, adren: 1,
@@ -293,8 +295,8 @@
     buildMini(L);
     if (M.type === 'chase') setupChase(L);
     if (M.type === 'siege') W.siege = { wave: 0, phase: 'inter', t: 10, best: 0 };
-    if (G.mode !== 'guest') setStage(0);
-    if (o.world) applyWorld(o.world);
+    if (G.mode !== 'guest' && !M.libre) setStage(0);
+    if (o.world && !M.libre) applyWorld(o.world);
     refreshSignals();
     DJ.GORE.niveau = prog.gore == null ? 1 : prog.gore; DJ.GORE.attache(scene, L); MAU.attache(scene);
     G.state = 'play';
@@ -306,6 +308,7 @@
     $('mate').classList.toggle('on', G.mode !== 'solo');
     $('lives').style.display = D().lives !== Infinity && M.type !== 'siege' ? 'block' : 'none';
     updateObjective();
+    if (M.libre) DU.debut(o);
     AU.init();
     AU.tension = 0;
     AU.musicOn(['docks', 'bank', 'chase', 'casino', 'museum', 'datacenter', 'villa', 'island'].indexOf(M.id) + 4);
@@ -317,8 +320,8 @@
       try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
     }
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
-    banner(M.name, M.type === 'siege' ? 'Tenez le plus longtemps possible' : DIFF[W.diff].name, 3);
-    if (!prog.help) { prog.help = true; saveProg(); setTimeout(() => toast(isTouch ? 'Astuce : approche un garde de dos et appuie sur UTILISER pour le neutraliser.' : 'Astuce : approche un garde de dos et appuie sur E pour le neutraliser. G : grenade, C : capacité, T : marquer, L : lampe.'), 4000); }
+    banner(M.name, M.libre ? 'Le premier à 5 gagne' : M.type === 'siege' ? 'Tenez le plus longtemps possible' : DIFF[W.diff].name, 3);
+    if (!prog.help && !M.libre) { prog.help = true; saveProg(); setTimeout(() => toast(isTouch ? 'Astuce : approche un garde de dos et appuie sur UTILISER pour le neutraliser.' : 'Astuce : approche un garde de dos et appuie sur E pour le neutraliser. G : grenade, C : capacité, T : marquer, L : lampe.'), 4000); }
   }
   function faceOpen(L, x, z) {
     let best = 0, bd = -1;
@@ -929,7 +932,7 @@
   function hostUpdate(dt) {
     const W = G.W, L = G.L, M = L.M;
     if (W.ended) return;
-    W.t += dt; W.stageT += dt;
+    W.t += dt; W.stageT += dt; if (M.libre) return;
     const pl = players();
     if (W.pend) for (let i = W.pend.length - 1; i >= 0; i--) { const p = W.pend[i]; p.t -= dt; if (p.t <= 0) { W.pend.splice(i, 1); p.f(); } }
     // plaques de pression
@@ -1420,9 +1423,10 @@
     if (dirs.length > 5) dirs.shift();
     AU.hurt();
     GFX.shake(Math.min(0.6, n / 50) + (src === 'sniper' || src === 'boom' ? 0.3 : 0));
-    if (P.hp <= 0) goDown();
+    if (P.hp <= 0) goDown(src);
   }
-  function goDown() {
+  function goDown(src) {
+    if (DU.on) { P.hp = 0; DU.jeMeurs(src); return; }
     P.hp = 0;
     const W = G.W;
     if (solo() && P.adren > 0 && W.diff < 2) {
@@ -1494,7 +1498,7 @@
       for (let k = 0; k < B.pellets; k++) {
         const dx = _d.x + (Math.random() - 0.5) * 2 * spread, dy = _d.y + (Math.random() - 0.5) * 2 * spread, dz = _d.z + (Math.random() - 0.5) * 2 * spread;
         const ln = Math.hypot(dx, dy, dz), ux = dx / ln, uy = dy / ln, uz = dz / ln;
-        let wall = E.rayWorld(L, _o.x, _o.y, _o.z, ux, uy, uz, 90);
+        let wall = E.rayWorld(L, _o.x, _o.y, _o.z, ux, uy, uz, L.libre ? 160 : 90);
         const wn = { x: E.hitN.x, y: E.hitN.y, z: E.hitN.z };
         // cibles touchées sur la trajectoire
         const cands = [];
@@ -1511,6 +1515,7 @@
         }
         cands.sort((p, q) => p[0] - q[0]);
         let end = wall, blood = null;
+        if (DU.on) { const t = DU.tir(_o.x, _o.y, _o.z, ux, uy, uz, wall, _h); if (t > 0) { end = t; blood = 'blood'; } }
         const maxPierce = B.pierce === true ? 2 : B.pierce || 1;
         for (let c = 0; c < Math.min(maxPierce, cands.length); c++) {
           const [t, e, zone] = cands[c];
@@ -1547,7 +1552,7 @@
           if (t > 0 && t <= wall + 0.6 && t < end + 0.01) { req({ t: 'hitb', id: b.id, d: s.dmg }); end = t; blood = 'metal'; _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t); GFX.fxImpact(_h, _n.set(-ux, -uy, -uz), 'metal'); break; }
         }
         _h.set(_o.x + ux * end, _o.y + uy * end, _o.z + uz * end);
-        if (!blood && end < 90) {
+        if (!blood && end < (L.libre ? 160 : 90)) {
           _n.set(wn.x, wn.y, wn.z);
           if (B.rayon) { MAU.brulure(_h, _n); if (Math.random() < 0.5) GFX.hole(_h, _n); } else { GFX.fxImpact(_h, _n, 'metal'); GFX.hole(_h, _n); }
           if (k === 0 && Math.random() < 0.25) AU.impact(end);
@@ -1767,6 +1772,7 @@
     if (ev.repeat) return;
     if (ev.code === 'Escape' || ev.code === 'KeyP') { togglePause(); return; }
     if (G.paused || modalOpen()) return;
+    if (DU.on) { if (ev.code === 'Space') { ev.preventDefault(); DU.saute(); } else if (ev.code === 'KeyC') DU.accroupi(); else if (ev.code === 'KeyR') startReload(); return; }
     switch (ev.code) {
       case 'KeyE': case 'KeyF': useDown(); break;
       case 'KeyR': startReload(); break;
@@ -1857,12 +1863,12 @@
     b.addEventListener('mousedown', (ev) => { if (!isTouch) return; ev.preventDefault(); });
   }
   tbtn('bFire', () => (fireHeld = true), () => (fireHeld = false), lookDrag);
-  tbtn('bUse', useDown, useUp);
+  tbtn('bUse', () => (DU.on ? DU.saute() : useDown()), useUp);
   tbtn('bReload', startReload);
   tbtn('bVise', () => viser(!vise), () => viser(vise), lookDrag);
   tbtn('bSwap', () => cycleWeapon(1));
-  tbtn('bNade', throwGrenade);
-  tbtn('bAb', useAbility);
+  tbtn('bNade', () => { if (DU.on) keys.ShiftLeft = true; else throwGrenade(); }, () => { if (DU.on) keys.ShiftLeft = false; });
+  tbtn('bAb', () => (DU.on ? DU.accroupi() : useAbility()));
   tbtn('bFl', toggleFlash);
   tbtn('bPing', doPing);
   tbtn('bMenu', () => togglePause());
@@ -1893,7 +1899,7 @@
     } else if (P.down) {
       P.bleed -= dt;
       if (P.bleed <= 0 && !solo()) { P.out = true; P.outT = 12; toast('Hors-jeu. Retour dans 12 s si ' + NAMES[1 - G.me] + ' tient bon.'); }
-    } else {
+    } else if (!DU.on) {
       // régénération partielle
       const Df = D();
       if (now() - P.lastDmg > Df.regenDelay && P.hp < P.max * Df.regenCap / 100) P.hp = Math.min(P.max * Df.regenCap / 100, P.hp + Df.regenRate * dt);
@@ -1909,26 +1915,25 @@
     }
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding && !viseOk();
+    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding && !viseOk() && !P.acc;
     const rage = P.abT > 0 && P.ab === 1;
-    let spd = 4.4 * (run ? 1.5 : 1) * (P.bag && !rage && P.ab !== 1 ? 0.72 : 1) * (WEAP[P.w].slow || 1) * (P.holding ? 0.25 : 1) * (1 - 0.42 * (P.vk || 0));
+    let spd = 4.4 * (run ? 1.5 : 1) * (P.bag && !rage && P.ab !== 1 ? 0.72 : 1) * (WEAP[P.w].slow || 1) * (P.holding ? 0.25 : 1) * (1 - 0.42 * (P.vk || 0)) * (P.acc ? 0.5 : 1);
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
     const tvx = (mx * c + mz * s) * spd, tvz = (-mx * s + mz * c) * spd;
-    const acc = Math.min(1, dt * 11);
+    const acc = Math.min(1, dt * (DU.on && !P.sol ? 2 : 11));
     P.vx += (tvx - P.vx) * acc; P.vz += (tvz - P.vz) * acc;
-    P.x += P.vx * dt; P.z += P.vz * dt;
-    E.collide(L, P, 0.33);
-    if (R && R.seen && !R.down) { const dx = P.x - R.x, dz = P.z - R.z, d = Math.hypot(dx, dz); if (d < 0.6 && d > 0.01) { P.x += (dx / d) * (0.6 - d) * 0.5; P.z += (dz / d) * (0.6 - d) * 0.5; } }
+    if (DU.on) DU.joueur(dt); else { P.x += P.vx * dt; P.z += P.vz * dt; E.collide(L, P, 0.33); }
+    if (R && R.seen && !R.down && !DU.on) { const dx = P.x - R.x, dz = P.z - R.z, d = Math.hypot(dx, dz); if (d < 0.6 && d > 0.01) { P.x += (dx / d) * (0.6 - d) * 0.5; P.z += (dz / d) * (0.6 - d) * 0.5; } }
     const sp = Math.hypot(P.vx, P.vz);
     P.mv = sp > 0.5; P.run = run && sp > 4;
     // pas, bruit de course
-    if (P.mv) {
+    if (P.mv && (!DU.on || P.sol)) {
       P.bob += dt * sp * 2.1;
       P.stepT -= dt * sp;
       if (P.stepT <= 0) {
         P.stepT = 2.1;
         const th = L.th;
-        AU.step(P.run, th.tech ? 'metal' : th.out ? 'soft' : null);
+        if (DU.on) DU.bruitPas(P.run); if (!DU.on || !P.acc) AU.step(P.run, th.pas ? th.pas : th.tech ? 'metal' : th.out ? 'soft' : null);
         if (P.run && !(P.abT > 0 && P.ab === 1)) req({ t: 'noise', x: +P.x.toFixed(1), z: +P.z.toFixed(1), r: 6.5, soft: true });
       }
     }
@@ -1941,7 +1946,7 @@
     const wantFire = fireHeld && !P.down && !P.out && !G.paused && !modalOpen() && !P.holding;
     if (wantFire) { if (WEAP[P.w].rpm >= 300 || !P.fired) fire(); P.fired = true; } else P.fired = false;
     // maintien (piratage, crochetage, réanimation)
-    curInter = interInfo();
+    curInter = DU.on ? null : interInfo();
     if (P.holding) {
       const h = P.holding;
       let ok = !P.down;
@@ -1952,9 +1957,9 @@
     }
     // caméra
     const down = P.down || P.out;
-    let ey = down ? 0.45 : 1.62;
+    let ey = DU.on ? DU.oeil() : down ? 0.45 : 1.62;
     if (!down) ey += Math.sin(P.bob * 2) * 0.035 * Math.min(1, sp / 4);
-    if (P.out && R) { camera.position.set(R.x + Math.sin(R.yaw) * 2.6, 2.4, R.z + Math.cos(R.yaw) * 2.6); camera.rotation.set(-0.35, R.yaw, 0); }
+    if (P.out && R && !DU.on) { camera.position.set(R.x + Math.sin(R.yaw) * 2.6, 2.4, R.z + Math.cos(R.yaw) * 2.6); camera.rotation.set(-0.35, R.yaw, 0); }
     else {
       camera.position.set(P.x, ey, P.z);
       const so = P.lu ? souffle(dt, sp) : NUL; camera.rotation.set(P.pitch + P.kick * 0.012 + so[1], P.yaw + so[0], down ? 0.35 : Math.sin(P.bob) * 0.004 * Math.min(1, sp / 4));
@@ -1968,7 +1973,7 @@
       const sw = P.swapT > 0 ? P.swapT / 0.32 : 0;
       const runK = P.run ? 1 : 0;
       P.runK = (P.runK || 0) + (runK - (P.runK || 0)) * Math.min(1, dt * 8); const rk = P.runK * (rl ? 0 : 1);
-      vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03, -0.37 + P.kick * 0.045);
+      vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03 + (P.vyk || 0), -0.37 + P.kick * 0.045);
       vGun.rotation.set(P.kick * 0.05 - rk * 0.28 - sw * 0.5, rk * 0.55, rk * 0.12 + P.swayX * 2);
       for (const k in guns) if (guns[k].visible !== (guns[k] === g)) guns[k].visible = guns[k] === g;
       const vk = majVise(dt), V = VISE[P.w] || VISE.pistol, vp = g.userData.viseur;
@@ -1988,8 +1993,9 @@
     // envoi de la position
     P.sendT -= dt;
     if (P.sendT <= 0 && net.connected) {
-      P.sendT = 1 / 15;
-      net.send({ t: 'p', x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(2), hp: Math.round(P.hp), max: P.max, d: P.down ? 1 : 0, o: P.out ? 1 : 0, w: P.w, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, fl: P.fl ? 1 : 0, ab: P.abT > 0 && P.ab === 1 ? 1 : 0, vis: +P.vis.toFixed(2) });
+      P.sendT = DU.on ? 1 / 22 : 1 / 15;
+      if (DU.on) net.send({ t: 'p', x: +P.x.toFixed(3), y: +P.y.toFixed(3), z: +P.z.toFixed(3), yaw: +P.yaw.toFixed(4), pitch: +P.pitch.toFixed(3), hp: Math.round(P.hp), max: 100, d: 0, o: P.out ? 1 : 0, w: 'veuve', mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, ac: P.acc ? 1 : 0, lu: P.lu ? 1 : 0, rl: P.reloadT > 0 ? 1 : 0 });
+      else net.send({ t: 'p', x: +P.x.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3), pitch: +P.pitch.toFixed(2), hp: Math.round(P.hp), max: P.max, d: P.down ? 1 : 0, o: P.out ? 1 : 0, w: P.w, mv: P.mv ? 1 : 0, run: P.run ? 1 : 0, fl: P.fl ? 1 : 0, ab: P.abT > 0 && P.ab === 1 ? 1 : 0, vis: +P.vis.toFixed(2) });
     }
   }
 
@@ -2091,7 +2097,8 @@
       if (m.t <= 0) { scene.remove(m.s); marks.splice(i, 1); }
     }
     // partenaire
-    if (R && R.seen) {
+    if (DU.on) { DU.maj(dt); DU.adversaire(dt); }
+    else if (R && R.seen) {
       const k = Math.min(1, dt * 12);
       R.x += (R.tx - R.x) * k; R.z += (R.tz - R.z) * k;
       R.yaw += wrapA(R.tyaw - R.yaw) * k;
@@ -2107,8 +2114,8 @@
     }
     // pluie, ciel, mer
     if (G.L.clarte) { const k = Math.max(0.3, Math.min(1.6, Math.pow(0.36 / (G.L.clarte(P.x, P.z) + 0.07), 0.65))); P.oeil = P.oeil ? P.oeil + (k - P.oeil) * Math.min(1, dt * 1.8) : k; }
-    if (rain) { rain.visible = !G.L.ceil[Math.floor(P.z / CELL) * G.L.W + Math.floor(P.x / CELL)]; rain.position.set(P.x, 0, P.z); rain.position.y = -((W.t * 14) % 8); }
-    if (sky) { sky.position.set(camera.position.x, 0, camera.position.z); if (GFX.uCiel) GFX.uCiel.uT.value = W.t; }
+    if (rain) { rain.visible = G.L.libre ? E.rayWorld(G.L, camera.position.x, camera.position.y, camera.position.z, 0, 1, 0, 30) >= 30 : !G.L.ceil[Math.floor(P.z / CELL) * G.L.W + Math.floor(P.x / CELL)]; rain.position.set(camera.position.x, (G.L.libre ? camera.position.y - 6 : 0) - ((W.t * 14) % 8), camera.position.z); }
+    if (sky) { sky.position.set(camera.position.x, G.L.libre ? camera.position.y : 0, camera.position.z); if (GFX.uCiel) GFX.uCiel.uT.value = W.t; }
     if (sea) { sea.material.uniforms.uCam.value.copy(camera.position); }
     if (G.L.th.rain) {
       thunderT -= dt;
@@ -2240,7 +2247,7 @@
     if (curInter && !P.holding) { pr.textContent = (isTouch ? '' : '[E] ') + curInter.label + (curInter.hold ? ' (maintenir)' : ''); pr.style.display = 'block'; }
     else if (!curInter && P.bag && !P.holding) { pr.textContent = (isTouch ? 'UTILISER' : '[E]') + ' : lancer le sac'; pr.style.display = 'block'; }
     else pr.style.display = 'none';
-    if (isTouch) {
+    if (isTouch && !DU.on) {
       const bu = $('bUse'), lab = curInter ? curInter.label.replace(/^Prendre : /, '').slice(0, 22) : P.bag ? 'LANCER LE SAC' : 'UTILISER';
       if (bu.textContent !== lab) bu.textContent = lab;
       bu.style.borderColor = curInter ? '#ffc928' : '';
@@ -2255,7 +2262,7 @@
     } else ho.style.display = 'none';
     // à terre
     const dn = $('down');
-    if (P.down || P.out) { dn.style.display = 'flex'; if (hudT <= 0) $('downT').textContent = P.out ? `Hors-jeu — retour dans ${Math.ceil(Math.max(0, P.outT))} s` : solo() ? 'À terre…' : `À terre ! ${NAMES[1 - G.me]} doit te réanimer — ${Math.ceil(Math.max(0, P.bleed))} s`; }
+    if ((P.down || P.out) && !DU.on) { dn.style.display = 'flex'; if (hudT <= 0) $('downT').textContent = P.out ? `Hors-jeu — retour dans ${Math.ceil(Math.max(0, P.outT))} s` : solo() ? 'À terre…' : `À terre ! ${NAMES[1 - G.me]} doit te réanimer — ${Math.ceil(Math.max(0, P.bleed))} s`; }
     else dn.style.display = 'none';
     // vignette de dégâts (gérée aussi par le post-traitement)
     $('vig').style.opacity = clamp(dmgV * 0.8 + (P.hp < P.max * 0.3 ? 0.35 + Math.sin(W.t * 6) * 0.1 : 0), 0, 1);
@@ -2280,7 +2287,7 @@
     abEl.style.setProperty('--p', P.abT > 0 ? 1 : 1 - P.abCD / (A.cd * (1 - 0.12 * prog.cdLvl)));
     abEl.classList.toggle('ready', P.abCD <= 0);
     abEl.classList.toggle('act', P.abT > 0);
-    $('bAb').classList.toggle('ready', P.abCD <= 0);
+    $('bAb').classList.toggle('ready', !DU.on && P.abCD <= 0);
     $('cash').textContent = fmt(W.cash);
     $('alarm').style.display = W.alarm ? 'block' : 'none';
     $('bagI').style.display = P.bag ? 'block' : 'none';
@@ -2293,7 +2300,7 @@
     else $('boss').style.display = 'none';
     $('fl').classList.toggle('on', P.fl);
     $('bFl').classList.toggle('lit', P.fl);
-    drawMini();
+    if (!DU.on) drawMini();
   }
 
   /* ================================================================ fenêtres */
@@ -2335,7 +2342,7 @@
     $('sens').value = prog.sens; $('qual').value = prog.quality; $('mus').value = prog.music; $('sfxV').value = prog.sfx; $('gore').value = prog.gore == null ? 1 : prog.gore;
     const W = G.W;
     $('pInfo').innerHTML = (G.mode === 'solo' ? 'Partie solo (le jeu est en pause).' : 'Partie à deux — le jeu continue pendant la pause. Code : <b>' + esc(net.code) + '</b>') +
-      `<br>Difficulté : <b>${DIFF[W.diff].name}</b> · Temps : ${Math.floor(W.t / 60)}:${String(Math.floor(W.t % 60)).padStart(2, '0')}` +
+      `<br>${DU.on ? 'Duel de snipers' : `Difficulté : <b>${DIFF[W.diff].name}</b>`} · Temps : ${Math.floor(W.t / 60)}:${String(Math.floor(W.t % 60)).padStart(2, '0')}` +
       `<br><small>${isTouch ? 'Joystick à gauche (poussé à fond = courir), glisser à droite pour viser. Le bouton de tir se glisse aussi pour viser.' : 'ZQSD/WASD, Maj courir, E utiliser, R recharger, G grenade, C capacité, clic droit viser, T marquer, L lampe, molette/1-7 armes.'}</small>`;
     $('pQuit').textContent = G.mode === 'guest' ? 'Quitter la partie' : 'Abandonner la mission';
     $('pause').classList.add('on');
@@ -2400,6 +2407,7 @@
         G.guestSkin = m.skin || 'vega'; G.guestMoney = m.money;
         $('p1s').textContent = 'Connecté'; $('p1s').classList.add('ok');
         if (G.state === 'play' && G.W && !G.W.ended) {
+          if (DU.on) { const spec = G.spec, o = { n: 2, diff: G.W.diff, skins: [prog.skin[0], G.guestSkin], score: DU.score() }; net.send({ t: 'start', spec, o }); launch(spec, o); toast(NAMES[1] + ' est là : le duel reprend !'); break; }
           net.send({ t: 'start', spec: G.spec, o: { codes: G.W.codes, flags: G.W.flags, n: G.W.n, diff: G.W.diff, skins: [prog.skin[0], G.guestSkin], world: worldSnap() } });
           toast(NAMES[1] + ' a rejoint la partie !');
         } else { sendLobby(); if (G.state === 'brief') net.send({ t: 'brief', spec: G.spec, r: G.ready }); }
@@ -2409,6 +2417,7 @@
       case 'p': gotPlayer(m); break;
       case 'shot': remoteShot(m); break;
       case 'rage': if (R) R.ab = true; break;
+      case 'dt': case 'dm': case 'ds': case 'dr': DU.recoit(m); break;
       default: if (G.state === 'play' && GUEST_REQ.includes(m.t)) hostReq(1, m);
     }
   }
@@ -2420,6 +2429,7 @@
       case 'rdy': G.ready = m.r; updRdy(); break;
       case 'start': launch(m.spec, m.o); break;
       case 'toLobby': if (G.state === 'play') leavePlay(); showLobby(); if (G.state !== 'end') toast("L'hôte est revenu au salon."); break;
+      case 'dt': case 'dm': case 'ds': case 'dr': DU.recoit(m); break;
       case 'ev': if (G.state === 'play') applyEv(m); break;
       case 'snap': gotSnap(m); break;
       case 'p': gotPlayer(m); break;
@@ -2429,6 +2439,7 @@
   }
   function gotPlayer(m) {
     if (!R || G.state !== 'play') return;
+    if (DU.on) { DU.position(m); return; }
     if (!R.seen) { R.x = m.x; R.z = m.z; }
     R.seen = true;
     R.tx = m.x; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.max = m.max || 100; R.down = !!m.d; R.out = !!m.o; R.mv = !!m.mv; R.run = !!m.run; if (R.w !== m.w && WEAP[m.w]) MD.tient(R.model, m.w); R.w = m.w; R.fl = !!m.fl; R.ab = !!m.ab; R.vis = m.vis || 1;
@@ -2459,7 +2470,7 @@
     if (R.model) MD.fire(R.model);
     const d = Math.hypot(a[0] - P.x, a[2] - P.z);
     const pan = clamp(-Math.sin(wrapA(Math.atan2(-(a[0] - P.x), -(a[2] - P.z)) - P.yaw)), -1, 1);
-    AU.shot(m.w, d, pan);
+    AU.shot(m.w, DU.on ? d * 0.45 : d, pan); if (DU.on) DU.siffle(a.slice(0, 3), a.slice(3));
   }
   net.onstatus = (s) => {
     if (s === 'open') { if (G.mode === 'guest') net.send({ t: 'hello', skin: prog.skin[1], money: prog.money, w: sac(prog) }); return; }
@@ -2511,6 +2522,7 @@
   function specOf(sel, pr) {
     if (sel.mode === 'contract') { const o = offers(pr)[sel.i] || offers(pr)[0]; return { kind: 'contract', seed: o.seed, tier: o.tier }; }
     if (sel.mode === 'siege') return { kind: 'siege', arena: sel.arena || 0 };
+    if (sel.mode === 'duel') return { kind: 'duel', map: sel.i };
     return { kind: 'story', mi: sel.i };
   }
   function sendLobby() {
@@ -2536,7 +2548,7 @@
     $('lMoney').textContent = fmt(prog.money);
     // onglets
     const cOk = pr.unlocked >= 2, sOk = pr.unlocked >= 3;
-    $('tabs').innerHTML = [['story', 'Histoire', true], ['contract', 'Contrats', cOk], ['siege', 'Siège', sOk]].map(([k, n, ok]) => `<button data-m="${k}" class="${G.sel.mode === k ? 'sel' : ''}${ok ? '' : ' lock'}">${n}${ok ? '' : ' 🔒'}</button>`).join('');
+    $('tabs').innerHTML = [['story', 'Histoire', true], ['contract', 'Contrats', cOk], ['siege', 'Siège', sOk], ['duel', 'Duel 1 contre 1', true]].map(([k, n, ok]) => `<button data-m="${k}" class="${G.sel.mode === k ? 'sel' : ''}${ok ? '' : ' lock'}">${n}${ok ? '' : ' 🔒'}</button>`).join('');
     $('tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => {
       if (!host) return;
       const k = b.dataset.m;
@@ -2558,6 +2570,8 @@
         const d = DJ.PROC.describe(o.seed, o.tier);
         return `<button class="mc ct${k === G.sel.i ? ' sel' : ''}" data-i="${k}"><img src="img/m_contract.jpg" alt=""><span class="duck">${'★'.repeat(o.tier)}${'☆'.repeat(3 - o.tier)}</span><span class="lbl"><small>Contrat n°${o.seed} · ${['', 'Facile', 'Sérieux', 'Gros coup'][o.tier]}</small><strong>${esc(d.name)}</strong><span class="sub">${esc(DJ.PROC.VARIANTS[d.variant])} · ${esc(d.bag)}</span></span></button>`;
       }).join('') + (host ? '<button class="mc reroll" data-i="r"><span class="lbl"><strong>↻ Nouveaux contrats</strong><small>Lou passe quelques coups de fil</small></span></button>' : '');
+    } else if (G.sel.mode === 'duel') {
+      html = DU.CARTES.map((c, k) => `<button class="mc du${k === G.sel.i ? ' sel' : ''}" data-i="${k}"><img src="${c.img}" alt=""><span class="duck">🎯 au premier à 5</span><span class="lbl"><small>Duel de snipers</small><strong>${esc(c.name)}</strong><span class="sub">${esc(c.desc)}</span></span></button>`).join('');
     } else {
       html = DJ.PROC.ARENAS.map((a, k) => `<button class="mc${k === (G.sel.arena || 0) ? ' sel' : ''}" data-i="${k}"><img src="img/m_siege.jpg" alt=""><span class="duck">record : vague ${(pr.siege || [])[k] || 0}</span><span class="lbl"><small>Siège · vagues infinies</small><strong>${esc(a.name)}</strong></span></button>`).join('');
     }
@@ -2571,12 +2585,12 @@
         const m = DJ.MISSIONS[i];
         if (i + 1 > prog.unlocked && !(m.secret && allDucks(prog))) { $('lHint').textContent = 'Terminez les missions précédentes pour débloquer celle-ci.'; return; }
         G.sel.i = i;
-      } else if (G.sel.mode === 'contract') G.sel.i = i;
+      } else if (G.sel.mode === 'contract' || G.sel.mode === 'duel') G.sel.i = i;
       else G.sel.arena = i;
       AU.click(); showLobby(); sendLobby();
     }));
     // difficulté
-    $('diffs').innerHTML = DIFF.map((d, k) => `<button data-k="${k}" class="${G.diff === k ? 'sel' : ''}">${d.name}</button>`).join('') + `<p>${esc(DIFF[G.diff].desc)}</p>`;
+    $('diffs').innerHTML = DIFF.map((d, k) => `<button data-k="${k}" class="${G.diff === k ? 'sel' : ''}">${d.name}</button>`).join('') + `<p>${G.sel.mode === 'duel' ? (G.mode === 'solo' || !net.connected ? "Règle l'adresse de L'Araignée, le robot tireur que tu affrontes sans adversaire humain." : 'Sans effet entre vous deux : mêmes armes, même santé.') : esc(DIFF[G.diff].desc)}</p>`;
     $('diffs').querySelectorAll('button').forEach((b) => (b.onclick = () => { if (!host) return; G.diff = +b.dataset.k; prog.diff = G.diff; saveProg(); AU.click(); showLobby(); sendLobby(); }));
     // personnage (solo)
     $('charSel').style.display = G.mode === 'solo' ? '' : 'none';
@@ -2585,7 +2599,7 @@
       $('charSel').querySelectorAll('button').forEach((b) => (b.onclick = () => { prog.char = +b.dataset.k; saveProg(); G.me = prog.char; AU.click(); showLobby(); }));
     }
     $('bGo').style.display = host ? '' : 'none';
-    $('lHint').textContent = host ? (G.mode === 'host' && !net.connected ? 'Tu peux attendre ton partenaire, ou lancer seul : il te rejoindra en cours de route.' : '') : "L'hôte (" + NAMES[0] + ') choisit la mission et la difficulté. Toi, passe à La Planque pour t\'équiper !';
+    $('lHint').textContent = host ? (G.mode === 'host' && !net.connected ? 'Tu peux attendre ton partenaire, ou lancer seul : il te rejoindra en cours de route.' + (G.sel.mode === 'duel' ? " D'ici là, tu affrontes un robot." : '') : '') : "L'hôte (" + NAMES[0] + ') choisit la mission et la difficulté. Toi, passe à La Planque pour t\'équiper !';
   }
   function briefOf(spec, M) {
     if (spec.kind === 'siege') return ["Lou a trouvé une planque à défendre. La Couronne veut la récupérer, et elle enverra tout ce qu'elle a.", 'Tenez le plus longtemps possible. Entre deux vagues, les caisses du centre se remplissent : munitions et soins.', 'Toutes les 5 vagues, un commandant de la Couronne vient en personne. Chaque vague rapporte de l\'argent, même si vous tombez.'];
@@ -2597,13 +2611,14 @@
     const M = missionFor(spec);
     G.briefM = M;
     scr('brief');
-    $('bNum').textContent = spec.kind === 'story' ? (M.secret ? 'Mission secrète' : 'Mission ' + (spec.mi + 1) + ' / 7') : spec.kind === 'contract' ? 'Contrat n°' + spec.seed + ' · ' + '★'.repeat(spec.tier) : 'Siège';
+    $('bNum').textContent = spec.kind === 'story' ? (M.secret ? 'Mission secrète' : 'Mission ' + (spec.mi + 1) + ' / 7') : spec.kind === 'contract' ? 'Contrat n°' + spec.seed + ' · ' + '★'.repeat(spec.tier) : spec.kind === 'duel' ? 'Duel de snipers' : 'Siège';
     $('bTitle').textContent = M.name;
     $('bImg').src = M.img || 'img/m_siege.jpg';
     const extra = spec.kind === 'contract' ? `<p class="st">Gain : ×${M.reward} · Sacs de butin à ramener à la camionnette. Un canard argenté se cache peut-être derrière un mur creux…</p>` : '';
     $('bText').innerHTML = briefOf(spec, M).map((p) => `<p>${esc(p)}</p>`).join('') + extra +
       `<p class="st">Difficulté : <b>${DIFF[G.diff].name}</b>. Tu joues <b style="color:${COLS[G.me]}">${NAMES[G.me]}</b> — capacité <b>${ABIL[G.me].name}</b> : ${esc(ABIL[G.me].desc)}</p>` +
       `<p class="st">${G.mode === 'solo' ? 'En solo, les mécanismes à deux te laissent plus de temps, et l\'adrénaline te relève une fois par point de contrôle.' : "Parlez-vous ! Un garde de dos se neutralise sans bruit. Si l'un tombe, l'autre a quelques secondes pour le relever."}</p>`;
+    if (spec.kind === 'duel') $('bText').innerHTML = M.brief.map((p) => `<p>${esc(p)}</p>`).join('') + `<p class="st">${isTouch ? '<b>VISER</b> ouvre la lunette, <b>SOUFFLE</b> (maintenu) la stabilise, <b>BAISSER</b> et <b>SAUTER</b> pour jouer avec les murets.' : 'Clic droit : lunette · Maj dans la lunette : retenir son souffle · C : s\'accroupir · Espace : sauter · R : recharger.'}</p>` + `<p class="st">${G.mode !== 'guest' && !net.connected ? `Adversaire : <b>L'Araignée</b> (robot, niveau ${DIFF[G.diff].name}).` : 'Adversaire : <b style="color:' + COLS[1 - G.me] + '">' + NAMES[1 - G.me] + '</b>. Mêmes armes pour les deux, les améliorations ne comptent pas.'}</p>`;
     $('bReady').disabled = false;
     $('bBack').style.display = G.mode === 'guest' ? 'none' : '';
     updRdy();
@@ -2616,7 +2631,7 @@
     $('load').style.display = 'flex';
     $('loadT').textContent = 'Chargement du niveau…';
     G.state = G.state === 'play' ? 'charge' : G.state;
-    try { const M = missionFor(spec), sk = o.skins || prog.skin; DJ.GORE.charge(); MD.armes = sac(prog); await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
+    try { const M = missionFor(spec), sk = o.skins || prog.skin; DJ.GORE.charge(); MD.armes = M.libre ? ['veuve'] : sac(prog); await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
     catch (e) { console.error(e); toast('Chargement incomplet : ' + e.message); }
     await DJ.GORE.charge();
     await new Promise((r) => setTimeout(r, 30));
@@ -2702,6 +2717,12 @@
       $('eHint').textContent = G.mode === 'guest' ? "En attente de l'hôte…" : '';
       $('eMoney').textContent = 'Total : ' + fmt(prog.money);
     }, 2200);
+  }
+  // fin d'un duel : chacun sur son écran
+  function finDuel(r) {
+    if (G.W) G.W.ended = true; leavePlay(); G.state = 'end'; scr('end'); const inv = G.mode === 'guest';
+    $('eNum').textContent = r.gagne ? 'Duel gagné' : 'Duel perdu'; $('eTitle').textContent = r.titre; $('eStats').innerHTML = r.stats.map(([a, b]) => `<div>${esc(a)}<b>${esc(b)}</b></div>`).join(''); $('eMedals').innerHTML = '';
+    $('eText').innerHTML = `<p class="${r.gagne ? 'gold' : ''}">${r.gagne ? 'Une balle, un nom de moins sur la liste.' : "Raté cette fois. La revanche n'attend pas."}</p>`; $('eGo').style.display = inv ? 'none' : ''; $('eRetry').style.display = inv ? 'none' : ''; $('eHint').textContent = inv ? "En attente de l'hôte…" : ''; $('eMoney').textContent = 'Total : ' + fmt(prog.money);
   }
   $('eGo').onclick = () => {
     if (G.mode === 'guest') return;
@@ -2835,6 +2856,8 @@
       worldUpdate(dt);
     }
     if (G.state !== 'play' || !G.L) return;
+    const cine = DU.on && DU.camera(dt); if (vGun.visible === cine) vGun.visible = !cine;
+    if (G.state !== 'play' || !G.L) return;
     hud(dt);
     if (radioT > 0) { radioT -= dt; if (radioT <= 0) nextRadio(); }
     // tremblement de caméra
@@ -2865,6 +2888,7 @@
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
 
+  DU.lie({ G, scene, camera, NAMES, COLS, P: () => P, R: () => R, prog: () => prog, saveProg, takeDamage, hitmark, banner, toast, viser, remoteShot, fin: finDuel });
   // Débogage (console) : DJG.debug
   G.debug = { viser, tire: () => { P.fireCD = 0; P.swapT = 0; fire(); }, arme: (w) => { if (!P.owned.includes(w)) P.owned.push(w); if (!P.ammo[w]) P.ammo[w] = { mag: wstat(w).mag, res: 99 }; switchWeapon(w); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
 })();

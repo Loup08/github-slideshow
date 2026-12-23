@@ -237,6 +237,15 @@ select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);bord
   #useLbl{bottom:calc(168px + var(--sb));right:calc(200px + var(--sr))}
   #boss{top:calc(40px + var(--st))}#banner{top:18%}
 }
+#duelS{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);display:none;align-items:center;gap:12px;background:var(--pan);border-radius:12px;padding:5px 16px;font:400 15px "Archivo Black"}
+#duelS b{font-size:26px;color:#fff;min-width:20px;text-align:center}#duelS i{opacity:.5;font-style:normal}#duelS span{min-width:74px}#duelS span:first-child{text-align:right}
+body.duel #duelS{display:flex}
+body.duel :is(#mini,#mate,#obj,#inv,#cash,#lives,#gear,#mark,#alarm,#prompt,#bSwap,#bPing,#bFl,#bNade,#meArB){display:none!important}
+body.duel.touch #hud.lu #bNade{display:flex!important;font-size:12px;width:66px;height:66px}
+#bAb.lit{background:rgba(120,200,255,.45);border-color:#fff}
+body.cine :is(#xh,#pt,#lunette,#me,#ammo,.tb,#touch,#joyHint,#dirs){display:none!important}
+body.cine #hud::before,body.cine #hud::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000}body.cine #hud::before{top:0}body.cine #hud::after{bottom:0}
+.mc.du .sub{white-space:normal}
 @media (prefers-reduced-motion:reduce){#alarm,#mate.dn,#nadeWarn.on{animation:none}#toasts div{animation:none}}
 </style>
 </head>
@@ -317,6 +326,7 @@ select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);bord
 <div id="hud">
   <div class="hp"><div id="obj"><small>OBJECTIF</small><span id="objT"></span></div><div id="inv"></div><div id="cash"></div><div id="bagI"></div><div id="lives"></div></div>
   <canvas id="mini" width="192" height="192"></canvas>
+  <div id="duelS"><span id="dA">NOX</span><b id="dSA">0</b><i>–</i><b id="dSB">0</b><span id="dB">VEGA</span></div>
   <button id="bMenu" aria-label="Menu">☰</button>
   <div id="mate"><b>VEGA</b> <span id="mateS"></span><div class="bar"><i id="mateHp"></i></div></div>
   <div id="alarm">ALARME</div>
@@ -390,6 +400,7 @@ select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);bord
 <script src="js/gore.js?v=3"></script>
 <script src="js/maudites.js?v=3"></script>
 <script src="js/net.js?v=3"></script>
+<script src="js/duel.js?v=3"></script>
 <script src="js/game.js?v=3"></script>
 </body>
 </html>
