@@ -4,7 +4,7 @@
   'use strict';
   const DJ = (window.DJ = window.DJ || {}), T = window.THREE, A = DJ.A, E = DJ.E, GFX = DJ.GFX, MD = DJ.MD, AU = DJ.AU, RN = Math.random;
   const M = (DJ.DUEL = { on: false });
-  const V = '?v=10', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
+  const V = '?v=11', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
   const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
   const $ = (id) => document.getElementById(id);
   const BUT = 5;
@@ -234,7 +234,7 @@
   function tombe(qui, m) {
     const moi = qui === G.me, R = R_(), P = P_(), tete = m.z === 'head', av = 1 - qui, dist = Math.hypot(m.p[0] - m.o[0], m.p[1] - m.o[1], m.p[2] - m.o[2]); let mo;
     if (moi) { if (D.corps) scene.remove(D.corps); mo = D.corps = MD.human(P.look); MD.tient(mo, P.w); mo.position.set(P.x, P.y, P.z); mo.rotation.y = P.yaw; scene.add(mo); D.corpsT = 0; } else { mo = R.model; R.mort = true; R.deadT = 0; R.x = R.tx = m.w[0]; R.y = R.ty = m.w[1]; R.z = R.tz = m.w[2]; mo.position.set(R.x, R.y, R.z); }
-    const go = () => { if (mo.userData.os) DJ.GORE.mort(mo, mo.position.x, mo.position.y, mo.position.z, mo.rotation.y, { dx: m.v[0], dz: m.v[2], tete, fort: true }); };
+    const go = () => { let jb; if (mo.userData.os && !tete && m.z !== 'chute') { mo.updateWorldMatrix(true, true); let c = MD.membre(mo, ...m.o, ...m.v, 400, 1.2); if (!c && m.z === 'jambes') c = { k: Math.round(m.p[0] * 100) % 2 ? 'jambe_l' : 'jambe_r', niv: 0 }; if (c) { DJ.GORE.arrache(mo, c.k, c.niv, { x: m.v[0], z: m.v[2] }, 1.3); if (c.k[0] === 'j') jb = c.k.slice(-1); } } if (mo.userData.os) DJ.GORE.mort(mo, mo.position.x, mo.position.y, mo.position.z, mo.rotation.y, { dx: m.v[0], dz: m.v[2], tete, fort: true, jb }); };
     if (!moi) { if (m.z !== 'chute') { D.tetes[G.me] += tete ? 1 : 0; D.best[G.me] = Math.max(D.best[G.me], dist); D.series++; api.hitmark(true); AU.mort({ K: {}, id: 5 }, { tete, fort: true }, true, { d: Math.min(dist, 30) * 0.5, pan: 0 }); } } else D.series = 0;
     if (G.mode !== 'guest') { D.s[av]++; const fin = D.s[av] >= BUT; if (!D.robot) DJ.net.send({ t: 'ds', s: D.s, fin, m, qui }); marque(fin, qui, m, dist); if (fin) { finale(qui, m, mo, go); return; } } else D.attend = { qui, m, mo, go };
     if (G.mode !== 'guest') { go(); suite(moi, m); }

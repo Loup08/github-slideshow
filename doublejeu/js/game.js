@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 10;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 11;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -222,7 +222,7 @@
     e.tyaw = e.yaw;
     if (K.turret) { e.yaw = Math.random() * 6.28; e.baseYaw = e.yaw; }
     e.model.position.set(x, e.y, z);
-    G.L.group.add(e.model);
+    G.L.group.add(e.model); DJ.GORE.prepare(e.model);
     enemies.push(e); byId.set(id, e);
     return e;
   }
@@ -462,6 +462,7 @@
         if (G.mode !== 'guest') W.bodies = (W.bodies || 0) + 1;
         break;
       }
+      case 'memb': { const e = byId.get(m.id); if (!e || e.dead) break; const u = e.model.userData; DJ.GORE.arrache(e.model, m.m, m.n, { x: m.dx, z: m.dz }); if (m.v) { e.ampute = true; MD.blesse(e.model, m.m.slice(-1)); if (pdist(e) < 45) AU.hurle(e, ouie(e)); } if (u.flash) u.flash.visible = false; break; }
       case 'dmg': if (m.to === G.me) takeDamage(m.n, m.fx, m.fz, m.src); break;
       case 'heal': if (m.to === G.me) { P.hp = Math.min(P.max, P.hp + (m.n || 50)); P.armor = Math.min(P.armorMax, P.armor + 10); toast('+' + (m.n || 50) + ' santé'); AU.pick(); } break;
       case 'ammo': if (m.to === G.me) { refillAmmo(0.5); P.nades = Math.min(P.nadeMax, P.nades + 1); toast('Munitions + 1 grenade'); AU.reload(0.5); } break;
@@ -573,7 +574,7 @@
     g.position.set(m.p[0], m.p[1], m.p[2]);
     scene.add(g);
     nades.push({ id: m.id, x: m.p[0], y: m.p[1], z: m.p[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], fuse: m.fuse, impact: !!m.impact, by: m.by, m: g, blink, t: 0, big: !!m.big });
-    if (m.by === G.me) AU.pin();
+    if (!m.impact) AU.cuillere(P ? Math.hypot(P.x - m.p[0], P.z - m.p[2]) * (m.by === G.me ? 0 : 1) : 0);
   }
   function simNades(dt) {
     const L = G.L;
@@ -587,7 +588,7 @@
         let nx = n.x + n.vx * h, ny = n.y + n.vy * h, nz = n.z + n.vz * h;
         if (ny < 0.09) {
           if (n.impact) { hit = true; ny = 0.1; }
-          else { ny = 0.09; if (Math.abs(n.vy) > 2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z)); n.vy = -n.vy * 0.32; n.vx *= 0.62; n.vz *= 0.62; }
+          else { ny = 0.09; if (Math.abs(n.vy) > 1.2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z), Math.abs(n.vy)); n.vy = -n.vy * 0.32; n.vx *= 0.62; n.vz *= 0.62; }
         }
         // rebond sur la vraie forme des murs et des objets
         const mx = nx - n.x, my = ny - n.y, mz = nz - n.z, ml = Math.hypot(mx, my, mz);
@@ -597,7 +598,7 @@
             if (n.impact) hit = true;
             else {
               const q = E.hitN, vn = n.vx * q.x + n.vy * q.y + n.vz * q.z, f = Math.abs(q.y) > 0.6 ? 0.62 : 0.8;
-              if (vn < 0) { const r = vn * (Math.abs(q.y) > 0.6 ? 0.32 : 0.45); if (vn < -2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z)); n.vx = (n.vx - vn * q.x) * f - r * q.x; n.vy = (n.vy - vn * q.y) * f - r * q.y; n.vz = (n.vz - vn * q.z) * f - r * q.z; }
+              if (vn < 0) { const r = vn * (Math.abs(q.y) > 0.6 ? 0.32 : 0.45); if (vn < -1.2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z), -vn); n.vx = (n.vx - vn * q.x) * f - r * q.x; n.vy = (n.vy - vn * q.y) * f - r * q.y; n.vz = (n.vz - vn * q.z) * f - r * q.z; }
               const u = Math.max(0, t - 0.07) / ml; nx = n.x + mx * u + q.x * 0.004; ny = Math.max(0.09, n.y + my * u + q.y * 0.004); nz = n.z + mz * u + q.z * 0.004;
             }
           }
@@ -667,7 +668,8 @@
         const e = byId.get(m.id); if (!e || e.dead) break;
         if (m.st) etat(e, m.st, DUREE_ETAT[m.st] || 2.5, from);
         if (m.r && !e.K.veh && !e.K.turret && !e.K.boss) { e.rx = (e.rx || 0) + m.dx * m.r * 5; e.rz = (e.rz || 0) + m.dz * m.r * 5; }
-        blesse(e, m.d, from, pos, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, gel: m.st === 'gel' ? 1 : undefined, ph: m.st === 'photo' ? 1 : undefined, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < (GROS[m.w] ? 5 : 2.5) ? 1 : 0 });
+        const mb = m.mb && arrache(e, m, from); if (e.dead) break;
+        blesse(e, mb && mb.jb ? Math.max(m.d, e.hp + 1) : m.d, from, pos, { jb: mb ? mb.jb : undefined, dx: m.dx || 0, dz: m.dz || 0, tete: m.z, gel: m.st === 'gel' ? 1 : undefined, ph: m.st === 'photo' ? 1 : undefined, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < (GROS[m.w] ? 5 : 2.5) ? 1 : 0 });
         break;
       }
       case 'hitb': { const e = ent(m.id); if (!e || e.gone || e.t !== 'barrel') break; e.hp -= m.d; if (e.hp <= 0) barrelBoom(e, from); break; }
@@ -701,6 +703,16 @@
       case 'scan': emit({ k: 'scan', x: m.x, z: m.z, by: from }); break;
       case 'down': { W.downs++; const c = W.carry[from]; if (c) { emit({ k: 'carry', who: from, bag: null }); emit({ k: 'drop', id: W.nextEnt++, et: 'loot', bag: c.bag, v: c.v, x: pos.x, z: pos.z }); } break; }
     }
+  }
+  // un gros calibre a frappé un bras ou une jambe : l'hôte décide si le membre part. Une jambe tue ; sans un bras, l'ennemi lâche tout et se vide
+  function arrache(e, m, from) {
+    if (e.friendly || e.K.veh || e.K.fly || e.K.turret || !e.model.userData.ecl) return null; const reste = e.hp - m.d * MAU.faible(e), dur = e.K.boss || e.kind === 'h' || e.kind === 'w'; if (dur && reste > (e.K.boss ? 0 : 0.5 * e.max)) return null;
+    let r = null; for (const [k, niv] of m.mb) { e.mb = e.mb || {}; if (e.mb[k] != null && e.mb[k] <= niv) continue; e.mb[k] = niv; emit({ k: 'memb', id: e.id, m: k, n: niv, dx: m.dx, dz: m.dz, v: k[0] === 'b' && reste > 0 ? 1 : 0 }); r = r || {}; if (k[0] === 'j') r.jb = k.slice(-1); else if (reste > 0 && !e.K.boss && !(e.saigne > 0)) { e.saigne = 3.3; e.sBy = from; e.sD = { dx: m.dx, dz: m.dz }; e.sus = 1; e.st = 'combat'; } }
+    return r;
+  }
+  function vacille(e, dt) { // il recule, titube, puis s'écroule
+    e.saigne -= dt; e.aimAt = -1; const t = 3.3 - e.saigne, a = Math.atan2(e.sD.dx, e.sD.dz) + 0.9 * Math.sin(t * 2.3 + e.id), v = t < 0.35 ? 1.7 : t < 2.6 ? 0.75 : 0.25; e.moving = true; step(e, Math.sin(a), Math.cos(a), v, dt); e.yaw += Math.sin(t * 3.1 + e.id * 2) * dt * 0.7;
+    if (e.saigne <= 0) killEnemy(e, e.sBy, false, { dx: +(e.sD.dx * 0.3).toFixed(2), dz: +(e.sD.dz * 0.3).toFixed(2), exs: 1 });
   }
   function blesse(e, d, from, pos, cause) {
     if (G.W.stand) emit({ k: 'dgt', n: Math.round(Math.min(d, 9999)), by: from, z: cause && cause.tete ? 1 : 0 });
@@ -1158,6 +1170,7 @@
     if (e.happe > 0) { e.happe -= dt; e.moving = false; }
     if (e.rx || e.rz) { const k = Math.min(1, dt * 7); e.x += e.rx * dt; e.z += e.rz * dt; e.rx *= 1 - k; e.rz *= 1 - k; if (Math.abs(e.rx) + Math.abs(e.rz) < 0.05) e.rx = e.rz = 0; E.collide(L, e, 0.35); }
     if (e.happe > 0) return;
+    if (e.saigne > 0) return vacille(e, dt);
     if (e.stunT > 0) { e.stunT -= dt; e.moving = false; e.cool = Math.max(e.cool || 0, 0.35); return; }
     if (W.stand) return cibleUpdate(e, dt);
     if (e.lan && (e.lan.t -= dt) <= 0) lacheNade(e);
@@ -1521,7 +1534,8 @@
     let assist = null;
     if (isTouch) {
       let best = 0.075 * (1 - 0.45 * (P.vk || 0));
-      for (const e of enemies) {
+      const precis = enemies.some((e) => { if (e.dead || e.friendly || !e.model.userData.ecl) return false; const m = MD.membre(e.model, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 14, 0.9); if (!m) return false; for (const v of hitVolumes(e)) if (v[2] !== 'legs' && E.raySphere(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, e.x, v[0], e.z, v[1]) > 0) return false; return true; }); // le réticule est déjà sur un bras ou une jambe : on n'y touche pas
+      if (!precis) for (const e of enemies) {
         if (e.dead || e.friendly) continue;
         const v = hitVolumes(e)[e.K.veh ? 1 : 1] || hitVolumes(e)[0];
         _h.set(e.x, v[0], e.z).sub(_o);
@@ -1543,7 +1557,7 @@
       const v = [_d.x * 26, _d.y * 26 + 2.5, _d.z * 26];
       req({ t: 'nade', impact: true, p: [+_o.x.toFixed(2), +(_o.y - 0.15).toFixed(2), +_o.z.toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
     } else {
-      const hits = {};
+      const hits = {}, hm = {}; // hm : plombs reçus par chaque membre
       for (let k = 0; k < B.pellets; k++) {
         const dx = _d.x + (Math.random() - 0.5) * 2 * spread, dy = _d.y + (Math.random() - 0.5) * 2 * spread, dz = _d.z + (Math.random() - 0.5) * 2 * spread;
         const ln = Math.hypot(dx, dy, dz), ux = dx / ln, uy = dy / ln, uz = dz / ln;
@@ -1560,17 +1574,19 @@
             const t = E.raySphere(_o.x, _o.y, _o.z, ux, uy, uz, cx, v[0], cz, v[1]);
             if (t > 0 && t < wall && (bt < 0 || t < bt || (v[2] === 'head' && t < bt + 0.3))) { bt = t; bz = v[2]; }
           }
-          if (bt > 0) cands.push([bt, e, bz]);
+          // bras et jambes réels : un plomb dans le bras compte pour le bras, même hors du torse
+          let mb = null; if (e.model.userData.ecl && bz !== 'head') { mb = MD.membre(e.model, _o.x, _o.y, _o.z, ux, uy, uz, wall); if (mb && bt < 0) { bt = mb.t; bz = mb.k[0] === 'b' ? 'bras' : 'legs'; } }
+          if (bt > 0) cands.push([bt, e, bz, mb]);
         }
         cands.sort((p, q) => p[0] - q[0]);
         let end = wall, blood = null;
         if (DU.on) { const t = DU.tir(_o.x, _o.y, _o.z, ux, uy, uz, wall, _h); if (t > 0) { end = t; blood = 'blood'; } }
         const maxPierce = perce === true ? 2 : perce || 1;
         for (let c = 0; c < Math.min(maxPierce, cands.length); c++) {
-          const [t, e, zone] = cands[c];
+          const [t, e, zone, mb] = cands[c];
           const K = e.K;
           // bouclier : bloque les tirs de face sur le corps
-          if (K.shield && zone !== 'head' && e.st !== 'dead') {
+          if (K.shield && zone !== 'head' && e.st !== 'dead' && !e.ampute) {
             const fwdX = -Math.sin(e.yaw), fwdZ = -Math.cos(e.yaw);
             if (fwdX * -ux + fwdZ * -uz > 0.35 && !perce) {
               end = t; _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t);
@@ -1580,12 +1596,12 @@
           }
           let d = s.dmg * (mo ? mo.d : 1);
           if (zone === 'head') d *= K.headK || (K.veh ? 3 : 2.4);
-          else if (zone === 'legs') d *= 0.75;
+          else if (zone === 'legs' || zone === 'bras') d *= 0.75;
           if (zone === 'veh') d *= 0.55;
           if (K.armor && zone !== 'head') d *= K.armor;
           if (w === 'shotgun' || B.chute) d *= Math.max(0.3, 1 - t / (B.chute || 18));
           if (e.st !== 'combat' && !K.veh && !K.boss) d *= 1.6; // attaque surprise
-          hits[e.id] = (hits[e.id] || 0) + d;
+          hits[e.id] = (hits[e.id] || 0) + d; if (mb && GROS[w]) { const q = (hm[e.id] = hm[e.id] || {}), z = (q[mb.k] = q[mb.k] || [0, 0, 0]); z[0]++; z[1] += d; z[2] += mb.niv; }
           end = t;
           _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t);
           blood = K.veh || K.fly || K.turret ? 'metal' : 'blood';
@@ -1611,7 +1627,8 @@
       for (const id in hits) {
         if (id.endsWith('t')) continue;
         const e = byId.get(+id), om = e && !e.dead ? impactSur(e, !!hits[id + 't']) : null;
-        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0, st: (mo && mo.st) || B.st });
+        let mb; if (hm[id] && e && !hits[id + 't']) { const c = MD.membre(e.model, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 60, 1.15), L2 = []; for (const k in hm[id]) { const [n, dg, nv] = hm[id][k]; if (B.pellets > 1 ? n >= 3 || (c && c.k === k && n * dg > 6 && Math.hypot(e.x - P.x, e.z - P.z) < 11) : dg > 45) L2.push([k, nv / n >= (B.pellets > 1 ? 0.8 : 0.5) ? 1 : 0, dg]); } if (L2.length) mb = L2.sort((p, q) => q[2] - p[2]).slice(0, 2).map((x) => [x[0], x[1]]); }
+        req({ t: 'hit', id: +id, d: Math.round(hits[id]), mb, w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0, st: (mo && mo.st) || B.st });
         if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else { hitmark(false, true); if (om) AU.mal(e, om); } if (G.mode === 'guest') e.hp -= hits[id]; }
       }
     }

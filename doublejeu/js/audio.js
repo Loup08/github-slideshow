@@ -108,8 +108,8 @@
   AU.beep = function (ok) { this.tone(ok ? 1200 : 300, 0.1, 0.12, 'square'); };
   AU.duck = function () { [660, 880, 990, 1320, 1760].forEach((f, i) => this.tone(f, 0.25, 0.14, 'triangle', null, i * 0.09)); };
   AU.click = function () { this.tone(2000, 0.02, 0.08, 'square'); };
-  AU.empty = function () { this.tone(3000, 0.015, 0.1, 'square'); this.noise(0.02, 4000, 2, 0.08); };
-  AU.reload = function (t = 1) { this.noise(0.05, 3000, 2, 0.15); this.noise(0.06, 2000, 2, 0.16, 'bandpass', t * 0.45); this.tone(700, 0.03, 0.06, 'square', null, t * 0.8); };
+  AU.empty = function () { this.noise(0.012, 5200, 1.6, 0.2); this.noise(0.03, 1500, 2.5, 0.16, 'bandpass', 0.004); this.noise(0.03, 420, 1.2, 0.12, 'lowpass', 0.004); };
+  AU.reload = function (t = 1) { this.noise(0.05, 3000, 2, 0.15); this.noise(0.06, 2000, 2, 0.16, 'bandpass', t * 0.45); this.noise(0.014, 4600, 1.6, 0.14, 'bandpass', t * 0.8); this.noise(0.05, 900, 1.6, 0.16, 'bandpass', t * 0.8 + 0.006); };
   AU.swap = function () { this.noise(0.08, 2500, 1.5, 0.1); };
   AU.thunder = function () { this.noise(3, 90, 0.4, 0.8, 'lowpass', 0, { brown: true, rv: 0.6 }); this.noise(0.4, 1500, 0.5, 0.3, 'lowpass', 0, { f2: 100 }); };
   AU.step = function (run, surf) {
@@ -122,13 +122,17 @@
   AU.takedown = function () { this.noise(0.15, 300, 1, 0.3, 'lowpass'); this.tone(120, 0.12, 0.2, 'sine', 50); this.joue('chair', { vol: 0.35, rate: 0.8, lp: 1800 }); this.joue('mal', { vol: 0.3, rate: 0.88, lp: 900, delay: 0.05 }); };
   AU.alert = function () { this.tone(880, 0.09, 0.09, 'square'); this.tone(1320, 0.14, 0.09, 'square', null, 0.09); };
   AU.sus = function () { this.tone(520, 0.12, 0.05, 'triangle', 620); };
-  AU.nadeBounce = function (d) { const k = 1 / (1 + d * 0.2); this.tone(900, 0.05, 0.08 * k, 'triangle', 500); };
-  AU.lance = function () { this.noise(0.22, 900, 1.2, 0.16, 'bandpass'); this.tone(2600, 0.03, 0.05, 'triangle', 1500, 0.02); };
-  AU.pin = function () { this.tone(1800, 0.04, 0.08, 'square'); this.noise(0.05, 4000, 2, 0.08, 'bandpass', 0.05); };
+  // grenade : vrais bruits de métal (outils/sons.py), plus un seul bip
+  AU.nadeBounce = function (d, v = 5) { const k = 1 / (1 + d * 0.13); this.joue('rebond', { vol: 0.75 * k * Math.min(1, 0.25 + v * 0.11), rate: 0.94 + Math.random() * 0.12, d, rv: 0.2 }); };
+  AU.lance = function () { this.noise(0.20, 700, 0.9, 0.17, 'bandpass', 0, { f2: 1500, att: 0.07 }); this.noise(0.10, 380, 0.7, 0.12, 'lowpass', 0.02, { att: 0.03 }); };
+  AU.pin = function () { this.joue('goupille', { vol: 0.62, rv: 0.05 }); };
+  AU.cuillere = function (d = 0) { this.joue('cuillere', { vol: 0.5 / (1 + d * 0.16), d, rv: 0.12 }); };
+  AU.arrache = function (d) { const k = loin(d * 0.7); this.joue('arrache', { vol: 1.0 * k, d: d * 0.7, rv: 0.2 }); this.joue('gicle', { vol: 0.4 * k, rate: 0.9, d, delay: 0.25 }); };
+  AU.hurle = function (e, o) { const k = loin(o.d * 0.5), q = { pan: o.pan, d: o.d * 0.6, rv: 0.25 }; if (this.c) voixT = this.c.currentTime; this.joue('mort', Object.assign({ vol: 0.95 * k, n: 0, rate: timbre(e) * 1.08, delay: 0.12 }, q)); for (const t of [1.55, 2.3]) this.joue('mal', Object.assign({ vol: 0.5 * k, rate: timbre(e) * 0.95, delay: t }, q)); };
   // corps, tôles et voix : un seul fichier découpé (js/sons.js), écrit par outils/sons.py
   AU.charge = function () {
     if (this.att || !DJ.SONS) return; this.att = true;
-    fetch('assets/son/corps.mp3?v=10').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
+    fetch('assets/son/corps.mp3?v=11').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
       // clic repère : chaque décodeur mp3 ajoute son propre silence au début
       const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3); let m = 0, i0 = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); i0 = i; }
       this.cal = i0 / b.sampleRate - 12 / 44100; this.corpsB = b;
@@ -171,7 +175,7 @@
   AU.chair = function (d) { const k = loin(d); if (this.joue('chair', { vol: 0.4 * k, rate: 0.85, d })) return; this.noise(0.09, 500 + Math.random() * 400, 0.8, 0.13 * k, 'lowpass'); this.tone(170 + Math.random() * 60, 0.06, 0.06 * k, 'sine', 60); };
   AU.corps = function (d) { const k = loin(d); if (this.joue('chute', { vol: 0.95 * k, d, rv: 0.25 })) return; this.noise(0.22, 260, 0.6, 0.5 * k, 'lowpass', 0, { f2: 70 }); this.tone(75, 0.16, 0.32 * k, 'sine', 36); this.noise(0.08, 1500, 1, 0.05 * k, 'bandpass', 0.05); };
   AU.eclate = function (d) { const k = loin(d); this.joue('gicle', { vol: 0.75 * k, d, rv: 0.2 }); if (this.joue('tete', { vol: 0.9 * k, rate: 0.8, d })) return; this.noise(0.12, 900, 0.5, 0.6 * k, 'lowpass', 0, { f2: 180 }); this.noise(0.35, 1500, 1.5, 0.16 * k, 'bandpass', 0.03, { f2: 300 }); this.tone(110, 0.12, 0.3 * k, 'triangle', 40); };
-  AU.metalChute = function (d) { const k = loin(d); this.tone(1500 + Math.random() * 500, 0.05, 0.05 * k, 'square', 700); this.noise(0.07, 2600, 2, 0.14 * k, 'bandpass'); this.tone(320, 0.07, 0.07 * k, 'triangle', 160); };
+  AU.metalChute = function (d) { const k = loin(d); if (this.joue('armechute', { vol: 0.5 * k, d, rv: 0.15 })) return; this.tone(1500 + Math.random() * 500, 0.05, 0.05 * k, 'square', 700); this.noise(0.07, 2600, 2, 0.14 * k, 'bandpass'); this.tone(320, 0.07, 0.07 * k, 'triangle', 160); };
   AU.scan = function () { this.tone(400, 0.6, 0.12, 'sine', 1600, 0, null, { att: 0.05 }); this.tone(800, 0.6, 0.06, 'sine', 3200, 0.05); };
   AU.rage = function () { this.noise(0.6, 200, 0.5, 0.4, 'lowpass', 0, { brown: true }); this.tone(60, 0.6, 0.4, 'sawtooth', 120); };
   AU.ping = function () { this.tone(1500, 0.12, 0.1, 'sine'); this.tone(2000, 0.15, 0.08, 'sine', null, 0.08); };
@@ -212,7 +216,7 @@
   AU.LIEUX = { docks: 'noir', bank: 'noir', chase: 'cavale', casino: 'mirage', museum: 'mirage', datacenter: 'pulse', villa: 'mirage', island: 'pulse' };
   function prendre(f) { // un morceau à la fois en mémoire, à 24 kHz sur téléphone
     if (tampons[f]) return tampons[f];
-    const p = fetch('assets/son/mus_' + f + '.mp3?v=10').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => {
+    const p = fetch('assets/son/mus_' + f + '.mp3?v=11').then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => {
       const O = window.OfflineAudioContext || window.webkitOfflineAudioContext, dec = (c, b) => new Promise((ok, ko) => { const q = c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); });
       let c = AU.c; try { c = new O(1, 1, matchMedia('(pointer:coarse)').matches ? 24000 : 32000); } catch (e) { /* vieux navigateur : taille normale */ }
       return dec(c, b.slice(0)).catch(() => dec(AU.c, b));

@@ -11,7 +11,7 @@
   /* ------------------------------------------------------------ chargement */
   GO.charge = function () {
     if (pret) return pret;
-    const bin = fetch('assets/morts.bin?v=10').then((r) => r.arrayBuffer()).then((b) => {
+    const bin = fetch('assets/morts.bin?v=11').then((r) => r.arrayBuffer()).then((b) => {
       let u = new Uint8Array(b); if (u[0] === 0x1f) u = T.gunzip(u); const dv = new DataView(u.buffer, u.byteOffset), n = dv.getUint32(0, true), J = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), o0 = 4 + n, no = J.os.length; clips = {};
       for (const k in J.clips) {
         const C = J.clips[k], ts = new Float32Array(C.n), tr = [], P = new Float32Array(C.n * 3); for (let i = 0; i < C.n; i++) ts[i] = i / J.fps;
@@ -83,10 +83,11 @@
 
   /* ------------------------------------------------------------ morceaux et armes qui tombent */
   const corps = [], MAXC = 34; let matG = null;
-  function ajoute(o, p, v, w, r, opt) { if (corps.length >= MAXC) { const i = corps.findIndex((c) => !c.arme); const c = corps.splice(i < 0 ? 0 : i, 1)[0]; scene.remove(c.o); } o.position.copy(p); scene.add(o); corps.push(Object.assign({ o, vx: v.x, vy: v.y, vz: v.z, w, r, t: 0, calme: false, tr: 0, ch: 0 }, opt)); }
-  function morceau(n, s) { const src = morceaux[n]; if (!src) return null; if (!matG) { matG = MD.matiere(src.material); matG.roughness *= 0.8; } const o = new T.Mesh(src.geometry, matG); o.userData.partage = true; if (s) o.scale.setScalar(s); return o; }
+  function ajoute(o, p, v, w, r, opt) { if (corps.length >= MAXC) { let i = corps.findIndex((c) => !c.arme && !c.membre); if (i < 0) i = corps.findIndex((c) => !c.arme); const c = corps.splice(i < 0 ? 0 : i, 1)[0]; scene.remove(c.o); if (c.fin) c.fin(); } o.position.copy(p); scene.add(o); corps.push(Object.assign({ o, vx: v.x, vy: v.y, vz: v.z, w, r, t: 0, calme: false, tr: 0, ch: 0 }, opt)); }
+  function morceau(n, s) { const src = morceaux[n]; if (!src) return null; if (!matG) { matG = MD.matiere(src.material); matG.roughness *= 1.35; matG.envMapIntensity = 0.45; matG.color.setRGB(0.92, 0.80, 0.80); } const o = new T.Mesh(src.geometry, matG); o.userData.partage = true; if (s) o.scale.setScalar(s); return o; }
   GO.morceau = morceau;
   function eclats(p, d, noms, f) { for (const n of noms) { const o = morceau(n, 0.85 + R() * 0.35); if (o) { o.quaternion.set(R(), R(), R(), R()).normalize(); ajoute(o, p, { x: d.x * f * R() + (R() - 0.5) * f * 0.9, y: 1.2 + R() * f * 0.8, z: d.z * f * R() + (R() - 0.5) * f * 0.9 }, new T.Vector3((R() - 0.5) * 18, (R() - 0.5) * 18, (R() - 0.5) * 18), n === 'cotes' ? 0.05 : 0.025, { sang: true }); } } }
+  const X1 = new T.Vector3(1, 0, 0);
   function simule(dt) {
     for (let i = corps.length - 1; i >= 0; i--) {
       const c = corps[i], o = c.o, p = o.position; if (c.calme) continue; c.t += dt;
@@ -97,11 +98,13 @@
         if (p.y < s && s < p.y + 0.6) { const v = -c.vy; p.y = s; c.vy = v > 1 ? v * (c.arme ? 0.22 : 0.18) : 0; c.vx *= 0.55; c.vz *= 0.55; c.w.multiplyScalar(0.5); if (v > 1.2 && c.ch < 3) { c.ch++; const di = Math.hypot(p.x - E.cam.x, p.z - E.cam.z); if (c.arme) AU.metalChute && AU.metalChute(di); else { if (c.ch < 3) { _w.set(p.x, s - c.r, p.z); GO.tache(R() < 0.5 ? 6 : 2, _w, HAUT, 0.16 + R() * 0.16); } AU.chair && AU.chair(di); } } c.sol = true; }
       }
       const a = c.w.length(); if (a > 0.05) { _q.setFromAxisAngle(_v.copy(c.w).divideScalar(a), a * dt); o.quaternion.premultiply(_q); }
-      if (c.sol && c.arme) { // l'arme se couche à plat
-        _v.set(1, 0, 0).applyQuaternion(o.quaternion); _w.set(0, _v.y < 0 ? -1 : 1, 0); _q2.setFromUnitVectors(_v, _w); _q2.multiply(o.quaternion); o.quaternion.slerp(_q2, Math.min(1, dt * 14));
+      if (c.coude) { const x = c.coude, a = 0.42 * Math.sin(c.t * 12) * Math.exp(-c.t * 1.7); x.b.quaternion.setFromAxisAngle(x.ax, a).multiply(x.q0); }
+      if (c.sol && (c.arme || c.plat)) { // l'arme (ou le membre) se couche à plat
+        _v.copy(c.plat || X1).applyQuaternion(o.quaternion); _w.set(0, _v.y < 0 ? -1 : 1, 0); _q2.setFromUnitVectors(_v, _w); _q2.multiply(o.quaternion); o.quaternion.slerp(_q2, Math.min(1, dt * 14));
       }
       if (c.sang && !c.sol) { c.tr -= dt; if (c.tr <= 0) { c.tr = 0.03; goutte(p, c.vx * 0.2, c.vy * 0.2, c.vz * 0.2, 0.03 + R() * 0.02, lum(p.x, p.z), 0.5); } }
-      if (c.sol && Math.hypot(c.vx, c.vz) < 0.05 && a < 0.4 && c.t > 0.8 || c.t > 5) c.calme = true;
+      if (c.sol && Math.hypot(c.vx, c.vz) < 0.05 && a < 0.4 && c.t > (c.membre ? 1.6 : 0.8) || c.t > 5) c.calme = true;
+      if (c.bout && c.sol && !c.flq && c.t > 0.7) { c.flq = true; c.bout.getWorldPosition(_v); _v.y = haut(_v.x, _v.y, _v.z); GO.tache(R() < 0.5 ? 0 : 1, _v.clone(), HAUT, 0.30 + R() * 0.14, R() * 6.28, 5); }
     }
   }
   GO.lache = function (u, d, f = 1) { // l'arme quitte la main
@@ -118,6 +121,8 @@
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), av = dx * fx + dz * fz, dr = dx * Math.cos(yaw) - dz * Math.sin(yaw), face = Math.atan2(dx, dz), dos = face + Math.PI; // yaw pour tomber en arrière / en avant dans le sens du tir
     let L1; const pick = (...a) => a.map((k) => [k[0], k[1], R() * (k[2] || 1)]).sort((p, q) => q[2] - p[2]);
     if (i.boum) L1 = av < 0 ? pick(['vol1', face]) : pick(['vol2', dos]);
+    else if (i.jb) L1 = i.jb === 'l' ? pick(['gauche', yaw, 1.6], ['avant1', dos, 0.8]) : pick(['droite', yaw, 1.6], ['avant1', dos, 0.8]);
+    else if (i.exs) L1 = pick(['tas', yaw, 1.2], ['avant1', yaw], ['genoux', yaw, u.mb && u.mb.bras_l == null ? 1 : 0]);
     else if (i.muet) L1 = pick(['tas', yaw], ['genoux', yaw, 0.7]);
     else if (i.tete) L1 = av < 0.2 ? pick(['tete1', face, 1.3], ['tete2', yaw], ['arriere1', face, 0.6]) : pick(['avant1', dos], ['tete2', yaw], ['tas', yaw, 0.7]);
     else if (av < -0.45) L1 = i.fort ? pick(['arriere1', face, 1.5], ['arriere2', face], ['vol1', face, i.pres ? 1.6 : 0]) : pick(['arriere1', face], ['arriere2', face], ['ventre', yaw, 0.9], ['genoux', yaw, 0.9], ['gauche', yaw, 0.5], ['droite', yaw, 0.5]);
@@ -130,44 +135,79 @@
     if (!ok) for (const k of ['tas', 'genoux', 'tete2', 'avant1', 'arriere2', 'gauche', 'droite']) { for (const a of [yaw, yaw + 1.57, yaw - 1.57, yaw + 3.14]) if ((ok = essai(k, a))) break; if (ok) break; }
     if (!ch) ch = ['tas', yaw];
     const M = (u.chute = { k: ch[0], yaw: ch[1], gx: ch.gx || 0, gz: ch.gz || 0, C: clips[ch[0]], x, y, z, s, i, t: 0, dx, dz, spurt: 0, flaque: false, imp: false });
-    if (!i.muet) {
+    if (!i.muet && !i.exs) {
       const kf = GO.niveau, pt = _v.set(x, y + (i.tete ? 1.62 : 1.15) * s, z).clone(); GO.touche(pt, { x: dx, y: 0.1, z: dz }, i.fort || i.boum ? 1.6 : 0.9, i.tete); if (kf) { const k = lum(x, z); gerbe(pt, { x: dx, y: 0.35, z: dz }, i.fort || i.tete ? 46 : 22, 3.4, k); }
       if (kf && u.os) {
         if (i.tete && (i.fort || i.boum)) coupe(u, 'head', 'cou', M), eclats(pt, { x: dx, z: dz }, ['crane', 'cervelle', 'chair3', 'oeil', 'chair3', 'chair1'], 4.2), AU.eclate && AU.eclate(Math.hypot(x - E.cam.x, z - E.cam.z));
-        else if (i.boum) { const ch2 = [['calf_l', 'moignon'], ['calf_r', 'moignon'], ['lowerarm_l', 'moignon'], ['lowerarm_r', 'moignon'], ['head', 'cou']].sort(() => R() - 0.5).slice(0, i.pres ? 3 : 1); for (const [o, g] of ch2) coupe(u, o, g, M); eclats(pt, { x: dx, z: dz }, ['os', 'chair1', 'chair2', 'chair3', 'cotes', 'chair1'].slice(0, i.pres ? 6 : 3), 6); }
+        else if (i.boum) { const ch2 = ['jambe_l', 'jambe_r', 'bras_l', 'bras_r', 'tete'].sort(() => R() - 0.5).slice(0, i.pres ? 3 : 1); for (const o of ch2) if (o === 'tete') coupe(u, 'head', 'cou', M); else GO.arrache(m, o, R() < 0.5 ? 0 : 1, { x: dx, z: dz }, 1.5); eclats(pt, { x: dx, z: dz }, ['os', 'chair1', 'chair2', 'chair3', 'cotes', 'chair1'].slice(0, i.pres ? 6 : 3), 6); }
         else if (i.fort && i.pres) eclats(pt, { x: dx, z: dz }, ['chair3', 'chair1', 'chair2'], 4);
       }
     }
     M.lache = 0.05 + R() * 0.12; return M;
   };
+  /* ------------------------------------------------------------ membre arraché : k = bras_l…, niv 0 haut / 1 bas, d = sens du tir */
+  const jets = [], _x = new T.Vector3();
+  GO.arrache = function (m, k, niv, d, f = 1) {
+    const u = m.userData, bras = k[0] === 'b'; if (!u.os || !GO.pret || !scene) return false; const di0 = Math.hypot(m.position.x - E.cam.x, m.position.z - E.cam.z);
+    if (bras) { GO.lache(u, d, 1.4); if (u.grn) u.grn.visible = false; if (u.bou) lacheBou(m, u, d); }
+    if (!GO.niveau) { AU.eclate && AU.eclate(di0); return true; }
+    const q = MD.coupe(m, k, niv); if (!q) return false; const e = Math.min(1.5, (q.r * 0.94) / (q.bras ? 0.062 : 0.095)), l = lum(m.position.x, m.position.z);
+    // moignon : chair, os brisé qui dépasse
+    if (u.moi && u.moi[k]) { u.moi[k].parent.remove(u.moi[k]); } const st = morceau(q.bras ? 'moi_bras' : 'moi_jambe', e); st.position.copy(q.at); st.quaternion.setFromUnitVectors(Z1, q.ax); q.os.add(st); (u.moi = u.moi || {})[k] = st; st.updateWorldMatrix(true, false);
+    for (let i = jets.length - 1; i >= 0; i--) if (jets[i].u === u && jets[i].k === k) jets.splice(i, 1); const j = { m: st, t: 0, u, k, tr: 0, d: 5, f: q.bras ? 1 : 1.25 }; jets.push(j); (u.jets = u.jets || []).push(j);
+    // l'autre bout, collé au membre qui vole
+    const bo = morceau(q.bras ? 'bout_bras' : 'bout_jambe', e); bo.position.copy(q.at); bo.quaternion.setFromUnitVectors(Z1, _x.copy(q.ax).negate()); q.rac.add(bo);
+    const p = q.grp.position.clone(), o = _x.set(p.x - m.position.x, 0, p.z - m.position.z), h = o.length() || 1; o.multiplyScalar(1 / h); const vf = (q.bras ? 3.4 : 2.4) * f; const v = { x: d.x * vf * (0.7 + R() * 0.5) + o.x * 1.3 + (R() - 0.5), y: (q.bras ? 2.5 : 1.7) + R() * 1.2, z: d.z * vf * (0.7 + R() * 0.5) + o.z * 1.3 + (R() - 0.5) };
+    ajoute(q.grp, p, v, new T.Vector3((R() - 0.5) * 6 + d.z * 7, (R() - 0.5) * 9, (R() - 0.5) * 6 - d.x * 7), (q.bras ? 0.052 : 0.080) * q.s * (niv ? 0.85 : 1), { sang: true, membre: true, plat: q.pl, bout: bo, fin: q.fin, coude: q.coude ? { b: q.coude, q0: q.coude.quaternion.clone(), ax: q.pl.clone().applyQuaternion(q.rac.quaternion.clone().invert()).normalize() } : null });
+    // gerbe, brume, lambeaux, mur
+    st.getWorldPosition(_v); const w = _v.clone(), dd = { x: d.x, y: 0.22, z: d.z }; gerbe(w, dd, 54, 3.6 * f, l); gerbe(w, { x: o.x * 0.6 - d.x * 0.4, y: 0.7, z: o.z * 0.6 - d.z * 0.4 }, 22, 2.4, l); brume(w, dd, l, 1.5); GO.touche(w, dd, 1.7); eclats(w, d, ['chair3', 'chair1', 'chair3', R() < 0.5 ? 'os' : 'chair2'], 3.6);
+    for (let i = 0; i < 3; i++) { _w.set(w.x + d.x * (0.3 + i * 0.5) + (R() - 0.5) * 0.7, 0, w.z + d.z * (0.3 + i * 0.5) + (R() - 0.5) * 0.7); const y = haut(_w.x, w.y, _w.z); if (y < w.y - 0.2) { _w.y = y; GO.tache([6, 2, 3][i], _w, HAUT, 0.42 + R() * 0.35); } }
+    AU.arrache && AU.arrache(di0); return true;
+  };
+  // prépare tout pendant les premières images de la mission (aucun à-coup au premier membre arraché)
+  const file = []; let tiede = null, mode = null; GO.prepare = (m) => { if (m.userData.os) file.push(...MD.chauffe(m)); };
+  function prechauffe() {
+    if (tiede) { if (tiede.t-- <= 0) { for (const o of tiede.L) { scene.remove(o); if (o.skeleton) o.skeleton.dispose(); } tiede = null; } return; } if (mode !== GFX.post) { if (mode !== null) file.push(...MD.rechauffe()); mode = GFX.post; } if (!file.length || !GO.pret || !scene) return;
+    const x = file.shift()(); if (!x) return; tiede = { t: 2, L: [x] }; const y = morceau('moi_bras', 1e-4); if (y) { y.frustumCulled = false; tiede.L.push(y); } for (const o of tiede.L) { o.position.set(E.cam.x, E.cam.y - 0.6, E.cam.z); scene.add(o); }
+  }
+  const Z1 = new T.Vector3(0, 1, 0); // axe des moignons (+z dans Blender)
+  function lacheBou(m, u, d) { const b = u.bou, p = new T.Vector3(), q = new T.Quaternion(); b.updateWorldMatrix(true, false); b.getWorldPosition(p); b.getWorldQuaternion(q); const r = b.scale.x; m.remove(b); u.bou = null; b.quaternion.copy(q); b.scale.setScalar(r); if (b.children.length) ajouteBou(b, p, { dx: d.x, dz: d.z }); }
+  // les artères battent : jets saccadés qui faiblissent, traces au sol
+  function majJets(dt) {
+    for (let i = jets.length - 1; i >= 0; i--) {
+      const j = jets[i]; j.t += dt; let p = j.m, vu = true; while (p.parent) { if (!p.visible) vu = false; p = p.parent; } if (j.t > j.d || p !== scene) { jets.splice(i, 1); continue; } if (!vu || !GO.niveau) continue;
+      const k = 1 - j.t / j.d, b = Math.pow(Math.max(0, Math.sin(j.t * (12 - 5 * (1 - k)))), 1.5), f = (0.25 + b) * (0.35 + 0.65 * k) * j.f; j.m.getWorldPosition(_v); const l = lum(_v.x, _v.z), o = _v.clone(); _w.copy(j.axe || Z1).applyQuaternion(j.m.getWorldQuaternion(_q)); const d = _w.clone();
+      let n = dt * (30 + 190 * b * k); n = Math.floor(n) + (R() < n % 1 ? 1 : 0); for (let a = 0; a < n; a++) goutte(o, d.x * 3.1 * f + (R() - 0.5) * 0.55, d.y * 3.1 * f + (R() - 0.5) * 0.55 + 0.3 * f, d.z * 3.1 * f + (R() - 0.5) * 0.55, 0.026 + R() * 0.034, l, 0.75);
+      j.tr -= dt; if (j.tr <= 0) { j.tr = 0.16 + R() * 0.14; _w.set(o.x + d.x * f * R() * 0.9 + (R() - 0.5) * 0.25, 0, o.z + d.z * f * R() * 0.9 + (R() - 0.5) * 0.25); const y = haut(_w.x, o.y, _w.z); if (y < o.y + 0.1) { _w.y = y; GO.tache(R() < 0.75 ? 6 : 2, _w, HAUT, 0.16 + R() * 0.2 * (0.4 + k)); } }
+    }
+  }
   function coupe(u, os, g, M) {
     const b = u.os[os]; if (!b || b.userData.coupe) return; b.userData.coupe = true; const m = morceau(g); b.scale.setScalar(0.001);
-    if (m) { m.position.copy(b.position); if (os !== 'head') { _v.copy(b.position).normalize(); m.quaternion.setFromUnitVectors(HAUTV, _v); if (os.startsWith('lower')) m.scale.setScalar(0.72); m.position.addScaledVector(_v, -0.01); } else { m.position.y -= 0.012; m.scale.setScalar(1.02); } b.parent.add(m); (M.jets = M.jets || []).push({ m, t: 0 }); }
+    if (m) { m.position.copy(b.position); if (os !== 'head') { _v.copy(b.position).normalize(); m.quaternion.setFromUnitVectors(HAUTV, _v); if (os.startsWith('lower')) m.scale.setScalar(0.72); m.position.addScaledVector(_v, -0.01); } else { m.position.y -= 0.012; m.scale.setScalar(1.02); } b.parent.add(m); const j = { m, t: 0, u, k: os, tr: 0, d: 2.6, f: 1.1, axe: HAUTV }; jets.push(j); (u.jets = u.jets || []).push(j); }
   }
   const HAUTV = new T.Vector3(0, 1, 0);
   // avance la chute ; renvoie vrai tant que ça bouge
   GO.suit = function (m, dt) {
     const u = m.userData, M = u.chute; if (!M) return false; M.t += dt; const k = Math.min(1, M.t / 0.22), g = Math.min(1, M.t / 0.35);
-    if (M.lache != null && M.t > M.lache) { M.lache = null; GO.lache(u, { x: M.dx, z: M.dz }, M.i.boum ? 2.5 : 1); if (u.bou) { const b = u.bou, p = new T.Vector3(), q = new T.Quaternion(); b.updateWorldMatrix(true, false); b.getWorldPosition(p); b.getWorldQuaternion(q); const r = b.scale.x; m.remove(b); u.bou = null; b.quaternion.copy(q); b.scale.setScalar(r); b.children.length && ajouteBou(b, p, M); } }
+    if (M.lache != null && M.t > M.lache) { M.lache = null; GO.lache(u, { x: M.dx, z: M.dz }, M.i.boum ? 2.5 : 1); if (u.bou) lacheBou(m, u, { x: M.dx, z: M.dz }); }
     let da = M.yaw - m.rotation.y; while (da > Math.PI) da -= 6.28319; while (da < -Math.PI) da += 6.28319; if (M.y0 == null) M.y0 = m.rotation.y, M.da = da; m.rotation.y = M.y0 + M.da * k * (2 - k); m.position.x += M.gx * g; m.position.z += M.gz * g;
-    if (M.jets) for (const j of M.jets) { j.t += dt; if (j.t < 2.2 && GO.niveau) { const f = Math.max(0, Math.sin(j.t * 11) * 0.5 + 0.6) * (1 - j.t / 2.2); if (R() < dt * 70) { j.m.getWorldPosition(_v); _w.set(0, 1, 0).applyQuaternion(j.m.getWorldQuaternion(_q)); const l = lum(_v.x, _v.z), p = _v.clone(), d = _w.clone(); for (let i = 0; i < 3; i++) goutte(p, d.x * 3.4 * f + (R() - 0.5) * 0.7, d.y * 3.4 * f + (R() - 0.5) * 0.7, d.z * 3.4 * f + (R() - 0.5) * 0.7, 0.03 + R() * 0.03, l, 0.8); } } }
     if (M.i.muet) return M.t < M.C.clip.duration + 0.2;
     // choc au sol : poussière de sang, traces ; puis la flaque s'étale
     if (!M.imp && M.t > 0.5 && u.os && u.os.spine_03) { u.os.spine_03.getWorldPosition(_v); const h = haut(_v.x, _v.y, _v.z); if (_v.y < h + 0.42) { M.imp = true; AU.corps && AU.corps(Math.hypot(_v.x - E.cam.x, _v.z - E.cam.z)); _v.y = h; const p = _v.clone(); GO.tache(2 + (R() < 0.5 ? 0 : 1), p, HAUT, 0.55 + R() * 0.3); if (GO.niveau) for (let i = 0; i < 10; i++) goutte(p.clone().setY(h + 0.08), (R() - 0.5) * 3, 0.8 + R() * 1.2, (R() - 0.5) * 3, 0.03, lum(p.x, p.z)); } }
-    if (!M.flaque && M.t > M.C.clip.duration * 0.85 && u.os && u.os.spine_03) { M.flaque = true; const cou = u.os.head && u.os.head.userData.coupe; (M.i.tete ? u.os.neck_01 : R() < 0.6 ? u.os.spine_03 : u.os.spine_01).getWorldPosition(_v); _v.y = haut(_v.x, _v.y, _v.z); GO.tache(R() < 0.5 ? 0 : 1, _v, HAUT, (GO.niveau ? 0.72 + R() * 0.4 + (M.i.fort || cou ? 0.35 : 0) : 0.4), R() * 6.28, 7 + R() * 4); if (M.jets && GO.niveau) for (const j of M.jets) { j.m.getWorldPosition(_v); _v.y = haut(_v.x, _v.y, _v.z); GO.tache(R() < 0.5 ? 0 : 1, _v, HAUT, 0.42 + R() * 0.2, R() * 6.28, 5); } }
+    if (!M.flaque && M.t > M.C.clip.duration * 0.85 && u.os && u.os.spine_03) { M.flaque = true; const cou = u.os.head && u.os.head.userData.coupe; (M.i.tete ? u.os.neck_01 : R() < 0.6 ? u.os.spine_03 : u.os.spine_01).getWorldPosition(_v); _v.y = haut(_v.x, _v.y, _v.z); GO.tache(R() < 0.5 ? 0 : 1, _v, HAUT, (GO.niveau ? 0.72 + R() * 0.4 + (M.i.fort || cou ? 0.35 : 0) : 0.4), R() * 6.28, 7 + R() * 4); if (u.jets && GO.niveau) for (const j of u.jets) { if (!j.m.parent) continue; j.m.getWorldPosition(_v); _v.y = haut(_v.x, _v.y, _v.z); GO.tache(R() < 0.5 ? 0 : 1, _v, HAUT, 0.42 + R() * 0.2, R() * 6.28, 5); } }
     return M.t < M.C.clip.duration + 0.4;
   };
   function ajouteBou(b, p, M) { ajoute(b, p, { x: M.dx * 1.2, y: 0.6, z: M.dz * 1.2 }, new T.Vector3((R() - 0.5) * 3, 0, (R() - 0.5) * 3), 0.05, { arme: true, bou: true }); }
 
   /* ------------------------------------------------------------ vie du système */
   GO.attache = function (sc, niveau) {
-    GO.vide(); scene = sc; L = niveau; if (!GO.pret) { GO.charge().then(() => { if (scene === sc && L === niveau && GO.pret) GO.attache(sc, niveau); }); return; }
+    const aFaire = file.slice(); GO.vide(); file.push(...aFaire); scene = sc; L = niveau; if (!GO.pret) { GO.charge().then(() => { if (scene === sc && L === niveau && GO.pret) GO.attache(sc, niveau); }); return; }
     if (!im) lot(); im.material.envMap = GFX.envL || GFX.env; vide(); sc.add(im); if (!ps) { ps = GFX.particules(420, false); } sc.add(ps.obj);
   };
-  GO.vide = function () { for (const c of corps) if (scene) scene.remove(c.o); corps.length = 0; if (im) { vide(); if (scene) scene.remove(im); } if (ps && scene) scene.remove(ps.obj); };
+  GO.vide = function () { file.length = 0; if (tiede) { for (const o of tiede.L) o.parent && o.parent.remove(o); tiede = null; } for (const c of corps) { if (scene) scene.remove(c.o); if (c.fin) c.fin(); } corps.length = 0; jets.length = 0; if (im) { vide(); if (scene) scene.remove(im); } if (ps && scene) scene.remove(ps.obj); };
   GO.majEnv = (e) => { if (im) im.material.envMap = e; if (matG) matG.envMap = e; };
   GO.update = function (dt, sc) {
-    if (!L || !GO.pret || !ps) return; ps.mat.uniforms.uScale.value = sc; ps.update(dt); simule(dt); let ch = false;
+    if (!L || !GO.pret || !ps) return; ps.mat.uniforms.uScale.value = sc; ps.update(dt); simule(dt); majJets(dt); prechauffe(); let ch = false;
     for (let i = pousse.length - 1; i >= 0; i--) { const q = pousse[i]; q.t += dt; if (q.d && q.t < q.d + 0.1) { const k = Math.min(1, q.t / q.d), e = 1 - Math.pow(1 - k, 2.4); pose(q.i, q.p, q.n, q.s * (0.12 + 0.88 * e), q.rot); } const s = Math.max(0, Math.min(1, (q.t - q.d) / q.sec)); if (Math.abs(aT.getY(q.i) - s) > 0.02) { aT.setY(q.i, s); ch = true; } if (s >= 1 && q.t > q.d) { aT.setY(q.i, 1); ch = true; pousse.splice(i, 1); } }
     if (ch) aT.needsUpdate = true;
   };

@@ -43,6 +43,8 @@ python blender/fpgestes.py ecrit <arme,arme…|tout> fp_nox fp_nox1 fp_nox2 fp_v
 
 ## Tirs et regards
 
+`MD.membre` (`js/models.js`) dit quel bras ou quelle jambe une balle touche ; un gros calibre l'arrache (`GORE.arrache`, moignons de `blender/sang.py`), et l'ennemi amputé titube 3,3 s avant de tomber (`blender/blesse.py`). `blender/tenue.py` choisit la prise des mains au repos pour chaque arme et y raccorde le tir et la recharge.
+
 `js/rayon.js` arrête les balles, les projectiles, les grenades et le regard des gardes sur les vrais triangles du décor (`E.tir`, `E.los`). La grille de 2,5 m (`E.rayWorld`) ne sert plus qu'aux déplacements et à la lumière. Les balles traversent les feuillages et les vitres des meubles, pas les grands vitrages.
 
 À chaque publication, augmenter `DJ.VERSION` dans `js/game.js` et tous les `?v=` : deux joueurs dont les versions diffèrent sont prévenus.

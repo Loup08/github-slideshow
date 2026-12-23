@@ -188,7 +188,7 @@
   function Feu(n) {
     this.n = n; this.L = []; const g = (this.g = new T.BufferGeometry()); this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 4); this.r = new Float32Array(n * 4);
     g.setAttribute('position', new T.BufferAttribute(this.p, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('q', new T.BufferAttribute(this.q, 4).setUsage(T.DynamicDrawUsage)); g.setAttribute('r', new T.BufferAttribute(this.r, 4).setUsage(T.DynamicDrawUsage)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e5); g.setDrawRange(0, 0);
-    const tx = new T.TextureLoader().load('assets/fx/feu.webp?v=10'); tx.generateMipmaps = false; tx.minFilter = T.LinearFilter; tx.colorSpace = T.NoColorSpace;
+    const tx = new T.TextureLoader().load('assets/fx/feu.webp?v=11'); tx.generateMipmaps = false; tx.minFilter = T.LinearFilter; tx.colorSpace = T.NoColorSpace;
     this.mat = new T.ShaderMaterial({ vertexShader: FV, fragmentShader: FF, uniforms: { uScale: { value: 400 }, t: { value: tx } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation }); this.obj = new T.Points(g, this.mat); this.obj.frustumCulled = false; this.obj.renderOrder = 3;
   }
   // k : 0 flamme, 1 explosion, 2 fumée ; f0→f1 : images parcourues pendant la vie
