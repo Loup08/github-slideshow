@@ -4,7 +4,7 @@
   'use strict';
   const DJ = (window.DJ = window.DJ || {}), T = window.THREE, A = DJ.A, E = DJ.E, GFX = DJ.GFX, MD = DJ.MD, AU = DJ.AU, RN = Math.random;
   const M = (DJ.DUEL = { on: false });
-  const V = '?v=6', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
+  const V = '?v=7', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
   const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
   const $ = (id) => document.getElementById(id);
   const BUT = 5;
@@ -218,8 +218,8 @@
   // appelé par le tir du joueur ; renvoie la distance touchée ou −1
   M.tir = function (ox, oy, oz, dx, dy, dz, mur, h) {
     const R = R_(); D.tir++; bruit(P_()); if (!R || !R.seen || R.mort || D.fin) return -1; const c = M.touche(R, ox, oy, oz, dx, dy, dz, mur); if (!c) return -1;
-    const [t, z] = c, p = [ox + dx * t, oy + dy * t, oz + dz * t], d = vie[z]; h.set(...p); DJ.GORE.touche(h, { x: dx, y: dy, z: dz }, 1, z === 'head'); if (z === 'head') AU.hit(true); R.model.userData.hurtT = 0.09; if (R.model.userData.ecl) MD.choc(R.model, dx, dz, 1.6);
-    const m = { t: 'dt', z, d, o: [ox, oy, oz].map(r2), p: p.map(r2), v: [dx, dy, dz].map(r2) }; D.dist = t; api.hitmark(false); if (D.robot) robotTouche(m); else DJ.net.send(m); return t;
+    const [t, z] = c, p = [ox + dx * t, oy + dy * t, oz + dz * t], d = vie[z]; h.set(...p); DJ.GORE.touche(h, { x: dx, y: dy, z: dz }, 1, z === 'head'); AU.touche('chair', z === 'head', { d: t }); R.model.userData.hurtT = 0.09; if (R.model.userData.ecl) MD.choc(R.model, dx, dz, 1.6);
+    const m = { t: 'dt', z, d, o: [ox, oy, oz].map(r2), p: p.map(r2), v: [dx, dy, dz].map(r2) }; D.dist = t; api.hitmark(false, true); if (D.robot) robotTouche(m); else DJ.net.send(m); return t;
   };
   const r2 = (v) => +v.toFixed(3);
   // je suis touché
@@ -234,7 +234,7 @@
     const moi = qui === G.me, R = R_(), P = P_(), tete = m.z === 'head', av = 1 - qui, dist = Math.hypot(m.p[0] - m.o[0], m.p[1] - m.o[1], m.p[2] - m.o[2]); let mo;
     if (moi) { if (D.corps) scene.remove(D.corps); mo = D.corps = MD.human(P.look); MD.tient(mo, P.w); mo.position.set(P.x, P.y, P.z); mo.rotation.y = P.yaw; scene.add(mo); D.corpsT = 0; } else { mo = R.model; R.mort = true; R.deadT = 0; R.x = R.tx = m.w[0]; R.y = R.ty = m.w[1]; R.z = R.tz = m.w[2]; mo.position.set(R.x, R.y, R.z); }
     const go = () => { if (mo.userData.os) DJ.GORE.mort(mo, mo.position.x, mo.position.y, mo.position.z, mo.rotation.y, { dx: m.v[0], dz: m.v[2], tete, fort: true }); };
-    if (!moi) { if (m.z !== 'chute') { D.tetes[G.me] += tete ? 1 : 0; D.best[G.me] = Math.max(D.best[G.me], dist); D.series++; api.hitmark(true); } } else D.series = 0;
+    if (!moi) { if (m.z !== 'chute') { D.tetes[G.me] += tete ? 1 : 0; D.best[G.me] = Math.max(D.best[G.me], dist); D.series++; api.hitmark(true); AU.mort({ K: {}, id: 5 }, { tete, fort: true }, true, { d: Math.min(dist, 30) * 0.5, pan: 0 }); } } else D.series = 0;
     if (G.mode !== 'guest') { D.s[av]++; const fin = D.s[av] >= BUT; if (!D.robot) DJ.net.send({ t: 'ds', s: D.s, fin, m, qui }); marque(fin, qui, m, dist); if (fin) { finale(qui, m, mo, go); return; } } else D.attend = { qui, m, mo, go };
     if (G.mode !== 'guest') { go(); suite(moi, m); }
   }

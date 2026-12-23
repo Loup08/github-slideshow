@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 6;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 7;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -451,8 +451,8 @@
         if (m.by === G.me) { hitmark(true); prog.stats.kills++; }
         const d = pdist(e);
         if (e.K.veh) { GFX.fxExplosion(new T.Vector3(e.x, e.y + (e.K.veh === 'heli' ? 0 : ROADY + 0.8), e.z), true); AU.boom(d, true); GFX.shake(0.5 / (1 + d * 0.05)); }
-        else if (e.kind === 'o' || e.kind === 'j') { GFX.fxSpark(new T.Vector3(e.x, e.y + 1, e.z), 24, 0xffc060); GFX.fxSmoke(new T.Vector3(e.x, e.y + 1, e.z)); if (d < 25) AU.boom(d * 2, false); }
-        else if (d < 25 && !m.silent) AU.kill();
+        else if (e.kind === 'o' || e.kind === 'j') { GFX.fxSpark(new T.Vector3(e.x, e.y + 1, e.z), 24, 0xffc060); GFX.fxSmoke(new T.Vector3(e.x, e.y + 1, e.z)); if (d < 45) AU.casse(ouie(e)); if (d < 25) AU.boom(d * 2, false); }
+        else if (d < 45 && !m.silent && !e.statue) AU.mort(e, m.c, m.by === G.me, ouie(e));
         if (m.by != null && m.by >= 0) W.kills[m.by] = (W.kills[m.by] || 0) + 1;
         e.model.userData.icon.visible = false;
         if (G.mode !== 'guest') W.bodies = (W.bodies || 0) + 1;
@@ -1478,10 +1478,14 @@
   }
   let dgS = 0, dgT = 0; // stand : total des dégâts du dernier coup (les plombs et les rebonds s'additionnent)
   function degats(m) { const t = now(); dgS = t - dgT < 0.45 ? dgS + m.n : m.n; dgT = t; const h = $('dgt'); h.textContent = dgS; h.classList.remove('on', 'z'); void h.offsetWidth; h.classList.add('on'); if (m.z) h.classList.add('z'); }
-  function hitmark(kill) {
+  // d'où vient un bruit, pour mes oreilles : distance et côté
+  function ouie(q) { const x = q.x - P.x, z = q.z - P.z, d = Math.hypot(x, z); return { d, pan: d < 0.8 ? 0 : (x * Math.cos(P.yaw) - z * Math.sin(P.yaw)) / d * 0.8 }; }
+  function impactSur(e, tete) { const m = e.K.veh || e.K.fly || e.K.turret, o = ouie(e); AU.touche(m ? 'metal' : 'chair', tete, o); return m ? null : o; }
+  $('hm').addEventListener('animationend', (ev) => ev.currentTarget.classList.remove('on', 'k')); // sinon la croix resterait affichée
+  function hitmark(kill, bruit) {
     const h = $('hm');
     h.classList.remove('on', 'k'); void h.offsetWidth; h.classList.add('on'); if (kill) h.classList.add('k');
-    if (!kill) AU.hit(false);
+    if (!kill && !bruit) AU.touche('chair', false, { d: 6 });
   }
 
   // volumes de tir des ennemis : [y, rayon, zone]
@@ -1564,7 +1568,7 @@
             const fwdX = -Math.sin(e.yaw), fwdZ = -Math.cos(e.yaw);
             if (fwdX * -ux + fwdZ * -uz > 0.35 && !B.pierce) {
               end = t; _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t);
-              GFX.fxImpact(_h, _n.set(-ux, 0, -uz), 'shield'); if (k === 0) AU.ricochet(); blood = 'shield';
+              GFX.fxImpact(_h, _n.set(-ux, 0, -uz), 'shield'); if (k === 0) AU.ricochet(t); blood = 'shield';
               break;
             }
           }
@@ -1582,7 +1586,6 @@
           if (blood === 'metal') GFX.fxImpact(_h, _n.set(-ux, -uy, -uz), blood); else if (k < 3) DJ.GORE.touche(_h, { x: ux, y: uy, z: uz }, GROS[w] ? 1 : B.dmg > 24 ? 0.5 : 0.25, zone === 'head');
           e.model.userData.hurtT = 0.09; if (e.model.userData.ecl) MD.choc(e.model, ux, uz, GROS[w] ? 1.6 : 0.8);
           if (zone === 'head') hits[e.id + 't'] = 1;
-          if (zone === 'head' && blood === 'blood' && k === 0) AU.hit(true);
         }
         // barils
         if (!blood || B.pierce) for (const b of L.barrels) {
@@ -1601,9 +1604,9 @@
       }
       for (const id in hits) {
         if (id.endsWith('t')) continue;
-        const e = byId.get(+id);
+        const e = byId.get(+id), om = e && !e.dead ? impactSur(e, !!hits[id + 't']) : null;
         req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0, st: B.st });
-        if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else hitmark(false); if (G.mode === 'guest') e.hp -= hits[id]; }
+        if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else { hitmark(false, true); if (om) AU.mal(e, om); } if (G.mode === 'guest') e.hp -= hits[id]; }
       }
     }
     // bruit
