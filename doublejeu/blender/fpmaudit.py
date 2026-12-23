@@ -228,6 +228,7 @@ CACHES = dict(murene=['poisson'], kraken=['cartouches', 'douilles'], cyclope=['o
 if __name__ == '__main__': import sys; sys.modules['fpmaudit'] = sys.modules['__main__']
 import fpcurio as FC; [d.update(e) for d, e in ((ARMES, FC.ARMES), (DUREE, FC.DUREE), (REPOS, FC.REPOS), (NTIR, FC.NTIR), (CACHES, FC.CACHES))]     # deuxième collection
 import fpinvent as FN; [d.update(e) for d, e in ((ARMES, FN.ARMES), (DUREE, FN.DUREE), (REPOS, FN.REPOS), (NTIR, FN.NTIR), (CACHES, FN.CACHES))]     # troisième collection
+import fpforain as FO; [d.update(e) for d, e in ((ARMES, FO.ARMES), (DUREE, FO.DUREE), (REPOS, FO.REPOS), (NTIR, FO.NTIR), (CACHES, FO.CACHES))]     # quatrième collection
 CLIPS = {k: dict(reload=(DUREE[k][0], lambda t, f=f: f('reload', t)), tir=(DUREE[k][1], lambda t, f=f: f('tir', t)), repos=(REPOS[k], lambda t, f=f: f('repos', t))) for k, f in ARMES.items()}
 
 if __name__ == '__main__':          # contrôle : continuité des pistes

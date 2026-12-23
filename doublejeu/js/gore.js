@@ -11,7 +11,7 @@
   /* ------------------------------------------------------------ chargement */
   GO.charge = function () {
     if (pret) return pret;
-    const bin = fetch('assets/morts.bin?v=9').then((r) => r.arrayBuffer()).then((b) => {
+    const bin = fetch('assets/morts.bin?v=10').then((r) => r.arrayBuffer()).then((b) => {
       let u = new Uint8Array(b); if (u[0] === 0x1f) u = T.gunzip(u); const dv = new DataView(u.buffer, u.byteOffset), n = dv.getUint32(0, true), J = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), o0 = 4 + n, no = J.os.length; clips = {};
       for (const k in J.clips) {
         const C = J.clips[k], ts = new Float32Array(C.n), tr = [], P = new Float32Array(C.n * 3); for (let i = 0; i < C.n; i++) ts[i] = i / J.fps;

@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 9;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 10;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -451,7 +451,7 @@
       case 'spawn': if (!byId.has(m.id)) { const e = addEnemy(m.id, m.kind, m.x, m.z, m.tag, null, m.hp); e.st = 'combat'; e.sus = 1; if (m.y != null) e.y = m.y; } break;
       case 'kill': {
         const e = byId.get(m.id); if (!e || e.dead) break;
-        e.dead = true; e.deadT = 0; e.silent = !!m.silent; if (m.c && m.c.gel && MAU.fige(e)) { e.statue = true; } else if (e.model.userData.ecl) { DJ.GORE.mort(e.model, e.x, e.y > 0.01 && !e.K.fly ? e.y : 0, e.z, e.model.rotation.y, Object.assign({ muet: !!m.silent }, m.c)); trepas.push(e); while (trepas.length > (A.q ? 14 : 8)) trepas.shift().model.visible = false; }
+        e.dead = true; e.deadT = 0; e.silent = !!m.silent; if (m.c && ((m.c.gel && MAU.fige(e)) || (m.c.ph && MAU.portrait(e)))) { e.statue = true; } else if (e.model.userData.ecl) { DJ.GORE.mort(e.model, e.x, e.y > 0.01 && !e.K.fly ? e.y : 0, e.z, e.model.rotation.y, Object.assign({ muet: !!m.silent }, m.c)); trepas.push(e); while (trepas.length > (A.q ? 14 : 8)) trepas.shift().model.visible = false; }
         if (m.by === G.me) { hitmark(true); prog.stats.kills++; }
         const d = pdist(e);
         if (e.K.veh) { GFX.fxExplosion(new T.Vector3(e.x, e.y + (e.K.veh === 'heli' ? 0 : ROADY + 0.8), e.z), true); AU.boom(d, true); GFX.shake(0.5 / (1 + d * 0.05)); }
@@ -667,7 +667,7 @@
         const e = byId.get(m.id); if (!e || e.dead) break;
         if (m.st) etat(e, m.st, DUREE_ETAT[m.st] || 2.5, from);
         if (m.r && !e.K.veh && !e.K.turret && !e.K.boss) { e.rx = (e.rx || 0) + m.dx * m.r * 5; e.rz = (e.rz || 0) + m.dz * m.r * 5; }
-        blesse(e, m.d, from, pos, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, gel: m.st === 'gel' ? 1 : undefined, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < (GROS[m.w] ? 5 : 2.5) ? 1 : 0 });
+        blesse(e, m.d, from, pos, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, gel: m.st === 'gel' ? 1 : undefined, ph: m.st === 'photo' ? 1 : undefined, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < (GROS[m.w] ? 5 : 2.5) ? 1 : 0 });
         break;
       }
       case 'hitb': { const e = ent(m.id); if (!e || e.gone || e.t !== 'barrel') break; e.hp -= m.d; if (e.hp <= 0) barrelBoom(e, from); break; }
@@ -679,6 +679,7 @@
       }
       case 'revive': emit({ k: 'revive', to: m.to }); break;
       case 'noise': noise(m.x, m.z, m.r, from, m.soft); break;
+      case 'fete': MAU.demande(m, from); break;
       case 'proj': emit({ k: 'proj', id: W.nadeId++, g: m.g, p: m.p, v: m.v, n: m.n, d: m.d, by: from }); noise(pos.x, pos.z, MAU.BPROJ[m.g] || 12, from); break;
       case 'nade': {
         if (m.impact) { emit({ k: 'nade', id: W.nadeId++, p: m.p, v: m.v, fuse: 4, impact: true, by: from }); noise(pos.x, pos.z, 26, from); }
@@ -703,18 +704,19 @@
   }
   function blesse(e, d, from, pos, cause) {
     if (G.W.stand) emit({ k: 'dgt', n: Math.round(Math.min(d, 9999)), by: from, z: cause && cause.tete ? 1 : 0 });
+    if (e.hp > 0) d *= MAU.faible(e);
     e.hp -= d;
     if (!e.friendly && e.st !== 'combat') { e.st = 'combat'; e.sus = 1; e.combatT = 0.6; e.last = { x: pos.x, z: pos.z }; e.alertT = 1.5; }
     if (e.kind === 'B') bossPhase(e);
     if (e.hp <= 0) killEnemy(e, from, false, cause);
   }
   // paralysie électrique ou brûlure : décidée par l'hôte, montrée partout
-  const DUREE_ETAT = { choc: 1.1, gel: 1.8, lent: 1.6, son: 0.8, acide: 2.7, bouil: 2.2 };
-  function etat(e, st, t, by) { if (e.dead) return; if (st === 'feu' && e.feuT > t - 0.4) return; if ((st === 'acide' || st === 'bouil') && e.brule > t - 0.4) return; if (st === 'lent') { if (e.K.turret && e.friendly) return; const neuf = !(e.lentT > t - 0.5); e.lentT = t; if (!neuf) return; } else if (st === 'gel') { if (e.K.veh) return; if (e.K.boss) { e.lentT = t; } else e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'son') { if (!e.K.boss && !e.K.veh) e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'choc') { e.stunT = e.K.boss || e.K.veh ? 0.25 : t; } else { e.brule = t; e.bruleur = by; e.bT = 0.3; } emit({ k: 'etat', id: e.id, s: st, d: t }); }
+  const DUREE_ETAT = { choc: 1.1, gel: 1.8, lent: 1.6, son: 0.8, acide: 2.7, bouil: 2.2, photo: 2.2, oeil: 6 };
+  function etat(e, st, t, by) { if (e.dead) return; if (st === 'feu' && e.feuT > t - 0.4) return; if ((st === 'acide' || st === 'bouil') && e.brule > t - 0.4) return; if (st === 'lent') { if (e.K.turret && e.friendly) return; const neuf = !(e.lentT > t - 0.5); e.lentT = t; if (!neuf) return; } else if (st === 'gel') { if (e.K.veh) return; if (e.K.boss) { e.lentT = t; } else e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'photo') { if (e.K.veh) return; if (e.K.boss) { e.lentT = t; st = 'lent'; } else e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'oeil') { if (e.friendly) return; } else if (st === 'son') { if (!e.K.boss && !e.K.veh) e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'choc') { e.stunT = e.K.boss || e.K.veh ? 0.25 : t; } else { e.brule = t; e.bruleur = by; e.bT = 0.3; } emit({ k: 'etat', id: e.id, s: st, d: t }); }
   MAU.lie({
     P: () => P, ennemis: () => enemies, volumes: hitVolumes, hote: () => G.mode !== 'guest', libre: () => !!G.L.libre,
     voit: (...a) => E.los(G.L, ...a), rayon: (...a) => E.tir(G.L, ...a), normale: () => E.hitN,
-    emit: (m) => emit(m), moi: () => G.me, marque: () => hitmark(false), blesse, etat, bruit: (x, z, r, by) => noise(x, z, r, by), sol: (x, y, z) => (G.L.libre ? G.L.sol(x, y, z) : 0),
+    emit: (m) => emit(m), dit: (t) => toast(t), moi: () => G.me, marque: () => hitmark(false), blesse, etat, bruit: (x, z, r, by) => noise(x, z, r, by), sol: (x, y, z) => (G.L.libre ? G.L.sol(x, y, z) : 0),
     barils: (x, z, r, by, d) => { for (const b of G.L.barrels) if (!b.gone && b.hp > 0 && Math.hypot(b.x - x, b.z - z) < r) { b.hp -= d; if (b.hp <= 0) barrelBoom(b, by); } },
     piqure: (q, e) => { emit({ k: 'finp', id: q.id, i: q.i }); if (q.by === G.me) hitmark(false); blesse(e, q.d * (e.K.veh ? 0.4 : e.K.armor || 1), q.by, { x: q.p.x, z: q.p.z }, { dx: q.v.x / 9, dz: q.v.z / 9, fort: 0 }); },
     impactFeu: (q) => {
@@ -1504,7 +1506,7 @@
   }
   const _o = new T.Vector3(), _d = new T.Vector3(), _m = new T.Vector3(), _h = new T.Vector3(), _n = new T.Vector3();
   function fire() {
-    const w = P.w, B = WEAP[w], s = wstat(w), a = P.ammo[w], L = G.L;
+    const w = P.w, B = WEAP[w], s = wstat(w), a = P.ammo[w], L = G.L, mo = MAU.mode(w);
     if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0 || P.lanT > 0) return false;
     const rage = P.abT > 0 && P.ab === 1;
     if (a.mag <= 0) { AU.empty(); P.fireCD = 0.3; startReload(); return; }
@@ -1530,7 +1532,7 @@
       }
       if (assist) _d.lerp(assist, 0.75).normalize();
     }
-    const vk = P.vk || 0, spread = B.lunette && vk > 0.9 ? (P.mv ? 0.004 : 0.0003) + (P.sol === false ? 0.02 : 0) : B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78));
+    const vk = P.vk || 0, spread = B.lunette && vk > 0.9 ? (P.mv ? 0.004 : 0.0003) + (P.sol === false ? 0.02 : 0) : B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78)) * (mo && mo.sp ? mo.sp : 1), perce = (mo && mo.perce) || B.pierce;
     P.arc = null;
     if (B.arc) tirArc(B, s, w);
     else if (B.onde) tirOnde(B, s, w);
@@ -1563,20 +1565,20 @@
         cands.sort((p, q) => p[0] - q[0]);
         let end = wall, blood = null;
         if (DU.on) { const t = DU.tir(_o.x, _o.y, _o.z, ux, uy, uz, wall, _h); if (t > 0) { end = t; blood = 'blood'; } }
-        const maxPierce = B.pierce === true ? 2 : B.pierce || 1;
+        const maxPierce = perce === true ? 2 : perce || 1;
         for (let c = 0; c < Math.min(maxPierce, cands.length); c++) {
           const [t, e, zone] = cands[c];
           const K = e.K;
           // bouclier : bloque les tirs de face sur le corps
           if (K.shield && zone !== 'head' && e.st !== 'dead') {
             const fwdX = -Math.sin(e.yaw), fwdZ = -Math.cos(e.yaw);
-            if (fwdX * -ux + fwdZ * -uz > 0.35 && !B.pierce) {
+            if (fwdX * -ux + fwdZ * -uz > 0.35 && !perce) {
               end = t; _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t);
               GFX.fxImpact(_h, _n.set(-ux, 0, -uz), 'shield'); if (k === 0) AU.ricochet(t); blood = 'shield';
               break;
             }
           }
-          let d = s.dmg;
+          let d = s.dmg * (mo ? mo.d : 1);
           if (zone === 'head') d *= K.headK || (K.veh ? 3 : 2.4);
           else if (zone === 'legs') d *= 0.75;
           if (zone === 'veh') d *= 0.55;
@@ -1592,7 +1594,7 @@
           if (zone === 'head') hits[e.id + 't'] = 1;
         }
         // barils
-        if (!blood || B.pierce) for (const b of L.barrels) {
+        if (!blood || perce) for (const b of L.barrels) {
           if (b.gone) continue;
           const t = E.raySphere(_o.x, _o.y, _o.z, ux, uy, uz, b.x, 0.55, b.z, 0.5);
           if (t > 0 && t <= wall + 0.6 && t < end + 0.01) { req({ t: 'hitb', id: b.id, d: s.dmg }); end = t; blood = 'metal'; _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t); GFX.fxImpact(_h, _n.set(-ux, -uy, -uz), 'metal'); break; }
@@ -1604,12 +1606,12 @@
           if (k === 0 && Math.random() < 0.25) AU.impact(end);
         }
         if (B.rayon) { MAU.rayon(0, _m, _h); if (blood) MAU.brulure(_h, _n.set(-ux, -uy, -uz)); } else if (MAU.trait(w, k, _m, _h)); else if (k < 3) GFX.tracer(_m, _h, w === 'pistol' ? 0xffe0a0 : 0xffc060, w === 'lmg' || w === 'magnum' ? 1.6 : 1);
-        if (k === 0) P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
+        if (k === 0) { P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z]; if (mo && mo.boum) req({ t: 'fete', a: 'cerise', d: Math.round((mo.boum * s.dmg) / B.dmg), p: [_h.x - ux * 0.12, _h.y - uy * 0.12, _h.z - uz * 0.12].map((v) => +v.toFixed(2)) }); }
       }
       for (const id in hits) {
         if (id.endsWith('t')) continue;
         const e = byId.get(+id), om = e && !e.dead ? impactSur(e, !!hits[id + 't']) : null;
-        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0, st: B.st });
+        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0, st: (mo && mo.st) || B.st });
         if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else { hitmark(false, true); if (om) AU.mal(e, om); } if (G.mode === 'guest') e.hp -= hits[id]; }
       }
     }
@@ -1628,7 +1630,7 @@
     P.pitch = clamp(P.pitch + B.kick * (isTouch ? 0.4 : 0.8) * (1 - 0.35 * (P.vk || 0)), -1.45, 1.45);
     P.yaw += (Math.random() - 0.5) * B.kick * 0.5;
     GFX.shake(B.kick * 2.5);
-    if (P.lastShot) net.connected && net.send({ t: 'shot', w, a: P.lastShot.map((v) => +v.toFixed(2)), b: P.arc || undefined });
+    if (P.lastShot) net.connected && net.send({ t: 'shot', w, a: P.lastShot.map((v) => +v.toFixed(2)), b: P.arc || undefined, x: (mo && mo.k) || undefined });
     if (a.mag === 0 && !rage) setTimeout(() => P && P.ammo[w].mag === 0 && startReload(), 180);
   }
   function startReload() {
@@ -1656,15 +1658,15 @@
   }
   // la Diva : l'onde balaie un cône, traverse les corps et repousse tout le monde
   function tirOnde(B, s, w) {
-    const L = G.L, haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], mur = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 13); let n = 0, mort = false;
+    const L = G.L, D = B.portee || 13, [al, av] = B.angle || [0.40, 0.26], haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], mur = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, D); let n = 0, mort = false;
     for (const e of enemies) {
-      if (e.dead || e.friendly) continue; const y = haut(e); _h.set(e.x - _o.x, y - _o.y, e.z - _o.z); const d = _h.length(); if (d > 13) continue; const a = Math.acos(clamp(_h.dot(_d) / d, -1, 1)), lim = Math.max(P.vk > 0.5 ? 0.26 : 0.40, Math.atan(0.8 / d)); if (a > lim || !E.los(L, _o.x, _o.y, _o.z, e.x, y, e.z)) continue;
-      const k = (1 - 0.55 * (d / 13)) * (1 - 0.35 * (a / lim)), l = Math.hypot(_h.x, _h.z) || 1, D_ = Math.round(s.dmg * k * (e.K.veh ? 0.7 : 1) * (e.st !== 'combat' && !e.K.veh && !e.K.boss ? 1.4 : 1)); n++; e.model.userData.hurtT = 0.09; if (e.model.userData.ecl) MD.choc(e.model, _h.x / l, _h.z / l, 1.7);
-      req({ t: 'hit', id: e.id, d: D_, w, z: 0, dx: +(_h.x / l).toFixed(2), dz: +(_h.z / l).toFixed(2), r: B.recul * (1 - d / 20), st: 'son' }); if (e.hp - D_ <= 0) mort = true; if (G.mode === 'guest') e.hp -= D_;
+      if (e.dead || e.friendly) continue; const y = haut(e); _h.set(e.x - _o.x, y - _o.y, e.z - _o.z); const d = _h.length(); if (d > D) continue; const a = Math.acos(clamp(_h.dot(_d) / d, -1, 1)), lim = Math.max(P.vk > 0.5 ? av : al, Math.atan(0.8 / d)); if (a > lim || !E.los(L, _o.x, _o.y, _o.z, e.x, y, e.z)) continue;
+      const k = (1 - 0.55 * (d / D)) * (1 - 0.35 * (a / lim)), l = Math.hypot(_h.x, _h.z) || 1, D_ = Math.round(s.dmg * k * (e.K.veh ? 0.7 : 1) * (e.st !== 'combat' && !e.K.veh && !e.K.boss ? 1.4 : 1)); n++; e.model.userData.hurtT = 0.09; if (e.model.userData.ecl) MD.choc(e.model, _h.x / l, _h.z / l, 1.7);
+      req({ t: 'hit', id: e.id, d: D_, w, z: 0, dx: +(_h.x / l).toFixed(2), dz: +(_h.z / l).toFixed(2), r: B.recul * (1 - d / 20), st: B.st || 'son' }); if (e.hp - D_ <= 0) mort = true; if (G.mode === 'guest') e.hp -= D_;
     }
     if (n) hitmark(G.mode === 'guest' && mort);
     for (const b of L.barrels) { if (b.gone) continue; _h.set(b.x - _o.x, 0.6 - _o.y, b.z - _o.z); const d = _h.length(); if (d < 10 && _h.dot(_d) / d > 0.92 && E.los(L, _o.x, _o.y, _o.z, b.x, 0.9, b.z)) req({ t: 'hitb', id: b.id, d: s.dmg }); }
-    MAU.onde(_m, _d); _h.copy(_m).addScaledVector(_d, Math.min(mur, 12)); P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
+    MAU.onde(_m, _d, w); _h.copy(_m).addScaledVector(_d, Math.min(mur, 12)); P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
   }
   // visée (clic droit maintenu, ou bouton VISER : un appui pour viser, un appui pour quitter)
   let vise = false;
@@ -2389,7 +2391,7 @@
   /* stand de tir : râtelier complet, chaque arme est chargée quand on la prend */
   let prendT = 0;
   function openArsenal() {
-    if (!G.W || !G.W.stand || !P) return; const gr = [['Armes', WORDER.filter((w) => !MAU.WEAP[w])], ...['Collection maudite', 'Cabinet de curiosités', 'Atelier impossible'].map((g) => [g, MAU.ORDRE.filter((w) => MAU.groupe(w) === g)])];
+    if (!G.W || !G.W.stand || !P) return; const gr = [['Armes', WORDER.filter((w) => !MAU.WEAP[w])], ...['Collection maudite', 'Cabinet de curiosités', 'Atelier impossible', 'Fête foraine'].map((g) => [g, MAU.ORDRE.filter((w) => MAU.groupe(w) === g)])];
     $('arsL').innerHTML = gr.map(([n, L]) => `<h4>${n}</h4>` + L.map((w) => `<button data-w="${w}" class="${P.w === w ? 'sel' : ''}"><img src="img/a_${w}.webp" alt=""><b>${esc(WEAP[w].name)}</b><small>${prog.owned.includes(w) ? 'à toi' : fmt(WEAP[w].price)}</small></button>`).join('')).join('');
     $('arsL').querySelectorAll('button').forEach((b) => (b.onclick = () => prendre(b.dataset.w))); $('arsenal').classList.add('on'); releaseInput();
   }
@@ -2559,12 +2561,12 @@
   }
   function remoteShot(m) {
     if (G.state !== 'play' || !R) return;
-    const a = m.a;
+    const a = m.a; MAU.tm = m.x > 0 && m.x < 4 ? Math.floor(m.x) : 0; MAU.distant = true;
     const B = WEAP[m.w] || {}, pa = new T.Vector3(a[0], a[1], a[2]), pb = new T.Vector3(a[3], a[4], a[5]);
-    if (B.arc) MAU.eclair(a.concat(Array.isArray(m.b) ? m.b.slice(0, 9) : [])); else if (B.rayon) MAU.rayon(1, pa, pb); else if (B.onde) MAU.onde(pa, pb.clone().sub(pa).normalize()); else if (MAU.trait(m.w, 0, pa, pb)); else if (!B.proj) GFX.tracer(pa, pb, 0xffc060, 1);
+    if (B.arc) MAU.eclair(a.concat(Array.isArray(m.b) ? m.b.slice(0, 9) : [])); else if (B.rayon) MAU.rayon(1, pa, pb); else if (B.onde) MAU.onde(pa, pb.clone().sub(pa).normalize(), m.w); else if (MAU.trait(m.w, 0, pa, pb)); else if (!B.proj) GFX.tracer(pa, pb, 0xffc060, 1);
     GFX.flash(pa, B.col || 0xffb060, B.fl || (B.sil ? 8 : 26), 8, 0.05);
     if (!B.proj && !B.onde) { const nr = new T.Vector3().subVectors(pa, pb).normalize(); if (!MAU.impact(m.w, pb, nr)) GFX.fxImpact(pb, nr, 'metal'); }
-    if (R.model) MD.fire(R.model);
+    MAU.distant = false; if (R.model) MD.fire(R.model);
     const d = Math.hypot(a[0] - P.x, a[2] - P.z);
     const pan = clamp(-Math.sin(wrapA(Math.atan2(-(a[0] - P.x), -(a[2] - P.z)) - P.yaw)), -1, 1);
     AU.shot(m.w, DU.on ? d * 0.45 : d, pan); if (DU.on) DU.siffle(a.slice(0, 3), a.slice(3));
@@ -2852,7 +2854,7 @@
         if (l < 3) it.push({ g: 'Améliorations', n: B.name + ' niv. ' + (l + 1), d: '+12 % dégâts, +15 % chargeur et réserve, rechargement −8 %', p: [2000, 4000, 7000][l], buy: () => { prog.up[w] = l + 1; } });
       }
     }
-    { const c = sac(prog); const h = it.filter((x) => x.g === 'Armes' || x.g === 'Collection maudite' || x.g === 'Cabinet de curiosités').sort((a, b) => (a.g < b.g ? -1 : a.g > b.g ? 1 : 0)), a = it.filter((x) => x.g === 'Améliorations'); it.length = 0; it.push(...h);
+    { const c = sac(prog); const h = it.filter((x) => x.g !== 'Améliorations').sort((a, b) => (a.g < b.g ? -1 : a.g > b.g ? 1 : 0)), a = it.filter((x) => x.g === 'Améliorations'); it.length = 0; it.push(...h);
       for (const w of WORDER) if (prog.owned.includes(w)) it.push({ g: `Râtelier — armes emportées (${c.length}/${SAC})`, w, n: WEAP[w].name, d: c.includes(w) ? 'Emportée en mission' : c.length >= SAC ? 'Sac plein : reposez une arme d’abord' : 'Laissée à la Planque', p: c.length >= SAC && !c.includes(w) ? null : 0, own: true, lbl: c.includes(w) ? '✓' : 'Prendre', sel: c.includes(w), buy: () => { prog.sac = c.includes(w) ? (c.length > 1 ? c.filter((x) => x !== w) : c) : c.concat(w); } });
       it.push(...a); }
     const lv = (k, prices, n, d) => { const l = prog[k]; if (l < prices.length) it.push({ g: 'Équipement', n: n + ' ' + (l + 1) + '/' + prices.length, d, p: prices[l], buy: () => { prog[k] = l + 1; } }); };
@@ -2978,6 +2980,7 @@
       exposure: (gr.exposure || 1) * (P.oeil || 1), bloom: 0.62 * (gr.bloom != null ? gr.bloom : 0.8), sat: (gr.sat || 1) * (P.down ? 0.25 : low ? 0.7 : 1), con: gr.con || 1.05,
       tint, lift: gr.lift || [0, 0, 0], vig: (gr.vig || 0.5) + low * 0.25 + (P.down ? 0.4 : 0), dmg: Math.max(dmgV, low * 0.25), ab: dmgV * 0.8 + (rage ? 0.35 : 0), grain: 0.5 * 0.045, flash: Math.max(0, flashT) * 2,
     });
+    MAU.apresRendu(renderer.domElement, camera);
     // résolution dynamique si le téléphone rame
     fpsAcc += dt; fpsN++; fpsT += dt;
     if (fpsT > 3) {

@@ -76,7 +76,7 @@
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
     for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=9').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=10').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
@@ -139,7 +139,7 @@
     const u = g.userData; if (!u.ecl) return animOther(g, dt, st);
     // couleur d'impact / rage
     if (u.hurtT > 0 && !u.gelV) { u.hurtT -= dt; u.ecl.value.setRGB(0.085 * Math.min(1, u.hurtT * 8), 0.004, 0.002); } else if (st.rage && !st.dead) u.ecl.value.setRGB(0.22 + Math.sin(performance.now() / 90) * 0.1, 0.01, 0); else u.ecl.value.setRGB(0, 0, 0);
-    if (u.gelV) { const k = u.statue ? 1 : 0.7; u.ecl.value.r += 0.004 * k; u.ecl.value.g += 0.02 * k; u.ecl.value.b += 0.045 * k; } else if (u.lentV) { u.ecl.value.r += 0.026; u.ecl.value.g += 0.012; } else if (u.acV) { u.ecl.value.g += 0.03; u.ecl.value.r += 0.008; }
+    if (u.gelV && u.photoV) { const k = u.photoV > 2 ? 0 : u.photoV; u.ecl.value.r += 0.050 * k; u.ecl.value.g += 0.032 * k; u.ecl.value.b += 0.012 * k; } else if (u.gelV) { const k = u.statue ? 1 : 0.7; u.ecl.value.r += 0.004 * k; u.ecl.value.g += 0.02 * k; u.ecl.value.b += 0.045 * k; } else if (u.lentV) { u.ecl.value.r += 0.026; u.ecl.value.g += 0.012; } else if (u.acV) { u.ecl.value.g += 0.03; u.ecl.value.r += 0.008; }
     if (!u.mix || st.fige) return;
     const p = g.position, cam = DJ.E.cam, d = Math.hypot(p.x - cam.x, p.z - cam.z) / (DJ.GFX.zoomK || 1), lod = d > (A.q >= 2 ? 16 : 10) ? 1 : 0; if (u.l0 && u.l1 && lod !== u.lod) { u.lod = lod; u.l0.visible = !lod; u.l1.visible = !!lod; }
     // vitesse réelle, et sens de la marche

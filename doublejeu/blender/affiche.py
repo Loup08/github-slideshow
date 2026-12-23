@@ -21,8 +21,8 @@ tc = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); m
 feutre = mat('feutre', (.010, .045, .032), .95); or_ = mat('or', (.80, .50, .16), .28, 1.)
 # panneau : planches, niches de feutre encadrées de laiton (vue depuis −Y, armes de profil dans le plan XZ)
 for i in range(9): boite((0, .06, -.72 + i * .18), (2.9, .03, .176), bois)
-A = [('machine', -.80, .31), ('theiere', 0, .31), ('crapaud', .80, .31), ('bocal', -.80, -.31), ('gramophone', 0, -.31), ('bonsai', .80, -.31)]
-CACHE = dict(crapaud=('bocal', 'vitre_b', 'lucioles'), narval=('defense2',), gramophone=('pile',), planetaire=('noyau2',), machine=('papier2',), theiere=('sucre1', 'sucre2'), bocal=('sac', 'vitre_s', 'alevins', 'tombe'), bonsai=('arrosoir',))
+A = [('flipper', -.80, .31), ('theiere', 0, .31), ('paon', .80, .31), ('bocal', -.80, -.31), ('bandit', 0, -.31), ('chambre', .80, -.31)]
+CACHE = dict(crapaud=('bocal', 'vitre_b', 'lucioles'), narval=('defense2',), gramophone=('pile',), planetaire=('noyau2',), machine=('papier2',), theiere=('sucre1', 'sucre2'), bocal=('sac', 'vitre_s', 'alevins', 'tombe'), bonsai=('arrosoir',), flipper=('bil0', 'bil1', 'bil2'), chambre=('plaque2',), paon=('graines',))
 for k, x, z in A:
     boite((x, .035, z), (.72, .02, .50), feutre)
     for a, b, c, d in ((x, z + .255, .75, .014), (x, z - .255, .75, .014), (x - .367, z, .014, .52), (x + .367, z, .014, .52)): boite((a, .022, b), (c, .03, d), or_, bis=.003)
