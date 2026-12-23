@@ -131,8 +131,8 @@
     // vitesse réelle, et sens de la marche
     if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
     if (st.dead) {
-      if (!u.mort) { u.mort = st.down && u.act.down ? 'down' : u.act.death2 && Math.random() < 0.5 ? 'death2' : 'death1'; const a = u.act[u.mort]; for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.18); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.14); a.play(); } }
-      u.flash.visible = false; if (st.deadT < 1.6 || u.mort === 'down') u.mix.update(dt); if (u.ombre) u.ombre.visible = st.deadT < 0.5; if (u.bou && u.bou.position.y > 0.05) { u.bou.position.y = Math.max(0.05, 0.95 - st.deadT * st.deadT * 5); u.bou.rotation.x = Math.min(1.5, st.deadT * 3); } return;
+      if (!u.mort) { u.mort = st.down && u.act.down ? 'down' : u.act.death2 && Math.random() < 0.5 ? 'death2' : 'death1'; const a = u.act[u.mort]; for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.18); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.14); a.play(); } u.mortT = 0; if (st.deadT > 3) dt = 1.6; }
+      u.mortT += dt; u.flash.visible = false; if (u.mortT < 1.7 || u.mort === 'down') u.mix.update(dt); if (u.ombre) u.ombre.visible = st.deadT < 0.5; if (u.bou && u.bou.position.y > 0.05) { u.bou.position.y = Math.max(0.05, 0.95 - st.deadT * st.deadT * 5); u.bou.rotation.x = Math.min(1.5, st.deadT * 3); } return;
     }
     if (u.mort) { for (const n in u.act) u.act[n].stop(); u.mort = null; u.poids = {}; if (u.ombre) u.ombre.visible = true; }
     u.sk = (u.sk || 0) + dt; if (d > 26 && u.sk < 0.066) return; dt = u.sk; u.sk = 0;
