@@ -1890,6 +1890,7 @@
       P.runK = (P.runK || 0) + (runK - (P.runK || 0)) * Math.min(1, dt * 8); const rk = P.runK * (rl ? 0 : 1);
       vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03, -0.37 + P.kick * 0.045);
       vGun.rotation.set(P.kick * 0.05 - rk * 0.28 - sw * 0.5, rk * 0.55, rk * 0.12 + P.swayX * 2);
+      for (const k in guns) if (guns[k].visible !== (guns[k] === g)) guns[k].visible = guns[k] === g;
       MD.animGun(g, dt, P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0);
       g.visible = true;
     }

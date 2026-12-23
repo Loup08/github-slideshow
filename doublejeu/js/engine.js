@@ -113,6 +113,7 @@
     const key = cleLum(M); if (!lumC.has(key) && M.type !== 'chase') { lumC.clear(); lumC.set(key, await lumiere(L, key, (k) => av(0.7 + 0.28 * k, 'Lumière'))); }
     L.group.clear(); av(1, 'Assemblage');
   };
+  E.empreinte = empreinte; E.layout = layout;
   async function lumiere(L, key, av) {
     const D = LX.donnees(L), h = empreinte(D); E._D = D;
     if (!E.brut) try {

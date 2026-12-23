@@ -208,7 +208,7 @@
     const pi = {}; for (const c in P) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
     const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
     if (FP[look]) {
-      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) mt[n].color.setScalar(0.62); } o.material = mt[n]; o.frustumCulled = false; } });
+      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.62); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
       u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
     }
     return g;

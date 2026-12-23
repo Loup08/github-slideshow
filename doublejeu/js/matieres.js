@@ -127,7 +127,7 @@
       #ifdef USE_LIGHTMAP
         irr = texture2D( lightMap, vLightMapUv ).rgb; irr *= irr; irr = irr / (1.004 - irr); // valeurs codées en racine de x/(1+x)
         #ifdef SONDE
-          { vec3 g = normalize(vMN); vec3 a = max(vS0 + g.x * vSX + g.y * vSY + g.z * vSZ, vS0 * .25) + .002, b = max(vS0 + nM.x * vSX + nM.y * vSY + nM.z * vSZ, vS0 * .12) + .002; float k = dot(b, vec3(.33)) / dot(a, vec3(.33)); irr *= clamp(k, .35, 1.7); }
+          { vec3 g = normalize(vMN); vec3 a = max(vS0 + g.x * vSX + g.y * vSY + g.z * vSZ, vS0 * .25) + .002, b = max(vS0 + nM.x * vSX + nM.y * vSY + nM.z * vSZ, vS0 * .25) + .002; float k = dot(b, vec3(.33)) / dot(a, vec3(.33)); irr *= clamp(k, .35, 1.7); }
         #endif
       #elif defined( SONDE )
         irr = max(vS0 + nM.x * vSX + nM.y * vSY + nM.z * vSZ, vS0 * .16);
