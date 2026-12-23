@@ -133,7 +133,7 @@ def billard():   # la table vue de dessus, aux mesures exactes de blackjack/bill
     for x, y_ in [(k * L_ / 8, s_) for k in range(1, 8) if k != 4 for s_ in (-md, W_ + md)] + [(s_, k * W_ / 4) for k in (1, 2, 3) for s_ in (-md, L_ + md)]: m['or_'].plaque(lz, c(x, y_, .395), (1, 0, 0), (0, 1, 0), .125, .03, 'or_'); m['dent'].plaque(lz, c(x, y_, .43), (1, 0, 0), (0, 1, 0), .075, .03, 'dent')
     for o in list(GARDE):
         if o.type == 'LIGHT': GARDE.discard(o); bpy.data.objects.remove(o)
-    lampe_((0, 0, 9), (0, 0, 0), 1500, (1, .86, .66), 5.); lampe_((-15, 9, 10), (0, 0, 0), 520, (1, .72, .45), 4.); lampe_((15, 9, 10), (0, 0, 0), 320, (.55, .72, 1), 4.)
+    lampe_((0, 0, 9), (0, 0, 0), 420, (1, .86, .66), 5.); lampe_((-15, 9, 10), (0, 0, 0), 200, (1, .72, .45), 4.); lampe_((15, 9, 10), (0, 0, 0), 130, (.55, .72, 1), 4.)
     met(m); rendu('billard', 1440, round(1440 * Ho / Lo), Lo)
 F['billard'] = billard
 for k in (VEUT or F): F[k]()
