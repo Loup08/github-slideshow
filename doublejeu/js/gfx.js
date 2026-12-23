@@ -24,7 +24,7 @@
     GFX.qScene.add(GFX.quad);
     const tex = { value: null };
     GFX.M = {
-      bright: SH('uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr;void main(){vec3 c=.25*(texture2D(tSrc,vUv+uTexel*vec2(-1.,-1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(1.,-1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(-1.,1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(1.,1.)).rgb);c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));float k=max(l-uThr,0.)/max(l,1e-4);gl_FragColor=vec4(c*k,1.);}',
+      bright: SH('uniform sampler2D tSrc;uniform vec2 uTexel;uniform float uThr;void main(){vec3 c=.25*(texture2D(tSrc,vUv+uTexel*vec2(-1.,-1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(1.,-1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(-1.,1.)).rgb+texture2D(tSrc,vUv+uTexel*vec2(1.,1.)).rgb);if(!(dot(c,c)<1e8))c=vec3(0.);c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));float k=max(l-uThr,0.)/max(l,1e-4);gl_FragColor=vec4(c*k,1.);}',
         { tSrc: { value: null }, uTexel: { value: new T.Vector2() }, uThr: { value: 1 } }),
       blur: SH('uniform sampler2D tSrc;uniform vec2 uDir;void main(){vec3 c=texture2D(tSrc,vUv).rgb*.227;c+=(texture2D(tSrc,vUv+uDir*1.385).rgb+texture2D(tSrc,vUv-uDir*1.385).rgb)*.316;c+=(texture2D(tSrc,vUv+uDir*3.231).rgb+texture2D(tSrc,vUv-uDir*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',
         { tSrc: { value: null }, uDir: { value: new T.Vector2() } }),
@@ -221,8 +221,8 @@
   }
   Tracers.prototype.add = function (a, b, col, w) {
     const tr = this.list[this.i]; this.i = (this.i + 1) % this.list.length;
-    tr.a.copy(a); tr.b.copy(b); tr.len = a.distanceTo(b); tr.t = 0; tr.dur = Math.min(0.12, 0.03 + tr.len / 400); tr.w = w || 0.022;
-    tr.m.material.color.copy(col || GFX.hot(0xffd890, 4));
+    tr.a.copy(a); tr.b.copy(b); tr.len = a.distanceTo(b); tr.t = 0; tr.dur = Math.min(0.12, 0.03 + tr.len / 400); tr.w = 0.022 * (w || 1);
+    tr.m.material.color.setHex(col || 0xffd890).multiplyScalar(4);
     tr.m.visible = true;
   };
   Tracers.prototype.update = function (dt) {

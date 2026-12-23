@@ -116,7 +116,7 @@
   E.empreinte = empreinte; E.layout = layout;
   async function lumiere(L, key, av) {
     const D = LX.donnees(L), h = empreinte(D); E._D = D;
-    if (!E.brut) try {
+    if (!E.brut && !/^(c\d|siege)/.test(key)) try { // seuls les lieux de l'histoire sont précalculés
       const r = await fetch('assets/lum/' + key + '.bin?v=' + h); if (r.ok) {
         const u = T.gunzip(new Uint8Array(await r.arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n)));
         if (J.e === h) { const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = 'assets/lum/' + key + '.webp?v=' + h; }); return Object.assign(J, { image: im, sonde: new Uint16Array(u.slice(4 + n).buffer) }); }

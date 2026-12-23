@@ -327,7 +327,7 @@
   function setupChase(L) {
     const g = new T.Group(), cx = 8.5 * CELL, cz = 36, LG = 72, NT = 5, R = Math.random;
     const ca = A.objet('camion'); ca.position.set(cx, 0, 38.75); g.add(ca);
-    const mR = A.surface('route', { vc: true, env: GFX.env }), mH = A.surface('herbe', { vc: true, env: GFX.env }), mP = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMap: GFX.env }), mV = new T.MeshBasicMaterial({ map: A.pl, vertexColors: true, side: T.DoubleSide }); A.patche(mP, {});
+    const mR = A.surface('route', { vc: true, env: GFX.env }), mH = A.surface('herbe', { vc: true, env: GFX.env }), mP = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMap: GFX.env }), mV = new T.MeshBasicMaterial({ map: A.pl, vertexColors: true, side: T.DoubleSide }); A.patche(mP, {}); mV.color.setScalar(0.62);
     // lumière au sol : flaque claire sous chaque lampadaire (tous les 36 m)
     const cl = (x, z) => { const dz = ((((z % 36) + 36) % 36) - 18), d = Math.abs(Math.abs(x) - 11); return 0.4 + 1.9 * Math.exp(-(dz * dz) / 70 - (d * d) / 60); };
     const plan = (x0, x1, nx, nz, y, k, m, f) => { const b = { p: [], n: [], u: [], c: [], i: [] }; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + ((x1 - x0) * i) / nx, z = (LG * j) / nz; b.p.push(x, y, z); b.n.push(0, 1, 0); b.u.push(x / k, -z / k); const v = cl(x, z) * f; b.c.push(v, v * 0.93, v * 0.82); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; b.i.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } return new T.Mesh(DJ.LX.geom(b), m); };
@@ -350,7 +350,7 @@
   function updateChase(dt) {
     const C = chaseW; if (!C) return; let near = 0;
     for (const t of C.tr) { t.position.z += C.speed * dt; if (t.position.z > 130) t.position.z -= C.LG * C.NT; for (const z of [18, 54]) { const d = Math.abs(t.position.z + z - P.z); if (d < 14) near = Math.max(near, 1 - d / 14); } }
-    C.pulse += (near - C.pulse) * Math.min(1, dt * 8); A.U.uGain.value = 0.6 + C.pulse * 0.9;
+    C.pulse += (near - C.pulse) * Math.min(1, dt * 8); A.U.uGain.value = 0.85 + C.pulse * 0.9;
   }
 
   /* ================================================================ signaux, portes, états */
@@ -2202,6 +2202,7 @@
     if (D().lives !== Infinity && !W.siege) $('lives').textContent = '♥'.repeat(Math.max(0, D().lives - W.wipes + 1)) + '♡'.repeat(Math.min(D().lives + 1, W.wipes));
     // barre de boss
     const boss = enemies.find((e) => (e.kind === 'B' || e.kind === 'Z' || e.kind === 'A') && !e.dead);
+    $('radio').classList.toggle('bas', !!boss);
     if (boss) { $('boss').style.display = 'block'; $('bossN').textContent = boss.kind === 'B' ? 'LE BARON' : boss.K.name.toUpperCase(); $('bossHp').style.width = clamp(boss.hp / boss.max * 100, 0, 100) + '%'; }
     else $('boss').style.display = 'none';
     $('fl').classList.toggle('on', P.fl);
@@ -2728,13 +2729,14 @@
   E.preload().catch(() => {});
 
   /* ================================================================ boucle */
-  let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
+  let aRegler = false, last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
   const _sh = new T.Vector3();
   function frame(tm) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (tm - last) / 1000);
     last = tm;
     if (G.state !== 'play' || !G.L || !P) return;
+    if (aRegler) { aRegler = false; resize(); } // juste avant de dessiner : redimensionner efface l'écran
     if (!G.paused) {
       playerUpdate(dt);
       if (G.mode !== 'guest') hostUpdate(dt);
@@ -2763,8 +2765,8 @@
     if (fpsT > 3) {
       const fps = fpsN / fpsAcc;
       G.fps = fps;
-      if (fps < 30 && G.dynRes > 0.55) { G.dynRes -= 0.1; resize(); }
-      else if (fps > 54 && G.dynRes < 1) { G.dynRes = Math.min(1, G.dynRes + 0.05); resize(); }
+      if (fps < 30 && G.dynRes > 0.55) { G.dynRes -= 0.1; aRegler = true; }
+      else if (fps > 54 && G.dynRes < 1) { G.dynRes = Math.min(1, G.dynRes + 0.05); aRegler = true; }
       fpsAcc = fpsN = fpsT = 0;
     }
   }

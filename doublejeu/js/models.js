@@ -178,7 +178,11 @@
   MD.animOther = animOther;
 
   /* ------------------------------------------------------------ véhicules (course-poursuite) */
-  const faisceau = (w, l) => { const c = new T.Mesh(new T.ConeGeometry(w, l, 20, 1, true), new T.MeshBasicMaterial({ color: new T.Color(0.2, 0.19, 0.16), transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); c.rotation.x = -Math.PI / 2; return c; };
+  // faisceau doux : s'efface vers le bout et sur les bords (vu de profil)
+  const faisM = (c, k) => new T.ShaderMaterial({ uniforms: { c: { value: new T.Color(...c) }, k: { value: k } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    vertexShader: 'varying vec2 u;varying vec3 n,v;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform vec3 c;uniform float k;varying vec2 u;varying vec3 n,v;void main(){float f=abs(dot(normalize(n),normalize(v)));float a=u.y*u.y*smoothstep(1.,.93,u.y)*f*f;gl_FragColor=vec4(c*a*k,1.);}' });
+  const faisceau = (w, l) => { const c = new T.Mesh(new T.ConeGeometry(w, l, 24, 1, true), faisM([1, 0.93, 0.78], 0.16)); c.rotation.x = Math.PI / 2; return c; };
   const phare = (g, x, y, z, s) => { const f = new T.Sprite(eM); f.scale.setScalar(s); f.position.set(x, y, z); g.add(f); };
   MD.car = function (armored) {
     const g = new T.Group(); g.add(A.objet(armored ? 'blinde' : 'berline' + Math.floor(Math.random() * 3))); for (const x of [0.68, -0.68]) { phare(g, x, armored ? 0.95 : 0.7, -2.42, 0.55); const c = faisceau(1.5, 9); c.position.set(x, 0.65, -6.9); g.add(c); } blob(g, 3, 5.6);
@@ -193,8 +197,8 @@
   MD.rider = function () { const g = new T.Group(), h = MD.human('m'); h.position.y = -1.0; h.userData.ombre.visible = false; g.add(h); g.userData = { kind: 'rider', hurtT: 0, flashT: 0, flash: { visible: false }, perso: h, assis: assis(h, 1.4, -1.5, 0), probe: new T.Color(1, 1, 1) }; return g; };
   MD.heli = function () {
     const g = new T.Group(), c = new T.Group(); c.position.y = -1.45; g.add(c); c.add(A.objet('helico_corps')); const r = A.objet('helico_rotor'), q = A.objet('helico_queue'); r.position.copy(A.OBJ.helico_rotor.pos); q.position.copy(A.OBJ.helico_queue.pos); c.add(r, q);
-    const disc = new T.Mesh(new T.CircleGeometry(4.5, 40), new T.MeshBasicMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.1, side: T.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.copy(r.position); c.add(disc);
-    const beam = new T.Mesh(new T.ConeGeometry(4, 22, 24, 1, true), new T.MeshBasicMaterial({ color: new T.Color(0.3, 0.3, 0.27), transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.geometry.translate(0, -11, 0); const bp = new T.Group(); bp.position.set(0, -1, -1.8); bp.add(beam); g.add(bp);
+    const disc = new T.Mesh(new T.CircleGeometry(4.5, 40), new T.MeshBasicMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.025, side: T.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.copy(r.position); c.add(disc);
+    const beam = new T.Mesh(new T.ConeGeometry(4, 22, 24, 1, true), faisM([1, 1, 0.92], 0.22)); beam.geometry.translate(0, -11, 0); const bp = new T.Group(); bp.position.set(0, -1, -1.8); bp.add(beam); g.add(bp);
     mesh(SPH(0.07, 8, 6), glow(0xff2020, 8), 0, 0.6, 5.3, g); const flash = eclair(g, 1.1); flash.position.set(1.2, -0.7, -1.6);
     g.userData = { kind: 'heli', hurtT: 0, flashT: 0, flash, rotor: r, queue: q, beam: bp, probe: new T.Color(1, 1, 1) }; return g;
   };
@@ -208,7 +212,7 @@
     const pi = {}; for (const c in P) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
     const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
     if (FP[look]) {
-      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.62); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
+      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.42); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
       u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
     }
     return g;

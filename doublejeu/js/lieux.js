@@ -160,7 +160,7 @@
             // le modèle est couché le long de x, extrémité fermée vers -x
             if (n === 1) { nm = 'conteneur_porte'; const o = L.openDir(X, Z); r = Math.atan2(o[1], -o[0]); pose('conteneur_bout', cen(X), e * 2.62, cen(Z), r + PI, [0.98, 0.999, 0.998], te); }
             else if (deb || fin) { nm = (deb ? !inv : inv) ? 'conteneur_porte' : 'conteneur_bout'; r = hor ? (deb ? 0 : PI) : deb ? -PI / 2 : PI / 2; }
-            pose(nm, cen(X), e * 2.62, cen(Z), r, [0.985, 1, 1], te);
+            pose(nm, cen(X), e * 2.62, cen(Z), r, [nm === 'conteneur_milieu' ? 1.02 : 1.005, 1, 1], te);
           }
         }
       };
@@ -336,7 +336,14 @@
     const mu = { p: [], n: [], u: [], c: [], i: [] }, fe = { p: [], n: [], u: [], c: [], i: [] }, to = { p: [], n: [], u: [], c: [], i: [] }, cas = A.inf.planche.fenetre_nuit, slot = st.facade ? 'bossage' : 'ocre', k = A.taille(slot);
     const q = (b, P0, n, uv, c) => { const a = b.p.length / 3; for (let i = 0; i < 4; i++) { b.p.push(...P0[i]); b.n.push(...n); b.u.push(...uv[i]); b.c.push(...c); } b.i.push(a, a + 1, a + 2, a, a + 2, a + 3); };
     const dedans = (x, z, dx, dz) => { for (let i = 1; i < 5; i++) { const a = x - dx * i, b = z - dz * i; if (a >= 0 && b >= 0 && a < W && b < H && L.ceil[b * W + a]) return true; } return false; };
-    for (const f of L.faces) {
+    // les portes et passages percés dans une façade ont aussi un étage au-dessus d'eux
+    const VU = new Set(L.faces.map((f) => [f.x, f.z, f.dx, f.dz].join())), sup = [], libre = (x, z) => x >= 0 && z >= 0 && x < W && z < H && !L.ceil[z * W + x] && !(L.murV(L.ch(x, z)) && L.ch(x, z) !== 'W');
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (VU.has([x, z, dx, dz].join()) || !libre(x + dx, z + dz)) continue;
+      let bord = 0; for (const s of [1, -1]) for (let k = 1; k < 5; k++) { const a = x + dz * k * s, b = z + dx * k * s; if (VU.has([a, b, dx, dz].join())) { bord++; break; } if (!libre(a + dx, b + dz)) break; }
+      if (bord === 2) sup.push({ x, z, dx, dz });
+    }
+    for (const f of L.faces.concat(sup)) {
       const { x, z, dx, dz } = f; if (L.ceil[(z + dz) * W + x + dx] || L.ch(x, z) === '=' || L.mer(x, z)) continue;
       const bat = dedans(x, z, dx, dz); if (st.toit && !bat) continue;
       const hs = ((x * 7 + z * 13) >> 3) % 3, N = st.toit ? 1 : bat ? 3 : 3 + hs, eh = 3.3, y1 = h + N * eh, tx = dz ? dz : 0, tz = dx ? -dx : 0; // tangente orientée pour que (t, y, n) soit direct
