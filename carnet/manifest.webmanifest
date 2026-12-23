@@ -1,7 +1,7 @@
 {
   "name": "Carnet de Fonte",
   "short_name": "Fonte",
-  "description": "Carnet de musculation : 273 exercices dont 77 animés, séances, minuteur de repos avec notifications, progression, programmes et rappels.",
+  "description": "Carnet de musculation : 273 exercices animés en 3D avec les muscles visibles, séances, minuteur de repos avec notifications, progression, programmes et rappels.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./?src=app",
