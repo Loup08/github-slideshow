@@ -119,6 +119,71 @@ def os_long(L, r, m, casse=1):
     return o
 
 
+FIBR = lambda: smart('fibre', 0x9c1812, 0x48060a, vs=70, rough=.20, rv=.1, wear=.55, wc=0xd86a58, wr=.2, wsize=.0016, dirt=.5, dc=0x200204, grain=.0010, gs=260, dents=.0008, ds=190, aod=.02)
+GRA2 = lambda: smart('gras2', 0xb07a50, 0x8a3020, vs=80, rough=.28, dirt=.7, dc=0x4a0404, grain=.0010, gs=300, aod=.015)
+TEND = lambda: smart('tendon', 0xd8b8a0, 0x9a4a3c, vs=60, rough=.24, dirt=.6, dc=0x5a0808, aod=.012)
+MOEL = lambda: smart('moelle', 0x8a1410, 0xc05030, vs=160, rough=.28, dents=.0012, ds=380, dirt=.6, dc=0x2a0202, aod=.01)
+TISS = lambda: smart('tissu', 0x1c1416, 0x2c0608, vs=30, rough=.55, rv=.15, grain=.0006, gs=900, dirt=.7, dc=0x240002, aod=.02)
+PEAU = lambda: smart('peau', 0xb87860, 0x8a3a2c, vs=30, rough=.38, dirt=.75, dc=0x5a0606, aod=.02)
+
+
+def os_casse(r, z0, z1, m, mo, seg=22, ec=.020, g=0, evase=1.15):
+    """os long brisé net : fût creux, bord en esquilles, moelle au fond"""
+    q = np.random.default_rng(40 + g); pr = [(z0, r * evase), (z0 + (z1 - z0) * .35, r * 1.02), (z0 + (z1 - z0) * .7, r * .97), (z1 - .006, r), (z1, r * .97), (z1, r * .66), (z1 - .010, r * .60), (z1 - .020, r * .56)]
+    o = turn(pr, m, seg, 'z', cap=False); H = np.interp(np.arange(seg), np.arange(0, seg + 1, 2), np.r_[(e := q.uniform(-.35, 1., seg // 2) ** 3), e[0]]) * ec; H = H + q.uniform(-.0016, .0016, seg) + .5 * ec * np.maximum(0, np.cos(np.arange(seg) / seg * 6.283 - 1.)) ** 2
+    for i, v in enumerate(o.data.vertices):
+        k = i // seg; w = (0, 0, 0, .45, 1., .92, .25, 0)[k]; v.co.z += float(H[i % seg]) * w
+        if k >= 4 and k <= 5: v.co.x *= 1 - .10 * w * float(H[i % seg]) / ec; v.co.y *= 1 - .10 * w * float(H[i % seg]) / ec
+    L = [o, moved(bosse(r * .62, mo, (1, 1, .7), .35, 6, 60 + g, 2), (0, 0, z1 - .014))]
+    for i in range(3):                                                   # esquilles détachées, encore tenues par la chair
+        a = q.uniform(0, 6.283); h = q.uniform(.016, .030); s = turn([(0, .0002), (h * .3, .0024), (h * .7, .0016), (h, .0001)], m, 5, 'z'); L.append(moved(s, (math.cos(a) * r * 2.1, math.sin(a) * r * 2.1, q.uniform(-.002, .006)), (q.uniform(-35, 35), q.uniform(-35, 35), 0)))
+    return L
+
+
+def lambeau(a, r, L, l, ep, m, courbe, q, n=7):
+    """languette déchirée (peau, tissu) partant du bord vers l'avant puis retombant vers l'extérieur"""
+    V, F = [], []; ce = np.array([math.cos(a), math.sin(a), 0]); tg = np.array([-math.sin(a), math.cos(a), 0]); p = ce * r + [0, 0, -.026]; an = 0.; z = np.array([0, 0, 1.])
+    for i in range(n):
+        t = i / (n - 1); an = courbe * t ** 1.4; d = z * math.cos(an) + ce * math.sin(an); no = ce * math.cos(an) - z * math.sin(an); w = l * (1 - .75 * t ** 1.6) * (1 + q.uniform(-.22, .22)); de = q.uniform(-.12, .12) * l
+        for s_, e in ((-1, 0), (1, 0), (1, 1), (-1, 1)): V.append(tuple(p + tg * (s_ * w / 2 + de) + no * e * ep * (1 - .6 * t)))
+        p = p + d * L / (n - 1)
+    for i in range(n - 1):
+        for k in range(4): F.append((i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k))
+    F += [(3, 2, 1, 0), tuple(range(4 * n - 4, 4 * n))]; return mesh_obj('lam', V, F, [m])
+
+
+def moignons(K, C, O_, Gr):
+    Fi, Te, Mo, Ti, Pe = FIBR(), TEND(), MOEL(), TISS(), PEAU(); Gr = GRA2()
+    def chair_ouverte(r, creux, g, nb):
+        """section : coupe de muscles en faisceaux effilochés, graisse et peau au bord"""
+        q = np.random.default_rng(80 + g); L = []
+        d = turn([(-.050, r * .96), (-.022, r * 1.0), (-.004, r * .97), (.004, r * .86), (.002 - creux * .4, r * .55), (-creux, r * .25), (-creux, 0)], C, 26, 'z')
+        for v in d.data.vertices:
+            if v.co.z > -.02: v.co.z += q.uniform(-.004, .006); v.co.x *= q.uniform(.96, 1.05); v.co.y *= q.uniform(.96, 1.05)
+        L.append(d)
+        for i in range(nb):                                               # faisceaux de muscles : gros à la base, déchirés au bout
+            a = i * 2.399 + q.uniform(-.2, .2); e = r * (.34 + .50 * math.sqrt((i + .5) / nb)); h = q.uniform(.012, .034) * (r / .062) ** .5; p = np.array([math.cos(a) * e, math.sin(a) * e, -.016 - creux * (1 - e / r)]); o_ = np.array([math.cos(a), math.sin(a), 0]); w = q.uniform(.0095, .0145) * r / .062
+            L.append(tube([p, p + [0, 0, h * .6] + o_ * .002, p + [0, 0, h] + o_ * q.uniform(.002, .009)], w * .82, Fi, 8, flat=.72)); f = p + [0, 0, h] + o_ * .005
+            L.append(moved(bosse(w * .95, Fi, (1, 1, .75), .55, 6, 100 + g * 20 + i, 2), tuple(f)))
+            for j in range(2):                                            # fibres qui pendent
+                b = a + q.uniform(-1.1, 1.1); u = np.array([math.cos(b), math.sin(b), 0]); l = q.uniform(.012, .026); L.append(tube([f, f + u * l * .35 + [0, 0, l * .6], f + u * l * .9 + [0, 0, l * .7]], q.uniform(.0009, .0018), Fi, 5))
+        for i in range(int(13 * r / .062)): a = i * 6.283 / int(13 * r / .062) + q.uniform(-.1, .1); L.append(moved(bosse(q.uniform(.0060, .0090), Gr, (1.3, 1.3, .6), .35, 4, 200 + i, 2), (math.cos(a) * r * .93, math.sin(a) * r * .93, q.uniform(-.006, .003))))
+        for i in range(7): L.append(lambeau(i * .9 + q.uniform(-.25, .25), r * 1.0, q.uniform(.034, .052), r * q.uniform(.42, .72), .0022, Pe, q.uniform(.5, 1.9), q))
+        for i in range(8): L.append(lambeau(i * .785 + q.uniform(-.3, .3), r * 1.10, q.uniform(.036, .070), r * q.uniform(.30, .60), .0014, Ti, q.uniform(.2, 2.1), q))
+        for i in range(2): a = 1.2 + i * 2.6; b = np.array([math.cos(a) * r * .40, math.sin(a) * r * .40, -.012]); L += [tube([b, b + [0, 0, .020], b + [.004, .003, .031], b + [.010, .004, .036]], .0033, C, 8)]   # artères sectionnées
+        return L, q
+    def tendons(n, r, L_, q):
+        o = []
+        for i in range(n):
+            a = q.uniform(0, 6.283); e = r * q.uniform(.2, .7); p = np.array([math.cos(a) * e, math.sin(a) * e, -.014]); l = q.uniform(.6, 1) * L_; u = np.array([math.cos(a), math.sin(a), 0]); w = np.array([-u[1], u[0], 0]) * q.uniform(-1, 1)
+            o.append(tube([p, p + [0, 0, l * .35] + u * l * .05, p + [0, 0, l * .65] + u * l * .22 + w * l * .10, p + [0, 0, l * .82] + u * l * .45 + w * l * .22], q.uniform(.0016, .0027), Te, 6))
+        return o
+    L, q = chair_ouverte(.062, .004, 0, 9); K['moi_bras'] = L + [moved(o, (.004, .003, 0), (5, -4, 0)) for o in os_casse(.0145, -.040, .096, O_, Mo, g=0)] + tendons(4, .062, .055, q)
+    L, q = chair_ouverte(.095, .004, 1, 12); K['moi_jambe'] = L + [moved(o, (.006, -.004, 0), (-4, 5, 0)) for o in os_casse(.0185, -.045, .078, O_, Mo, seg=24, ec=.027, g=1)] + tendons(4, .095, .070, q)
+    L, q = chair_ouverte(.062, .022, 2, 8); K['bout_bras'] = L + [moved(o, (.003, -.003, 0), (-4, 3, 0)) for o in os_casse(.0125, -.045, .010, O_, Mo, g=2, ec=.014)] + tendons(7, .062, .095, q)
+    L, q = chair_ouverte(.095, .026, 3, 11); K['bout_jambe'] = L + [moved(o, (.004, .004, 0), (4, -3, 0)) for o in os_casse(.0185, -.050, .014, O_, Mo, seg=24, ec=.018, g=3)] + tendons(7, .095, .115, q)
+
+
 def morceaux():
     reset(); bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 4; C, O_, Gr = CHAIR(), OSM(), GRAS(); K = {}
     K['chair1'] = [bosse(.045, C, (1.2, .8, .7), .5, 3, 1), bosse(.018, Gr, (1, 1, .7), .4, 3, 2, 2)]; moved(K['chair1'][1], (.028, .012, .016))
@@ -146,22 +211,24 @@ def morceaux():
     for v in d.data.vertices:
         if v.co.z > -.01: v.co.z += R_.uniform(-.008, .014)
     K['moignon'] = [d, turn([(-.01, .013), (.034, .012), (.030, .006), (.01, .005)], O_, 12, 'z')] + [moved(bosse(.012, C, (1, 1, 1.8), .6, 4, 30 + i, 2), (math.cos(i * 1.25) * .036, math.sin(i * 1.25) * .036, .010)) for i in range(5)]
+    moignons(K, C, O_, Gr)
     O = {}
     for n, L in K.items():
         for o in L: shade(o, 60)
-        o = O[n] = join(L, n); mx = dict(cou=900, cotes=700, moignon=700).get(n, 420)
+        o = O[n] = join(L, n); mx = dict(cou=900, cotes=700, moignon=700, moi_bras=2300, moi_jambe=2600, bout_bras=1500, bout_jambe=1700).get(n, 420)
         if tris(o) > mx: mod(o, 'DECIMATE', ratio=mx / tris(o), use_collapse_triangulate=True)
         unwrap(o, 60)
-    objs = list(O.values()); [setattr(o, 'location', (0, i * .5, 0)) for i, o in enumerate(objs)]; bpy.context.view_layer.update(); pack(objs, .004); log({n: tris(o) for n, o in O.items()}); A = bake_self(objs, 1024, 12); F = write_tex(A, 'gore', q=(82, 76, 84)); p = Pack(F, 'gore')
+    objs = list(O.values()); [setattr(o, 'location', (0, i * .5, 0)) for i, o in enumerate(objs)]; bpy.context.view_layer.update(); pack(objs, .004); log({n: tris(o) for n, o in O.items()}); A = bake_self(objs, 1280, 12); F = write_tex(A, 'gore', q=(78, 70, 78)); p = Pack(F, 'gore')
+    [setattr(o, 'location', (0, 0, 0)) for o in objs]; bpy.context.view_layer.update()                       # chaque morceau autour de sa propre origine
     for n, o in O.items(): p.obj(n, o)
     p.save(OUT + '/gore.glb'); tm = tex_mat('t', F)
     for o in list(bpy.context.scene.objects):
         if o not in objs: bpy.data.objects.remove(o)
-    for i, o in enumerate(objs): o.data.materials.clear(); o.data.materials.append(tm); o.location = ((i % 5) * .22 - .44, 0, .13 - .24 * (i // 5)); o.rotation_euler = (.5, 0, .6); o.scale = (1.,) * 3
+    for i, o in enumerate(objs): o.data.materials.clear(); o.data.materials.append(tm); o.location = ((i % 7) * .22 - .66, 0, .13 - .26 * (i // 7)); o.rotation_euler = (.75, 0, .6); o.scale = (1.,) * 3
     studio(.05)
     for l in bpy.data.objects:
         if l.type == 'LIGHT': l.location *= .35; l.data.size *= .35
-    shot(SCR + '/gore.png', (0, -1.6, .25), (0, 0, 0), lens=60, res=(1100, 560), samples=16); log('ok')
+    shot(SCR + '/gore.png', (0, -1.7, .25), (0, 0, 0), lens=42, res=(1700, 760), samples=16); log('ok')
 
 
 if __name__ == '__main__':

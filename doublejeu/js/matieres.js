@@ -4,7 +4,7 @@
   const DJ = (window.DJ = window.DJ || {});
   const T = THREE;
   const A = (DJ.A = { inf: null, q: 1, pret: false });
-  const V = '?v=10';
+  const V = '?v=11';
   const vide = (r, g, b, a = 255, srgb) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   /* ---------------------------------------------------------------- éclairage commun à tous les matériaux */
@@ -32,6 +32,9 @@
     #ifdef COUCHES
       attribute float couche; varying float vCouche;
     #endif
+    #ifdef COUPE
+      attribute vec4 aMb; varying vec4 vMb; varying vec3 vRep;
+    #endif
     #ifdef MONDE
       uniform mat4 uMonde;
     #endif`;
@@ -45,6 +48,9 @@
         mp = uMonde * mp; mn = mat3(uMonde) * mn;
       #endif
       vMP = mp.xyz; vMN = mn;
+      #ifdef COUPE
+        vMb = aMb * 2.; vRep = position;
+      #endif
       #ifdef SONDE
         vec2 c = mp.xz / uSD.z; float k = clamp((mp.y - uSH.x) / (uSH.y - uSH.x), 0., 1.);
         vS0 = sonde(c, 0., k).rgb; vSX = sonde(c, 1., k).rgb; vSY = sonde(c, 2., k).rgb; vSZ = sonde(c, 3., k).rgb;
@@ -68,6 +74,12 @@
       uniform float uMouille;
       float bru(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + vec2(1.), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
     #endif
+    #ifdef COUPE
+      // membre arraché : aMb = distance le long de chaque membre (m) ; uCut / uMin = début et fin de ce qui reste ; uPl = plaie
+      varying vec4 vMb; varying vec3 vRep; uniform vec4 uCut, uMin, uPl; float gSg = 0.;
+      float hch(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float brc(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hch(i), hch(i + vec3(1., 0., 0.)), f.x), mix(hch(i + vec3(0., 1., 0.)), hch(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(hch(i + vec3(0., 0., 1.)), hch(i + vec3(1., 0., 1.)), f.x), mix(hch(i + vec3(0., 1., 1.)), hch(i + vec3(1.)), f.x), f.y), f.z); }
+    #endif
     float gR = 1.; vec3 gLoc = vec3(0.);
     vec3 versMonde(vec3 n){ vec3 m = inverseTransformDirection(n, viewMatrix);
       #ifdef MONDE
@@ -76,6 +88,10 @@
       return m; }`;
   // couleur + relief + rugosité : « p » = (normale x, normale y, rugosité)
   const FS_MAP = `
+    #ifdef COUPE
+      float gBr = brc(vRep * 46.) * .65 + brc(vRep * 120.) * .35;
+      { vec4 q = vMb + (gBr - .5) * .055; if (any(greaterThan(q, uCut)) || any(lessThan(q, uMin))) discard; }
+    #endif
     #ifdef COUCHES
       vec4 sampledDiffuseColor = texture(uCC, vec3(vMapUv, floor(vCouche + .5)));
       diffuseColor *= sampledDiffuseColor;
@@ -102,6 +118,11 @@
       #include <normal_fragment_maps>
     #endif`;
   const FS_RUG = `
+    #ifdef COUPE
+      { vec4 a = uCut - vMb, b = vMb - uMin; float d = min(min(min(a.x, a.y), min(a.z, a.w)), min(min(b.x, b.y), min(b.z, b.w))), n = brc(vRep * 21.) * .6 + gBr * .4;
+        gSg = max(smoothstep(.15, .02, d + (n - .5) * .16), smoothstep(uPl.w, uPl.w * .35, distance(vRep * vec3(1., .72, 1.), uPl.xyz * vec3(1., .72, 1.)) + (n - .5) * .34));
+        float ep = smoothstep(.35, .9, gSg); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.16, .004, .004), vec3(.055, .0012, .0015), ep) * (.75 + .5 * gBr), smoothstep(.12, .5, gSg) * .94); }
+    #endif
     float roughnessFactor = roughness;
     #ifdef P3
       #ifdef COUCHES
@@ -111,6 +132,9 @@
       #endif
     #elif defined( USE_ROUGHNESSMAP )
       roughnessFactor *= texture2D( roughnessMap, vRoughnessMapUv ).g;
+    #endif
+    #ifdef COUPE
+      roughnessFactor = mix(roughnessFactor, .44, smoothstep(.2, .7, gSg));
     #endif
     #ifdef MOUILLE
       float gFl; { float b = bru(vMP.xz * .42) * .62 + bru(vMP.xz * 1.3) * .28 + bru(vMP.xz * 4.1) * .1; gFl = smoothstep(.60 - uMouille * .28, .72 - uMouille * .22, b) * step(.5, vMN.y); float hum = uMouille * .55; roughnessFactor = mix(mix(roughnessFactor, .34, hum), .045, gFl); diffuseColor.rgb *= 1. - .38 * hum - .30 * gFl; }
@@ -156,12 +180,13 @@
   A.patche = function (m, o) {
     const def = (m.defines = m.defines || {}); def.STANDARD = '';
     if (o.sonde !== false) def.SONDE = '';
-    if (o.p3) def.P3 = ''; if (o.couches) def.COUCHES = ''; if (o.macro) def.MACRO = o.macro.toFixed(3); if (o.mouille) def.MOUILLE = ''; if (o.reflet) def.REFLET = ''; if (o.monde) def.MONDE = ''; if (o.ecl) def.ECL = '';
+    if (o.p3) def.P3 = ''; if (o.couches) def.COUCHES = ''; if (o.macro) def.MACRO = o.macro.toFixed(3); if (o.mouille) def.MOUILLE = ''; if (o.reflet) def.REFLET = ''; if (o.monde) def.MONDE = ''; if (o.ecl) def.ECL = ''; if (o.coupe) def.COUPE = '';
     m.onBeforeCompile = (s) => {
       if (o.monde) s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', T.ShaderChunk.envmap_physical_pars_fragment.replace(/inverseTransformDirection\(\s*reflectVec\s*,\s*viewMatrix\s*\)/g, 'versMonde(reflectVec)'));
       Object.assign(s.uniforms, U);
       if (o.monde) s.uniforms.uMonde = o.monde;
       if (o.ecl) s.uniforms.uEcl = o.ecl;
+      if (o.coupe) Object.assign(s.uniforms, o.coupe);
       if (o.mouille) s.uniforms.uMouille = { value: o.mouille };
       if (o.couches) { s.uniforms.uCC = A.cc; s.uniforms.uCP = A.cp; s.uniforms.uMet = A.met; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VS_P).replace('#include <fog_vertex>', '#include <fog_vertex>' + VS_F);

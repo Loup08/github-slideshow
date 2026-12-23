@@ -76,15 +76,15 @@
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
     for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=10').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=11').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
-  const mats = [];
-  function matiere(src, ecl, monde) { // matériau PBR issu de Blender, éclairé par les sondes
+  const mats = [], jetteMat = (m) => { const i = mats.indexOf(m); if (i >= 0) mats.splice(i, 1); };
+  function matiere(src, ecl, monde, coupe) { // matériau PBR issu de Blender, éclairé par les sondes
     if (src.name.startsWith('lueur')) { const c = src.emissive.clone(); const m = new T.MeshBasicMaterial({ color: c.multiplyScalar(src.name === 'lueur' ? 3.2 : 2.6) }); m.userData.partage = true; return m; }
     const m = new T.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: src.roughness, metalness: src.metalness, color: src.color, envMap: DJ.GFX.envL || DJ.GFX.env });
-    if (ecl) m.color.multiplyScalar(1.4); A.patche(m, { monde, ecl }); m.userData.partage = true; mats.push(m); return m;
+    if (ecl) m.color.multiplyScalar(1.4); A.patche(m, { monde, ecl, coupe }); m.userData.partage = true; mats.push(m); return m;
   }
   MD.matiere = (src) => matiere(src);
   MD.majEnv = (e) => { if (DJ.GORE) DJ.GORE.majEnv(e); DJ.GFX.envL = e; for (const m of mats) m.envMap = e; for (const k in lamC) lamC[k].envMap = e; };
@@ -119,7 +119,7 @@
     const root = (u.root = new T.Group()); g.add(root);
     const monte = (gl) => {
       const m = T.cloneSkinned(gl.scene); root.add(m); u.os = {}; const mt = {};
-      m.traverse((o) => { if (o.isBone || o.name) { u.os[o.name] = u.os[o.name] || o; u.os[uni(o.name)] = u.os[uni(o.name)] || o; } if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
+      m.traverse((o) => { if (o.isBone || o.name) { u.os[o.name] = u.os[o.name] || o; u.os[uni(o.name)] = u.os[uni(o.name)] || o; } if (o.isMesh) { const n = o.material.name; o.userData.src = o.material; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
       m.updateMatrixWorld(true); const ty = u.os.head.getWorldPosition(new T.Vector3()).y + 0.1; root.scale.setScalar((1.66 * (L.big || 1)) / ty);
       u.l0 = u.os.lod0; u.l1 = u.os.lod1; u.mix = new T.AnimationMixer(m); u.act = {};
       for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload|u_lance)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
@@ -131,6 +131,71 @@
     if (CH[key]) monte(CH[key]); else A.modele('char/' + key).then((gl) => { CH[key] = gl; prepare(gl); monte(gl); }).catch(() => {});
     return g;
   };
+  /* ------------------------------------------------------------ membres : où passe la balle, et ce qui se détache */
+  const MEMB = (MD.MEMB = { bras_l: ['upperarm_l', 'lowerarm_l', 'hand_l', null, 0], bras_r: ['upperarm_r', 'lowerarm_r', 'hand_r', null, 1], jambe_l: ['thigh_l', 'calf_l', 'foot_l', 'ball_l', 2], jambe_r: ['thigh_r', 'calf_r', 'foot_r', 'ball_r', 3] });
+  const P3 = (o, v) => v.set(o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]), _mb1 = new T.Vector3(), _mb2 = new T.Vector3(), _mb3 = new T.Vector3();
+  // rayon contre les bras et les jambes, tels qu'ils sont à l'écran : { t, k, niv (0 : au-dessus du coude ou du genou, 1 : en dessous) }
+  MD.membre = function (g, ox, oy, oz, dx, dy, dz, tm, large = 1) {
+    const u = g.userData, os = u.os; if (!os || !os.upperarm_l || !u.root) return null; const s = u.root.scale.x; let b = null;
+    for (const k in MEMB) {
+      const N = MEMB[k], bras = N[4] < 2, r = (bras ? 0.078 : 0.105) * s * large, cut = u.mb && u.mb[k];
+      for (let i = 0; i < 2; i++) {
+        if (cut != null && i >= cut) continue; P3(os[N[i]], _mb1); P3(os[N[i + 1]], _mb2); if (i === 1) { _mb3.subVectors(_mb2, _mb1); _mb2.addScaledVector(_mb3, bras ? 0.35 : 0.12); }
+        // distance entre le rayon et le segment
+        const ex = _mb2.x - _mb1.x, ey = _mb2.y - _mb1.y, ez = _mb2.z - _mb1.z, wx = ox - _mb1.x, wy = oy - _mb1.y, wz = oz - _mb1.z, B = dx * ex + dy * ey + dz * ez, C = ex * ex + ey * ey + ez * ez, D = dx * wx + dy * wy + dz * wz, E2 = ex * wx + ey * wy + ez * wz, den = C - B * B;
+        let v = den > 1e-6 ? (E2 - B * D) / den : 0; v = Math.max(0, Math.min(1, v)); const t = B * v - D; if (t < 0 || t > tm) continue; const X = wx + dx * t - ex * v, Y = wy + dy * t - ey * v, Z = wz + dz * t - ez * v, d = Math.sqrt(X * X + Y * Y + Z * Z);
+        if (d < r && (!b || t < b.t)) { if (i === 0 && v < 0.12) continue; b = { t: Math.max(0, t - Math.sqrt(r * r - d * d) * 0.8), k, niv: i, v }; }
+      }
+    }
+    return b;
+  };
+  // repères de repos : longueur des os, distance de chaque point le long de son membre
+  const os0 = (sk, n) => sk.bones.findIndex((b) => uni(b.name) === n);
+  function mesure(o) {
+    const ge = o.geometry; if (ge.userData.mb !== undefined) return ge.userData.mb; const sk = o.skeleton; if (os0(sk, 'upperarm_l') < 0 || !ge.attributes.skinWeight) return (ge.userData.mb = null);
+    const n = ge.attributes.position.count, X = ge.attributes.position, J = ge.attributes.skinIndex, W = ge.attributes.skinWeight, M = (ge.userData.mb = {}), a = new Int16Array(n * 4).fill(-16384), m = new T.Matrix4(), bp = (i) => new T.Vector3().setFromMatrixPosition(m.copy(sk.boneInverses[i]).invert());
+    for (const k in MEMB) { const N = MEMB[k], i = N.map((x) => (x ? os0(sk, x) : -1)), A0 = bp(i[0]), B0 = bp(i[1]), C0 = bp(i[2]), L0 = A0.distanceTo(B0), L1 = B0.distanceTo(C0); M[k] = { i, A0, B0, C0, L0, L1, d0: B0.clone().sub(A0).divideScalar(L0), d1: C0.clone().sub(B0).divideScalar(L1) }; }
+    const v = new T.Vector3();
+    for (const k in M) { const q = M[k], c = MEMB[k][4]; for (let p = 0; p < n; p++) { let wh = 0, wb = 0; for (let l = 0; l < 4; l++) { const j = J.getComponent(p, l), w = W.getComponent(p, l); if (j === q.i[0]) wh += w; else if (j === q.i[1] || j === q.i[2] || j === q.i[3]) wb += w; } if (wh + wb < 0.3) continue; v.fromBufferAttribute(X, p); const th = v.clone().sub(q.A0).dot(q.d0); if (wh > wb) { const h = _mb3.copy(v).sub(q.A0).addScaledVector(q.d0, -th).length(); if (h > (c < 2 ? 0.125 : 0.21)) continue; } // le flanc et la hanche ne partent pas avec le membre
+      let tb = q.L0 + v.sub(q.B0).dot(q.d1); if (wb > 0.5) tb = Math.max(tb, q.L0 * 0.8); a[p * 4 + c] = Math.max(-1, Math.min(1, (wh * th + wb * tb) / (wh + wb) / 2)) * 32767; } }
+    ge.setAttribute('aMb', new T.BufferAttribute(a, 4, true));
+    for (const k in M) { const q = M[k], c = MEMB[k][4]; q.cut = [0, 1].map((niv) => { const bras = c < 2, t = niv ? q.L0 + q.L1 * (bras ? 0.40 : 0.36) : q.L0 * (bras ? 0.74 : 0.60), ax = niv ? q.d1 : q.d0, or = niv ? q.B0 : q.A0, tl = niv ? t - q.L0 : t, S = []; let e = 0.02; const lo = new T.Vector3(9, 9, 9), hi = new T.Vector3(-9, -9, -9);
+      for (; e < 0.09 && S.length < 10; e += 0.015) { S.length = 0; for (let p = 0; p < n; p++) if (Math.abs(a[p * 4 + c] / 16383.5 - t) < e) { let w = 0; for (let l = 0; l < 4; l++) if (q.i.includes(J.getComponent(p, l))) w += W.getComponent(p, l); if (w > 0.55) S.push(p); } } const P = S.map((p) => { const x = new T.Vector3().fromBufferAttribute(X, p).sub(or); x.addScaledVector(ax, -x.dot(ax)); return x; }).filter((x) => x.length() < (c < 2 ? 0.13 : 0.20)); for (const x of P) { lo.min(x); hi.max(x); } if (!P.length) { lo.set(0, 0, 0); hi.set(0, 0, 0); }
+      const ce = lo.add(hi).multiplyScalar(0.5), R = P.map((x) => x.distanceTo(ce)).sort((x, y) => x - y); return { t, tl, ax, r: R.length ? R[Math.floor(R.length * 0.5)] : 0.07, ce }; }); }
+    return M;
+  }
+  const partie = {}; // triangles d'un membre, gardés une fois pour toutes
+  function morceauGeo(ge, c, t) {
+    const id = ge.uuid + c + (t > 0.35 ? 'b' : 'h'); if (partie[id]) return partie[id]; const a = ge.attributes.aMb.array, ix = ge.index.array, L = [], s = (t - 0.05) * 16383.5; for (let i = 0; i < ix.length; i += 3) if (a[ix[i] * 4 + c] > s || a[ix[i + 1] * 4 + c] > s || a[ix[i + 2] * 4 + c] > s) { if (a[ix[i] * 4 + c] > -8000 && a[ix[i + 1] * 4 + c] > -8000 && a[ix[i + 2] * 4 + c] > -8000) L.push(ix[i], ix[i + 1], ix[i + 2]); }
+    const g = new T.BufferGeometry(); for (const n in ge.attributes) g.setAttribute(n, ge.attributes[n]); g.setIndex(L); g.userData.partage = true; return (partie[id] = g);
+  }
+  const uniC = (plaie) => ({ uCut: { value: new T.Vector4(9, 9, 9, 9) }, uMin: { value: new T.Vector4(-9, -9, -9, -9) }, uPl: { value: plaie || new T.Vector4(0, 0, 0, 0.001) } });
+  // au chargement, une étape par image : mesures des membres, puis un corps « coupé » microscopique pour compiler son matériau d'avance
+  MD.chauffe = function (g) {
+    const L = [], u = g.userData; if (!u.root || !u.os) return L; u.root.traverse((o) => { if (o.isSkinnedMesh && o.userData.src && !o.material.isMeshBasicMaterial) L.push(o); });
+    return L.filter((o) => o.geometry.userData.mb === undefined).map((o) => () => { mesure(o); for (const k in MEMB) if (o.geometry.userData.mb) for (const c of o.geometry.userData.mb[k].cut) morceauGeo(o.geometry, MEMB[k][4], c.t); const n = o.userData.src.type + o.userData.src.name; if (chaud[n]) return null; chaud[n] = { m: matiere(o.userData.src, { value: new T.Color(0, 0, 0) }, null, uniC()), g: o.geometry }; return tiede(chaud[n]); });
+  };
+  const chaud = {}, tiede = (c) => { const x = new T.SkinnedMesh(c.g, c.m); x.bind(new T.Skeleton([new T.Bone()]), new T.Matrix4()); x.boundingSphere = new T.Sphere(new T.Vector3(), 1); x.frustumCulled = false; x.scale.setScalar(1e-4); x.userData.partage = true; return x; };
+  MD.rechauffe = () => Object.values(chaud).map((c) => () => tiede(c)); // le rendu a changé de mode (qualité) : tout est à recompiler
+  // détache le membre k (niv 0 : bras/cuisse, 1 : avant-bras/tibia). Renvoie de quoi poser le moignon et faire voler le morceau
+  MD.coupe = function (g, k, niv) {
+    const u = g.userData, N = MEMB[k], c = N[4]; if (!u.os || !u.l0) return null; const av = u.mb && u.mb[k]; if (av != null && av <= niv) return null;
+    const sks = []; u.root.traverse((o) => { if (o.isSkinnedMesh && o.userData.src && !o.material.isMeshBasicMaterial) sks.push(o); }); const o0 = sks.find((o) => { let p = o; while (p) { if (p === u.l0) return true; p = p.parent; } return false; }) || sks[0]; if (!o0) return null;
+    let M = null; for (const o of sks) { const m = mesure(o); if (o === o0) M = m; } if (!M) return null; const q = M[k], C = q.cut[niv], fin = av != null ? q.cut[av].t : 9;
+    if (!u.coupe) { u.coupe = uniC(); const mt = {}; for (const o of sks) { const v = o.material; o.material = mt[v.uuid] = mt[v.uuid] || matiere(o.userData.src, u.ecl, null, u.coupe); jetteMat(v); } }
+    u.coupe.uCut.value.setComponent(c, C.t); const w0 = (niv ? q.B0 : q.A0).clone().addScaledVector(C.ax, C.tl).add(C.ce); u.coupe.uPl.value.set(w0.x, w0.y, w0.z, c < 2 ? 0.40 : 0.34); (u.mb = u.mb || {})[k] = niv;
+    // le morceau : mêmes sommets, ses propres os figés dans la pose du moment
+    g.updateWorldMatrix(true, true); const near = u.l0.visible ? u.l0 : u.l1, os = N.map((n) => n && u.os[n]), s = u.root.scale.x, grp = new T.Group(), ctr = new T.Vector3(), t1 = new T.Vector3(); if (niv) P3(os[1], ctr).lerp(P3(os[2], t1), 0.5); else P3(os[1], ctr); grp.position.copy(ctr); grp.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(grp.matrixWorld).invert(), B = os.map((o) => (o ? new T.Bone() : null)), rac = B[niv]; const loc = (b, par, o) => { b.matrixAutoUpdate = true; const m = new T.Matrix4().multiplyMatrices(par, o.matrixWorld); m.decompose(b.position, b.quaternion, b.scale); };
+    loc(rac, inv, os[niv]); grp.add(rac); const chaine = (i, p) => { if (!B[i]) return; loc(B[i], new T.Matrix4().copy(os[p].matrixWorld).invert(), os[i]); B[p].add(B[i]); }; if (niv) chaine(0, 1); else chaine(1, 0); chaine(2, 1); chaine(3, 2);
+    const uc = uniC(new T.Vector4(w0.x, w0.y, w0.z, c < 2 ? 0.20 : 0.24)); uc.uMin.value.setComponent(c, C.t); uc.uCut.value.setComponent(c, fin); const ecl = { value: new T.Color(0, 0, 0) }, sks2 = [], mt2 = {}, squel = [];
+    for (const o of sks) { let p = o, ok = false; while (p) { if (p === near) ok = true; p = p.parent; } if (!ok) continue; const sk = o.skeleton, bi = N.map((n) => (n ? os0(sk, n) : -1)); const sm = new T.SkinnedMesh(morceauGeo(o.geometry, c, C.t), (mt2[o.userData.src.uuid] = mt2[o.userData.src.uuid] || matiere(o.userData.src, ecl, null, uc))); const S = new T.Skeleton(sk.bones.map((_, i) => { const j = bi.indexOf(i); return j >= 0 ? B[j] : rac; }), sk.boneInverses.map((m, i) => (bi.indexOf(i) >= 0 ? m : sk.boneInverses[bi[niv]]))); sm.bind(S, new T.Matrix4()); sm.frustumCulled = false; sm.userData.partage = true; grp.add(sm); sks2.push(sm); squel.push(S); }
+    // plan du coude ou du genou (pour se poser à plat), et axe du membre, dans le repère du morceau
+    const a = P3(os[niv], new T.Vector3()), b = P3(os[1 + niv], new T.Vector3()), d = P3(os[2], new T.Vector3()), ax = b.clone().sub(a).normalize(), pl = new T.Vector3().crossVectors(ax, d.sub(b)); if (pl.length() < 0.02) pl.set(0.3, 0, 1).cross(ax); pl.normalize();
+    return { bras: c < 2, cote: k.slice(-1), s, r: C.r, os: os[niv], at: C.ax.clone().multiplyScalar(C.tl).add(C.ce), ax: C.ax, grp, rac, coude: niv ? null : B[1], pl, axe: ax, fin: () => { for (const S of squel) S.dispose(); for (const n in mt2) { jetteMat(mt2[n]); mt2[n].dispose(); } } };
+  };
+  // le blessé serre son moignon de l'autre main (haut du corps, animé dans Blender)
+  MD.blesse = function (g, c) { const u = g.userData; if (!u.mix || u.blesse) return; const n = 'u_blesse_' + c, C = DJ.GORE.clip('blesse_' + c); if (!C) return; if (!cmC[n]) { cmC[n] = new T.AnimationClip(n, C.clip.duration, C.clip.tracks.filter((t) => /^(spine|neck|head|clavicle|upperarm|lowerarm|hand)/.test(t.name))); } const a = (u.act[n] = u.mix.clipAction(cmC[n])); a.setLoop(T.LoopOnce); a.clampWhenFinished = true; a.reset(); u.blesse = n; if (u.un) { u.act[u.un].stop(); u.un = null; } if (u.relA) { u.relA.stop(); u.relA = null; } if (u.grn) u.grn.visible = false; u.lanU = false; };
   const cmC = {}; // chutes communes à tous, à la taille de chacun
   function clipMort(k, r) { const C = DJ.GORE && DJ.GORE.clip(k); if (!C) return null; const q = r.toFixed(2), n = k + q; if (cmC[n]) return cmC[n]; const c = C.clip.clone(), t = c.tracks[c.tracks.length - 1]; for (let i = 0; i < t.values.length; i++) t.values[i] *= +q; return (cmC[n] = c); }
   const vise = (u, n, w, dt, v = 7) => { const c = u.poids[n] || 0, k = c + (w - c) * Math.min(1, dt * v), a = u.act[n]; if (!a) return; u.poids[n] = k < 0.004 && !w ? 0 : k; if (u.poids[n] > 0) { if (!a.isRunning() && !a._un) a.play(); a.setEffectiveWeight(u.poids[n]); } else if (a.isRunning()) a.stop(); };
@@ -161,8 +226,8 @@
     if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire && !u.lanU) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
     if (u.un) { u.unT -= dt; if (u.lanU && u.grn && u.unT < 0.5) u.grn.visible = false; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; u.lanU = false; } }
     if (st.rel && !u.relA && u.act['u_reload_' + u.type]) { u.relA = u.act['u_reload_' + u.type]; u.relA.reset(); u.relA.setEffectiveWeight(1); u.relA.play(); u.relT = u.relA.getClip().duration; } if (u.relA) { u.relT -= dt; if (u.relT <= 0) { u.relA.stop(); u.relA = null; } }
-    const t = u.type, but = u.un || u.relA ? 0 : 1, aim = st.aim !== undefined ? st.aim : true; let up = aim ? 'u_aim_' + t : v > 2.4 ? 'u_run_' + (t === 'baton' ? 'pistol' : t) : 'u_low_' + t; if (st.carry && u.act.u_carry) up = 'u_carry'; else if (u.bou && u.act.u_shield) up = 'u_shield'; if (!u.act[up]) up = 'u_aim_' + t;
-    for (const n of ['u_aim_' + t, 'u_low_' + t, 'u_run_' + t, 'u_run_pistol', 'u_carry', 'u_shield']) vise(u, n, n === up ? but : 0, dt, u.un ? 30 : 8);
+    const t = u.type, but = u.un || u.relA ? 0 : 1, aim = st.aim !== undefined ? st.aim : true; let up = aim ? 'u_aim_' + t : v > 2.4 ? 'u_run_' + (t === 'baton' ? 'pistol' : t) : 'u_low_' + t; if (st.carry && u.act.u_carry) up = 'u_carry'; else if (u.bou && u.act.u_shield) up = 'u_shield'; if (!u.act[up]) up = 'u_aim_' + t; if (u.blesse) up = u.blesse;
+    for (const n of ['u_aim_' + t, 'u_low_' + t, 'u_run_' + t, 'u_run_pistol', 'u_carry', 'u_shield', ...(u.blesse ? [u.blesse] : [])]) vise(u, n, n === up ? but : 0, dt, u.un ? 30 : 8);
     u.mix.update(dt);
     u.kick = Math.max(0, u.kick - dt * 8); const pi = (st.pitch || 0) * (aim ? 1 : 0.2) + u.kick * 0.05; if (u.os.spine_03) { _qa.setFromAxisAngle(X1, pi * 0.6); u.os.spine_03.quaternion.premultiply(_qa); _qa.setFromAxisAngle(X1, pi * 0.4); u.os.spine_02.quaternion.premultiply(_qa); }
     if (u.choc > 0) { u.choc -= dt * 4.5; const k = Math.max(0, u.choc); if (u.os.spine_02) { _qa.setFromAxisAngle(_v.set(u.chx, u.chy, u.chz), k * k * 0.42 * (u.chf || 1)); u.os.spine_02.quaternion.premultiply(_qa); if (u.os.head) u.os.head.quaternion.premultiply(_qa); } }

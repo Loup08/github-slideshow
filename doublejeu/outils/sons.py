@@ -1,4 +1,4 @@
-"""bruitages des corps : impacts de balle dans la chair, têtes, tôle, chutes (couches calculées ici), cris et râles (voix du projet Freedoom, nettoyées).
+"""bruitages : goupille, rebonds et armes qui tombent (métal calculé ici), corps : impacts de balle dans la chair, têtes, tôle, chutes (couches calculées ici), cris et râles (voix du projet Freedoom, nettoyées).
 usage : python outils/sons.py            (numpy et ffmpeg ; écrit assets/son/corps.mp3 et js/sons.js)"""
 import numpy as np, subprocess, os, sys, json, wave
 FS = 44100; R = np.random.default_rng(7); RAC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -52,8 +52,44 @@ def chute(k):
         for _ in range(3): f2 = R.uniform(1400, 3600); pose(o, norm(modal([f2, f2 * 1.52, f2 * 2.3], [.014, .010, .006], n_(.09)), 1), t + R.uniform(.004, .06), .07 * g)  # boucles, chargeurs
     return norm(np.tanh(norm(o, 1.6)))
 
+# ------------------------------------------------------------------ métal : goupille, cuillère, grenade qui rebondit, arme qui tombe ; membre arraché
+clic = lambda f, q, d, n=.05: norm(filt(bruit(n_(n)), f, q, 'bp') * env(n_(n), .0002, d), 1)
+def metal(F, D, G, n=.3): return norm(modal([f * R.uniform(.985, 1.015) for f in F], D, n_(n), G), 1)
+def frotte(d, f, g0, g1):  # deux métaux qui glissent : une suite serrée de petits accrocs irréguliers
+    n = n_(d + .02); o = np.zeros(n); t = 0.
+    while t < d: pose(o, clic(f * R.uniform(.75, 1.3), 1.1, R.uniform(.0006, .0022), .012), t, (g0 + (g1 - g0) * t / d) * R.uniform(.3, 1)); t += R.uniform(.0012, .0045)
+    return o
+def goupille(k):
+    o = np.zeros(n_(.46)); b = R.uniform(.94, 1.06); pose(o, clic(2600, .8, .003), 0, .30); pose(o, metal([2140 * b, 3710 * b, 5930 * b], [.006, .004, .003], [1, .7, .5], .04), .001, .20)          # le doigt prend l'anneau
+    pose(o, frotte(.085, 3300 * b, .25, .8), .035, .75); pose(o, norm(filt(bruit(n_(.1)), 950, .8, 'bp') * env(n_(.1), .03, .03), 1), .035, .22)                                                      # la tige racle dans son trou
+    pose(o, clic(2000, .6, .004), .128, 1.); pose(o, metal([870 * b, 1930 * b, 3160 * b, 5240 * b], [.016, .012, .008, .005], [1, .8, .55, .35], .1), .128, .7); pose(o, sourd(230, 120, .011), .128, .6)  # elle sort d'un coup
+    for t, g in ((.185, .16), (.232, .10), (.268, .05)): pose(o, metal([3480 * b, 5720 * b, 8650 * b], [.011, .008, .005], [1, .8, .5], .06), t + R.uniform(-.008, .008), g); pose(o, clic(4200, 1, .0015), t, g)
+    return norm(np.tanh(norm(o, 1.5)))
+def cuillere(k):
+    o = np.zeros(n_(.72)); b = R.uniform(.93, 1.07); pose(o, clic(2400, .6, .003), 0, .9); pose(o, sourd(330, 150, .012), 0, .8); pose(o, metal([1130 * b, 2360 * b, 3970 * b, 6100 * b], [.022, .016, .011, .007], [1, .8, .6, .35], .15), 0, .7)
+    pose(o, clic(3000, .7, .0025), .017, .8); pose(o, sourd(210, 110, .010), .017, .5); n = n_(.16); pose(o, norm(filt(bruit(n), 2600, .6, 'hp') * env(n, .004, .035), 1), .030, .20)                      # percuteur, puis l'amorce qui fuse
+    for t, g in ((R.uniform(.36, .42), .30), (R.uniform(.47, .53), .16), (R.uniform(.56, .60), .08)): pose(o, metal([1390 * b, 2710 * b, 4480 * b, 7020 * b], [.017, .013, .009, .006], [1, .9, .6, .4], .1), t, g); pose(o, clic(2900, .8, .003), t, g)
+    return norm(np.tanh(norm(o, 1.5)))
+def rebond(k):
+    o = np.zeros(n_(.42)); b = R.uniform(.88, 1.14); L = [(0, 1.)] + [(R.uniform(.09, .20), R.uniform(.08, .2)) for _ in range(k % 3)]
+    for t, g in L: pose(o, sourd(205 * b, 92 * b, .020), t, 1. * g); pose(o, norm(filt(bruit(n_(.06)), 900, .7) * env(n_(.06), .0004, .010), 1), t, .8 * g); pose(o, clic(2300 * b, .7, .0025), t, .7 * g); pose(o, metal([540 * b, 1210 * b, 2090 * b, 3420 * b, 5310 * b], [.024, .019, .013, .009, .005], [.9, 1, .7, .45, .25], .16), t, .55 * g)
+    return norm(np.tanh(norm(o, 1.6)))
+def armechute(k):
+    o = np.zeros(n_(.62))
+    for t, g in ((0, 1.), (R.uniform(.07, .13), .6), (R.uniform(.20, .28), .32), (R.uniform(.34, .40), .14)):
+        b = R.uniform(.85, 1.2); pose(o, sourd(250 * b, 120 * b, .013), t, g); pose(o, norm(filt(bruit(n_(.06)), 1700 * b, .7) * env(n_(.06), .0004, .009), 1), t, .8 * g); pose(o, metal([760 * b, 1610 * b, 2740 * b, 4230 * b], [.013, .010, .008, .005], [1, .8, .6, .3], .1), t, .4 * g); pose(o, frotte(.03, 2800, .6, .2), t + .006, .25 * g)
+    return norm(np.tanh(norm(o, 1.6)))
+def arrache(k):  # la chair cède, l'os casse net, les fibres se déchirent, le sang suit
+    o = np.zeros(n_(1.15)); b = R.uniform(.9, 1.12); pose(o, sourd(190 * b, 52, .055), 0, 1.); pose(o, COUP, 0, .6); pose(o, norm(filt(bruit(n_(.2)), 650, .8) * env(n_(.2), .001, .045), 1), 0, .9)
+    for t, g in ((.014, 1.), (.030, .55), (.052, .75), (.081, .35)): f = b * R.uniform(.85, 1.2); pose(o, norm(modal([390 * f, 910 * f, 1680 * f, 2870 * f, 4300 * f], [.010, .008, .006, .004, .003], n_(.06)), 1), t, g); pose(o, clic(2700 * f, .6, .0022), t, .9 * g)
+    n = n_(.34); h = np.zeros(n); t = 0.
+    while t < .30: pose(h, env(n_(.012), .0004, R.uniform(.0012, .004)), t, R.uniform(.25, 1)); t += R.uniform(.002, .011) * (1.6 - 3 * t)
+    x = np.linspace(0, 1, n); pose(o, norm((filt(bruit(n), 900, .7, 'bp') * (1 - x) + filt(bruit(n), 2300, .8, 'bp') * x) * h * np.minimum(1, 4 * (1 - x)), 1), .045, .8)
+    pose(o, norm(mouille(.45, 60, (260, 1200)), 1), .06, .75); g = GICLE[n_(.05 * k):]; pose(o, norm(g * np.linspace(1, .15, len(g)), 1), .10, .65); return norm(np.tanh(norm(o, 2.)))
+
 if __name__ == '__main__':
-    B = dict(mort=MORT, mal=MAL, chair=[chair(k) for k in range(6)], tete=[tete(k) for k in range(4)], tole=[tole(k) for k in range(4)], chute=[chute(k) for k in range(4)], gicle=[norm(GICLE * np.linspace(1, .3, len(GICLE)))])
+    B = dict(mort=MORT, mal=MAL, chair=[chair(k) for k in range(6)], tete=[tete(k) for k in range(4)], tole=[tole(k) for k in range(4)], chute=[chute(k) for k in range(4)], gicle=[norm(GICLE * np.linspace(1, .3, len(GICLE)))],
+             goupille=[goupille(k) for k in range(3)], cuillere=[cuillere(k) for k in range(2)], rebond=[rebond(k) for k in range(5)], armechute=[armechute(k) for k in range(4)], arrache=[arrache(k) for k in range(4)])
     o = [np.zeros(n_(.1)), .9 * np.hanning(24), np.zeros(n_(.1) - 24)]; t = .2; J = {}   # un clic repère au début : le décodeur mp3 décale tout de quelques millièmes
     for k, L in B.items():
         J[k] = []
