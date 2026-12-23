@@ -47,7 +47,7 @@ function mount(el,o){
   if(!R.getContext())return null;
   const keys=o.keys,N=keys.length,RS=7.4;let RC=2.1,LY=1.2,EYE=2.2;
   R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
-  let pr=Math.min(devicePixelRatio||1,2);R.setPixelRatio(pr);el.appendChild(R.domElement);
+  let pr=o.manual?1:Math.min(devicePixelRatio||1,2);R.setPixelRatio(pr);el.appendChild(R.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0406);scene.fog=new THREE.Fog(0x0a0406,9,24);scene.fog.color.convertSRGBToLinear();
   const cam=new THREE.PerspectiveCamera(55,1,.1,60);
   const disposables=[],live=[],fontsOK=[];
@@ -229,31 +229,41 @@ function mount(el,o){
     if(j===idx&&!moving)o.onPick&&o.onPick(keys[j]);else travel(j)};
   const onCancel=()=>{down=null};
   const onKey=e=>{if(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();api.next()}else if(e.key==='ArrowLeft'){e.preventDefault();api.prev()}};
-  cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',onCancel);addEventListener('keydown',onKey);
+  if(!o.manual){cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',onCancel);addEventListener('keydown',onKey)}
   cv.style.cursor='grab';cv.style.touchAction='none';
 
   // ---------- taille : la scène se cadre au-dessus du panneau du bas
-  let W=1,H=1;const fit=()=>{const r=el.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);R.setSize(W,H,false);const inset=Math.min(H*.5,o.inset?o.inset():0),asp=W/(H+inset);
+  let W=1,H=1;const fit=()=>{const r=o.size?{width:o.size[0],height:o.size[1]}:el.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);R.setSize(W,H,false);const inset=Math.min(H*.5,o.inset?o.inset():0),asp=W/(H+inset);
     RC=asp<.8?2.35:2.0;LY=asp<.8?1.5:1.35;EYE=asp<.8?2.7:2.35;cam.fov=clamp(2*Math.atan(Math.tan(22*Math.PI/180)/asp)*180/Math.PI,48,78);cam.aspect=asp;cam.setViewOffset(W,H+inset,0,inset,W,H);cam.updateProjectionMatrix()};
-  const ro=new ResizeObserver(fit);ro.observe(el);fit();
-  if(document.fonts&&document.fonts.load)Promise.all(['700 40px Cinzel','800 30px Inter','700 20px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>{if(raf!==null)fontsOK.forEach(f=>f())});
+  const ro=o.manual?{disconnect(){}}:new ResizeObserver(fit);if(!o.manual)ro.observe(el);fit();
+  if(document.fonts&&document.fonts.load)Promise.all(['700 40px Cinzel','800 30px Inter','700 20px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>{if(raf!==undefined)fontsOK.forEach(f=>f())});
 
   // ---------- boucle : une image seulement quand l'onglet est visible ; finesse réduite si le téléphone peine
   let raf=0,slow=0,lastF=performance.now();const intro=now();
   function frame(){raf=requestAnimationFrame(frame);if(document.hidden)return;const t=now(),pf=performance.now(),ms=pf-lastF;lastF=pf;
     if(ms>34&&pr>1.1){if(++slow>40){pr=Math.max(1,pr-.5);R.setPixelRatio(pr);fit();slow=0}}else slow=Math.max(0,slow-1);
     let p=1;if(moving){p=clamp((t-t0)/dur,0,1);phi=mix(from,to,io3(p));if(p>=1){moving=false;phi=to}}
-    const ip=o3(clamp((t-intro)/1.6,0,1)),r=RC-.9*Math.sin(Math.PI*(moving?p:1))*(moving?1:0)-(1-ip)*1.8;
+    const ip=o3(clamp((t-intro)/1.6,0,1));
     if(!down){yawTo*=.975;pitchTo*=.975}yaw+=(yawTo-yaw)*.12;pitch+=(pitchTo-pitch)*.12;
-    cam.position.set(Math.sin(phi)*r,EYE+(1-ip)*.7+Math.sin(t*.7)*.025,-Math.cos(phi)*r);
-    cam.lookAt(Math.sin(phi)*RS,LY,-Math.cos(phi)*RS);cam.rotateY(yaw);cam.rotateX(-pitch);
-    const sa=phi;spot.position.set(Math.sin(sa)*(RS-1.2),3.4,-Math.cos(sa)*(RS-1.2));chand.rotation.y=t*.05;
-    signs.forEach((s,i)=>{const on=i===idx?1:.5;s.material.color.setScalar(mix(s.material.color.r,on,.1))});cones.forEach((c,i)=>{c.material.opacity=mix(c.material.opacity,i===idx?.09:.03,.08)});
+    show(t,{phi,r:RC-.9*Math.sin(Math.PI*(moving?p:1))*(moving?1:0)-(1-ip)*1.8,eye:EYE+(1-ip)*.7,yaw,pitch,ease:.1})}
+  // une image pour une pose de caméra : phi (angle du jeu regardé), r (distance au centre), eye et ly (hauteurs), lookR, yaw, pitch
+  function show(t,P){const phi=P.phi,r=P.r??RC,lr=P.lookR??RS,e=P.ease??1;
+    cam.position.set(Math.sin(phi)*r,(P.eye??EYE)+Math.sin(t*.7)*.025,-Math.cos(phi)*r);
+    cam.lookAt(Math.sin(phi)*lr,P.ly??LY,-Math.cos(phi)*lr);cam.rotateY(P.yaw||0);cam.rotateX(-(P.pitch||0));
+    spot.position.set(Math.sin(phi)*(RS-1.2),3.4,-Math.cos(phi)*(RS-1.2));chand.rotation.y=t*.05;
+    const near=i=>{let d=Math.abs(((phi-i/N*TAU)%TAU+TAU)%TAU);d=Math.min(d,TAU-d);return clamp(1-d/(TAU/N),0,1)};
+    signs.forEach((s,i)=>{const on=P.ease?(i===idx?1:.5):.5+.5*near(i);s.material.color.setScalar(mix(s.material.color.r,on,e))});
+    cones.forEach((c,i)=>{const on=P.ease?(i===idx?.09:.03):.03+.06*near(i);c.material.opacity=mix(c.material.opacity,on,P.ease?.08:1)});
     for(const f of anim)f(t,true);
     R.render(scene,cam)}
+  if(o.env){const env=new THREE.Scene(),bx=new THREE.BoxGeometry(1,1,1);env.add(new THREE.Mesh(new THREE.BoxGeometry(14,14,14),new THREE.MeshBasicMaterial({color:new THREE.Color(.04,.015,.02),side:THREE.BackSide})));
+    [[3.5,3,2.4,0,6.5,0,8,.2,8],[2,1.5,.8,-6.8,2,0,.2,3,6],[2,1.5,.8,6.8,2,0,.2,3,6],[.4,.06,.08,0,-6.8,0,12,.2,12]].forEach(([r,g2,b,x,y,z,sx,sy,sz])=>{const m=new THREE.Mesh(bx,new THREE.MeshBasicMaterial({color:new THREE.Color(r,g2,b)}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);env.add(m)});
+    const pm=new THREE.PMREMGenerator(R),et=pm.fromScene(env,.03).texture;pm.dispose();scene.environment=et;
+    scene.traverse(m=>{const ms=m.material?[].concat(m.material):[];ms.forEach(x=>{if(x.isMeshStandardMaterial)x.envMapIntensity=x.metalness>.5?o.env:o.env*.12})})}
+  if(o.manual){raf=null;Object.assign(api,{canvas:cv,draw:show,resize:(w,h)=>{o.size=[w,h];fit()},repaint:()=>fontsOK.forEach(f=>f())});return api}
   frame();
 
-  function destroy(){if(raf===null)return;cancelAnimationFrame(raf);raf=null;ro.disconnect();removeEventListener('keydown',onKey);
+  function destroy(){if(raf===undefined)return;cancelAnimationFrame(raf);raf=undefined;ro.disconnect();removeEventListener('keydown',onKey);
     scene.traverse(x=>{if(x.material&&Array.isArray(x.material))x.material.forEach(m=>disposables.push(m))});
     new Set(disposables).forEach(d=>{try{d.dispose()}catch(e){}});R.dispose();try{R.forceContextLoss()}catch(e){}cv.remove()}
   if(o.onFocus)o.onFocus(idx);

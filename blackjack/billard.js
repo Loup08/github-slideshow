@@ -8,6 +8,7 @@ const frand=()=>rnd(1e6)/1e6;
 // ---------- dimensions (mètres) : table de 7 pieds, billes de 57,15 mm
 const L=1.98,W=0.99,R=0.028575,G=9.81;
 const MUS=0.2,MUR=0.011,SPZ=9,EB=0.95,MUC=0.2,FR=0.115,CW=0.04;
+const TAB={i:new Image(),ok:false,f:0};
 const CM=0.086,SM=0.062,HX=L/4,FX=L*3/4;
 const PK=[{x:-0.013,y:-0.013,r:0.058,v:0.062,ax:0.028,ay:0.028},{x:L/2,y:-0.026,r:0.05,v:0.056,ax:L/2,ay:0.004},{x:L+0.013,y:-0.013,r:0.058,v:0.062,ax:L-0.028,ay:0.028},
   {x:-0.013,y:W+0.013,r:0.058,v:0.062,ax:0.028,ay:W-0.028},{x:L/2,y:W+0.026,r:0.05,v:0.056,ax:L/2,ay:W-0.004},{x:L+0.013,y:W+0.013,r:0.058,v:0.062,ax:L-0.028,ay:W-0.028}];
@@ -201,6 +202,9 @@ function mount(m,E){
     const mid=CW+(FR-CW)/2;for(let k=1;k<8;k++)if(k!==4){dia(k*L/8,-mid);dia(k*L/8,W+mid)}for(let k=1;k<4;k++){dia(-mid,k*W/4);dia(L+mid,k*W/4)}
     // lumière de la lampe
     const lp=x.createRadialGradient(L/2,W/2,0,L/2,W/2,L*0.55);lp.addColorStop(0,'#ffffff14');lp.addColorStop(1,'#00000040');x.fillStyle=lp;x.fillRect(-FR,-FR,L+2*FR,W+2*FR);
+    // table rendue dans Blender, aux mêmes mesures ; le dessin ci-dessus reste en secours
+    if(TAB.ok){x.save();x.translate(-FR,W+FR);x.scale(1,-1);x.drawImage(TAB.i,0,0,L+2*FR,W+2*FR);x.restore();x.strokeStyle='#ffffff2e';x.lineWidth=0.003;x.beginPath();x.moveTo(HX,0);x.lineTo(HX,W);x.stroke();x.fillStyle='#ffffff55';x.beginPath();x.arc(FX,W/2,0.006,0,7);x.fill()}
+    else if(!TAB.f){TAB.f=1;TAB.i.onload=()=>{TAB.ok=true;bg=null;need=true};TAB.i.src='scene/billard.webp'}else TAB.i.addEventListener('load',()=>{bg=null;need=true},{once:true});
     bg=c}
   function ballsOnTable(){return S.b.filter(b=>b.on)}
   function rayHit(ox,oy,dx,dy){let best=1e9,hb=null;for(const b of S.b){if(!b.on||b.id===0)continue;const px=b.x-ox,py=b.y-oy,t=px*dx+py*dy;if(t<=0)continue;const d2=px*px+py*py-t*t;if(d2>4*R*R)continue;const tt=t-Math.sqrt(4*R*R-d2);if(tt<best){best=tt;hb=b}}

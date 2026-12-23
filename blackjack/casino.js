@@ -15,20 +15,15 @@ const CH=[[1,'#7d8590'],[5,'#c62828'],[10,'#1f5fbf'],[25,'#178a4c'],[100,'#1b1b1
 const chipCol=v=>{let c=CH[0][1];for(const[x,k]of CH)if(v>=x)c=k;return c};
 const short=v=>v>=1000?(Math.round(v/100)/10).toString().replace('.',',')+'k':String(r2(v)).replace('.',',');
 const slot=(el,a)=>{if(!el)return;const v=String(r2(a||0));if(el.dataset.v===v&&!el.classList.contains('lost'))return;el.classList.remove('lost');el.dataset.v=v;el.innerHTML=pc(a)};
-const pc=v=>v>0?`<i class=cz-pc style="--c:${chipCol(v)}">${short(v)}</i>`:'';
+const chipK=v=>{let c=CH[0][0];for(const[x]of CH)if(v>=x)c=x;return c};
+const pc=v=>v>0?`<i class="cz-pc j${chipK(v)}"><u>${short(v)}</u></i>`:'';
 
 let A=null,root=null,stop=null,busy=false,chip=5,H={},gid='',ctx=null,toastT=0;
 
 // ---------- cartes (même dessin que la table de blackjack)
 const RK=['A','2','3','4','5','6','7','8','9','10','V','D','R'],SU=['♠','♥','♦','♣'];
-const PIP=(()=>{const L=0,R=100,C=50,p={2:[[C,0],[C,100]],3:[[C,0],[C,50],[C,100]],4:[[L,0],[R,0],[L,100],[R,100]]};
-  p[5]=[...p[4],[C,50]];p[6]=[[L,0],[R,0],[L,50],[R,50],[L,100],[R,100]];p[7]=[...p[6],[C,25]];p[8]=[...p[7],[C,75]];
-  const q=[[L,0],[R,0],[L,33.3],[R,33.3],[L,66.7],[R,66.7],[L,100],[R,100]];p[9]=[...q,[C,50]];p[10]=[...q,[C,16.7],[C,83.3]];return p})();
-function face(c){const ri=c%13,r=RK[ri],s=SU[Math.floor(c/13)]+'\uFE0E',red=c>=13&&c<39;
-  const mid=ri===0?`<span class=ace><span>${s}</span></span>`:ri>=10?`<span class=fc><b>${r}</b><small>${s}</small></span>`
-    :`<span class=pp>${PIP[ri+1].map(([x,y])=>`<s style="left:${x}%;top:${y}%"${y>50?' class=u':''}>${s}</s>`).join('')}</span>`;
-  const ix=k=>`<span class="ix${k}">${r}<small>${s}</small></span>`;
-  return`<div class="card${red?' red':''}" role="img" aria-label="${r} ${SU[Math.floor(c/13)]}">${ix('')}${mid}${ix(' b')}</div>`}
+const NOMC=['pique','cœur','carreau','trèfle'];
+function face(c){return`<img src="scene/c/${RK[c%13]}${'shdc'[Math.floor(c/13)]}.webp" alt="${RK[c%13]} de ${NOMC[Math.floor(c/13)]}" draggable=false>`}
 const cardEl=(c,up,cls='')=>`<div class="cz-cd${up?' up':''}${cls?' '+cls:''}"><div class=cz-f>${face(c)}</div><div class=cz-b></div></div>`;
 const backEl=(cls='')=>`<div class="cz-cd${cls?' '+cls:''}"><div class=cz-f></div><div class=cz-b></div></div>`;
 async function flip(el,ms=380){if(!el)return;el.classList.add('up');await sleep(ms)}
@@ -76,22 +71,20 @@ const GAMES={
 };
 
 function frame(){root.innerHTML=`
-  <div class=cz-doors aria-hidden=true><div class="cz-door l"></div><div class="cz-door r"></div><div class=cz-wel><small>Bienvenue au</small><b>Salon privé</b><em>Les jeux du casino</em></div></div>
   <header class=cz-top><button class=cz-back id=cz-back data-z=back>‹ <span id=cz-backt>Blackjack</span></button><h2 id=cz-h>Salon privé</h2>
     <div class=cz-bank><small>Capital</small><b id=cz-bank></b><button class=cz-rl id=cz-reload data-z=reload hidden>Recharger</button></div></header>
   <main class=cz-main id=cz-main></main><div class=cz-toast id=cz-toast role=status aria-live=polite></div>`;
-  upd();const dr=root.querySelector('.cz-doors');
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||sp()<1)dr.remove();else{setTimeout(()=>dr.classList.add('open'),650);setTimeout(()=>dr.remove(),2300)}}
+  upd();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1)loadJs('visite.js').then(()=>root&&window.Visite.portes(root)).catch(()=>{})}
 
 const SHARED={roulette:'rou',boule:'bou',baccarat:'bac'};
-// ---------- salon en 3D (salon3d.js + three.min.js, chargés à la demande) ; la liste reste en secours
-const S3K='cz-view',S3CDN='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';   // copie locale d'abord, sinon cdnjs (seul hôte permis sur la page Claude)
+// ---------- la visite (visite.js, chargée à la demande) ; la liste reste en secours
+const S3K='cz-view';
 let s3i=0,s3gen=0;const s3load={};
 const loadJs=src=>s3load[src]||(s3load[src]=new Promise((ok,ko)=>{const el=document.createElement('script');el.src=src;el.onload=ok;el.onerror=()=>{delete s3load[src];el.remove();ko(new Error(src))};document.head.appendChild(el)}));
 const s3pref=()=>{try{return localStorage.getItem(S3K)}catch(e){return null}},s3set=v=>{try{localStorage.setItem(S3K,v)}catch(e){}};
-const s3able=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1&&!!window.WebGLRenderingContext&&!window.Casino.no3d;
+const s3able=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1&&!window.Casino.no3d;
 let s3bad=false;
-function lobby(){if(stop){stop();stop=null}H={};gid='';ctx=null;if(A.mp)A.mp.enter('salon');$('cz-h').textContent='Salon privé';$('cz-backt').textContent='Blackjack';
+function lobby(){root.dataset.g='';if(stop){stop();stop=null}H={};gid='';ctx=null;if(A.mp)A.mp.enter('salon');$('cz-h').textContent='Salon privé';$('cz-backt').textContent='Blackjack';
   const m=$('cz-main');
   if(!s3bad&&s3able()&&s3pref()!=='list')return lobby3d(m);
   lobbyList(m)}
@@ -102,7 +95,7 @@ function lobbyList(m){s3gen++;
   const D=A.data(),net=D.net||{},nb=D.n||{},tot=Object.values(net).reduce((a,b)=>a+b,0);
   m.className='cz-main lobby';const MP=A.mp,tag=lobbyTag;
   const can3d=!s3bad&&s3able();
-  m.innerHTML=`<div class=lb-hero><p class=lb-k>${MP?'Table partagée':'Accès réservé'}</p>${can3d?'<button class=lb-3d data-z=s3on>Visiter le salon en 3D</button>':''}<h3>Les jeux du casino</h3><p>${MP?"Tu joues avec ton capital de la table partagée. À la roulette, à la boule et au punto banco, tout le monde mise sur le même tirage, fait par l'appareil qui tient le sabot. La machine à sous et les pokers se jouent chacun de son côté.":"Le capital est le même qu'à ta table de blackjack en solo. Chaque tirage est fait au hasard par le générateur cryptographique de ton appareil, sans aucune triche."}</p></div>
+  m.innerHTML=`<div class=lb-hero><p class=lb-k>${MP?'Table partagée':'Accès réservé'}</p>${can3d?'<button class=lb-3d data-z=s3on>Visiter le salon</button>':''}<h3>Les jeux du casino</h3><p>${MP?"Tu joues avec ton capital de la table partagée. À la roulette, à la boule et au punto banco, tout le monde mise sur le même tirage, fait par l'appareil qui tient le sabot. La machine à sous et les pokers se jouent chacun de son côté.":"Le capital est le même qu'à ta table de blackjack en solo. Chaque tirage est fait au hasard par le générateur cryptographique de ton appareil, sans aucune triche."}</p></div>
    <div class=lb-grid>${Object.entries(GAMES).map(([k,g],i)=>`<button class="lb-tile t-${k}" data-z=go data-v=${k} style="--d:${i*70}ms"><span class=lb-art>${g.art}</span><span class=lb-tx><b>${g.n}</b><span>${g.d}</span>${tag(k)}${lobbyStat(k)}</span></button>`).join('')}</div>
    ${Object.keys(nb).length?`<p class=lb-net>Bilan au salon : <b class="${tot>0?'pos':tot<0?'neg':''}">${tot>0?'+':''}${eur(tot)}</b></p>`:''}
    <p class=lb-foot>Jeu d'entraînement, sans argent réel. Dans un vrai casino, l'avantage de la maison finit toujours par jouer : fixe-toi une limite.</p>`;
@@ -114,7 +107,7 @@ function lobbyList(m){s3gen++;
 function lobby3d(m){const gen=++s3gen,K=Object.keys(GAMES);s3i=Math.min(s3i,K.length-1);
   m.className='cz-main s3mode';m.scrollTop=0;
   m.innerHTML=`<div class=s3-cv id=s3-cv aria-hidden=true></div><div class=s3-load id=s3-load><i></i>Ouverture du salon…</div>
-   <p class=s3-hint id=s3-hint>Glisse pour passer d'un jeu à l'autre · fais glisser lentement pour regarder</p>
+   <p class=s3-hint id=s3-hint>Glisse pour avancer dans le casino · touche un jeu pour y jouer</p>
    <button class=s3-list data-z=s3list aria-label="Afficher la liste des jeux">☰ Liste</button>
    <section class=s3-card id=s3-card aria-live=polite>
      <button class=s3-nav data-z=s3prev aria-label="Jeu précédent">‹</button>
@@ -133,11 +126,11 @@ function lobby3d(m){const gen=++s3gen,K=Object.keys(GAMES);s3i=Math.min(s3i,K.le
   show(s3i);w=lobbyWho(m);
   stop=()=>{s3gen++;if(w)w.stop();if(view){view.destroy();view=null}};
   const fail=()=>{if(gen!==s3gen)return;s3bad=true;if(stop){stop();stop=null}lobbyList(m)};
-  (window.THREE?Promise.resolve():loadJs('three.min.js').catch(()=>loadJs(S3CDN))).then(()=>loadJs('salon3d.js')).then(()=>{if(gen!==s3gen)return;
+  loadJs('visite.js').then(()=>{if(gen!==s3gen)return;
     view=window.Salon3D&&window.Salon3D.mount($('s3-cv'),{keys:K,names:Object.fromEntries(K.map(k=>[k,GAMES[k].n])),start:s3i,inset:()=>card.offsetHeight+24,onFocus:show,onPick:k=>{if(gid==='')go(k)}});
     if(!view)return fail();const ld=$('s3-load');if(ld)ld.remove();setTimeout(()=>{const h=$('s3-hint');if(h)h.classList.add('off')},6000)},fail)}
 
-function go(k){if(k==='bj')return close();if(!G[k])return;if(stop){stop();stop=null}H={};gid=k;ctx=null;if(A.mp&&!SHARED[k])A.mp.enter(k);svPut(null);
+function go(k){if(k==='bj')return close();if(!G[k])return;if(stop){stop();stop=null}H={};gid=k;root.dataset.g=k;ctx=null;if(A.mp&&!SHARED[k])A.mp.enter(k);svPut(null);
   $('cz-h').textContent=GAMES[k].n;$('cz-backt').textContent='Salon';const m=$('cz-main');m.className='cz-main g-'+k;m.innerHTML='';m.scrollTop=0;
   stop=G[k](m)||null}
 
@@ -177,25 +170,10 @@ function rouRet(bets,ann,n){let r=0;for(const[k,a]of Object.entries(bets)){const
 const rouCall=n=>n===0?'Zéro':`${n}, ${RED.has(n)?'rouge':'noir'}, ${n%2?'impair':'pair'} et ${n<=18?'manque':'passe'}`;
 const RMAX=k=>/^n\d/.test(k)?250:1000;
 
-function wheelSvg(){const C=200,sg=360/37,pt=(r,a)=>{const t=a*Math.PI/180;return(C+r*Math.sin(t)).toFixed(2)+','+(C-r*Math.cos(t)).toFixed(2)};
-  const sec=(r0,r1,a0,a1)=>`M${pt(r1,a0)}A${r1} ${r1} 0 0 1 ${pt(r1,a1)}L${pt(r0,a1)}A${r0} ${r0} 0 0 0 ${pt(r0,a0)}Z`;
-  let w='';ORDER.forEach((n,i)=>{const a0=i*sg-sg/2,a1=a0+sg,f=n===0?'#0f7a4a':RED.has(n)?'#b3121f':'#141414';
-    w+=`<path d="${sec(144,172,a0,a1)}" fill="${f}"/><path d="${sec(116,144,a0,a1)}" fill="${f}"/><path d="${sec(116,144,a0,a1)}" fill="url(#rw-pk)"/>`;
-    w+=`<text x="200" y="${200-158+4.5}" transform="rotate(${(i*sg).toFixed(2)} 200 200)" text-anchor="middle" class=rw-n>${n}</text>`;
-    w+=`<path d="M${pt(116,a0)}L${pt(172,a0)}" stroke="url(#rw-gold)" stroke-width="1.3"/>`});
-  const arms=[0,90,180,270].map(a=>`<g transform="rotate(${a} 200 200)"><rect x="196.5" y="146" width="7" height="44" rx="3.5" fill="url(#rw-gold)"/><circle cx="200" cy="146" r="7" fill="url(#rw-gold)"/></g>`).join('');
-  const dfl=Array.from({length:8},(_,k)=>{const a=k*45+22.5;return`<path d="M0 -6 L3.2 0 L0 6 L-3.2 0Z" transform="translate(${pt(181,a)}) rotate(${a})" fill="url(#rw-gold)"/>`}).join('');
+function wheelSvg(){
   return`<svg viewBox="0 0 400 400" class=rl-svg aria-hidden=true><defs>
-    <radialGradient id=rw-wood><stop offset=".82" stop-color="#5a2c14"/><stop offset=".9" stop-color="#8a4a24"/><stop offset="1" stop-color="#2c1207"/></radialGradient>
-    <radialGradient id=rw-track><stop offset=".86" stop-color="#1b0f09"/><stop offset=".95" stop-color="#3a2618"/><stop offset="1" stop-color="#140a05"/></radialGradient>
-    <radialGradient id=rw-pk><stop offset=".55" stop-color="#000" stop-opacity=".55"/><stop offset=".72" stop-color="#000" stop-opacity=".25"/></radialGradient>
-    <radialGradient id=rw-cone cx=".42" cy=".38"><stop offset="0" stop-color="#a8703e"/><stop offset=".6" stop-color="#6b3c1c"/><stop offset="1" stop-color="#3d1f0c"/></radialGradient>
-    <linearGradient id=rw-gold x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c0"/><stop offset=".45" stop-color="#e5bd55"/><stop offset="1" stop-color="#7d5c14"/></linearGradient>
     <radialGradient id=rw-ball cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e9e9e9"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient></defs>
-    <circle cx=200 cy=200 r=199 fill="url(#rw-wood)"/><circle cx=200 cy=200 r=190 fill="url(#rw-track)"/><circle cx=200 cy=200 r=173 fill="none" stroke="#000" stroke-opacity=".5" stroke-width="3"/>${dfl}
-    <g id=rl-wh>${w}<circle cx=200 cy=200 r=172 fill=none stroke="url(#rw-gold)" stroke-width="1.6"/><circle cx=200 cy=200 r=144 fill=none stroke="url(#rw-gold)" stroke-width=".8"/>
-    <circle cx=200 cy=200 r=116 fill="url(#rw-cone)" stroke="url(#rw-gold)" stroke-width="2.5"/><circle cx=200 cy=200 r=70 fill=none stroke="#e5bd55" stroke-opacity=".35" stroke-width="1"/>${arms}
-    <circle cx=200 cy=200 r=17 fill="url(#rw-gold)"/><circle cx=200 cy=200 r=7 fill="#7d5c14"/></g>
+    <image href="scene/roue-fixe.webp" width=400 height=400 /><g id=rl-wh><image href="scene/roue-tourne.webp" width=400 height=400 /></g>
     <circle id=rl-ball cx=200 cy=20 r=6.5 fill="url(#rw-ball)" opacity=0 /></svg>`}
 
 function G_roulette(m){const MP=A.mp;let ctl=null;
@@ -291,21 +269,12 @@ const bouCall=n=>n===5?'Le 5 : toutes les chances perdent':`${n}, ${BRED.has(n)?
 function G_boule(m){const MP=A.mp;let ctl=null;let bets={},last=null,lastH=null,raf=0;
   const stake=()=>r2(Object.values(bets).reduce((a,b)=>a+b,0));
   const C=200,sg=20,pt=(r,a)=>{const t=a*Math.PI/180;return[C+r*Math.sin(t),C-r*Math.cos(t)]};
-  let holes='',labs='';DISH.forEach((n,i)=>{const a=i*sg,[x,y]=pt(128,a),[lx,ly]=pt(158,a);
-    holes+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="url(#bo-h)" stroke="#e5bd55" stroke-opacity=".55" stroke-width="1.2"/>`;
-    labs+=`<g><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="12" class="bo-b ${bcol(n)}"/><text x="${lx.toFixed(1)}" y="${(ly+4.5).toFixed(1)}" text-anchor=middle class=bo-t>${n}</text></g>`});
   const cell=(k,lab,cls)=>`<button class="bo-c ${cls}" data-z=bb data-k=${k}><span>${lab}</span><span class=cz-slot id=bc-${k}></span></button>`;
   const num=n=>cell('n'+n,n,bcol(n));
   m.innerHTML=`<div class=bo>
    <div class=bo-left><div class=bo-dish><svg viewBox="0 0 400 400" class=bo-svg aria-hidden=true><defs>
-     <radialGradient id=bo-bowl><stop offset=".3" stop-color="#1f6b49"/><stop offset=".75" stop-color="#0d4a30"/><stop offset=".93" stop-color="#062a1b"/><stop offset="1" stop-color="#03150d"/></radialGradient>
-     <radialGradient id=bo-h cx=".45" cy=".4"><stop offset="0" stop-color="#000"/><stop offset=".8" stop-color="#0b1f15"/><stop offset="1" stop-color="#1d4732"/></radialGradient>
-     <radialGradient id=bo-dome cx=".38" cy=".34"><stop offset="0" stop-color="#fff4c9"/><stop offset=".35" stop-color="#e5bd55"/><stop offset="1" stop-color="#6d4f10"/></radialGradient>
-     <radialGradient id=bo-rim><stop offset=".9" stop-color="#5a2c14"/><stop offset=".95" stop-color="#a0602f"/><stop offset="1" stop-color="#2c1207"/></radialGradient>
      <radialGradient id=bo-ball cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f1c9a0"/><stop offset="1" stop-color="#9a5a2a"/></radialGradient></defs>
-     <circle cx=200 cy=200 r=199 fill="url(#bo-rim)"/><circle cx=200 cy=200 r=186 fill="url(#bo-bowl)"/><circle cx=200 cy=200 r=174 fill=none stroke="#e5bd55" stroke-opacity=".3"/>
-     ${labs}${holes}<circle cx=200 cy=200 r=92 fill="url(#bo-dome)" stroke="#3b2a07" stroke-width="2"/><circle cx=200 cy=200 r=60 fill=none stroke="#fff6d6" stroke-opacity=".35" stroke-width="2"/>
-     <text x=200 y=206 text-anchor=middle class=bo-dt>LA BOULE</text>
+     <image href="scene/cuvette.webp" width=400 height=400 />
      <circle id=bo-ball cx=200 cy=20 r=8.5 fill="url(#bo-ball)" opacity=0 /></svg><div class=rl-res id=bo-res></div></div>
      <div class=rl-hist><small>Derniers numéros</small><div id=bo-hist></div></div><div class=cz-say id=z-say></div>${MP?'<div class=cz-who id=z-who></div>':''}</div>
    <div class=bo-right>
@@ -1004,7 +973,7 @@ ${[1,2,3,4,5,6,7,8,9].map((n,i)=>`.art-bo .b${n}{transform:rotate(${i*40}deg) tr
   .lb-tile{grid-template-columns:76px minmax(0,1fr)}.lb-art{width:76px;height:76px}.lb-art>span{transform:scale(.85)}
   .rl-ann{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-tab,.st-tab{margin:8px;padding:12px}.cz-back{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.cz *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-`;document.head.appendChild(s)}
+`;document.head.appendChild(s);const l=document.createElement('link');l.rel='stylesheet';l.href='salon.css';document.head.appendChild(l)}
 
 window.Casino={open,forceClose,mp:{step:mpStep,pub:mpPub,timers:mpTimers,tm:mpTm,unpub:mpUnpub,view:mpView,valid:mpValid},fast:false,_t:{rouRet,bouRet,bacDraw,bacRet,slotsWin,lineWin,REELS,ev,cmp,vpRank,vpPay,studRet,ANN,units,rnums}};
 })();
