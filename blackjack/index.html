@@ -73,7 +73,7 @@ html,body{height:100%;overscroll-behavior:none}
 @keyframes gem{50%{filter:brightness(1.8) drop-shadow(0 0 10px #ff5a4a);transform:translate(-50%,-50%) scale(1.25)}}
 .shn{position:absolute;font-size:11px;color:#f3e7cf;transform:translate(-50%,0);text-shadow:0 1px 3px #000;text-align:center}.cutmsg{color:#f5d33b;font-weight:700;display:block}
 .gt3{position:absolute;inset:0;z-index:20;background:#04060a;opacity:0;transition:opacity .35s;display:grid;place-items:center;overflow:hidden}
-.gt3.on{opacity:1}.gt3 canvas{position:static!important;grid-area:1/1;height:100%;aspect-ratio:9/16;max-width:none}
+.gt3.on{opacity:1}.gt3 video{grid-area:1/1;height:100%;width:100%;object-fit:cover}@media(min-aspect-ratio:3/4){.gt3 video{width:auto;aspect-ratio:9/16;-webkit-mask-image:linear-gradient(90deg,#0000,#000 12% 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12% 88%,#0000)}}
 .gt3 .ti{grid-area:1/1;align-self:end;margin-bottom:17%;width:min(86%,520px);filter:drop-shadow(0 4px 12px #000)}
 .gt3.on .ti{animation:ti .7s .25s cubic-bezier(.2,1.5,.4,1) both}@keyframes ti{from{transform:scale(.3);opacity:0}}
 
@@ -557,7 +557,9 @@ function observe(v){const me=ME(),key=v.sid+':'+v.rn,mine=v.boxes.filter(b=>b.o=
 // ---------- affichage
 const totT=c=>{const{t,soft}=tot(c);return soft&&t<21?`${t-10}/${t}`:t};
 // textes posés sur la table par la scène
+const IMG={};for(const x of[5,10,25,100,500]){const i=IMG[`scene/jeton${x}.webp`]=new Image();i.alt='';i.draggable=false;i.src=`scene/jeton${x}.webp`;i.setAttribute('src',`scene/jeton${x}.webp`)}
 const texte={
+  ok:()=>!!view(),
   d:k=>{const d=tot(k);return`<span class=tot>${k.length===2&&d.t===21?'BJ':d.soft&&d.t<17?`${d.t-10}/${d.t}`:d.t}</span>`},
   h:(b,i,h,j,k)=>{const v=view(),r=h.res,g=r==='lose'||r==='bust'?` −${eur(h.bet)}`:h.win>h.bet?` +${eur(h.win-h.bet)}`:'';
     return[`<span class=tot>${k.length===h.cards.length&&isBJ(h)?'BJ':totT(k)}</span>${r?(b.hands.length>2?'':(b.hands.length>1||v.boxes.length>3)&&g?g.trim():RES[r]+g):h.dbl?(b.hands.length>1?'×2':'doublé'):''}`,r||(texte.on(i,j)?'cur':'')]},
@@ -596,7 +598,7 @@ function readyOf(v,id){if(!v||v.phase!=='bet')return false;if(id===P.pid)return 
 function inCz(id){if(id===P.pid)return!!I.cg;const p=parts().find(p=>p.presence.bj.pid===id);return!!(p&&p.presence.bj.in&&p.presence.bj.in.cg)}
 function renderMulti(v){const mul=mode==='multi';$('mp-solo').hidden=mul;$('mp-multi').hidden=!mul;
   const n=new Set(parts().map(p=>p.presence.bj.pid)).size;
-  $('mbtn').textContent=mul?'Table · '+n:'Menu';$('mpbtn').textContent=mul?'Table partagée':n?`Jouer à plusieurs · ${n} à la table`:'Jouer à plusieurs';
+  $('mbtn').textContent=mul?'Table · '+(n+1):'Menu';$('mpbtn').textContent=mul?'Table partagée':n?`Jouer à plusieurs · ${n} à la table`:'Jouer à plusieurs';
   $('mp-cap').textContent=typeof P.mbank==='number'?`Ton capital à plusieurs (${eur(P.mbank)}) est gardé sur cet appareil : tu le retrouves à la prochaine table.`:'Ton capital à plusieurs sera gardé sur cet appareil pour les prochaines tables.';
   $('tcode').hidden=!(PEER&&mul&&roomCode);$('tcodev').textContent=roomCode;
   $('mp-state').textContent=PEER?(roomState==='connecting'?'Connexion à la table…':''):roomState==='wait'?'Connexion à la salle en cours…':roomState==='none'?"La table partagée n'est pas disponible sur cette page pour le moment : il faut être connecté à Claude et avoir été invité sur la page (un lien public ne suffit pas).":n?`${n} joueur${n>1?'s':''} déjà à la table partagée.`:'Personne à la table partagée pour le moment.';
@@ -634,7 +636,9 @@ function render(){
     mid=['H','S','D','P'].map(a=>btn(a,NM[a],!ok||a==='D'&&!canD(v,cc.b,cc.h)||a==='P'&&!canP(v,cc.b,cc.h),r===a?'rec':'',{H:'T',S:'R',D:'D',P:'S'}[a])).join('')}
   if(p!=='done'||!occ)vuB=bank; // le gain s'affiche quand les jetons sont poussés
   const barre=`<div class=bank><small>Capital</small><b>${eur(vuB)}</b><em>${onT?`En jeu : ${eur(onT)}`:'\u00a0'}</em></div><div class="mid${mid.includes('class="chip')?' jt':''}" role=group>${mid}</div>${right?`<div class=right>${right}</div>`:''}`;
-  if(barre!==barV){barV=barre;$('bar').innerHTML=barre}
+  if(barre!==barV){barV=barre;const t=document.createElement('template');t.innerHTML=barre; // les images déjà affichées sont gardées : aucun clignotement
+    for(const n of t.content.querySelectorAll('img')){const k=n.getAttribute('src');if(IMG[k])n.replaceWith(IMG[k]);else IMG[k]=n}
+    $('bar').replaceChildren(t.content)}
 
   // entraînement
   const tc=trueC(v);

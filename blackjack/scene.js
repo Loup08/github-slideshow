@@ -104,7 +104,7 @@ let gains=[];const finGains=()=>{gains.forEach(e=>{e.style.opacity=0;setTimeout(
 
 /* ---------- textes au-dessus des mains (total, résultat) */
 let texte=null;const tags=new Map();
-function majus(){if(!view||!G||!texte)return;const vus=new Set();
+function majus(){if(!view||!G||!texte||!texte.ok())return;const vus=new Set();
   const met=(key,x,z,h,cls)=>{vus.add(key);let t=tags.get(key);if(!t){t=el('tg3');lab.append(t);tags.set(key,t)}if(t.h!==h){t.innerHTML=t.h=h}t.className='tg3 '+cls;const q=pt(x,z);if(t.lw!==h){t.lw=h;t.w2=t.offsetWidth/2}t.style.left=clamp(q[0],t.w2+3,W-t.w2-3)+'px';t.style.top=q[1]+'px'};
   const vis=L=>L.filter(k=>{const c=cards.get(k.id);return c&&c.vis});
   const d=vis(view.dealer);if(d.length)met('d',0,3.56,texte.d(d),'dl');
@@ -140,10 +140,10 @@ addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.w
 
 /* ---------- la géante, au blackjack */
 let film=null;
-async function geante(){if(calm||!G.geante||document.hidden)return;const f=clips.geante;if(!f)return;const o=el('gt3'),c=el('','canvas'),x=c.getContext('2d');c.width=G.geante[0];c.height=G.geante[1];o.append(c);o.insertAdjacentHTML('beforeend','<img class=ti src="'+D+'titre.webp" alt="Blackjack">');root.append(o);film=o;
-  for(let i=0;i<8;i++)img('geante',i);await new Promise(r=>setTimeout(r,120));o.classList.add('on');let fini=false;o.onclick=()=>fini=true;const t0=performance.now();
-  await new Promise(ok=>{const pas=()=>{const i=Math.floor((performance.now()-t0)/1000*G.geante[2]);if(i>=f.n||fini||document.hidden)return ok();for(let j=0;j<8&&i+j<f.n;j++)img('geante',i+j);const e=img('geante',i);if(e.a)x.drawImage(e.a,0,0,c.width,c.height);requestAnimationFrame(pas)};pas()});
-  o.classList.remove('on');await new Promise(r=>setTimeout(r,420));o.remove();film=null}
+function filmPret(){if(film||calm)return;film=document.createElement('video');film.muted=true;film.playsInline=true;film.setAttribute('muted','');film.setAttribute('playsinline','');film.preload='auto';film.poster=D+'v-geante.webp';film.src=D+'v-geante.mp4'}
+async function geante(){if(calm||document.hidden)return;filmPret();const o=el('gt3'),v=film;o.append(v);o.insertAdjacentHTML('beforeend','<img class=ti src="'+D+'titre.webp" alt="Blackjack">');root.append(o);try{v.currentTime=0}catch(e){}
+  await new Promise(ok=>{let f=0;const fin=()=>{if(!f){f=1;ok()}};o.onclick=fin;v.onended=fin;void o.offsetWidth;o.classList.add('on');const p=v.play();p&&p.catch(()=>setTimeout(fin,2200));setTimeout(fin,4600)});
+  o.classList.remove('on');await new Promise(r=>setTimeout(r,420));o.remove()}
 
 window.Scene={
   async init(o){root=$('salle');c0=$('c0');c1=$('c1');g0=c0.getContext('2d',{alpha:false});g1=c1.getContext('2d');plan=$('plan');lab=$('lab');texte=o.texte;onIdle=o.idle;
@@ -151,7 +151,7 @@ window.Scene={
     [G,bg]=await Promise.all([j,b]);P=G.P;HC=G.HC;new ResizeObserver(cadre).observe(root);new ResizeObserver(cadre).observe($('bar'));cadre();if(view)sync(view);
     document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const a of[...anims]){anims.delete(a);a.f(1);a.fin()}if(cur.ok){const c=cur;c.o&&c.o.lache&&!c.fait&&(c.fait=1,c.o.lache());c.ok&&c.ok();c.ok=null}}sale=true});
     last=performance.now();raf=requestAnimationFrame(boucle);root.classList.add('pret');
-    for(const n of G.ordre)try{await charge(n);if(n==='repos')sale=true;o.charge&&o.charge(n)}catch(e){console.warn('geste',n,e)}loaded=true},
+    for(const n of G.ordre)try{await charge(n);if(n==='repos')sale=true;o.charge&&o.charge(n)}catch(e){console.warn('geste',n,e)}loaded=true;filmPret()},
   sync,resultats,finGains,cadre,pret:()=>!!G,occupe:()=>pomp,vitesse:v=>{rate={lente:.85,normale:1.35,rapide:2.1}[v]||1.2},
   humeur,geante:()=>push(geante),muet:v=>muet=v,
   calme:(max=6000)=>new Promise(ok=>{if(!pomp||document.hidden)return ok();const t=setTimeout(ok,max);waiters.push(()=>{clearTimeout(t);ok()})})};
