@@ -127,7 +127,7 @@
   // corps, tôles et voix : un seul fichier découpé (js/sons.js), écrit par outils/sons.py
   AU.charge = function () {
     if (this.att || !DJ.SONS) return; this.att = true;
-    fetch('assets/son/corps.mp3?v=7').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
+    fetch('assets/son/corps.mp3?v=8').then((r) => { if (!r.ok) throw new Error('sons ' + r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, ko) => { const q = this.c.decodeAudioData(b, ok, ko); if (q && q.catch) q.catch(ko); })).then((b) => {
       // clic repère : chaque décodeur mp3 ajoute son propre silence au début
       const x = b.getChannelData(0), n = Math.min(x.length, b.sampleRate * 0.3); let m = 0, i0 = 0; for (let i = 0; i < n; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); i0 = i; }
       this.cal = i0 / b.sampleRate - 12 / 44100; this.corpsB = b;
