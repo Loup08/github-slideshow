@@ -168,6 +168,8 @@
     }
   };
 
+  GFX.particules = (n, add) => new PSys(n, add);
+
   /* ------------------------------------------------------------ impacts (décalcomanies) */
   function decalTex(kind) {
     const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -263,7 +265,7 @@
     const F = GFX.fx; if (!F) return;
     const sc = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     F.add.mat.uniforms.uScale.value = sc; F.alpha.mat.uniforms.uScale.value = sc;
-    F.add.update(dt); F.alpha.update(dt); F.tr.update(dt);
+    F.add.update(dt); F.alpha.update(dt); F.tr.update(dt); if (DJ.GORE) DJ.GORE.update(dt, sc);
     for (let i = 0; i < 2; i++) { const l = F.lights[i]; if (F.lt[i] > 0) { F.lt[i] -= dt; DJ.A.lumiere(i, l.p, l.c, Math.max(0, (l.i * F.lt[i]) / l.d), l.dist); } else DJ.A.eteint(i); }
     if (GFX.shakeA > 0) GFX.shakeA = Math.max(0, GFX.shakeA - dt * 2.2);
   };

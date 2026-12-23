@@ -50,6 +50,7 @@
     lmg: { name: 'Mitrailleuse lourde', dmg: 23, rpm: 760, mag: 80, res: 240, spread: 0.04, reload: 3.6, noise: 28, pellets: 1, kick: 0.008, price: 12000, slow: 0.86 },
     launcher: { name: 'Lance-grenades', dmg: 0, rpm: 70, mag: 4, res: 12, spread: 0.004, reload: 2.8, noise: 30, pellets: 1, kick: 0.05, price: 15000, proj: true },
   };
+  const GROS = { shotgun: 1, magnum: 1, launcher: 1, sniper: 1 }; // calibres qui arrachent
   const WORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher'];
   const wstat = (w) => {
     const b = WEAP[w], l = prog.up[w] || 0;
@@ -86,6 +87,7 @@
   let P = null; // joueur local
   let R = null; // partenaire (affichage)
   let enemies = [];
+  const trepas = []; // corps au sol, les plus anciens s'effacent
   const byId = new Map();
   const D = () => DIFF[G.W ? G.W.diff : G.diff];
 
@@ -165,7 +167,7 @@
   function clearLevel() {
     if (G.L) { scene.remove(G.L.group); E.jette(G.L); }
     for (const e of enemies) if (e.model.parent) e.model.parent.remove(e.model);
-    enemies = []; byId.clear();
+    enemies = []; byId.clear(); trepas.length = 0; DJ.GORE.vide();
     if (R && R.model.parent) R.model.parent.remove(R.model);
     for (const o of [sky, sea, rain, chaseW && chaseW.group]) if (o) scene.remove(o);
     if (sky && sky.userData.stat) scene.remove(sky.userData.stat);
@@ -287,6 +289,7 @@
     if (G.mode !== 'guest') setStage(0);
     if (o.world) applyWorld(o.world);
     refreshSignals();
+    DJ.GORE.niveau = prog.gore == null ? 1 : prog.gore; DJ.GORE.attache(scene, L);
     G.state = 'play';
     G.paused = false;
     scr('none');
@@ -430,7 +433,7 @@
       case 'spawn': if (!byId.has(m.id)) { const e = addEnemy(m.id, m.kind, m.x, m.z, m.tag, null, m.hp); e.st = 'combat'; e.sus = 1; if (m.y != null) e.y = m.y; } break;
       case 'kill': {
         const e = byId.get(m.id); if (!e || e.dead) break;
-        e.dead = true; e.deadT = 0; e.silent = !!m.silent;
+        e.dead = true; e.deadT = 0; e.silent = !!m.silent; if (e.model.userData.ecl) { DJ.GORE.mort(e.model, e.x, e.y > 0.01 && !e.K.fly ? e.y : 0, e.z, e.model.rotation.y, Object.assign({ muet: !!m.silent }, m.c)); trepas.push(e); while (trepas.length > (A.q ? 14 : 8)) trepas.shift().model.visible = false; }
         if (m.by === G.me) { hitmark(true); prog.stats.kills++; }
         const d = pdist(e);
         if (e.K.veh) { GFX.fxExplosion(new T.Vector3(e.x, e.y + (e.K.veh === 'heli' ? 0 : ROADY + 0.8), e.z), true); AU.boom(d, true); GFX.shake(0.5 / (1 + d * 0.05)); }
@@ -636,7 +639,7 @@
         e.hp -= m.d;
         if (!e.friendly && e.st !== 'combat') { e.st = 'combat'; e.sus = 1; e.combatT = 0.6; e.last = { x: pos.x, z: pos.z }; e.alertT = 1.5; }
         if (e.kind === 'B') bossPhase(e);
-        if (e.hp <= 0) killEnemy(e, from);
+        if (e.hp <= 0) killEnemy(e, from, false, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < 5 ? 1 : 0 });
         break;
       }
       case 'hitb': { const e = ent(m.id); if (!e || e.gone || e.t !== 'barrel') break; e.hp -= m.d; if (e.hp <= 0) barrelBoom(e, from); break; }
@@ -685,9 +688,9 @@
     if (W.bossPhase === 0 && f < 0.66) { W.bossPhase = 1; emit({ k: 'say', who: 'BARON', text: 'Gardes ! Occupez-vous de ces deux rats !' }); W.waves.push({ tag: 'adds', kind: 'gqg', left: 5, every: 1.5, t: 0, i: 0 }); W.spawned.adds = true; }
     if (W.bossPhase === 1 && f < 0.33) { W.bossPhase = 2; emit({ k: 'say', who: 'BARON', text: "Vous croyez que ce livre changera quelque chose ? J'ACHÈTE cette ville !" }); W.waves.push({ tag: 'adds2', kind: 'hw', left: 4, every: 2, t: 0, i: 0 }); }
   }
-  function killEnemy(e, by, silent) {
+  function killEnemy(e, by, silent, c) {
     const W = G.W;
-    emit({ k: 'kill', id: e.id, by, silent: !!silent });
+    emit({ k: 'kill', id: e.id, by, silent: !!silent, c: c || null, x: +e.x.toFixed(2), z: +e.z.toFixed(2) });
     if (silent && by === G.me) prog.stats.takedowns++;
     if (e.K.veh) return;
     const drop = (et, extra) => { const id = W.nextEnt++; emit(Object.assign({ k: 'drop', id, et, x: e.x + (Math.random() - 0.5) * 0.6, z: e.z + (Math.random() - 0.5) * 0.6 }, extra || {})); };
@@ -790,7 +793,7 @@
       e.hp -= dmg * (1 - d / (r + 2)) * (e.K.veh ? 1.4 : 1);
       if (e.st !== 'combat' && !e.friendly) { e.st = 'combat'; e.sus = 1; e.last = { x, z }; }
       if (e.kind === 'B') bossPhase(e);
-      if (e.hp <= 0) killEnemy(e, by);
+      if (e.hp <= 0) killEnemy(e, by, false, { dx: +(e.x - x).toFixed(2), dz: +(e.z - z).toFixed(2), boum: 1, pres: d < 2.6 ? 1 : 0 });
     }
     for (const p of players()) {
       if (p.down) continue;
@@ -1492,8 +1495,9 @@
           end = t;
           _h.set(_o.x + ux * t, _o.y + uy * t, _o.z + uz * t);
           blood = K.veh || K.fly || K.turret ? 'metal' : 'blood';
-          GFX.fxImpact(_h, _n.set(-ux, -uy, -uz), blood);
-          e.model.userData.hurtT = 0.12;
+          if (blood === 'metal') GFX.fxImpact(_h, _n.set(-ux, -uy, -uz), blood); else if (k < 3) DJ.GORE.touche(_h, { x: ux, y: uy, z: uz }, GROS[w] ? 1 : B.dmg > 24 ? 0.5 : 0.25, zone === 'head');
+          e.model.userData.hurtT = 0.09; if (e.model.userData.ecl) MD.choc(e.model, ux, uz, GROS[w] ? 1.6 : 0.8);
+          if (zone === 'head') hits[e.id + 't'] = 1;
           if (zone === 'head' && blood === 'blood' && k === 0) AU.hit(true);
         }
         // barils
@@ -1513,8 +1517,9 @@
         if (k === 0) P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
       }
       for (const id in hits) {
+        if (id.endsWith('t')) continue;
         const e = byId.get(+id);
-        req({ t: 'hit', id: +id, d: Math.round(hits[id]) });
+        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2) });
         if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else hitmark(false); if (G.mode === 'guest') e.hp -= hits[id]; }
       }
     }
@@ -1948,7 +1953,7 @@
       if (e.dead) {
         e.deadT += dt;
         if (e.K.veh) { e.model.visible = e.deadT < 0.15; continue; }
-        if (G.L.M.type === 'siege' && e.deadT > 6) { e.model.visible = false; continue; }
+        if (e.model.userData.chute) { if (e.model.visible && !e.fini) { L.probeAt(e.x, e.z, e.model.userData.probe); e.fini = !DJ.GORE.suit(e.model, dt); MD.anim(e.model, dt, { dead: true, deadT: e.deadT }); } continue; }
       }
       const m = e.model;
       const vy = K.veh === 'heli' ? e.y : K.veh ? ROADY : 0;
@@ -2528,8 +2533,9 @@
     $('load').style.display = 'flex';
     $('loadT').textContent = 'Chargement du niveau…';
     G.state = G.state === 'play' ? 'charge' : G.state;
-    try { const M = missionFor(spec), sk = o.skins || prog.skin; await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
+    try { const M = missionFor(spec), sk = o.skins || prog.skin; DJ.GORE.charge(); await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
     catch (e) { console.error(e); toast('Chargement incomplet : ' + e.message); }
+    await DJ.GORE.charge();
     await new Promise((r) => setTimeout(r, 30));
     try { startMission(spec, o); }
     catch (e) { console.error(e); toast('Erreur au chargement : ' + e.message); }
