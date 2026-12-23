@@ -4,7 +4,7 @@
   'use strict';
   const DJ = (window.DJ = window.DJ || {}), T = window.THREE, A = DJ.A, E = DJ.E, GFX = DJ.GFX, MD = DJ.MD, AU = DJ.AU, RN = Math.random;
   const M = (DJ.DUEL = { on: false });
-  const V = '?v=5', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
+  const V = '?v=6', cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, now = () => performance.now() / 1000;
   const wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
   const $ = (id) => document.getElementById(id);
   const BUT = 5;
@@ -65,7 +65,10 @@
       }
       return bouge;
     };
-    // rayon contre les volumes convexes
+    // le feuillage arrête le regard, pas les balles
+    const FE = O.filter((o) => o.f === 3).map((o) => ({ o, r: Math.hypot(o.hx, o.hz) }));
+    L.feuillage = function (ox, oy, oz, dx, dy, dz, max) { const h = dx * dx + dz * dz; for (const { o, r } of FE) { const px = o.cx - ox, pz = o.cz - oz, t = (px * dx + pz * dz) / (h || 1), d = r * 0.7; if (t < 0.5 || t > max) continue; const ex = px - dx * t, ez = pz - dz * t, y = oy + dy * t; if (ex * ex + ez * ez < d * d && y > o.yb && y < o.hm) return true; } return false; };
+    // rayon contre les volumes convexes (déplacements, caméra)
     L.rayon = function (ox, oy, oz, dx, dy, dz, max) {
       const mk = ++marque; let best = max, cx = Math.floor(ox / MC), cz = Math.floor(oz / MC); const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ax = Math.abs(dx) > 1e-9 ? 1 / Math.abs(dx) : 1e9, az = Math.abs(dz) > 1e-9 ? 1 / Math.abs(dz) : 1e9; let tx = (dx > 0 ? (cx + 1) * MC - ox : ox - cx * MC) * ax, tz = (dz > 0 ? (cz + 1) * MC - oz : oz - cz * MC) * az; N.x = 0; N.y = 0; N.z = 0; E.hitCell = -1;
       for (let n = 0; n < 160; n++) {
@@ -111,7 +114,8 @@
       g.setIndex(new T.BufferAttribute(lire(m.g ? Uint32Array : Uint16Array, m.i), 1)); g.computeBoundingSphere(); const q = new T.Mesh(g, m.k === 'lm' ? mlm : A.matObjet(m.k)); q.position.set(...m.o); q.scale.setScalar(1 / 400); q.updateMatrix(); q.matrixAutoUpdate = false; if (m.k === 'verre') q.renderOrder = 4; L.group.add(q); if (m.k === 'couches') L.det.push(q);
     }
     // objets de la bibliothèque
-    const asm = (L.asm = new A.Assemblage(20)); for (const [n, x, y, z, ry, s, t] of J.objets) asm.pose(n, x, y, z, ry, s, t); L.group.add(asm.finit()); let tv = 0; const dl = [14, 26, 40][A.q] || 26;
+    const asm = (L.asm = new A.Assemblage(20)); for (const [n, x, y, z, ry, s, t] of J.objets) asm.pose(n, x, y, z, ry, s, t); L.group.add(asm.finit());
+    E.formes(L, J.mail.filter((m) => m.k !== 'verre' && m.k !== 'feuilles').map((m) => ({ pos: lire(Int16Array, m.p), pas: 4, ix: lire(m.g ? Uint32Array : Uint16Array, m.i), o: m.o, k: 400 }))); let tv = 0; const dl = [14, 26, 40][A.q] || 26;
     L.anim.push((dt) => { tv -= dt; if (tv > 0) return; tv = 0.2; const zo = GFX.zoomK || 1; asm.maj(E.cam.x, E.cam.z, dl * zo); for (const q of L.det) q.visible = Math.hypot(q.position.x - E.cam.x, q.position.z - E.cam.z) < ([38, 60, 110][A.q] || 60) * zo; });
     // eau des bassins
     for (const [x, y, z, r, r2] of J.eaux) {
@@ -355,7 +359,7 @@
   function robotTire(B, R, P, oy, d) {
     const S = B.S, L = G.L, tete = RN() < S.tete, k = (1 + (P.mv ? 1.1 : 0) + (P.run ? 0.8 : 0)) * (B.tirs ? 0.85 : 1.15), g = () => (RN() + RN() + RN() - 1.5) * 1.15, e = S.err * k; B.mun--; B.tirs++; B.aim = S.reac * 0.35; B.cool = S.relache + RN() * 0.8;
     const ty = P.y + (tete ? lerp(1.6, 1.12, P.ak) : lerp(1.2, 0.8, P.ak)); let ux = P.x - R.x, uy = ty - oy, uz = P.z - R.z; const l = Math.hypot(ux, uy, uz); ux = ux / l + g() * e; uy = uy / l + g() * e; uz = uz / l + g() * e; const q = Math.hypot(ux, uy, uz); ux /= q; uy /= q; uz /= q;
-    const mur = L.rayon(R.x, oy, R.z, ux, uy, uz, 140), c = M.touche(P, R.x, oy, R.z, ux, uy, uz, mur), t = c ? c[0] : mur; const p = [R.x + ux * t, oy + uy * t, R.z + uz * t], o = [R.x - Math.sin(R.yaw) * 0.9, oy - 0.08, R.z - Math.cos(R.yaw) * 0.9]; api.remoteShot({ w: 'veuve', a: [...o, ...p].map(r2), n: [E.hitN.x, E.hitN.y, E.hitN.z] }); if (B.tirs >= 2 && RN() < 0.75) B.st = 'pars'; if (c) recu({ t: 'dt', z: c[1], d: vie[c[1]], o: [R.x, oy, R.z].map(r2), p: p.map(r2), v: [ux, uy, uz].map(r2) });
+    const mur = E.tir(L, R.x, oy, R.z, ux, uy, uz, 140), c = M.touche(P, R.x, oy, R.z, ux, uy, uz, mur), t = c ? c[0] : mur; const p = [R.x + ux * t, oy + uy * t, R.z + uz * t], o = [R.x - Math.sin(R.yaw) * 0.9, oy - 0.08, R.z - Math.cos(R.yaw) * 0.9]; api.remoteShot({ w: 'veuve', a: [...o, ...p].map(r2), n: [E.hitN.x, E.hitN.y, E.hitN.z] }); if (B.tirs >= 2 && RN() < 0.75) B.st = 'pars'; if (c) recu({ t: 'dt', z: c[1], d: vie[c[1]], o: [R.x, oy, R.z].map(r2), p: p.map(r2), v: [ux, uy, uz].map(r2) });
   }
   // une balle qui passe près : sifflement
   M.siffle = function (a, b) { const c = cam.position, dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l2 = dx * dx + dy * dy + dz * dz || 1, k = cl(((c.x - a[0]) * dx + (c.y - a[1]) * dy + (c.z - a[2]) * dz) / l2, 0, 1), d = Math.hypot(a[0] + dx * k - c.x, a[1] + dy * k - c.y, a[2] + dz * k - c.z); if (d < 4 && k > 0.02 && AU.noise) { const v = (1 - d / 4) * 0.5; AU.noise(0.16, 3800, 3, v, 'bandpass', 0, { f2: 900 }); GFX.shake(0.12 * v); } };

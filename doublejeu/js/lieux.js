@@ -56,8 +56,8 @@
     const fab = (n, L) => {
       const b = {};
       for (const [w, h, d, x, y, z, slot, te = 0xffffff] of L) {
-        const k = slot === 'lum' ? 'lum' : 'couches', g = new T.BoxGeometry(w, h, d), r = (b[k] = b[k] || { p: [], n: [], u: [], c: [], k: [], i: [], nv: 0 }), c = new T.Color(te); if (k === 'lum') c.multiplyScalar(2);
-        const P = g.attributes.position, N = g.attributes.normal, t = k === 'lum' ? 1 : A.taille(slot), co = A.inf.couches.indexOf(slot);
+        const k = slot === 'lum' || slot === 'verre' ? slot : 'couches', g = new T.BoxGeometry(w, h, d), r = (b[k] = b[k] || { p: [], n: [], u: [], c: [], k: [], i: [], nv: 0 }), c = new T.Color(te); if (k === 'lum') c.multiplyScalar(2);
+        const P = g.attributes.position, N = g.attributes.normal, t = k !== 'couches' ? 1 : A.taille(slot), co = A.inf.couches.indexOf(slot);
         for (let i = 0; i < P.count; i++) { const px = P.getX(i) + x, py = P.getY(i) + y, pz = P.getZ(i) + z, nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i); r.p.push(px, py, pz); r.n.push(nx, ny, nz); r.c.push(c.r, c.g, c.b); r.k.push(co < 0 ? 0 : co); if (Math.abs(ny) > 0.5) r.u.push(px / t, pz / t); else if (Math.abs(nx) > 0.5) r.u.push(pz / t, py / t); else r.u.push(px / t, py / t); }
         for (const q of g.index.array) r.i.push(q + r.nv); r.nv += P.count;
       }
@@ -66,7 +66,7 @@
     };
     const cadre = (n, s, t, e) => fab(n, [[0.13, 3.4, e, -1.2, 1.7, 0, s, t], [0.13, 3.4, e, 1.2, 1.7, 0, s, t], [2.5, 0.13, e, 0, 3.34, 0, s, t], [0.2, 0.22, e + 0.04, -1.17, 0.11, 0, s, t], [0.2, 0.22, e + 0.04, 1.17, 0.11, 0, s, t]]);
     cadre('cadre_bois', 'placage', 0x5a3520, 0.34); cadre('cadre_metal', 'metal', 0x4a5058, 0.32); cadre('cadre_or', 'or', 0xffffff, 0.4);
-    fab('vitrage', [[2.5, 0.12, 0.1, 0, 0.06, 0, 'metal', 0x3a3a40], [2.5, 0.1, 0.1, 0, 3.35, 0, 'metal', 0x3a3a40], [0.05, 3.2, 0.08, -1.22, 1.7, 0, 'metal', 0x3a3a40], [2.5, 0.05, 0.08, 0, 1.05, 0, 'metal', 0x3a3a40]]);
+    fab('vitrage', [[2.5, 0.12, 0.1, 0, 0.06, 0, 'metal', 0x3a3a40], [2.5, 0.1, 0.1, 0, 3.35, 0, 'metal', 0x3a3a40], [0.05, 3.2, 0.08, -1.22, 1.7, 0, 'metal', 0x3a3a40], [2.5, 0.05, 0.08, 0, 1.05, 0, 'metal', 0x3a3a40], [2.5, 3.3, 0.02, 0, 1.7, 0, 'verre', 0xbfe4ea]]);
     fab('poutre', [[2.5, 0.03, 0.2, 0, -0.02, 0, 'metal', 0x6a5a50], [2.5, 0.22, 0.03, 0, -0.14, 0, 'metal', 0x6a5a50], [2.5, 0.03, 0.2, 0, -0.26, 0, 'metal', 0x6a5a50]]);
     fab('chemin', [[2.5, 0.02, 0.5, 0, 0, 0, 'caillebotis', 0xb0b8c0], [2.5, 0.1, 0.02, 0, 0.04, 0.25, 'metal', 0x5a626a], [2.5, 0.1, 0.02, 0, 0.04, -0.25, 'metal', 0x5a626a], [2.5, 0.05, 0.09, 0, 0.04, 0.1, 'plastique', 0x20262e], [2.5, 0.05, 0.12, 0, 0.04, -0.07, 'plastique', 0x1c4a7a], [0.03, 0.6, 0.03, 0.9, 0.3, 0.24, 'metal', 0x5a626a], [0.03, 0.6, 0.03, 0.9, 0.3, -0.24, 'metal', 0x5a626a]]);
     fab('caisson_lum', [[2.5, 0.03, 0.12, 0, -0.05, 0, 'lum', 0x8ad0ff], [2.5, 0.06, 0.2, 0, -0.02, 0, 'metal', 0x30363e]]);

@@ -11,7 +11,7 @@
   /* ------------------------------------------------------------ chargement */
   GO.charge = function () {
     if (pret) return pret;
-    const bin = fetch('assets/morts.bin?v=5').then((r) => r.arrayBuffer()).then((b) => {
+    const bin = fetch('assets/morts.bin?v=6').then((r) => r.arrayBuffer()).then((b) => {
       let u = new Uint8Array(b); if (u[0] === 0x1f) u = T.gunzip(u); const dv = new DataView(u.buffer, u.byteOffset), n = dv.getUint32(0, true), J = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), o0 = 4 + n, no = J.os.length; clips = {};
       for (const k in J.clips) {
         const C = J.clips[k], ts = new Float32Array(C.n), tr = [], P = new Float32Array(C.n * 3); for (let i = 0; i < C.n; i++) ts[i] = i / J.fps;
@@ -76,7 +76,7 @@
     if (!GO.pret || !L) return; const k = lum(p.x, p.z), co = GO.niveau;
     gerbe(p, d, Math.round((co ? 12 : 5) + force * (co ? 16 : 3)), 2.2 + force * 1.8, k); brume(p, d, k, 0.8 + force * 0.4); if (co) gerbe(p, { x: -d.x, y: 0.2, z: -d.z }, 5, 1.6, k);
     // le mur derrière prend la gerbe
-    const l = 1.6 + force * 1.8, t = E.rayWorld(L, p.x, p.y, p.z, d.x, d.y, d.z, l);
+    const l = 1.6 + force * 1.8, t = E.tir(L, p.x, p.y, p.z, d.x, d.y, d.z, l);
     if (t < l - 0.01 && t > 0.05) { const n = { x: E.hitN.x, y: E.hitN.y, z: E.hitN.z }; _w.set(p.x + d.x * t, p.y + d.y * t, p.z + d.z * t); if (Math.abs(n.y) < 0.5) { const s = (0.28 + R() * 0.25 + force * 0.32) * (0.8 + t * 0.25) * (co ? 1 : 0.55); const vm = auMur(R() < 0.5 ? 2 : 3, _w, n, s); if (vm && co && (force > 0.7 || R() < 0.35)) auMur(5, _w, n, s * 1.05, (R() - 0.5) * 0.08, 5); } else GO.tache(2 + (R() < 0.5 ? 0 : 1), _w, n, 0.4 + force * 0.3); }
     if (R() < 0.35 + force * 0.5) { const q = 0.4 + R() * (0.8 + force); _w.set(p.x + d.x * q + (R() - 0.5) * 0.5, 0, p.z + d.z * q + (R() - 0.5) * 0.5); const h = haut(_w.x, p.y, _w.z); if (h < p.y - 0.2) { _w.y = h; GO.tache(R() < 0.6 ? 6 : 2, _w, HAUT, 0.3 + force * 0.35); } }
   };
@@ -92,7 +92,7 @@
       const c = corps[i], o = c.o, p = o.position; if (c.calme) continue; c.t += dt;
       const pas = Math.min(4, Math.max(1, Math.ceil(dt * 90))), h = dt / pas;
       for (let k = 0; k < pas; k++) {
-        c.vy -= 12 * h; const nx = p.x + c.vx * h, nz = p.z + c.vz * h; if (plein(nx, p.y, nz)) { if (c.sang && !c.mur && Math.hypot(c.vx, c.vz) > 1.5) { c.mur = true; const n = { x: 0, y: 0, z: 0 }; if (plein(nx, p.y, p.z)) n.x = -Math.sign(c.vx); else n.z = -Math.sign(c.vz); const q = E.rayWorld(L, p.x, p.y, p.z, -n.x, 0, -n.z, 1); if (q < 0.9) { _w.set(p.x - n.x * q, p.y, p.z - n.z * q); auMur(5, _w, n, 0.28, 0, 3); } } c.vx *= -0.3; c.vz *= -0.3; } else { p.x = nx; p.z = nz; }
+        c.vy -= 12 * h; const nx = p.x + c.vx * h, nz = p.z + c.vz * h; if (plein(nx, p.y, nz)) { if (c.sang && !c.mur && Math.hypot(c.vx, c.vz) > 1.5) { c.mur = true; const n = { x: 0, y: 0, z: 0 }; if (plein(nx, p.y, p.z)) n.x = -Math.sign(c.vx); else n.z = -Math.sign(c.vz); const q = E.tir(L, p.x, p.y, p.z, -n.x, 0, -n.z, 1); if (q < 0.9) { _w.set(p.x - n.x * q, p.y, p.z - n.z * q); auMur(5, _w, n, 0.28, 0, 3); } } c.vx *= -0.3; c.vz *= -0.3; } else { p.x = nx; p.z = nz; }
         p.y += c.vy * h; if (p.y < c.r - 0.3) { c.calme = true; o.visible = false; break; } const s = haut(p.x, p.y + 0.3, p.z) + c.r;
         if (p.y < s && s < p.y + 0.6) { const v = -c.vy; p.y = s; c.vy = v > 1 ? v * (c.arme ? 0.22 : 0.18) : 0; c.vx *= 0.55; c.vz *= 0.55; c.w.multiplyScalar(0.5); if (v > 1.2 && c.ch < 3) { c.ch++; const di = Math.hypot(p.x - E.cam.x, p.z - E.cam.z); if (c.arme) AU.metalChute && AU.metalChute(di); else { if (c.ch < 3) { _w.set(p.x, s - c.r, p.z); GO.tache(R() < 0.5 ? 6 : 2, _w, HAUT, 0.16 + R() * 0.16); } AU.chair && AU.chair(di); } } c.sol = true; }
       }

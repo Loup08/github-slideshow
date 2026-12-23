@@ -41,7 +41,7 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
-  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 5;
+  const MAU = DJ.MAU, DU = DJ.DUEL; DJ.VERSION = 6;
   const WEAP = {
     pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
     smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
@@ -585,13 +585,17 @@
           if (n.impact) { hit = true; ny = 0.1; }
           else { ny = 0.09; if (Math.abs(n.vy) > 2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z)); n.vy = -n.vy * 0.32; n.vx *= 0.62; n.vz *= 0.62; }
         }
-        const sol = (x, z) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); if (cx < 0 || cz < 0 || cx >= L.W || cz >= L.H) return 99; return L.solid[cz * L.W + cx]; };
-        if (sol(nx, nz) > ny) {
-          if (n.impact) hit = true;
-          else {
-            if (sol(nx, n.z) > ny) { n.vx = -n.vx * 0.45; nx = n.x; }
-            if (sol(n.x, nz) > ny) { n.vz = -n.vz * 0.45; nz = n.z; }
-            if (sol(nx, nz) > ny) { nx = n.x; nz = n.z; }
+        // rebond sur la vraie forme des murs et des objets
+        const mx = nx - n.x, my = ny - n.y, mz = nz - n.z, ml = Math.hypot(mx, my, mz);
+        if (ml > 1e-4) {
+          const t = E.tir(L, n.x, n.y, n.z, mx / ml, my / ml, mz / ml, ml + 0.07);
+          if (t < ml + 0.07) {
+            if (n.impact) hit = true;
+            else {
+              const q = E.hitN, vn = n.vx * q.x + n.vy * q.y + n.vz * q.z, f = Math.abs(q.y) > 0.6 ? 0.62 : 0.8;
+              if (vn < 0) { const r = vn * (Math.abs(q.y) > 0.6 ? 0.32 : 0.45); if (vn < -2) AU.nadeBounce(Math.hypot(P.x - n.x, P.z - n.z)); n.vx = (n.vx - vn * q.x) * f - r * q.x; n.vy = (n.vy - vn * q.y) * f - r * q.y; n.vz = (n.vz - vn * q.z) * f - r * q.z; }
+              const u = Math.max(0, t - 0.07) / ml; nx = n.x + mx * u + q.x * 0.004; ny = Math.max(0.09, n.y + my * u + q.y * 0.004); nz = n.z + mz * u + q.z * 0.004;
+            }
           }
         }
         if (n.y < L.wallH && ny >= L.wallH - 0.1 && L.ceil[Math.floor(nz / CELL) * L.W + Math.floor(nx / CELL)]) { ny = L.wallH - 0.1; n.vy = -Math.abs(n.vy) * 0.3; if (n.impact) hit = true; }
@@ -701,11 +705,11 @@
     if (e.hp <= 0) killEnemy(e, from, false, cause);
   }
   // paralysie électrique ou brûlure : décidée par l'hôte, montrée partout
-  const DUREE_ETAT = { choc: 1.1, gel: 1.8, lent: 1.6, son: 0.8, acide: 2.7 };
-  function etat(e, st, t, by) { if (e.dead) return; if (st === 'feu' && e.feuT > t - 0.4) return; if (st === 'acide' && e.brule > t - 0.4) return; if (st === 'lent') { if (e.K.turret && e.friendly) return; const neuf = !(e.lentT > t - 0.5); e.lentT = t; if (!neuf) return; } else if (st === 'gel') { if (e.K.veh) return; if (e.K.boss) { e.lentT = t; } else e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'son') { if (!e.K.boss && !e.K.veh) e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'choc') { e.stunT = e.K.boss || e.K.veh ? 0.25 : t; } else { e.brule = t; e.bruleur = by; e.bT = 0.3; } emit({ k: 'etat', id: e.id, s: st, d: t }); }
+  const DUREE_ETAT = { choc: 1.1, gel: 1.8, lent: 1.6, son: 0.8, acide: 2.7, bouil: 2.2 };
+  function etat(e, st, t, by) { if (e.dead) return; if (st === 'feu' && e.feuT > t - 0.4) return; if ((st === 'acide' || st === 'bouil') && e.brule > t - 0.4) return; if (st === 'lent') { if (e.K.turret && e.friendly) return; const neuf = !(e.lentT > t - 0.5); e.lentT = t; if (!neuf) return; } else if (st === 'gel') { if (e.K.veh) return; if (e.K.boss) { e.lentT = t; } else e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'son') { if (!e.K.boss && !e.K.veh) e.stunT = Math.max(e.stunT || 0, t); } else if (st === 'choc') { e.stunT = e.K.boss || e.K.veh ? 0.25 : t; } else { e.brule = t; e.bruleur = by; e.bT = 0.3; } emit({ k: 'etat', id: e.id, s: st, d: t }); }
   MAU.lie({
     P: () => P, ennemis: () => enemies, volumes: hitVolumes, hote: () => G.mode !== 'guest', libre: () => !!G.L.libre,
-    voit: (...a) => E.los(G.L, ...a), rayon: (...a) => E.rayWorld(G.L, ...a), normale: () => E.hitN,
+    voit: (...a) => E.los(G.L, ...a), rayon: (...a) => E.tir(G.L, ...a), normale: () => E.hitN,
     emit: (m) => emit(m), moi: () => G.me, marque: () => hitmark(false), blesse, etat, bruit: (x, z, r, by) => noise(x, z, r, by), sol: (x, y, z) => (G.L.libre ? G.L.sol(x, y, z) : 0),
     barils: (x, z, r, by, d) => { for (const b of G.L.barrels) if (!b.gone && b.hp > 0 && Math.hypot(b.x - x, b.z - z) < r) { b.hp -= d; if (b.hp <= 0) barrelBoom(b, by); } },
     piqure: (q, e) => { emit({ k: 'finp', id: q.id, i: q.i }); if (q.by === G.me) hitmark(false); blesse(e, q.d * (e.K.veh ? 0.4 : e.K.armor || 1), q.by, { x: q.p.x, z: q.p.z }, { dx: q.v.x / 9, dz: q.v.z / 9, fort: 0 }); },
@@ -1376,7 +1380,7 @@
     const L = G.L, fly = !!e.K.fly;
     const d = Math.hypot(tx - e.x, tz - e.z);
     if (d < 0.3) return;
-    if (d < 14 && (fly ? E.los(L, e.x, e.y, e.z, tx, e.y, tz) : E.los(L, e.x, 0.6, e.z, tx, 0.6, tz) && clearPath(e, tx, tz))) { step(e, tx - e.x, tz - e.z, spd, dt); return; }
+    if (d < 14 && (fly ? E.passage(L, e.x, e.y, e.z, tx, e.y, tz) : E.passage(L, e.x, 0.6, e.z, tx, 0.6, tz) && clearPath(e, tx, tz))) { step(e, tx - e.x, tz - e.z, spd, dt); return; }
     const tcx = Math.floor(tx / CELL), tcz = Math.floor(tz / CELL);
     e.pathT -= dt;
     if (!e.path || e.pathT <= 0 || e.pathGoal !== tcx + ',' + tcz) {
@@ -1392,7 +1396,7 @@
   function clearPath(e, tx, tz) {
     const L = G.L, dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz);
     const nx = (-dz / d) * 0.33, nz = (dx / d) * 0.33;
-    return E.los(L, e.x + nx, 0.6, e.z + nz, tx + nx, 0.6, tz + nz) && E.los(L, e.x - nx, 0.6, e.z - nz, tx - nx, 0.6, tz - nz);
+    return E.passage(L, e.x + nx, 0.6, e.z + nz, tx + nx, 0.6, tz + nz) && E.passage(L, e.x - nx, 0.6, e.z - nz, tx - nx, 0.6, tz - nz);
   }
   function fireAt(e, p, d, K) {
     const Df = D();
@@ -1523,7 +1527,7 @@
     if (B.arc) tirArc(B, s, w);
     else if (B.onde) tirOnde(B, s, w);
     else if (B.proj && B.proj !== true) {
-      const wall = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 1.2), k = Math.min(0.55, wall - 0.15); _h.copy(_o).addScaledVector(_d, k); _h.y -= 0.1; const [v0, vh] = MAU.VPROJ[B.proj];
+      const wall = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 1.2), k = Math.min(0.55, wall - 0.15); _h.copy(_o).addScaledVector(_d, k); _h.y -= 0.1; const [v0, vh] = MAU.VPROJ[B.proj];
       req({ t: 'proj', g: B.proj, n: B.n || 1, d: Math.round(s.dmg), p: [+_h.x.toFixed(2), +_h.y.toFixed(2), +_h.z.toFixed(2)], v: [_d.x * v0, _d.y * v0 + vh, _d.z * v0].map((x) => +x.toFixed(2)) }); P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
     } else if (B.proj) {
       const v = [_d.x * 26, _d.y * 26 + 2.5, _d.z * 26];
@@ -1533,7 +1537,7 @@
       for (let k = 0; k < B.pellets; k++) {
         const dx = _d.x + (Math.random() - 0.5) * 2 * spread, dy = _d.y + (Math.random() - 0.5) * 2 * spread, dz = _d.z + (Math.random() - 0.5) * 2 * spread;
         const ln = Math.hypot(dx, dy, dz), ux = dx / ln, uy = dy / ln, uz = dz / ln;
-        let wall = E.rayWorld(L, _o.x, _o.y, _o.z, ux, uy, uz, L.libre ? 160 : 90);
+        let wall = E.tir(L, _o.x, _o.y, _o.z, ux, uy, uz, L.libre ? 160 : 90);
         const wn = { x: E.hitN.x, y: E.hitN.y, z: E.hitN.z };
         // cibles touchées sur la trajectoire
         const cands = [];
@@ -1629,7 +1633,7 @@
   // la Murène : l'éclair cherche une cible dans un cône puis saute de proche en proche
   function tirArc(B, s, w) {
     const L = G.L, viv = enemies.filter((e) => !e.dead && !e.friendly), haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], pts = [_m.x, _m.y, _m.z]; let c = null, bd = 1e9;
-    const mur = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 17);
+    const mur = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 17);
     for (const e of viv) { const y = haut(e); _h.set(e.x - _o.x, y - _o.y, e.z - _o.z); const d = _h.length(); if (d > 17) continue; const a = Math.acos(clamp(_h.dot(_d) / d, -1, 1)), lim = Math.max(P.vk > 0.5 ? 0.09 : 0.17, Math.atan(0.7 / d)); if (a > lim) continue; const q = d + a * 40; if (q < bd && E.los(L, _o.x, _o.y, _o.z, e.x, y, e.z)) { bd = q; c = e; } }
     let baril = null; if (!c) for (const b of L.barrels) { if (b.gone) continue; const t = E.raySphere(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, b.x, 0.55, b.z, 0.6); if (t > 0 && t < mur + 0.6) baril = b; }
     if (c) {
@@ -1645,7 +1649,7 @@
   }
   // la Diva : l'onde balaie un cône, traverse les corps et repousse tout le monde
   function tirOnde(B, s, w) {
-    const L = G.L, haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], mur = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 13); let n = 0, mort = false;
+    const L = G.L, haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], mur = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 13); let n = 0, mort = false;
     for (const e of enemies) {
       if (e.dead || e.friendly) continue; const y = haut(e); _h.set(e.x - _o.x, y - _o.y, e.z - _o.z); const d = _h.length(); if (d > 13) continue; const a = Math.acos(clamp(_h.dot(_d) / d, -1, 1)), lim = Math.max(P.vk > 0.5 ? 0.26 : 0.40, Math.atan(0.8 / d)); if (a > lim || !E.los(L, _o.x, _o.y, _o.z, e.x, y, e.z)) continue;
       const k = (1 - 0.55 * (d / 13)) * (1 - 0.35 * (a / lim)), l = Math.hypot(_h.x, _h.z) || 1, D_ = Math.round(s.dmg * k * (e.K.veh ? 0.7 : 1) * (e.st !== 'combat' && !e.K.veh && !e.K.boss ? 1.4 : 1)); n++; e.model.userData.hurtT = 0.09; if (e.model.userData.ecl) MD.choc(e.model, _h.x / l, _h.z / l, 1.7);
@@ -1699,7 +1703,8 @@
     P.nades--; P.nadeCD = 0.25; AU.lance();
     camera.getWorldPosition(_o); camera.getWorldDirection(_d);
     const v = [_d.x * 15, _d.y * 15 + 3.5, _d.z * 15];
-    req({ t: 'nade', p: [+(_o.x + _d.x * 0.5).toFixed(2), +(_o.y + 0.02).toFixed(2), +(_o.z + _d.z * 0.5).toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
+    const av = Math.max(0, Math.min(0.5, E.tir(G.L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 0.7) - 0.15));
+    req({ t: 'nade', p: [+(_o.x + _d.x * av).toFixed(2), +(_o.y + 0.02).toFixed(2), +(_o.z + _d.z * av).toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
   }
   function useAbility() {
     if (!P || P.down || P.abCD > 0) return;
@@ -1714,7 +1719,7 @@
     P.pingCD = 0.6;
     camera.getWorldPosition(_o); camera.getWorldDirection(_d);
     const L = G.L;
-    const wall = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 60);
+    const wall = E.tir(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 60);
     let be = null, bt = wall;
     for (const e of enemies) {
       if (e.dead) continue;
@@ -2377,7 +2382,7 @@
   /* stand de tir : râtelier complet, chaque arme est chargée quand on la prend */
   let prendT = 0;
   function openArsenal() {
-    if (!G.W || !G.W.stand || !P) return; const gr = [['Armes', WORDER.filter((w) => !MAU.WEAP[w])], ['Collection maudite', MAU.ORDRE.filter((w) => !MAU.CURIEUX.includes(w))], ['Cabinet de curiosités', MAU.CURIEUX]];
+    if (!G.W || !G.W.stand || !P) return; const gr = [['Armes', WORDER.filter((w) => !MAU.WEAP[w])], ...['Collection maudite', 'Cabinet de curiosités', 'Atelier impossible'].map((g) => [g, MAU.ORDRE.filter((w) => MAU.groupe(w) === g)])];
     $('arsL').innerHTML = gr.map(([n, L]) => `<h4>${n}</h4>` + L.map((w) => `<button data-w="${w}" class="${P.w === w ? 'sel' : ''}"><img src="img/a_${w}.webp" alt=""><b>${esc(WEAP[w].name)}</b><small>${prog.owned.includes(w) ? 'à toi' : fmt(WEAP[w].price)}</small></button>`).join('')).join('');
     $('arsL').querySelectorAll('button').forEach((b) => (b.onclick = () => prendre(b.dataset.w))); $('arsenal').classList.add('on'); releaseInput();
   }
@@ -2834,7 +2839,7 @@
     const it = [];
     for (const w of WORDER) {
       const B = WEAP[w];
-      if (!prog.owned.includes(w)) it.push({ g: MAU.CURIEUX.includes(w) ? 'Cabinet de curiosités' : MAU.WEAP[w] ? 'Collection maudite' : 'Armes', w, n: B.name, d: weapDesc(w), p: B.price, buy: () => { const c = sac(prog); prog.owned.push(w); if (c.length < SAC) c.push(w); prog.sac = c; } });
+      if (!prog.owned.includes(w)) it.push({ g: MAU.groupe(w), w, n: B.name, d: weapDesc(w), p: B.price, buy: () => { const c = sac(prog); prog.owned.push(w); if (c.length < SAC) c.push(w); prog.sac = c; } });
       else {
         const l = prog.up[w] || 0;
         if (l < 3) it.push({ g: 'Améliorations', n: B.name + ' niv. ' + (l + 1), d: '+12 % dégâts, +15 % chargeur et réserve, rechargement −8 %', p: [2000, 4000, 7000][l], buy: () => { prog.up[w] = l + 1; } });

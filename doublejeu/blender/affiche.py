@@ -1,4 +1,4 @@
-"""affiche du stand de tir : les six armes du Cabinet de curiosités posées au mur, rendu Cycles
+"""affiche du stand de tir : six armes originales posées au mur, rendu Cycles
 usage : affiche.py <sortie.jpg> [échantillons]"""
 import bpy, sys, os, math
 from mathutils import Matrix, Vector
@@ -21,7 +21,8 @@ tc = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); m
 feutre = mat('feutre', (.010, .045, .032), .95); or_ = mat('or', (.80, .50, .16), .28, 1.)
 # panneau : planches, niches de feutre encadrées de laiton (vue depuis −Y, armes de profil dans le plan XZ)
 for i in range(9): boite((0, .06, -.72 + i * .18), (2.9, .03, .176), bois)
-A = [('crapaud', -.80, .31), ('diva', 0, .31), ('sablier', .80, .31), ('narval', -.80, -.31), ('gramophone', 0, -.31), ('planetaire', .80, -.31)]
+A = [('machine', -.80, .31), ('theiere', 0, .31), ('crapaud', .80, .31), ('bocal', -.80, -.31), ('gramophone', 0, -.31), ('bonsai', .80, -.31)]
+CACHE = dict(crapaud=('bocal', 'vitre_b', 'lucioles'), narval=('defense2',), gramophone=('pile',), planetaire=('noyau2',), machine=('papier2',), theiere=('sucre1', 'sucre2'), bocal=('sac', 'vitre_s', 'alevins', 'tombe'), bonsai=('arrosoir',))
 for k, x, z in A:
     boite((x, .035, z), (.72, .02, .50), feutre)
     for a, b, c, d in ((x, z + .255, .75, .014), (x, z - .255, .75, .014), (x - .367, z, .014, .52), (x + .367, z, .014, .52)): boite((a, .022, b), (c, .03, d), or_, bis=.003)
@@ -31,7 +32,7 @@ for k, x, z in A:
         p = o; loin = False
         while p: loin |= p.name.split('.')[0].startswith('loin'); p = p.parent
         n = o.name.split('.')[0]
-        if o.type == 'MESH' and (loin or n in ('defense2', 'pile', 'noyau2', 'bocal', 'vitre_b', 'lucioles') or any(q.name.split('.')[0] in ('defense2', 'pile', 'noyau2', 'bocal', 'vitre_b', 'lucioles') for q in [o.parent] if q)): o.hide_render = True
+        if o.type == 'MESH' and (loin or n in CACHE.get(k, ()) or any(q.name.split('.')[0] in CACHE.get(k, ()) for q in [o.parent] if q)): o.hide_render = True
         elif o.type == 'MESH':
             keep.append(o)
             if n.startswith('vitre'):
