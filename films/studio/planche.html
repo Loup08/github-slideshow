@@ -1,0 +1,2 @@
+<!doctype html><meta charset=utf-8><title>Planche des tableaux</title><body style="margin:0;background:#111"><canvas id=c width=1620 height=1920 style="width:100%"></canvas><script src=scenes.js></script><script>
+function planche(t){const c=document.getElementById('c').getContext('2d');SCENES.forEach((s,i)=>{const q=document.createElement('canvas');q.width=540;q.height=960;const g=q.getContext('2d');g.scale(1.5,1.5);g.K=1.5;s.f(g,t);c.drawImage(q,(i%5)*324,floor(i/5)*580,318,565)})}planche(1.3)</script>

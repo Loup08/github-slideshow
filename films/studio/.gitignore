@@ -1,0 +1,5 @@
+export/
+*.wav
+sons.json
+voix.json
+__pycache__/

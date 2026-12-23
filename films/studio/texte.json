@@ -1,0 +1,14 @@
+{
+ "vitesse": 1.0,
+ "lignes": [
+  {"id":"l1","apres":0.10,"mots":["Claude","peut","être","ton","studio","d'animation."]},
+  {"id":"l2","apres":0.12,"mots":["Chaque","image","ici","est","dessinée","en","code."]},
+  {"id":"l3","apres":1.05,"mots":["Même","la","musique."]},
+  {"id":"l4","apres":0.35,"mots":["Aquarelle,","estampe,","pixel","art,","vitrail,","tous","les","styles."]},
+  {"id":"l5","apres":0.45,"mots":["Choisis","celui","que","tu","aimes."]},
+  {"id":"l6","apres":0.55,"mots":["Ouvre","Claude","Code","et","donne-lui","ton","sujet."]},
+  {"id":"l7","apres":0.20,"mots":["Claude","prévoit","les","plans,","les","dessine,","ajoute","le","son,"]},
+  {"id":"l8","apres":0.95,"mots":["et","te","rend",["un","un"],["MP4.","ème pé quatre."]]},
+  {"id":"l9","apres":2.4,"mots":["Et","toi,","tu","animes","quoi ?"]}
+ ]
+}
