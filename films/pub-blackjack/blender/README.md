@@ -48,6 +48,7 @@ Vingt-trois plans, 85 s à 24 images par seconde (2 040 images), tout en Blender
 2. `python film.py sculptures matieres jeu images --plan porte --de 0 --a 84 --taille 612,1088 --spp 4` : une tranche d'images ; un deuxième lancement reprend où le premier s'est arrêté. `--argile` rend la version en terre des plans qui se dévoilent.
 3. `--retouche dossier` ne recalcule que les visages dans des images déjà faites, `--zone` un rectangle (`ZONES`), `--fuite` la nuque.
 4. `python stable.py images calme porte:0:84 --r 4` : calme le scintillement en suivant le mouvement d'une image à l'autre (`plan:début:fin:coupes`, les coupes ne se mélangent pas). À passer sur tous les plans avant le montage. `cartesnettes.py` remet ensuite les cartes d'origine dans le plan `jaillit`.
-5. `python son.py son.wav` : la bande-son. `python montage.py calme polices son.wav film.mp4` : dévoilement, titres, assemblage en 1080 × 1920.
+5. Bras et tables : `python collision_releve.py sculptures matieres jeu col --plan donne` relève les gestes et la hauteur des tables ; `python collision.py sculptures col resout donne geante R` (puis `mesure`, `range`) lève la main, plie les doigts et écarte le coude pour que rien ne traverse. Le résultat, `bras.npz`, est appliqué au rendu ; `--bras --retouche dossier` ne recalcule que la zone des bras dans des images déjà faites.
+6. `python son.py son.wav` : la bande-son. `python montage.py calme polices son.wav film.mp4` : dévoilement, titres, assemblage en 1080 × 1920.
 
 Fichiers : `ordre.py` ordre et durée des plans · `plans.py` caméras et jeu · `intro.py` l'ouverture · `perso.py` squelette, mains, expressions · `mains.py` mains · `nef.py` et `salon.py` décor · `matieres.py` matières.
