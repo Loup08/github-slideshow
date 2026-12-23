@@ -2,7 +2,7 @@
 import re
 from outfits import *
 from glb import *
-import rig as RG
+import rig as RG, bras
 
 GUN = {'nox': 'pistol', 'vega': 'pistol', 'g': 'pistol', 'h': 'rifle', 'n': 'rifle', 'q': 'pistol', 'w': 'baton', 'm': 'rifle', 'k': 'pistol', 'B': 'rifle'}
 
@@ -69,7 +69,7 @@ LANCE = ('nox', 'vega', 'h', 'B')
 def anims(G, g, base, nodes, seul=None):
     Cm = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0.]])
     # animations
-    cl = RG.clips(g); keep = lambda n: True
+    arme = next((i for i, n in enumerate(G.j['nodes']) if n.get('name') == 'arme'), None); cl = RG.clips(g); keep = lambda n: True
     if seul: cl = {n: c for n, c in cl.items() if n.startswith(seul)}; G.j['animations'] = [a for a in G.j['animations'] if not a['name'].startswith(seul)]
     else: G.j['animations'] = []
     gk = GUN[base]
@@ -81,7 +81,7 @@ def anims(G, g, base, nodes, seul=None):
                 continue
         if n_ in ('u_shield',) and base != 'q' or n_.endswith('_baton') and base != 'w' or n_ in ('u_carry', 'down') and base not in ('nox', 'vega'):
             continue
-        ts = G.acc(np.linspace(0, dur, len(poses)).astype(np.float32), mm=True); LQ = [p.local() for p in poses]; ch, sm = [], []
+        ar = bras.corps(g, poses, dur, loop) if n_.startswith('u_') else None; ts = G.acc(np.linspace(0, dur, len(poses)).astype(np.float32), mm=True); LQ = [p.local() for p in poses]; ch, sm = [], []
         for b in bones:
             i = RG.IX[b]; Q = np.array([RG.quat(Cm @ RG.unq(l[0][i]) @ Cm.T) for l in LQ])
             for k in range(1, len(Q)):
@@ -90,6 +90,11 @@ def anims(G, g, base, nodes, seul=None):
             sm.append(dict(input=ts, output=G.acc(Q.astype(np.float32)), interpolation='LINEAR')); ch.append(dict(sampler=len(sm) - 1, target=dict(node=nodes[i], path='rotation')))
             if b == 'pelvis':
                 sm.append(dict(input=ts, output=G.acc(yup(np.array([l[1] for l in LQ])).astype(np.float32)), interpolation='LINEAR')); ch.append(dict(sampler=len(sm) - 1, target=dict(node=nodes[i], path='translation')))
+        if ar is not None and arme is not None: # l'arme garde sa visée quand la main se place autrement
+            Q = np.array([RG.quat(Cm @ x @ Cm.T) for x in ar])
+            for k in range(1, len(Q)):
+                if Q[k] @ Q[k - 1] < 0: Q[k] *= -1
+            sm.append(dict(input=ts, output=G.acc(Q.astype(np.float32)), interpolation='LINEAR')); ch.append(dict(sampler=len(sm) - 1, target=dict(node=arme, path='rotation')))
         G.j['animations'].append(dict(name=n_, channels=ch, samplers=sm))
     return cl
 

@@ -16,7 +16,7 @@ def remplace(G, i, data):
         v['byteOffset'] = len(G.b); v['byteLength'] = len(d); G.b += d
 
 
-for key in sys.argv[1:]:
+for key in (sys.argv[1:] if __name__ == '__main__' else ()):
     m = re.match(r'([a-zA-Z]+)(\d?)$', key); base = m.group(1); p = f'{OUT}/char/{key}.glb'; G = load(p); J = G.j
     ac = sorted({q for a in J['animations'] for s in a['samplers'] for q in (s['input'], s['output'])}); a0 = ac[0]; v0 = J['accessors'][a0]['bufferView']
     G.b = G.b[:J['bufferViews'][v0]['byteOffset']]; J['accessors'] = J['accessors'][:a0]; J['bufferViews'] = J['bufferViews'][:v0]

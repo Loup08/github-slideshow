@@ -80,15 +80,17 @@ def narval(m, t):
 
 # ================================================================== LE SABLIER (on le retourne, le temps repart)
 SC = V(0, -.092, .084)
+def _paume(n, d): n = nz(np.array(n, float)); d = nz(np.array(d, float) - n * np.dot(n, d)); return d, np.cross(n, d)
+PSB = _paume([-.45, -.05, -.88], [-.55, -.83, -.05])
 def sablier(m, t):
     h = (V(.004, -.215, -.006), *FORE)
     if m == 'repos': a = t * TAU; return V(0, 0, .0016 * sin(a)), I, h, {'verre': (O, I), 'cadran': (O, ry(-360 * t)), 'gachette': (O, I)}
     if m == 'tir': return O, I, h, {'verre': (V(0, .0015 * bump(t, 0, .2, .4, 1), 0), I), 'cadran': (O, ry(-30 * t))}
-    q = bump(t, 0, .13, .84, .98); cl = bump(t, .635, .655, .67, .74); Wr = rz(-20 * q) @ ry(-18 * q) @ lean(4 * q - 6 * cl); Wp = V(.052, -.010, -.050) * q + V(0, 0, -.010) * cl
+    q = bump(t, 0, .13, .84, .98); cl = bump(t, .635, .655, .67, .74); Wr = rz(-16 * q) @ ry(20 * q) @ lean(6 * q - 6 * cl); Wp = V(-.060, -.020, -.040) * q + V(0, 0, -.010) * cl
     phi = keyed(t, [(0, 0.), (.17, 0.), (.255, 84.)]) if t < .255 else 84 + (540 - 84) * (1 - (1 - np.clip((t - .255) / .385, 0, 1)) ** 2.1); R = lean(-phi)
     hp = lambda a: Wr @ (SC + lean(-a) @ V(.018, .012, .076)) + Wp; fin = Wr @ (SC + V(.018, .010, .080)) + Wp
     c = keyed(t, [(0, Wr @ h[0] + Wp), (.135, hp(0)), (.17, hp(0))]) if t < .17 else hp(phi) if t < .255 else keyed(t, [(.255, hp(84)), (.33, hp(84) + V(.10, .02, .06)), (.52, fin + V(.12, .03, .03)), (.60, fin + V(.01, 0, .05)), (.64, fin), (.70, fin + V(0, 0, -.002)), (.76, fin + V(.03, 0, .03)), (.93, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)])
-    g = bump(t, .03, .12, .74, .90); lh = main(h, g, Wp, Wr, c, nz([-.82, -.52, -.22]), nz([-.50, .74, .45])); return Wp, Wr, lh, {'verre': (O, R), 'cadran': (O, ry(-900 * ss((t - .2) / .5)))}
+    g = bump(t, .03, .12, .74, .90); lh = main(h, g, Wp, Wr, c, *PSB); return Wp, Wr, lh, {'verre': (O, R), 'cadran': (O, ry(-900 * ss((t - .2) / .5)))}
 
 
 # ================================================================== LE GRAMOPHONE (nouvelle pile de disques, manivelle, aiguille)
@@ -120,9 +122,9 @@ def planetaire(m, t):
     h = (V(.004, -.150, -.006), *FORE)
     if m == 'repos': a = t * TAU; return V(0, 0, .0018 * sin(a)), I, h, {'noyau': (V(0, 0, .002 * sin(2 * a)), I), 'noyau2': (CACHE, I), 'levier': (O, I)}
     if m == 'tir': k = bump(t, 0, .10, .25, 1); return O, I, h, {'noyau': (V(0, -.02 * k, 0), I), 'levier': (O, lean(24 * k)), 'noyau2': (CACHE, I)}
-    q = bump(t, 0, .12, .88, .99); ch = bump(t, .56, .585, .60, .68); Wr = rz(-24 * q) @ ry(-14 * q) @ lean(8 * q - 4 * ch); Wp = V(.056, .040, -.016) * q; ce = Wr @ PC + Wp; mn = V(.030, .024, -.004); lat = Wr @ V(1, .1, .1)
+    q = bump(t, 0, .12, .88, .99); ch = bump(t, .56, .585, .60, .68); Wr = rz(-4 * q) @ ry(-14 * q) @ lean(8 * q - 4 * ch); Wp = V(-.010, .040, -.016) * q; ce = Wr @ PC + Wp; mn = V(.030, .024, -.004); lat = Wr @ V(1, .1, .1)
     c = keyed(t, [(0, Wr @ h[0] + Wp), (.10, Wr @ V(.034, .012, .126) + Wp), (.145, Wr @ V(.034, .040, .112) + Wp), (.25, BELT), (.32, BELT), (.44, ce + mn + lat * .15 + V(0, 0, .03)), (.50, ce + mn + lat * .085), (.575, ce + mn + lat * .012), (.615, ce + mn + lat * .02), (.67, ce + lat * .115 + V(0, .02, .05)), (.715, ce + lat * .080 + V(0, .0, .075)), (.765, ce + lat * .090 + V(0, .02, -.075)), (.92, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)])
-    g = bump(t, .03, .10, .78, .92); lh = main(h, g, Wp, Wr, c, nz([-.90, -.40, -.10]), nz([-.30, .25, .90]))
+    g = bump(t, .03, .10, .78, .92); lh = main(h, g, Wp, Wr, c, nz([-.33, -.93, .10]), nz([-.18, -.02, .98]))
     p = {'levier': (O, lean(62 * bump(t, .10, .145, .57, .62))), 'noyau': (O, I)}; p['noyau2'] = (loc(Wp, Wr, c - mn, PC), I) if .29 < t < .585 else (O, I) if t >= .585 else (CACHE, I); return Wp, Wr, lh, p
 
 

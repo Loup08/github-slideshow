@@ -12,6 +12,12 @@ MAG = dict(pistol=V(0, .012, -.085), smg=V(0, -.10, -.10), rifle=V(0, -.11, -.10
 DUR = dict(pistol=1.45, smg=1.6, shotgun=2.2, rifle=1.9, magnum=2.3, lmg=3.6, launcher=2.8)
 
 
+def paume(n, d):
+    """main décrite par ce que regarde la paume (n) et la direction des métacarpes (d) → (d, côté de l'index)"""
+    n = nz(np.array(n, float)); d = nz(np.array(d, float) - n * np.dot(n, d)); return d, np.cross(n, d)
+CHA = paume([-.85, -.10, .50], [-.25, -.75, .60]); LEV = paume([-.80, .05, -.55], [-.25, -.90, .30]); OBUS = paume([-.45, -.10, .88], [-.40, -.90, .20]); CHR = paume([-.75, .20, -.60], [-.45, -.85, .25]); GRE = paume([-.90, .05, -.35], [-.20, -.90, .30])
+
+
 def keyed(t, ks):
     for (t0, a), (t1, b) in zip(ks[:-1], ks[1:]):
         if t <= t1:
@@ -29,8 +35,8 @@ def reload(k, t):
     if k == 'smg':                                             # deux chargeurs scotchés : on tire, on retourne, on enfonce, claque sur le levier
         q = bump(t, 0, .12, .82, .98); cl = bump(t, .84, .865, .88, .93); Wr = rz(-8 * q) @ ry(-26 * q - 5 * cl) @ lean(-16 * q); Wp = V(-.01, .02, .035) * q + V(-.008, 0, -.004) * cl
         dn = keyed(t, [(0, 0.), (.18, 0.), (.29, 1.), (.55, 1.), (.63, .1), (.66, 0.), (1, 0.)]); de = bump(t, .26, .36, .48, .58); to = 180 * ss((t - .30) / .22); m = V(.014, -.100, -.080); T = V(0, .010 * dn, -.150 * dn) + V(.045, .02, .02) * de; parts['chargeur'] = (T, ry(to))
-        g = bump(t, .05, .17, .68, .76); hc = Wr @ (m + T + V(.016, .006, -.004)) + Wp; c = (Wr @ h + Wp) * (1 - g) + hc * g; d = nz(Wr @ d0 * (1 - g) + Wr @ ry(to * .5) @ nz([-.35, -.55, .75]) * g); u = nz(Wr @ u0 * (1 - g) + Wr @ ry(to * .5) @ nz([-.35, -.9, -.4]) * g)
-        rr = bump(t, .73, .82, .90, .98); cr = Wr @ keyed(t, [(0, V(.05, -.10, .15)), (.83, V(.05, -.10, .15)), (.87, V(.030, -.085, .080)), (.91, V(.05, -.06, .03)), (1, V(.05, -.06, .03))]) + Wp; c = c * (1 - rr) + cr * rr; parts['culasse'] = (V(0, .045 * bump(t, .10, .16, .855, .875), 0), I); return Wp, Wr, (c, nz(d * (1 - rr) + Wr @ nz([-.7, -.6, -.1]) * rr), nz(u * (1 - rr) + Wr @ nz([-.3, -.5, .8]) * rr)), parts
+        g = bump(t, .05, .17, .68, .76); hc = Wr @ (m + T + V(.016, .006, -.004)) + Wp; c = (Wr @ h + Wp) * (1 - g) + hc * g; d = nz(Wr @ d0 * (1 - g) + Wr @ ry(to * .5) @ CHA[0] * g); u = nz(Wr @ u0 * (1 - g) + Wr @ ry(to * .5) @ CHA[1] * g)
+        rr = bump(t, .73, .82, .90, .98); cr = Wr @ keyed(t, [(0, V(.05, -.10, .15)), (.83, V(.05, -.10, .15)), (.87, V(.030, -.085, .080)), (.91, V(.05, -.06, .03)), (1, V(.05, -.06, .03))]) + Wp; c = c * (1 - rr) + cr * rr; parts['culasse'] = (V(0, .045 * bump(t, .10, .16, .855, .875), 0), I); return Wp, Wr, (c, nz(d * (1 - rr) + Wr @ LEV[0] * rr), nz(u * (1 - rr) + Wr @ LEV[1] * rr)), parts
     if k in MAG:
         q = bump(t, 0, .14, .80, .98); lift = bump(t, .56, .66, .68, .80)
         Wr = rz(-8 * q) @ ry(-26 * q) @ lean(-20 * q - 5 * lift); Wp = V(-.01, .02, .035) * q + V(0, 0, .012) * lift
@@ -47,12 +53,12 @@ def reload(k, t):
         c0 = Wr @ h + Wp; c = c0 * (1 - g) + hc * g
         # culasse actionnée à la fin (main gauche) ou relâchée (pistolet)
         rack = bump(t, .84, .88, .885, .91); parts['culasse'] = (V(0, .045 * (max(rack, 1. if k == 'pistol' and .10 < t < .76 else 0)), 0), I)
-        d = nz(Wr @ d0 * (1 - g) + Wr @ nz([-.35, -.55, .75]) * g); u = nz(Wr @ u0 * (1 - g) + Wr @ nz([-.35, -.9, -.4]) * g)
+        d = nz(Wr @ d0 * (1 - g) + Wr @ CHA[0] * g); u = nz(Wr @ u0 * (1 - g) + Wr @ CHA[1] * g)
         if k == 'pistol': parts['tour_'] = (V(0, -.040, -.004), lean(-720 * ss((t - .79) / .20)))
         else:
             r = bump(t, .74, .83, .89, .97); cr = Wr @ V(.030, -.09 + .045 * rack, .075) + Wp; 
             if k == 'lmg': cr = cr + V(0, -.02, .085) * bump(t, .885, .90, .99, 1.) - V(0, 0, .055) * co; r = bump(t, .74, .83, .965, 1.)
-            c = c * (1 - r) + cr * r; d = nz(d * (1 - r) + Wr @ nz([-.5, -.8, .1]) * r)
+            c = c * (1 - r) + cr * r; d = nz(d * (1 - r) + Wr @ LEV[0] * r); u = nz(u * (1 - r) + Wr @ LEV[1] * r)
         return Wp, Wr, (c, d, u), parts
     if k == 'shotgun':
         q = bump(t, 0, .12, .80, .92); Wr = rz(-6 * q) @ ry(30 * q) @ lean(-14 * q); Wp = V(-.01, .03, .05) * q
@@ -67,14 +73,14 @@ def reload(k, t):
             e = ss((t - .89) / .10); c = belt * (1 - e) + c0 * e
         else:
             e = ss(t / .10); c = c0 * (1 - e) + belt * e
-        g = bump(t, .06, .16, .90, .98); d = nz(Wr @ d0 * (1 - g) + nz([-.45, -.55, .7]) * g); u = nz(Wr @ u0 * (1 - g) + nz([-.6, -.7, -.3]) * g)
+        g = bump(t, .06, .16, .90, .98); d = nz(Wr @ d0 * (1 - g) + OBUS[0] * g); u = nz(Wr @ u0 * (1 - g) + OBUS[1] * g)
         parts['pompe'] = (V(0, .085 * pump, 0), I); return Wp, Wr, (c, d, u), parts
     if k == 'magnum':
         q = bump(t, 0, .14, .82, .97); o = bump(t, .10, .20, .72, .80); dump = bump(t, .20, .28, .34, .44)
         Wr = rz(-14 * q) @ ry(-18 * q) @ lean(-16 * q - 34 * dump); Wp = V(-.02, .02, .05) * q + V(0, 0, .03) * dump
         cyl = V(.036 * o, 0, -.012 * o); parts['barillet'] = (cyl, ry(-90 * o - 720 * ss((t - .66) / .16))); parts['tour_'] = (V(0, -.045, -.004), lean(-360 * ss((t - .86) / .13))); cc = Wr @ (V(.036, .045, .024)) + Wp; belt = V(.10, .12, -.30); c0 = Wr @ h + Wp
         c = keyed(t, [(0, c0), (.10, Wr @ V(.035, -.03, .02) + Wp), (.34, Wr @ V(.04, -.03, .02) + Wp), (.48, belt), (.62, cc), (.70, cc), (.80, Wr @ V(.035, -.03, .03) + Wp), (.94, c0), (1, c0)])
-        g = bump(t, .04, .12, .82, .93); d = nz(Wr @ d0 * (1 - g) + Wr @ nz([-.7, -.55, .45]) * g); u = nz(Wr @ u0 * (1 - g) + Wr @ nz([-.3, -.6, .75]) * g); return Wp, Wr, (c, d, u), parts
+        g = bump(t, .04, .12, .82, .93); d = nz(Wr @ d0 * (1 - g) + Wr @ CHR[0] * g); u = nz(Wr @ u0 * (1 - g) + Wr @ CHR[1] * g); return Wp, Wr, (c, d, u), parts
     if k == 'launcher':
         q = bump(t, 0, .10, .86, .98); Wr = rz(-10 * q) @ ry(-34 * q) @ lean(-24 * q); Wp = V(-.01, .04, .06) * q; n = 4; u_ = (t - .10) / .74
         port = Wr @ V(.052, -.060, .030) + Wp; belt = V(.14, .10, -.30); c0 = Wr @ h + Wp; tu = 0
@@ -86,7 +92,7 @@ def reload(k, t):
             e = ss((t - .84) / .12); c = belt * (1 - e) + c0 * e; tu = n * 60
         else:
             c = c0
-        g = bump(t, .06, .14, .82, .94); d = nz(Wr @ d0 * (1 - g) + Wr @ nz([-.75, -.6, .3]) * g); u = nz(Wr @ u0 * (1 - g) + Wr @ nz([-.4, -.5, .8]) * g)
+        g = bump(t, .06, .14, .82, .94); d = nz(Wr @ d0 * (1 - g) + Wr @ GRE[0] * g); u = nz(Wr @ u0 * (1 - g) + Wr @ GRE[1] * g)
         parts['barillet'] = (V(0, 0, 0), ry(tu + 1080 * (1 - (1 - np.clip((t - .845) / .155, 0, 1)) ** 2))); return Wp, Wr, (c, d, u), parts
 
 
@@ -105,6 +111,6 @@ CLIPS = {k: dict(reload=(DUR[k], lambda t, k=k: reload(k, t)), tir=({'shotgun': 
 
 import fpmaudit as FM
 CLIPS.update(FM.CLIPS)
-NR = lambda k: 60 if k in FM.ARMES else N
+NR = lambda k: 60 if k in FM.ARMES else max(N, round(DUR.get(k, 0) * 24))
 NT = lambda k: FM.NTIR.get(k, 12)
 CACHES = FM.CACHES

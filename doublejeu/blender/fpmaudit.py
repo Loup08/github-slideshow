@@ -152,9 +152,9 @@ def ruche(m, t):
     def guepes(a, k=1): return {'guepe1': (V(.004 * sin(a), -.05 * (.5 + .5 * sin(a)), .002 * sin(2 * a)) * k, rz(90 * np.cos(a) * .4)), 'guepe2': (V(.0, .035 * sin(a + 2), .022 * sin(a)) * k, rx(50 * sin(a + 1)))}
     if m == 'repos': a = t * TAU; return V(0, 0, .0016 * sin(a)), I, h, {**guepes(a), 'couvercle': (V(0, 0, 0), lean(-1.5 * abs(sin(3 * a)))), 'cadre': (V(0, 0, 0), I), 'cadre2': (CACHE, I)}
     if m == 'tir': k = bump(t, 0, .15, .3, 1); return V(0, 0, 0), I, h, {**guepes(0), 'couvercle': (V(0, 0, 0), lean(-14 * k)), 'cadre2': (CACHE, I)}
-    q = bump(t, 0, .11, .86, .98); Wr = rz(-10 * q) @ ry(-14 * q) @ lean(8 * q - 5 * bump(t, .80, .83, .84, .90)); Wp = V(-.02, .035, .012) * q + V(0, 0, -.014) * bump(t, .80, .83, .84, .90); o = bump(t, .10, .17, .775, .825)
+    q = bump(t, 0, .11, .86, .98); Wr = rz(-8 * q) @ ry(24 * q) @ lean(12 * q - 5 * bump(t, .80, .83, .84, .90)); Wp = V(-.115, .000, .006) * q + V(0, 0, -.014) * bump(t, .80, .83, .84, .90); o = bump(t, .10, .17, .775, .825)
     cou = Wr @ (V(.02, -.045, .140)) + Wp; pr = Wr @ (RK + V(.020, 0, .080)) + Wp
-    c = keyed(t, [(0, Wr @ h[0] + Wp), (.10, cou), (.17, cou + V(.02, .10, .05)), (.22, pr), (.25, pr), (.36, pr + V(.03, .02, .13)), (.46, BELT + V(.06, 0, 0)), (.52, BELT), (.65, pr + V(.02, 0, .12)), (.74, pr), (.78, cou + V(.01, .06, .06)), (.825, cou), (.86, cou), (.95, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .03, .10, .86, .95); lh = main(h, g, Wp, Wr, c, nz([-.66, -.70, -.26]), nz([-.70, .45, .55]))
+    c = keyed(t, [(0, Wr @ h[0] + Wp), (.10, cou), (.17, cou + V(.02, .10, .05)), (.22, pr), (.25, pr), (.36, pr + V(.03, .02, .13)), (.46, BELT + V(.06, 0, 0)), (.52, BELT), (.65, pr + V(.02, 0, .12)), (.74, pr), (.78, cou + V(.01, .06, .06)), (.825, cou), (.86, cou), (.95, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .03, .10, .86, .95); PRU = nz(np.array([-.58, -.10, -.80])); dRU = nz(V(-.42, -.90, .06) - PRU * np.dot(PRU, V(-.42, -.90, .06))); lh = main(h, g, Wp, Wr, c, dRU, np.cross(PRU, dRU))
     x = Wr.T @ (c - Wp) - V(.020, 0, .080) - RK; p = {**guepes(t * 40, 1.3), 'couvercle': (V(0, 0, 0), lean(-108 * o))}
     p['cadre'] = (x if .25 < t else V(0, 0, 0), I) if t < .48 else (CACHE, I); p['cadre2'] = (x if t < .74 else V(0, 0, 0), I) if t > .50 else (CACHE, I); return Wp, Wr, lh, p
 
@@ -227,6 +227,7 @@ NTIR = dict(grenade=1, murene=8, kraken=12, horloger=4, cyclope=2, ruche=8, gloi
 CACHES = dict(murene=['poisson'], kraken=['cartouches', 'douilles'], cyclope=['oeil2'], ruche=['cadre2'], gloire=['briquet', 'capot'], veuve=['cocon'])
 if __name__ == '__main__': import sys; sys.modules['fpmaudit'] = sys.modules['__main__']
 import fpcurio as FC; [d.update(e) for d, e in ((ARMES, FC.ARMES), (DUREE, FC.DUREE), (REPOS, FC.REPOS), (NTIR, FC.NTIR), (CACHES, FC.CACHES))]     # deuxième collection
+import fpinvent as FN; [d.update(e) for d, e in ((ARMES, FN.ARMES), (DUREE, FN.DUREE), (REPOS, FN.REPOS), (NTIR, FN.NTIR), (CACHES, FN.CACHES))]     # troisième collection
 CLIPS = {k: dict(reload=(DUREE[k][0], lambda t, f=f: f('reload', t)), tir=(DUREE[k][1], lambda t, f=f: f('tir', t)), repos=(REPOS[k], lambda t, f=f: f('repos', t))) for k, f in ARMES.items()}
 
 if __name__ == '__main__':          # contrôle : continuité des pistes

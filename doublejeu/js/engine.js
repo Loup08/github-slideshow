@@ -126,7 +126,7 @@
     } catch (e) { console.warn('lumière', key, e.message); }
     const Q = A.q >= 1 ? { px: 6, wx: 6, wy: 9, ray: 40, dir: 3, rebonds: 2 } : { px: 4, wx: 4, wy: 6, ray: 24, dir: 2, rebonds: 2 };
     const r = await new Promise((ok, ko) => {
-      let w; try { w = new Worker('js/lumiere.js?v=5'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
+      let w; try { w = new Worker('js/lumiere.js?v=6'); } catch (e) { ok(DJ.LUM ? DJ.LUM.calcule(D, Q) : null); return; }
       w.onmessage = (e) => { if (e.data.r) { ok(e.data.r); w.terminate(); } else av(e.data.k); }; w.onerror = (e) => { w.terminate(); ko(new Error('lumière : ' + e.message)); }; w.postMessage({ D, Q });
     });
     const s = new Uint16Array(r.sonde.length); for (let i = 0; i < s.length; i++) s[i] = T.DataUtils.toHalfFloat(r.sonde[i]); r.sonde = s; return r;
@@ -270,6 +270,7 @@
     /* halos de lumière dans l'air */
     cones(L);
     for (const e of L.ents) buildEnt(L, e);
+    E.formes(L);
     if (L.feux) L.anim.push((dt) => { for (const f of L.feux) if (Math.random() < dt * 26) DJ.GFX.fxFeu(f); });
     /* visibilité : on ne dessine que les secteurs qu'on peut apercevoir */
     let tv = 0; const dl = [9, 16, 26][A.q] || 16;
@@ -282,7 +283,7 @@
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { if (L.solC[z * W + x] !== 'h' || L.solid[z * W + x] >= 99) continue;
       for (let i = 0; i < N; i++) { const px = (x + R()) * CELL, pz = (z + R()) * CELL, a = R() * 6.283, h = 0.05 + R() * R() * 0.17, w = 0.008 + R() * 0.007, l = (R() - 0.3) * h * 0.9, ca = Math.cos(a), sa = Math.sin(a), k = 0.6 + R() * 0.7, j = R() * 0.5; p.push(px - ca * w, 0, pz - sa * w, px + ca * w, 0, pz + sa * w, px - sa * l, h, pz + ca * l); for (let q = 0; q < 3; q++) { n.push(ca * 0.2, 0.96, sa * 0.2); const t = q === 2 ? 1 : 0.35; c.push((0.09 + j * 0.10) * k * t, (0.19 + j * 0.05) * k * t, 0.045 * k * t); } } }
     if (!p.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeBoundingSphere();
-    const ix = []; for (let i = 0; i < p.length / 3; i += 3) ix.push(i, i + 1, i + 2, i, i + 2, i + 1); g.setIndex(ix); const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMap: DJ.GFX.env }); A.patche(m, {}); L.group.add(new T.Mesh(g, m));
+    const ix = []; for (let i = 0; i < p.length / 3; i += 3) ix.push(i, i + 1, i + 2, i, i + 2, i + 1); g.setIndex(ix); const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMap: DJ.GFX.env }); A.patche(m, {}); const q = new T.Mesh(g, m); q.userData.passe = true; L.group.add(q);
   }
   const _vu = new Set();
   function visibles(L, asm) {
@@ -453,12 +454,29 @@
     if (d2 > r * r) return -1;
     return tca - Math.sqrt(r * r - d2);
   }
-  function los(L, ax, ay, az, bx, by, bz) {
+  // Tir et regard : la vraie forme de ce qu'on voit (js/rayon.js). La grille ci-dessus ne sert plus qu'aux déplacements et à la lumière.
+  const BLOQUE = new Set(['door', 'switch', 'term', 'keypad', 'clue', 'barrel', 'supply', 'fake', 'cam', 'deco']);
+  E.formes = function (L, fixes) {
+    const nu = new Set([L.asm && L.asm.grp && L.asm.grp.size ? [...L.asm.grp.values()][0].parent : null, ...L.ents.map((e) => e.mesh)]);
+    if (!fixes) { fixes = []; L.group.updateMatrixWorld(true); const va = (o) => { if (nu.has(o)) return; const g = o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry, m = o.material; if (g && !o.userData.passe && !m.isShaderMaterial && !m.transparent && m.side !== T.BackSide && m.blending !== T.AdditiveBlending) { const q = g.attributes.position; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 400) { let p = q.array; if (!o.matrixWorld.equals(ID4)) { p = new Float32Array(q.count * 3); const v = new T.Vector3(); for (let i = 0; i < q.count; i++) v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld).toArray(p, i * 3); } fixes.push({ pos: p, pas: 3, ix: g.index ? g.index.array : Uint32Array.from({ length: q.count }, (_, i) => i) }); } } for (const c of o.children) va(c); }; va(L.group); }
+    L.formes = DJ.RAYON.lieu(fixes, L.asm ? L.asm.tout : []); L.asm.tout = []; L.entB = (x, z) => { if (x < 0 || z < 0 || x >= L.W || z >= L.H) return null; const e = L.entDe(x, z); return e && !e.gone && e.mesh && e.mesh.visible && (BLOQUE.has(e.t) || e.container === 'sarcophagus' || e.model === 'diamond') ? e.mesh : null; };
+  };
+  const ID4 = new T.Matrix4();
+  E.tir = function (L, ox, oy, oz, dx, dy, dz, maxD) {
+    if (!L.formes) return rayWorld(L, ox, oy, oz, dx, dy, dz, maxD);
+    let t = DJ.RAYON.tire(L.formes, ox, oy, oz, dx, dy, dz, maxD, L.libre ? null : L.entB); const h = DJ.RAYON.H;
+    if (t < maxD) { hitN.x = h.x; hitN.y = h.y; hitN.z = h.z; } else hitN.x = hitN.y = hitN.z = 0;
+    if (!L.libre && dy < -1e-6 && -oy / dy < t) { const u = -oy / dy, i = Math.floor((ox + dx * u) / CELL), j = Math.floor((oz + dz * u) / CELL), c = i < 0 || j < 0 || i >= L.W || j >= L.H ? null : L.defOf(L.ch(i, j)); if (!c || !c.void) { t = u; hitN.x = hitN.z = 0; hitN.y = 1; } }
+    return t;
+  };
+  const vers = (f) => function (L, ax, ay, az, bx, by, bz) {
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     const d = Math.hypot(dx, dy, dz);
     if (d < 0.01) return true;
-    return rayWorld(L, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
-  }
+    return f(L, ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
+  };
+  const los = vers((L, ...a) => (L.feuillage && L.feuillage(...a) ? 0 : E.tir(L, ...a))); // regard
+  E.passage = vers(rayWorld); // peut-on marcher tout droit ?
   // plus court chemin (BFS 8 directions). fly : passe au-dessus des objets bas
   function path(L, sx, sz, tx, tz, maxN = 2200, fly) {
     const W = L.W, H = L.H;

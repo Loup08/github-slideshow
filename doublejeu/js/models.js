@@ -76,7 +76,7 @@
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
     for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
-    if (!PIECES) L.push(fetch('assets/fp.json?v=5').then((r) => r.json()).then((j) => { PIECES = j; }));
+    if (!PIECES) L.push(fetch('assets/fp.json?v=6').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
   };
   function prepare(g) { g.scene.traverse((o) => { if (o.isMesh) { o.geometry.userData.partage = true; const t = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (t[k]) t[k].anisotropy = 4; } }); }
@@ -229,13 +229,33 @@
   MD.monde = { value: new T.Matrix4() };
   const _p0 = new T.Vector3(), _p1 = new T.Vector3(), _q0 = new T.Quaternion(), _q1 = new T.Quaternion();
   function piste(P, k, o) { const n = P.length - 1, x = Math.max(0, Math.min(1, k)) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, a = P[i], b = P[i + 1]; _p0.fromArray(a); _p1.fromArray(b); _q0.fromArray(a, 3); _q1.fromArray(b, 3); if (_q0.dot(_q1) < 0) _q1.set(-_q1.x, -_q1.y, -_q1.z, -_q1.w); o.position.copy(_p0.lerp(_p1, f)); o.quaternion.copy(_q0.slerp(_q1, f)); if (o.userData.b0) o.position.add(o.userData.b0); }
+  /* le bras suit l'anatomie : la torsion de la main se répartit dans l'avant-bras, le poignet plie en arrondi, les doigts s'ouvrent et se referment */
+  const DOIGTS = ['index', 'middle', 'ring', 'pinky', 'thumb'], _rel = new T.Quaternion(), _tw = new T.Quaternion(), UN = new T.Quaternion();
+  function bras(b) {
+    const n = {}; b.traverse((o) => { if (o.name) n[o.name] = o; }); if (!n.poignet_l) return null; const B = { ep: n.epaule_l, epd: null, c: [] };
+    for (const s of ['l', 'r']) { const ax = new T.Vector3().fromArray(n['poignet_' + s].userData.axe), d = []; DOIGTS.forEach((f, i) => { for (let j = 1; j < 4; j++) { const o = n[f + j + '_' + s]; d.push({ o, i, ou: new T.Quaternion().fromArray(o.userData.o), fe: new T.Quaternion().fromArray(o.userData.f) }); } }); B.c.push({ s, ax, d, hu: n['upperarm_' + s], av: n['lowerarm_' + s], ma: n['hand_' + s], t1: n['tors1_' + s], t2: n['tors2_' + s], po: n['poignet_' + s] }); }
+    let sk = null; b.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; }); const pos = (o) => { const m = sk.boneInverses[sk.bones.indexOf(o)].elements; return new T.Vector3(-m[12], -m[13], -m[14]); };
+    if (B.ep) { const h = pos(n.upperarm_l); B.epd = pos(B.ep).sub(h).addScaledVector(pos(n.lowerarm_l).sub(h).normalize(), -0.35); }
+    return B;
+  }
+  function articule(B, M, k) {
+    for (const c of B.c) {
+      _rel.copy(c.av.quaternion).conjugate().multiply(c.ma.quaternion); const a = 2 * Math.atan2(_rel.x * c.ax.x + _rel.y * c.ax.y + _rel.z * c.ax.z, _rel.w), t = a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
+      c.t1.quaternion.copy(c.av.quaternion).multiply(_tw.setFromAxisAngle(c.ax, t / 2)); c.t2.quaternion.copy(c.av.quaternion).multiply(_tw.setFromAxisAngle(c.ax, t)); c.t1.position.copy(c.av.position); c.t2.position.copy(c.av.position);
+      c.po.position.copy(c.ma.position); c.po.quaternion.copy(c.t2.quaternion).slerp(c.ma.quaternion, 0.5);
+      if (!M) continue; const n = M.length - 1, x = Math.max(0, Math.min(1, k)) * n, i = Math.max(0, Math.min(n - 1, Math.floor(x))), f = x - i, i1 = Math.min(n, i + 1), g = c.s === 'l' ? 0 : 5;
+      for (const d of c.d) { const v = (M[i][g + d.i] * (1 - f) + M[i1][g + d.i] * f) / 100; d.o.quaternion.slerpQuaternions(UN, v < 0 ? d.ou : d.fe, Math.min(1, Math.abs(v))); }
+    }
+    // la manche gauche se prolonge derrière l'épaule, hors de l'écran
+    if (B.ep) { const h = B.c[0]; B.ep.quaternion.copy(h.hu.quaternion); B.ep.position.copy(B.epd).applyQuaternion(h.hu.quaternion).add(h.hu.position); }
+  }
   MD.viewGun = function (kind, look) {
     const g = new T.Group(), w = arme(kind, MD.monde), P = PIECES[kind], corps = new T.Group(); g.add(corps); corps.add(w); const lo = noeud(w, 'loin'); if (lo) lo.visible = false; w.traverse((o) => { o.frustumCulled = false; });
     const pi = {}; for (const c in P) if (P[c].p) for (const n in P[c].p) if (n !== 'arme' && !pi[n]) { const o = noeud(w, n); if (o) { o.userData.b0 = o.position.clone(); pi[n] = o; } }
     const u = (g.userData = { muzzle: noeud(w, 'bouche') || w, viseur: noeud(w, 'viseur'), ejection: noeud(w, 'ejection'), corps, pi, P, t: 9 });
     if (FP[look]) {
-      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.42); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
-      u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
+      const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.62); mt[n].envMapIntensity = 0.75; } } o.material = mt[n]; o.frustumCulled = false; } });
+      u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0); u.br = bras(b); u.mb = /vega/.test(look) ? 'vega' : 'nox';
     }
     if (u.viseur) { piste(P.reload.p.arme, 0, corps); g.updateMatrixWorld(true); u.v0 = u.viseur.getWorldPosition(new T.Vector3()); }
     return g;
@@ -248,7 +268,7 @@
     piste(P[c].p.arme, k, u.corps); for (const n in u.pi) if (P[c].p[n]) piste(P[c].p[n], k, u.pi[n]); else { u.pi[n].position.copy(u.pi[n].userData.b0); u.pi[n].quaternion.identity(); }
     if (u.fu > 0) { u.fu = Math.max(0, u.fu - dt / (c === 'tir' ? 0.04 : 0.12)); const f = u.fu * u.fu * (3 - 2 * u.fu); for (const o of [u.corps, ...Object.values(u.pi)]) { const d = o.userData; if (d.p1.distanceToSquared(o.position) < 0.25 && Math.abs(d.q1.dot(o.quaternion)) > 0.25) { o.position.lerp(d.p1, f); o.quaternion.slerp(d.q1, f); } } }
     if (P.caches) for (const n of P.caches) if (u.pi[n]) u.pi[n].visible = c === 'reload' && !!rel;
-    if (u.mix) { const ca = c === 'repos' ? 'reload' : c, ka = c === 'repos' ? 0 : k; for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === ca ? 1 : 0); a.time = Math.min(ka, 0.9995) * a.getClip().duration; } u.mix.update(0); }
+    if (u.mix) { const ca = c === 'repos' ? 'reload' : c, ka = c === 'repos' ? 0 : k; for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === ca ? 1 : 0); a.time = Math.min(ka, 0.9995) * a.getClip().duration; } u.mix.update(0); if (u.br) articule(u.br, P[c].m[u.mb] || P[c].m.nox, k); }
   };
 
   // version légère d'une arme, seule (grenade en vol, grenade dans la main d'un personnage)

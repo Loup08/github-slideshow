@@ -20,10 +20,27 @@ python blender/lisse.py village
 ## Armes originales
 
 - Collection maudite : modèles `blender/maudites.py`, gestes `blender/fpmaudit.py`, effets et sons `js/maudites.js`
-- Cabinet de curiosités (Crapaud, Diva, Narval, Sablier, Gramophone, Planétaire) : modèles `blender/curiosites.py`, gestes `blender/fpcurio.py` (ajoutés aux bras par `blender/fpajoute.py`), effets et sons `js/curiosites.js`
+- Cabinet de curiosités (Crapaud, Diva, Narval, Sablier, Gramophone, Planétaire) : modèles `blender/curiosites.py`, gestes `blender/fpcurio.py`, effets et sons `js/curiosites.js`
+- Atelier impossible (Machine à écrire, Théière, Bonsaï, Bocal) : modèles `blender/inventions.py`, gestes `blender/fpinvent.py`, effets et sons `js/inventions.js`
 - Vignettes de la boutique : `python blender/vignettes.py <arme>…` ; image du stand de tir : `python blender/affiche.py img/m_stand.jpg 90`
 
 Le stand de tir (`PROC.stand` dans `js/procgen.js`) permet d'essayer toutes les armes sans les acheter.
+
+## Bras en vue subjective
+
+Les gestes sont résolus avec l'anatomie du bras (`blender/bras.py` : poignet dans ses limites réelles) et le contact sur les vrais maillages (`blender/contact.py` : la paume reste hors de l'arme, chaque doigt se ferme jusqu'à toucher). Après avoir changé un geste ou un modèle d'arme :
+
+```
+python blender/fpgestes.py calcul nox <arme>…        # puis la même chose avec vega
+python blender/fppieces.py                           # pièces mobiles des armes
+python blender/fpgestes.py ecrit <arme,arme…|tout> fp_nox fp_nox1 fp_nox2 fp_vega fp_vega1 fp_vega2
+```
+
+`fparticule.py` (os des doigts et du poignet) et `fpgants.py` (cuir) ne servent qu'une fois, sur des bras tout juste refaits par `fparms.py`. `reanim.py` refait les animations des personnages vus de l'extérieur sans recuire leurs textures.
+
+## Tirs et regards
+
+`js/rayon.js` arrête les balles, les projectiles, les grenades et le regard des gardes sur les vrais triangles du décor (`E.tir`, `E.los`). La grille de 2,5 m (`E.rayWorld`) ne sert plus qu'aux déplacements et à la lumière. Les balles traversent les feuillages et les vitres des meubles, pas les grands vitrages.
 
 À chaque publication, augmenter `DJ.VERSION` dans `js/game.js` et tous les `?v=` : deux joueurs dont les versions diffèrent sont prévenus.
 

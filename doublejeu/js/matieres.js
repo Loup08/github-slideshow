@@ -4,7 +4,7 @@
   const DJ = (window.DJ = window.DJ || {});
   const T = THREE;
   const A = (DJ.A = { inf: null, q: 1, pret: false });
-  const V = '?v=5';
+  const V = '?v=6';
   const vide = (r, g, b, a = 255, srgb) => { const t = new T.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   /* ---------------------------------------------------------------- éclairage commun à tous les matériaux */
@@ -272,12 +272,12 @@
   A.boite = (n) => { const o = OBJ[n]; if (o.bb) return o.bb; const b = new T.Box3(), v = new T.Vector3(); for (const k in o.b) { const p = o.b[k].p; for (let i = 0; i < p.length; i += 3) b.expandByPoint(v.set(p[i], p[i + 1], p[i + 2])); } return (o.bb = b); };
 
   /* assemblage du décor fixe : tout est fusionné par matériau et par secteur ; version légère au loin */
-  A.Assemblage = function (pas = 15) { this.pas = pas; this.S = new Map(); };
+  A.Assemblage = function (pas = 15) { this.pas = pas; this.S = new Map(); this.tout = []; };
   A.Assemblage.prototype.pose = function (n, x, y, z, ry = 0, s = 1, teinte = null, sec) {
     const o = OBJ[n]; if (!o) { console.warn('objet absent', n); return; }
     const k = sec || Math.floor(x / this.pas) + '_' + Math.floor(z / this.pas); let S = this.S.get(k); if (!S) this.S.set(k, (S = []));
     const sx = Array.isArray(s) ? s[0] : s, sy = Array.isArray(s) ? s[1] : s, sz = Array.isArray(s) ? s[2] : s;
-    S.push([n, x, y, z, ry, sx, sy, sz, teinte ? new T.Color(teinte) : null]);
+    S.push([n, x, y, z, ry, sx, sy, sz, teinte ? new T.Color(teinte) : null]); this.tout.push([n, x, y, z, ry, [sx, sy, sz], sec === 'fond']);
   };
   function fusionne(L, loin) {
     const R = {};

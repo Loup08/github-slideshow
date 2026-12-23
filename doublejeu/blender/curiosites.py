@@ -364,7 +364,7 @@ def vue(k, t=None):
     reset(); r_ = ALL_C[k](); P, pts, _, pv = r_[:4]; O = {}; n = 0; cl = FM.CLIPS[k]['reload' if t is not None else 'repos'][1](t or 0.); Wp, Wr, lh, T = cl; W0 = Matrix.Translation(Vector(Wp)) @ Matrix(np.array(Wr).tolist()).to_4x4()
     for a, L in P.items():
         for o in L: shade(o)
-        q = O[a] = join(L, a); n += tris(q); d, R = T.get(a, (np.zeros(3), np.eye(3))); par = {'vitre_v': 'verre', 'sable_h': 'verre', 'sable_b': 'verre', 'filet': 'verre'}.get(a); p = Vector(pv.get(a, (0, 0, 0)))
+        q = O[a] = join(L, a); n += tris(q); d, R = T.get(a, (np.zeros(3), np.eye(3))); par = {'vitre_v': 'verre', 'sable_h': 'verre', 'sable_b': 'verre', 'filet': 'verre'}.get(a); par = par if par in T else None; p = Vector(pv.get(a, (0, 0, 0)))
         if par: d, R = T[par]; p = Vector(pv[par])
         M = Matrix.Translation(Vector(d) + p) @ Matrix(np.array(R).tolist()).to_4x4() @ Matrix.Translation(-p); q.data.transform(W0 @ M)
         if a.startswith('vitre'): q.hide_render = True

@@ -45,10 +45,11 @@
   function prepare(u, g, w) {
     const s = (u.sup = {}), D = PIECES[w]; for (const n of D.n) { const o = DJ.MD.noeud(g, n); if (o) { s[n] = o; o.userData.s0 = o.scale.clone(); } }
     for (const o of Object.values(u.pi)) reposer(o); g.updateMatrixWorld(true); for (const n in D.sur) { const p = u.pi[D.sur[n]] || s[D.sur[n]]; if (s[n] && p) p.attach(s[n]); }
-    for (const n of ['vitre_v', 'vitre_b']) { const o = s[n] || u.pi[n]; if (o) o.traverse((q) => { if (q.isMesh) { q.material = vM || (vM = verreM()); q.renderOrder = 6; } }); }
+    for (const n of ['vitre_v', 'vitre_b', 'vitre_s']) { const o = s[n] || u.pi[n]; if (o) o.traverse((q) => { if (q.isMesh) { q.material = vM || (vM = verreM()); q.renderOrder = 6; } }); }
     u.k = {}; u.an = [0.3, 1.2, 2.2]; u.om = 1; u.orb = 0;
   }
   const doux = (u, n, c, dt, v = 14) => (u.k[n] = u.k[n] == null ? c : u.k[n] + (c - u.k[n]) * Math.min(1, dt * v));
+  M.outils = { PIECES, prepare, doux };
   const anime0 = M.anime;
   M.anime = function (g, w, a, m, rel, dt, viseK) {
     if (!PIECES[w]) return anime0(g, w, a, m, rel, dt, viseK);
