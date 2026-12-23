@@ -121,8 +121,9 @@ def smg():
     b += screws([(.070, .030), (-.020, .030), (-.150, .030), (-.120, .062)], S_, .0036, .0217) + [box((.046, .060, .018), (0, -.070, .054), S_), turn([(0, .006), (.004, .006), (.004, .0045)], S_, 12, 'x', (.022, .030, .034)), box((.006, .016, .005), (-.026, .030, .034), S_, (20, 0, 0))]
     b += reddot(-.010, .0865, NOIR())
     sl = [box((.012, .012, .008), (-.027, -.130, .066), S_), turn([(-.038, .0055), (-.024, .0060)], S_, 12, 'x', (0, -.130, .066)), box((.003, .070, .006), (-.0225, -.120, .066), S_)]
-    mg = mag_box(-.083, .000, .165, .024, .040, S_, 4, 14, 7)
-    return dict(corps=b, culasse=sl, chargeur=mg), dict(bouche=(0, -.385, .050), ejection=(.024, -.07, .056), viseur=(0, 0, .1165)), 'rifle'
+    mg = mag_box(-.083, .000, .165, .024, .040, S_, 4, 14, 7); pm = (.0140, -.100, -.080)
+    mg += [dup(o, (0, 0, 0), (0, 180, 0), 1., pm) for o in mg] + [box((.056, .050, .034), (.0140, -.092, -.080), smart('a_scotch', 0x8a8478, 0x6a645a, vs=30, rough=.45, wear=.4, dirt=.5, grain=.0003), (-10, 0, 0), .003)]          # deux chargeurs tête-bêche, scotchés
+    return dict(corps=b, culasse=sl, chargeur=mg), dict(bouche=(0, -.385, .050), ejection=(.024, -.07, .056), viseur=(0, 0, .1165)), 'rifle', dict(chargeur=pm)
 
 
 def rifle():
@@ -263,7 +264,7 @@ ALL = dict(pistol=pistol, smg=smg, rifle=rifle, shotgun=shotgun, magnum=magnum, 
 
 def run(k, S=1024):
     reset(); bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 1
-    parts, pts, kind = ALL[k](); O = {}
+    r_ = ALL[k](); parts, pts, kind = r_[:3]; piv_ = r_[3] if len(r_) > 3 else {}; O = {}; import fpmaudit; hors = fpmaudit.CACHES.get(k, [])
     for n, L in parts.items():
         for o in L:
             shade(o)
@@ -271,12 +272,12 @@ def run(k, S=1024):
     objs = list(O.values()); pack(objs, .003); log(k, 'tris', {n: tris(o) for n, o in O.items()})
     A = bake_self(objs, S, 10); F = write_tex(A, 'w_' + k); log('cuit %.2f' % A['mask'].mean())
     # version 3e personne (allégée)
-    lo = join_copy(objs, 'loin'); tgt = 1400
+    lo = join_copy([o for n, o in O.items() if n not in hors], 'loin'); tgt = 1400
     if tris(lo) > tgt:
         mod(lo, 'DECIMATE', ratio=tgt / tris(lo))
     p = Pack(F, 'arme'); r = p.empty('arme'); 
     for n, o in O.items():
-        piv = dict(barillet=(0, 0, .036 if k == 'magnum' else .046)).get(n, (0, 0, 0)); p.obj(n, o, r, piv)
+        piv = piv_.get(n) or dict(barillet=(0, 0, .036 if k == 'magnum' else .046)).get(n, (0, 0, 0)); p.obj(n, o, r, piv)
     p.obj('loin', lo, r)
     for n, c in pts.items():
         p.empty(n, r, c)
@@ -295,7 +296,8 @@ def run(k, S=1024):
     for l in bpy.data.objects:
         if l.type == 'LIGHT':
             l.location *= .28; l.data.size *= .28
-    b = np.array([v.co for o in objs for v in o.data.vertices]); c = (b.min(0) + b.max(0)) / 2; L = np.ptp(b[:, 1])
+    for n in hors: O[n].hide_render = True
+    objs = [o for n, o in O.items() if n not in hors]; b = np.array([v.co for o in objs for v in o.data.vertices]); c = (b.min(0) + b.max(0)) / 2; L = np.ptp(b[:, 1])
     shot(SCR + f'/w_{k}.png', (-.75 * max(L, .35), c[1] + .55 * max(L, .35), c[2] + .35 * max(L, .35)), tuple(c), lens=42, res=(720, 420), samples=14); log('ok')
 
 

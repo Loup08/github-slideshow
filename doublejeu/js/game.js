@@ -50,6 +50,8 @@
     lmg: { name: 'Mitrailleuse lourde', dmg: 23, rpm: 760, mag: 80, res: 240, spread: 0.04, reload: 3.6, noise: 28, pellets: 1, kick: 0.008, price: 12000, slow: 0.86 },
     launcher: { name: 'Lance-grenades', dmg: 0, rpm: 70, mag: 4, res: 12, spread: 0.004, reload: 2.8, noise: 30, pellets: 1, kick: 0.05, price: 15000, proj: true },
   };
+  // visée : champ de vision, distance de l'œil à l'organe de visée
+  const VISE = { pistol: [58, .30], smg: [54, .25], shotgun: [60, .30], rifle: [42, .24], magnum: [48, .34], lmg: [48, .27], launcher: [58, .30] };
   const GROS = { shotgun: 1, magnum: 1, launcher: 1, sniper: 1 }; // calibres qui arrachent
   const WORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher'];
   const wstat = (w) => {
@@ -1433,7 +1435,7 @@
     // aide à la visée (tactile) : légère correction vers une cible proche du réticule
     let assist = null;
     if (isTouch) {
-      let best = 0.075;
+      let best = 0.075 * (1 - 0.45 * (P.vk || 0));
       for (const e of enemies) {
         if (e.dead || e.friendly) continue;
         const v = hitVolumes(e)[e.K.veh ? 1 : 1] || hitVolumes(e)[0];
@@ -1445,7 +1447,7 @@
       }
       if (assist) _d.lerp(assist, 0.75).normalize();
     }
-    const spread = B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5) * (isTouch ? 0.8 : 1);
+    const vk = P.vk || 0, spread = B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78));
     if (B.proj) {
       const v = [_d.x * 26, _d.y * 26 + 2.5, _d.z * 26];
       req({ t: 'nade', impact: true, p: [+_o.x.toFixed(2), +(_o.y - 0.15).toFixed(2), +_o.z.toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
@@ -1535,7 +1537,7 @@
     if (g && g.userData.muzzle) { g.userData.muzzle.getWorldPosition(mflash.position); }
     P.kick = Math.min(1, P.kick + 0.5);
     P.recoil = Math.min(0.3, P.recoil + B.kick);
-    P.pitch = clamp(P.pitch + B.kick * (isTouch ? 0.4 : 0.8), -1.45, 1.45);
+    P.pitch = clamp(P.pitch + B.kick * (isTouch ? 0.4 : 0.8) * (1 - 0.35 * (P.vk || 0)), -1.45, 1.45);
     P.yaw += (Math.random() - 0.5) * B.kick * 0.5;
     GFX.shake(B.kick * 2.5);
     if (P.lastShot) net.connected && net.send({ t: 'shot', w, a: P.lastShot.map((v) => +v.toFixed(2)) });
@@ -1547,9 +1549,20 @@
     P.reloadT = s.reload; P.reloadMax = s.reload;
     AU.reload(s.reload);
   }
+  // visée (clic droit maintenu, ou bouton VISER : un appui pour viser, un appui pour quitter)
+  let vise = false;
+  function viser(on) { vise = !!on; const b = $('bVise'); if (b) b.classList.toggle('on', vise); }
+  const viseOk = () => vise && P && !P.down && !P.out && !P.holding && P.reloadT <= 0 && !(P.takeT > 0) && P.swapT <= 0.1 && !modalOpen();
+  const zoomSens = () => (P && P.vk ? Math.tan((camera.fov * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360) * (1 - P.vk * 0.1) : 1);
+  const FOV = 74, VFOV = 58;
+  function majVise(dt) {
+    const k0 = P.vk || 0, V = VISE[P.w] || VISE.pistol, ok = viseOk(); P.va = clamp((P.va || 0) + (ok ? dt : -dt) * (WEAP[P.w].slow ? 4 : 6), 0, 1); const k = (P.vk = P.va * P.va * (3 - 2 * P.va));
+    if (k !== k0 || P.vf !== V[0]) { P.vf = V[0]; camera.fov = FOV + (V[0] - FOV) * k; camera.updateProjectionMatrix(); vCam.fov = VFOV - 14 * k; vCam.updateProjectionMatrix(); $('xh').style.opacity = k > 0.35 ? 0 : 1; }
+    return k;
+  }
   function switchWeapon(w) {
     if (!P || !P.owned.includes(w) || P.w === w) return;
-    P.w = w; P.reloadT = 0; P.swapT = 0.32;
+    P.w = w; P.reloadT = 0; P.swapT = 0.32; viser(false);
     for (const k in guns) guns[k].visible = k === w;
     AU.swap();
   }
@@ -1707,19 +1720,20 @@
     }
   });
   addEventListener('keyup', (ev) => { keys[ev.code] = false; if (ev.code === 'KeyE' || ev.code === 'KeyF') useUp(); });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; useUp(); });
+  addEventListener('blur', () => { viser(false); for (const k in keys) keys[k] = false; fireHeld = false; useUp(); });
   canvas.addEventListener('mousedown', (ev) => {
     if (G.state !== 'play' || isTouch) return;
     if (document.pointerLockElement !== canvas) { canvas.requestPointerLock && canvas.requestPointerLock(); return; }
     if (ev.button === 0) fireHeld = true;
-    if (ev.button === 2) doPing();
+    if (ev.button === 2) viser(true);
+    if (ev.button === 1) { ev.preventDefault(); doPing(); }
   });
-  addEventListener('mouseup', (ev) => { if (ev.button === 0) fireHeld = false; });
+  addEventListener('mouseup', (ev) => { if (ev.button === 0) fireHeld = false; if (ev.button === 2) viser(false); });
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
   addEventListener('wheel', (ev) => { if (G.state === 'play' && P && !G.paused) cycleWeapon(ev.deltaY > 0 ? 1 : -1); });
   addEventListener('mousemove', (ev) => {
     if (document.pointerLockElement !== canvas || !P || G.paused) return;
-    const k = 0.0022 * prog.sens;
+    const k = 0.0022 * prog.sens * zoomSens();
     P.yaw -= ev.movementX * k; P.pitch = clamp(P.pitch - ev.movementY * k, -1.45, 1.45);
   });
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas && G.state === 'play' && !G.paused && !modalOpen() && !isTouch) togglePause(true); });
@@ -1756,7 +1770,7 @@
   tz.addEventListener('touchend', tend); tz.addEventListener('touchcancel', tend);
   function lookDrag(dx, dy) {
     if (!P) return;
-    const k = 0.0058 * prog.sens * (fireHeld ? 0.8 : 1);
+    const k = 0.0058 * prog.sens * (fireHeld ? 0.8 : 1) * zoomSens();
     P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k * 0.85, -1.45, 1.45);
   }
   function showJoy(on) {
@@ -1786,6 +1800,7 @@
   tbtn('bFire', () => (fireHeld = true), () => (fireHeld = false), lookDrag);
   tbtn('bUse', useDown, useUp);
   tbtn('bReload', startReload);
+  tbtn('bVise', () => viser(!vise), () => viser(vise), lookDrag);
   tbtn('bSwap', () => cycleWeapon(1));
   tbtn('bNade', throwGrenade);
   tbtn('bAb', useAbility);
@@ -1835,9 +1850,9 @@
     }
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding;
+    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding && !viseOk();
     const rage = P.abT > 0 && P.ab === 1;
-    let spd = 4.4 * (run ? 1.5 : 1) * (P.bag && !rage && P.ab !== 1 ? 0.72 : 1) * (WEAP[P.w].slow || 1) * (P.holding ? 0.25 : 1);
+    let spd = 4.4 * (run ? 1.5 : 1) * (P.bag && !rage && P.ab !== 1 ? 0.72 : 1) * (WEAP[P.w].slow || 1) * (P.holding ? 0.25 : 1) * (1 - 0.42 * (P.vk || 0));
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
     const tvx = (mx * c + mz * s) * spd, tvz = (-mx * s + mz * c) * spd;
     const acc = Math.min(1, dt * 11);
@@ -1896,6 +1911,12 @@
       vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03, -0.37 + P.kick * 0.045);
       vGun.rotation.set(P.kick * 0.05 - rk * 0.28 - sw * 0.5, rk * 0.55, rk * 0.12 + P.swayX * 2);
       for (const k in guns) if (guns[k].visible !== (guns[k] === g)) guns[k].visible = guns[k] === g;
+      const vk = majVise(dt), V = VISE[P.w] || VISE.pistol, vp = g.userData.viseur;
+      if (vk > 0 && vp) { // le guidon vient se placer pile au centre de l'écran
+        const v = g.userData.v0, q = 1 - vk, br = Math.sin(now() * 1.3) * 0.0006;
+        vGun.position.set(vGun.position.x * q + (-v.x + bobX * 0.18) * vk, vGun.position.y * q + (-v.y - bobY * 0.18 + br) * vk, vGun.position.z * q + (-V[1] - v.z + P.kick * 0.03) * vk);
+        vGun.rotation.set(vGun.rotation.x * q + P.kick * 0.012 * vk, vGun.rotation.y * q, vGun.rotation.z * q);
+      }
       MD.animGun(g, dt, P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0);
       g.visible = true;
     }
@@ -2251,11 +2272,11 @@
     const on = $('pause').classList.contains('on');
     if (on && force !== true) { $('pause').classList.remove('on'); G.paused = false; return; }
     if (on) return;
-    $('sens').value = prog.sens; $('qual').value = prog.quality; $('mus').value = prog.music; $('sfxV').value = prog.sfx;
+    $('sens').value = prog.sens; $('qual').value = prog.quality; $('mus').value = prog.music; $('sfxV').value = prog.sfx; $('gore').value = prog.gore == null ? 1 : prog.gore;
     const W = G.W;
     $('pInfo').innerHTML = (G.mode === 'solo' ? 'Partie solo (le jeu est en pause).' : 'Partie à deux — le jeu continue pendant la pause. Code : <b>' + esc(net.code) + '</b>') +
       `<br>Difficulté : <b>${DIFF[W.diff].name}</b> · Temps : ${Math.floor(W.t / 60)}:${String(Math.floor(W.t % 60)).padStart(2, '0')}` +
-      `<br><small>${isTouch ? 'Joystick à gauche (poussé à fond = courir), glisser à droite pour viser. Le bouton de tir se glisse aussi pour viser.' : 'ZQSD/WASD, Maj courir, E utiliser, R recharger, G grenade, C capacité, T marquer, L lampe, molette/1-7 armes.'}</small>`;
+      `<br><small>${isTouch ? 'Joystick à gauche (poussé à fond = courir), glisser à droite pour viser. Le bouton de tir se glisse aussi pour viser.' : 'ZQSD/WASD, Maj courir, E utiliser, R recharger, G grenade, C capacité, clic droit viser, T marquer, L lampe, molette/1-7 armes.'}</small>`;
     $('pQuit').textContent = G.mode === 'guest' ? 'Quitter la partie' : 'Abandonner la mission';
     $('pause').classList.add('on');
     releaseInput();
@@ -2265,6 +2286,7 @@
   $('sens').oninput = (e) => { prog.sens = +e.target.value; saveProg(); };
   $('qual').onchange = (e) => { prog.quality = +e.target.value; G.dynRes = 1; saveProg(); resize(); };
   $('mus').oninput = (e) => { prog.music = +e.target.value; AU.setMusic(prog.music); saveProg(); };
+  $('gore').onchange = (e) => { prog.gore = +e.target.value; DJ.GORE.niveau = prog.gore; saveProg(); };
   $('sfxV').oninput = (e) => { prog.sfx = +e.target.value; AU.setVol(prog.sfx); saveProg(); };
   $('pQuit').onclick = () => {
     $('pause').classList.remove('on'); G.paused = false;
@@ -2780,5 +2802,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
 
   // Débogage (console) : DJG.debug
-  G.debug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
+  G.debug = { viser, arme: (w) => { if (!P.owned.includes(w)) P.owned.push(w); if (!P.ammo[w]) P.ammo[w] = { mag: wstat(w).mag, res: 99 }; switchWeapon(w); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
 })();

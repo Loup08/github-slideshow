@@ -225,6 +225,7 @@
       const b = T.cloneSkinned(FP[look].scene); g.add(b); const mt = (FP[look].mt = FP[look].mt || {}); b.traverse((o) => { if (o.isMesh) { const n = o.material.name; if (!mt[n]) { mt[n] = matiere(o.material, null, MD.monde); if (mt[n].map) { mt[n].color.setScalar(0.42); mt[n].envMapIntensity = 0.5; } } o.material = mt[n]; o.frustumCulled = false; } });
       u.mix = new T.AnimationMixer(b); u.a = {}; for (const c of ['reload', 'tir']) { const cl = FP[look].animations.find((x) => x.name === c + '_' + kind); if (cl) { u.a[c] = u.mix.clipAction(cl); u.a[c].play(); u.a[c].paused = true; u.a[c].setEffectiveWeight(c === 'reload' ? 1 : 0); } } u.mix.update(0);
     }
+    if (u.viseur) { piste(P.reload.p.arme, 0, corps); g.updateMatrixWorld(true); u.v0 = u.viseur.getWorldPosition(new T.Vector3()); }
     return g;
   };
   // rel : avancement du rechargement (0 = repos) ; u.t : temps depuis le dernier tir

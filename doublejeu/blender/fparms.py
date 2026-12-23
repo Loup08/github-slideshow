@@ -54,7 +54,8 @@ def run(key, S=1024):
     nz_ = RG.nz
     for k in FA.CLIPS:
         for cn, (dur, fn) in FA.CLIPS[k].items():
-            n = FA.N if cn == 'reload' else 12 if k == 'shotgun' else 1; ps = [pose(*fn(i / n)[:3]) for i in range(n + 1)]
+            if cn == 'repos': continue
+            n = FA.NR(k) if cn == 'reload' else 12 if k == 'shotgun' else FA.NT(k) if k in ('kraken', 'gloire', 'veuve', 'murene') else 1; ps = [pose(*fn(i / n)[:3]) for i in range(n + 1)]
             if cn == 'reload':
                 prev[k] = [ps[0], ps[int(n * .55)]]
             ts = G.acc(np.linspace(0, dur, n + 1).astype(np.float32), mm=True); ch, sm = [], []
