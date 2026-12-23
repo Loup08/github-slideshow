@@ -232,6 +232,11 @@ def materials():
     a=m.math('MAXIMUM',m.math('MULTIPLY',m.math('GREATER_THAN',st,.60),.55),m.math('MULTIPLY',dm,.6)); tr=m.n('ShaderNodeBsdfTransparent'); mx=m.n('ShaderNodeMixShader',i_0=a); m.set(Base_Color=(.10,.14,.20,1),Roughness=.08,Emission_Color=(.35,.50,.85,1)); m.p.inputs['Emission Strength'].default_value=.05; m.p.name='eau'; m.t.links.new(tr.outputs[0],mx.inputs[1]); m.t.links.new(m.p.outputs[0],mx.inputs[2]); m.t.links.new(mx.outputs[0],m.out.inputs[0]); M['pluie']=m.m
     m=N('Ciel'); g=m.n('ShaderNodeNewGeometry').outputs['Position']; sp=m.n('ShaderNodeSeparateXYZ',i_0=g); cl=m.n('ShaderNodeTexNoise',i_Vector=g,i_Scale=.6,i_Detail=6.).outputs[0]; ar=m.n('ShaderNodeTexNoise',i_Vector=m.n('ShaderNodeMapping',i_Vector=g,i_Scale=(1,1,.35)).outputs[0],i_Scale=2.6,i_Detail=9.,i_Roughness=.72).outputs[0]; tree=m.math('GREATER_THAN',m.math('ADD',m.math('MULTIPLY',ar,2.4),m.math('MULTIPLY',sp.outputs[2],-.62)),.12); c=m.mix(cl,(.015,.028,.065),(.09,.14,.26)); c=m.mix(tree,c,(.002,.003,.006)); m.set(Base_Color=(0,0,0,1),Roughness=1.,Emission_Color=c); m.p.name='ciel'; m.p.inputs['Emission Strength'].default_value=.5; M['ciel']=m.m
     return M
+def toile():
+    """Le vieux portrait peint (portrait.jpg), projeté sur la toile."""
+    import os; m=N('Toile'); co=m.n('ShaderNodeTexCoord').outputs['Object']; q=m.n('ShaderNodeSeparateXYZ',i_0=co); uv=m.n('ShaderNodeCombineXYZ',i_0=m.math('ADD',m.math('DIVIDE',q.outputs[0],.44),.5),i_1=m.math('ADD',m.math('DIVIDE',q.outputs[2],.58),.5))
+    im=m.n('ShaderNodeTexImage',i_0=uv.outputs[0]); im.image=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'portrait.jpg'),check_existing=True)
+    m.set(Base_Color=im.outputs[0],Roughness=.75,Normal=m.bump(m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=60.,i_Detail=6.).outputs[0],.2,.0008)); m.p.inputs['Specular IOR Level'].default_value=.15; return m.m
 def salon(M):
     """x -2.3..2.5, y -1.5..4.4"""
     X0,X1,Y0,Y1,H=-2.3,2.5,-1.5,4.4,2.65
@@ -254,8 +259,6 @@ def salon(M):
     # cadre au portrait
     P=link(bpy.data.objects.new('Portrait',None)); P.location=(1.02,Y1-.035,1.62)
     for p,s in(((0,0,.30),(.52,.04,.05)),((0,0,-.30),(.52,.04,.05)),((-.235,0,0),(.05,.04,.62)),((.235,0,0),(.05,.04,.62))): box('Cadre',p,s,M['brass'],.014,4,P)
-    m=N('Toile'); co=m.n('ShaderNodeTexCoord').outputs['Object']; s=m.n('ShaderNodeSeparateXYZ',i_0=co); 
-    def el(cx,cz,rx,rz): return m.math('ADD',m.math('POWER',m.math('DIVIDE',m.math('SUBTRACT',s.outputs[0],cx),rx),2.),m.math('POWER',m.math('DIVIDE',m.math('SUBTRACT',s.outputs[2],cz),rz),2.))
-    n=m.n('ShaderNodeTexNoise',i_Vector=co,i_Scale=9.,i_Detail=8.).outputs[0]; c=m.mix(n,(.05,.045,.03),(.11,.085,.05)); c=m.mix(m.ramp(el(0,-.26,.17,.20),[(.8,(1,1,1)),(1.1,(0,0,0))]),c,(.03,.022,.02)); c=m.mix(m.ramp(el(0,.02,.075,.105),[(.7,(1,1,1)),(1.15,(0,0,0))]),c,(.20,.13,.08)); c=m.mix(m.ramp(el(0,.075,.09,.085),[(.75,(1,1,1)),(1.1,(0,0,0))]),c,(.02,.013,.01)); m.set(Base_Color=c,Roughness=.4,Coat_Weight=.5,Normal=m.bump(n,.3,.002)); box('Toile',(0,.008,0),(.44,.01,.58),m.m,0,parent=P)
-    for sx in(-1,1): e=lathe('YeuxPortrait',[(0,0),(.0115,0),(.0115,.001),(0,.0016)],(sx*.030,-.0006,.028),glow('YeuxPortrait'+str(sx),(.75,.80,.82),.8),24,P,(math.pi/2,0,0)); e.hide_render=True
+    box('Toile',(0,.008,0),(.44,.01,.58),toile(),0,parent=P)
+    for sx,x in((-1,-.0375),(1,.0350)): e=lathe('YeuxPortrait',[(0,0),(.0062,0),(.0062,.0008),(0,.0012)],(x,-.0006,.0565),glow('YeuxPortrait'+str(sx),(.80,.84,.86),1.1),24,P,(math.pi/2,0,0)); e.hide_render=True
     T=table(M,(1.05,2.35,0)); lamp=lampe(M,(.86,2.38,.742)); return dict(lamp=lamp,table=T)

@@ -237,11 +237,11 @@ class Scene(film.Film):
         if t<17.75:
             bpy.context.view_layer.update(); h=s.hand.matrix_world.translation+V((-.070,.030,.014)); u=tr([[13.4,0],[14.9,.90],[15.4,.955],[17.18,.965],[17.52,0,1]],t); tb=.004*(1+2.5*(u>.9)); b=h+V((-.30,.50,-.20))*(1-u)+V((tb*math.sin(t*23),tb*math.sin(t*31),tb*math.sin(t*27)))
             s.lea_(t,(-.16,-1.00,0),0,peur=.8,penche=10,bras={'L':dict(but=b,F=(.50,-.84,-.12),K=(-.80,-.42,.30),plie=mix(16,30,sm(15,16,t)),pouce=8,bout='finger3-3')},pup=.2)
-        s.lum(None,SousPorte=140,RasPorte=1.0,LuneSalle=7,AppointSerrure=6.5+2*pu,lampe=.25*s.lp,RougeLed=0,Main=0); r=s.O['AppointSerrure'].data; r.color=(1,mix(.62,.10,pu),mix(.33,.06,pu)); v=(t-13.4)/6.9; s.bosse(t,(.29,mix(-.93,-1.05,v),1.055),(.315,-1.5,1.02),42,(.36,-1.485,1.0),3.2,.6)
+        s.lum(None,SousPorte=140,RasPorte=1.0,LuneSalle=14,AppointSerrure=12+3*pu,lampe=.25*s.lp,RougeLed=0,Main=0); r=s.O['AppointSerrure'].data; r.color=(1,mix(.62,.10,pu),mix(.33,.06,pu)); v=(t-13.4)/6.9; s.bosse(t,(.29,mix(-.93,-1.05,v),1.055),(.315,-1.5,1.02),42,(.36,-1.485,1.0),3.2,.6)
     def cam_porte(s,t,u=0.): s.bosse(t,(.07,mix(-1.50,-1.42,u),s.ez+.0),(.02,-.60,s.ez-.045),mix(38,44,u),(0,-.72,s.ez),2.4,1.2)
     def devant_porte(s,E,t,**k): s.base(E,t,1); L=s.lea_(t,(0,-.60,0),0,**k); s.lum_C(L,Dessous=4.5,Lune=5,Visage=2.2,Fond=14*s.lp); return L
     def pas_elle(s,E,t): s.devant_porte(E,t,peur=.85,yaw=2*dr(t,6),pitch=tr([[20.3,8],[20.75,-1]],t),gy=tr([[20.3,-14],[20.6,0,1]],t),lid=cligne(t,[20.6,22.3]),pup=.24); s.cam_porte(t,.2+.2*(t-20.3)/2.5)
-    def tes_cles(s,E,t): s.devant_porte(E,t,peur=tr([[26.2,.75],[29.8,.75],[30.3,1.0]],t),roll=3*math.sin(t*.7),yaw=3*dr(t,6),pitch=1.5*dr(t,7),lid=cligne(t,[26.9,28.4,29.98]),gx=3*math.sin(t*3),pup=.23); s.cam_porte(t,.3+.6*(t-26.2)/4.5)
+    def tes_cles(s,E,t): s.devant_porte(E,t,peur=tr([[26.2,.75],[29.8,.75],[30.3,1.0]],t),roll=3*math.sin(t*.7),yaw=3*dr(t,6),pitch=1.5*dr(t,7),lid=cligne(t,[26.9,28.4,29.98]),gx=3*math.sin(t*3),pup=.23); s.O['Visage'].data.energy*=1.35; u=sm(26.2,30.7,t); s.bosse(t,(mix(-.47,-.40,u),mix(-1.30,-1.24,u),s.ez-.10),(.015,-.62,s.ez-.035),mix(44,50,u),(-.02,-.71,s.ez),2.4,1.5,2)
     def judas(s,E,t,l,on):
         s.base(E,t,0,on,1); s.lum(NeonA=20*l,NeonB=16*l,LuneSalle=0,lampe=0,RougeLed=0); s.em('Neon').default_value=14*l+.02; s.O['Battant'].location.y=0
         for q in s.jam: q.hide_render=True
@@ -279,7 +279,7 @@ class Scene(film.Film):
         """Tout recommence. Et le portrait, au mur, a des yeux."""
         s.base(E,t,1); 
         for o in s.portrait: o.hide_render=False
-        L=s.lea_(t,(1.06,1.70,0),180,peur=.5,pitch=tr([[73.2,2],[74.6,2],[75.4,10]],t),yaw=6*math.sin(t*.8),sway=(.03*math.sin(t*1.3),0)); s.lum(L,LuneSalle=12,lampe=.95*s.lp,RougeLed=.14*s.ledon,Lune=0,Contre=2.5,Fond=3); u=sm(73.2,77.7,t); s.bosse(t,(mix(1.72,1.64,u),mix(.30,.55,u),1.46),(.98,3.5,1.34),mix(31,35,u),(1.02,2.9,1.3),5,.8)
+        L=s.lea_(t,(1.06,1.70,0),180,peur=.5,pitch=tr([[73.2,2],[74.6,2],[75.4,10]],t),yaw=6*math.sin(t*.8),sway=(.03*math.sin(t*1.3),0)); s.lum(L,LuneSalle=12,lampe=.95*s.lp,RougeLed=.14*s.ledon,Lune=3.5,Contre=9,Fond=12); u=sm(73.2,77.7,t); s.bosse(t,(mix(1.74,1.58,u),mix(.30,.85,u),1.46),(mix(.94,1.0,u),3.5,mix(1.34,1.43,u)),mix(31,36,u),(1.02,2.9,1.3),5,.8)
     def pas_encore(s,E,t):
         """« Non… Pas encore. »"""
         w=sm(79.4,80.1,t); s.base(E,t,1); L=s.table_(t,peur=.55+.45*w,pitch=mix(7,0,w),yaw=1.5*dr(t,6)+tr([[80.6,0],[81,-7],[81.5,6],[82,0]],t),roll=dr(t,8),gx=0,gy=mix(-13,0,out(79.9,80.1,t)),lid=cligne(t,[78.3,80.15,81.9]),pup=.23); s.lum_table(L,RougeLed=1.0*s.ledon); s.cam_table(t,1.,.2+.6*(t-77.7)/4.9)
