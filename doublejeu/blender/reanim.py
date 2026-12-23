@@ -1,0 +1,14 @@
+"""refait seulement les animations des personnages déjà cuits : reanim.py clé…"""
+import sys, re, json, struct
+from export_char import *
+
+
+def load(path):
+    d = open(path, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; J = json.loads(d[20:20 + n]); G = Glb(); G.j = J; G.b = bytearray(d[28 + n:]); return G
+
+
+for key in sys.argv[1:]:
+    m = re.match(r'([a-zA-Z]+)(\d?)$', key); base = m.group(1); p = f'{OUT}/char/{key}.glb'; G = load(p); J = G.j
+    ac = sorted({q for a in J['animations'] for s in a['samplers'] for q in (s['input'], s['output'])}); a0 = ac[0]; v0 = J['accessors'][a0]['bufferView']
+    G.b = G.b[:J['bufferViews'][v0]['byteOffset']]; J['accessors'] = J['accessors'][:a0]; J['bufferViews'] = J['bufferViews'][:v0]
+    ix = {n['name']: i for i, n in enumerate(J['nodes'])}; anims(G, RG.Rig(Body(**SPEC[base][1])), base, [ix[b] for b in RG.BONES]); G.save(p); print(key, os.path.getsize(p) // 1024, 'ko')
