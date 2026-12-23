@@ -90,6 +90,15 @@ def anims(G, g, base, nodes):
     return cl
 
 
+def fixn(A):
+    """normales aberrantes (rayon de cuisson passé à travers un pli) → remplacées par leurs voisines"""
+    from mat import dilate
+    m = A.max(-1) > .02; bad = m & (A[..., 2] < .70); k = bad.copy()
+    for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        k |= np.roll(bad, d, (0, 1))
+    k &= m; B_ = dilate(A * (~k)[..., None], m & ~k, 40); B_[~m] = A[~m]; z = k & (B_.max(-1) < .02); B_[z] = (.5, .5, 1); return B_
+
+
 def run(key, S=1024, preview=True):
     m = re.match(r'([a-zA-Z]+)(\d?)$', key); base, sk = m.group(1), m.group(2)
     bpy.context.scene.render.threads_mode = 'FIXED'
@@ -103,6 +112,7 @@ def run(key, S=1024, preview=True):
     fp = os.path.join(SCR, 'ch_' + key); F = {k: f'{fp}_{k}.webp' for k in ('col', 'orm', 'nrm')}
     A['col'] = A['col'] * (.72 + .28 * A['orm'][..., :1])      # un peu d'occlusion dans la couleur
     A['orm'][..., 0] = A['orm'][..., 0] ** .8
+    A['nrm'] = fixn(A['nrm']); gk = GUN[base]
     for k, q in (('col', 84), ('orm', 78), ('nrm', 86)):
         save_img(A[k], F[k], q)
     P, Nn, U, T, W, E = lowpoly(c, g)
