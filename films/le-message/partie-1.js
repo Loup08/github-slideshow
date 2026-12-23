@@ -83,6 +83,7 @@ function cam(ts){
 
 /* ---------- une image de l'histoire ---------- */
 function story(ts,tf){
+  if(F.plate){F.plate(tf);return}                   /* version 3D : l'image vient de Blender (tools/render-3d.js) */
   const c=F.ctx(),C=cam(ts);
   c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.fillStyle='#000';c.fillRect(0,0,c.canvas.width,c.canvas.height);
   if(ts<BLACK){

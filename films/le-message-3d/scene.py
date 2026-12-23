@@ -15,7 +15,7 @@ class Scene(film.Film):
         bpy.context.view_layer.update(); A=O['Repondeur'].matrix_world; O['RougeLed'].location=A@V((.072,-.094,.036)); s.neon=s.em('Neon')
     # ------------------------------------------------ remise à zéro avant chaque image
     def base(s,E,t,lea=0,ch=0,couloir=0,**li):
-        s.E=E; s.show(lea,ch); s.coul.hide_render=not couloir; s.batt.rotation_euler.z=0; s.batt.location=(-.45,0,0); s.O['Porte'].location=(0,-1.55,0); s.hand.rotation_euler.y=0
+        s.E=E; s.fl=0; s.show(lea,ch); s.coul.hide_render=not couloir; s.batt.rotation_euler.z=0; s.batt.location=(-.45,0,0); s.O['Porte'].location=(0,-1.55,0); s.hand.rotation_euler.y=0
         for o in s.maillons: o.hide_render=False
         for o in s.portrait: o.hide_render=True
         for o,x in zip(s.jam,(-.13,.12)): o.location=(x,-1.95,.4); o.hide_render=False
@@ -29,7 +29,7 @@ class Scene(film.Film):
                 for q in list(r.children): bpy.data.objects.remove(q)
                 bpy.data.objects.remove(r)
             decor.digits(txt,(0,0,0),hh,s.M[on],s.M['Noir'],a)
-        s.h,s.c=h,c; s.em('Chiffres').default_value=2.6; led=E.led(t); s.em('Voyant').default_value=30*led+.02; r=int(t*8)%4*math.radians(15)
+        s.h,s.c=h,c; s.em('Chiffres').default_value=1.1; led=E.led(t); s.em('Voyant').default_value=30*led+.02; r=int(t*8)%4*math.radians(15)
         for o in s.reels: o.rotation_euler.z=r
         s.eau.default_value=t; fl=eclair(t,E.FL); s.ciel.default_value=.5+9*fl; s.em('Neon').default_value=14; s.fl=fl; s.lp=E.lampe(t); s.ledon=led
         s.cordon(); s.lum(**li)
@@ -90,10 +90,10 @@ class Scene(film.Film):
         bpy.context.view_layer.update(); s.oriente(a,k,F,K)
     def bosse(s,t,p,at,lens,focus,f=2.8,main=1.,roll=0):
         s.camera((p[0]+.005*main*dr(t,12),p[1]+.003*main*dr(t,15),p[2]+.005*main*dr(t,13)),(at[0]+.003*main*dr(t,16),at[1],at[2]+.003*main*dr(t,17)),lens,focus,f,roll+.35*main*dr(t,14))
-    def chose_(s,pos,rot=0,tete=0,spine=8,pitch=0,yaw=0,lueur=.22,bras=38):
+    def chose_(s,pos,rot=0,tete=0,spine=8,pitch=0,yaw=0,lueur=.22,bras=38,ecarte=None):
         T=s.ch; g=rig; g.reset(T); chose.stretch(T); T.location=pos; T.rotation_euler=(0,0,math.radians(rot)); T.pose.bones['lowerarm02.R'].constraints['IK'].influence=0
         for k,m in(('L',1),('R',-1)): g.rot(T,'upperarm01.'+k,y=bras*m)
-        g.rot(T,'spine03',x=spine); g.rot(T,'neck01',x=10); g.rot(T,'head',y=-tete,x=pitch,z=yaw); bpy.context.view_layer.update(); g.gaze(s.eyC,-4,-2); s.hang('CheveuxChose',.05,.20); s.eyeglow(lueur)
+        g.rot(T,'spine03',x=spine); g.rot(T,'neck01',x=10); g.rot(T,'head',y=-tete,x=pitch,z=yaw); bpy.context.view_layer.update(); g.gaze(s.eyC,*((-10,-4) if ecarte else (-4,-2))); s.hang('CheveuxChose',.05,.20,clamp=ecarte); s.eyeglow(lueur)
     def eyeglow(s,v):
         for o,_,_ in s.eyC: o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=v
     def combine_a(s,M): s.comb.parent=None; s.comb.matrix_world=M
@@ -113,12 +113,12 @@ class Scene(film.Film):
         s.base(E,t,1,0,1); k=t-4.35; amp=.55*(1-sm(5.6,6.5,t)); y=-.62+.50*min(k,1.9)*.62; s.batt.rotation_euler.z=1.38
         for q in s.maillons+list(s.jam): q.hide_render=True
         L=s.lea_(t,(0,y,0),180,yaw=tr([[4.35,0],[6.6,0],[7.0,24],[7.5,24],[7.9,-10]],t),pitch=-3,peur=.30,gx=tr([[4.35,0],[6.7,0],[6.85,16,1],[7.5,16],[7.65,-12,1]],t),lid=cligne(t,[5.2,6.75,7.6]),pas=math.pi*(t-3.1)/.62,amp=amp,sway=(.02*math.sin(t*5)*amp,0))
-        s.lum(L,NeonA=26,NeonB=16,Visage=7.5,Lune=4,LuneSalle=9,lampe=0); s.bosse(t,(-.16,y+1.02,s.ez-.02),(-.02,y,s.ez-.055),50,(0,y+.12,s.ez),2.2)
+        s.lum(L,NeonA=26,NeonB=16,Visage=4.2,Lune=3.2,LuneSalle=9,lampe=0); s.bosse(t,(-.16,y+1.02,s.ez-.02),(-.02,y,s.ez-.055),50,(0,y+.12,s.ez),2.2)
     def table_(s,t,**k):
         """Léa debout devant la table, face à nous."""
         return s.lea_(t,(1.02,1.66,0),180,**k)
-    def cam_table(s,t,z0=1.,u=0.,dx=0.):
-        d=mix(1.02,.80,u)/z0; s.bosse(t,(1.14+dx,1.66+d,s.ez-.045),(1.035,1.66,s.ez-.062),52,(1.02,1.78,s.ez),2.2)
+    def cam_table(s,t,z0=1.,u=0.,dx=0.,dz=0.,lens=52,az=0.):
+        d=mix(1.02,.80,u)/z0; s.bosse(t,(1.14+dx,1.66+d,s.ez-.045+dz),(1.035,1.66,s.ez-.062+az),lens,(1.02,1.78,s.ez),2.2)
     def lum_table(s,L,lampe=None,**k):
         lp=s.lp if lampe is None else lampe; d=dict(Visage=1.6+.8*lp,Lune=2.4,LuneSalle=6,Dessous=6.5*lp,Contre=4.5*lp+.8,lampe=.62*lp); d.update(k); s.lum(L,**d)
     def voit(s,E,t):
@@ -134,7 +134,11 @@ class Scene(film.Film):
         s.base(E,t,1); p=tr([[14,.18],[17.2,.18],[17.8,.42],[20.6,.45],[24.2,.40],[27.2,.45],[28.6,.72],[30.5,.75],[33,.80],[35.4,.98]],t)
         yaw=tr([[14,0],[16.6,3],[19,0],[20.6,16],[21.6,14],[22.3,0],[33.2,0],[34.0,-26],[35.4,-28]],t); gy=tr([[14,-13],[19,-12],[20.6,-10],[22.4,-10],[22.6,0],[24,-12],[33,-10],[33.4,0,1]],t); gx=tr([[14,0],[20.6,10],[22.2,8],[22.35,0],[33.25,0],[33.4,-15,1],[35.4,-8]],t)
         L=s.table_(t,yaw=yaw+1.2*dr(t,6),pitch=tr([[14,8],[19,7],[22.3,5],[22.8,1],[24.3,4],[33,3],[33.8,-2]],t),roll=tr([[14,0],[16,3],[27,0],[29,-4],[33,0]],t)+dr(t,8),peur=p,gx=gx,gy=gy,lid=cligne(t,[14.6,16.9,17.9,21.0,22.35,23.7,27.6,29.4,33.3,34.7]),pup=mix(.17,.24,p),bouche=.05*sm(28,28.6,t))
-        s.lum_table(L); s.cam_table(t,1.,cl((t-14)/21)*.7 if t<20 else .45 if t<25 else .8 if t<32 else 1.,dx=.0 if t<20 else -.14 if t<25 else 0)
+        s.lum_table(L); k=(t-14)/5 if t<20 else (t-20.6)/3.7 if t<25 else (t-27.2)/3.3 if t<32 else (t-33)/2.4
+        if t<20: s.cam_table(t,1.,1.*k)
+        elif t<25: s.cam_table(t,1.,.1+.2*k,dx=-.62,dz=-.10,lens=56)
+        elif t<32: s.cam_table(t,1.,.75+.45*k,dx=.12,dz=-.36,az=.012,lens=50)
+        else: s.cam_table(t,1.,.5+.5*k,dx=-.10,lens=92,az=.055)
     def cadre_machine(s,t,z=1.):
         a=s.O['Repondeur'].matrix_world; s.camera(a@V((.17,-.36/z,.25)),a@V((.022,0,.030)),44,a@V((.03,-.06,.04)),4)
     def machine(s,E,t):
@@ -149,8 +153,8 @@ class Scene(film.Film):
     def cam_escalier(s,bas=0): s.camera((-.60,2.45,.86),(-.86,6.6,2.72),23,(-.85,7.,3.),8)
     def escalier(s,E,t):
         """Le noir, en haut. Un éclair : on l'attend."""
-        fl=s_=eclair(t,E.FL); yeux=E is P1 and t>=47.25; on=fl>.02 or yeux; s.base(E,t,0,on); s.lum(LuneSalle=9,salle=.25,lampe=.7*(s.lp if fl<.1 else .2) if not yeux else .12,Palier=(9 if not yeux else 2)+420*fl,Eclair=300*fl,RougeLed=0,Fond=14*s.lp*(not yeux))
-        if on: s.chose_((-.85,8.05,2.52),0,tete=20 if E is P1 else 34,spine=14,pitch=4,lueur=.7 if fl>.02 else 1.6)
+        yeux=E is P1 and t>=47.5; fl=0 if yeux else eclair(t,E.FL); on=fl>.02 or yeux; s.base(E,t,0,on); s.lum(LuneSalle=9,salle=.25,lampe=.7*(s.lp if fl<.1 else .2) if not yeux else .12,Palier=(9 if not yeux else .5)+420*fl,Eclair=300*fl,RougeLed=0,Fond=14*s.lp*(not yeux))
+        if on: s.chose_((-.85,8.05,2.52),0,tete=20 if E is P1 else 34,spine=14,pitch=4,lueur=.7 if fl>.02 else 14.)
         s.cam_escalier()
     def descend(s,E,t):
         """À chaque saut de la lampe, elle est quelques marches plus bas."""
@@ -163,28 +167,28 @@ class Scene(film.Film):
         s.lum(L,Lune=4.5+10*eclair(t,E.FL),Visage=1.8,Contre=7*s.lp,Dessous=5*s.lp,LuneSalle=6,lampe=.62*(1-.35*k)); s.cam_tourne(t,pos,mix(.95,.84,(t-38)/3)); s.O['Camera'].location.z+=.004*k*math.sin(t*90)
     def recule(s,E,t):
         """« Non. Non, non, non… Je ne monte pas. »"""
-        s.base(E,t,1); y=1.95-.50*sm(47.8,49.1,t); pos=(.24+.22*sm(47.8,49.1,t),y,0); L=s.tourne(t,pos,yaw=tr([[47.75,0],[49.6,0],[49.85,-13,1],[50.2,12],[50.55,-12],[50.9,10],[51.3,-6],[51.8,0]],t),pitch=tr([[47.75,-8],[49.5,-2]],t)+1.2*dr(t,7,2),peur=mix(1.05,.85,sm(48.5,50,t)),gx=2*dr(t,30,4),gy=tr([[47.75,10],[49.6,7]],t),lid=max(cligne(t,[48.9,51.6]),.85*sm(49.75,49.85,t)*(1-sm(50.15,50.3,t))),pup=.23,pas=math.pi*(49.17-t)/.6,amp=.35*(1-sm(48.8,49.2,t)),bouche=.05)
-        s.lum(L,Lune=4.5,Visage=1.9,Contre=8*s.lp,Dessous=5*s.lp,LuneSalle=6,lampe=.62*s.lp); s.cam_tourne(t,(.46,1.45,0),mix(1.02,.80,sm(48,53,t)))
+        s.base(E,t,1); y=1.75-.30*sm(47.8,49.1,t); pos=(.31+.15*sm(47.8,49.1,t),y,0); L=s.tourne(t,pos,yaw=tr([[47.75,0],[49.6,0],[49.85,-13,1],[50.2,12],[50.55,-12],[50.9,10],[51.3,-6],[51.8,0]],t),pitch=tr([[47.75,-8],[49.5,-2]],t)+1.2*dr(t,7,2),peur=mix(1.05,.85,sm(48.5,50,t)),gx=2*dr(t,30,4),gy=tr([[47.75,10],[49.6,7]],t),lid=max(cligne(t,[48.9,51.6]),.85*sm(49.75,49.85,t)*(1-sm(50.15,50.3,t))),pup=.23,pas=math.pi*(49.17-t)/.6,amp=.35*(1-sm(48.8,49.2,t)),bouche=.05)
+        s.lum(L,Lune=4.5,Visage=1.9,Contre=8*s.lp,Dessous=5*s.lp,LuneSalle=6,lampe=.62*s.lp); s.cam_tourne(t,(.46,1.45,0),mix(1.16,.80,sm(47.9,53,t))); s.cam.data.dof.focus_distance=max(.3,(s.cam.location-V((pos[0],pos[1],s.ez))).length-.11)
     def compose(s,E,t):
         """Elle arrache le combiné et compose un numéro."""
         s.base(E,t,1); bpy.context.view_layer.update(); W=s.tel.matrix_world; seq=[0,4,2,7,5,8]; lv=out(56.30,56.85,t); R=W@s.repos; X=V((1,0,0))
         M=R.copy(); M.translation=R.translation+V((.24,-.10,.26))*lv; M=M@Euler((0,-.9*lv,.5*lv)).to_matrix().to_4x4()
         i=min(5,max(0,int((t-56.75+.12)/.3))); u=(t-(56.75+i*.3)); pr=max(0,1-abs(u-.03)/.07) if t>56.6 else 0; ko=s.O[f'Touche{seq[i]}']; ko.location.z=s.keys[seq[i]].z-.0028*pr; bpy.context.view_layer.update(); n0,n1=seq[max(0,i-1)],seq[i]; v=sm(-.14,-.02,u) if i else 1.
         k0=s.O[f'Touche{n0}'].matrix_world.translation; k1=ko.matrix_world.translation; b=k0.lerp(k1,v)+V((0,0,.0045+.020*(1-pr)*min(1,abs(u)*8))); ar=out(56.35,56.75,t); b=b+V((.09,-.20,.14))*(1-ar)
-        s.combine_a(M); L=s.lea_(t,(1.56,1.93,0),180,peur=.8,penche=22,bras={'L':dict(but=b,F=(-.22,.72,-.66),K=(1,.2,.1),plie=56,index=12,pouce=34),**({'R':dict(but=M@V((0,0,.020)),F=(-.25,.75,-.35),K=(-1,0,.2),plie=48,pouce=30,bout='paume')} if lv<.9 else {})})
+        s.combine_a(M); L=s.lea_(t,(1.47,1.94,0),180,peur=.8,penche=22,bras={'L':dict(but=b,F=(-.22,.72,-.66),K=(1,.2,.1),plie=56,index=12,pouce=34),**({'R':dict(but=M@V((.045,0,.022))+V((.06,-.10,.16))*(1-out(56.0,56.27,t)),F=(-.35,.75,-.45),K=(-1,-.2,.1),plie=48,pouce=30,bout='paume')} if lv<.9 else {})})
         s.lum(L,LuneSalle=9,lampe=.50*max(s.lp,.12),Visage=1.4,Lune=1.2,Contre=0); s.cordon(M@V((.100,0,-.010)),sag=.05,wob=.06); c=W.translation; s.bosse(t,(c.x-.20,c.y-.33,c.z+.36),(c.x+.01,c.y-.005,c.z+.06),36,k1,5,1.2)
     def final(s,E,t):
         """Elle enregistre le message qu'elle a écouté. Derrière elle… « Trop tard. »"""
         st=0 if t<63.3 else 1 if t<64.55 else 2 if t<65.75 else 3; s.base(E,t,1,st>0); lp=s.lp; hn=out(67.55,68.35,t); near=sm(66,68.8,t); fl=s.fl
         if st:
-            P=[None,(.40,3.35,.04),(.36,1.62,.06),(.205,.33,.10+s.dz*.75)][st]; s.chose_(P,0,tete=(0,4,15,mix(17,30,near))[st]+1.2*dr(t,5,1.5),spine=(0,4,8,mix(7,12,near))[st],pitch=(0,0,2,mix(-6,-2,near))[st],yaw=(0,0,-6,-14)[st],lueur=(0,.35,.3,.24)[st])
+            P=[None,(.40,3.35,.04),(.36,1.62,.06),(.205,.33,.10+s.dz*.75)][st]; s.chose_(P,0,tete=(0,4,15,mix(17,30,near))[st]+1.2*dr(t,5,1.5),spine=(0,4,8,mix(7,12,near))[st],pitch=(0,0,2,mix(-6,-2,near))[st],yaw=(0,0,-6,-14)[st],lueur=(0,.35,.3,.26)[st],ecarte=.155 if st==3 else None)
             if hn>0: s.main_chose(t,hn,67.95)
         w=out(67.9,68.02,t); re=sm(61.9,62.7,t); p=mix(mix(.70,.95,re),1.12,w)
         s.lea_(t,(0,0,0),0,yaw=1.4*dr(t,6)+tr([[59.6,-6],[62,-3],[63.2,0]],t),pitch=tr([[59.6,3],[61.8,2],[62.4,-2],[65.8,0],[66.4,-2]],t)-2.5*w,roll=-3+dr(t,8),peur=p,gx=tr([[59.6,-6],[60.6,5],[61.8,0],[64,-3],[65.9,0],[66.6,0],[66.75,12,1],[67.88,12],[67.95,2,1]],t),gy=tr([[59.6,-4],[61.9,-4],[62.1,2,1]],t),lid=max(cligne(t,[60.3,62.05,64.9]),.55*sm(66.0,66.2,t)*(1-out(66.45,66.55,t))),pup=mix(.20,.10,w),bouche=.02+.30*w,br=(math.sin(t*4.2)*(1-sm(65.9,66.1,t))+.6*w),E={'neck-platysma':.4*w})
         a=s.lea; M=s.oreille(a); s.combine_a(M); hd=a.matrix_world@a.pose.bones['head'].matrix@a.data.bones['head'].matrix_local.inverted(); q=hd.to_3x3(); c=a.pose.bones['lowerarm02.R'].constraints['IK']; c.influence=1; bpy.context.view_layer.update()
         s.main(a,'R',M@V((-.006,-.004,.030)),q@V((.20,-.86,.42)),q@V((-.05,.42,.90)),plie=50,pouce=26,bout='paume'); s.hang('Queue',.02,.10,(.03*dr(t,10),.02*dr(t,11)))
-        s.lum(None,Lune=7,LuneSalle=8,Contre=9*lp,Rappel=1.1*lp,Fond=20*lp,Main=.8*hn,lampe=.8*lp,Visage=1.0+16*fl); s.O['Rappel'].data.color=(1,.60,.34); s.cordon(M@V((.100,0,-.010)),sag=.25,wob=.0,tours=70)
-        u=sm(59.6,69,t); s.bosse(t,(mix(.03,.052,u),mix(-1.06,-.86,u),s.ez+.010),(.088*sm(62.5,64,t)+.01,0,s.ez-.028),54,(0,-.15,s.ez),mix(2.4,3.6,sm(65.4,66.2,t)))
+        s.lum(None,Lune=7,LuneSalle=8,Contre=9*lp,Rappel=1.1*lp,Fond=20*lp,Main=.8*hn,lampe=.8*lp,Visage=1.0+10*fl); s.O['Rappel'].data.color=(1,.60,.34); s.cordon(M@V((.100,0,-.010)),sag=.25,wob=.0,tours=70)
+        u=sm(59.6,69,t); s.bosse(t,(mix(.03,.052,u),mix(-1.06,-.86,u),s.ez+.010),(.068*sm(62.5,64,t)+.01,0,s.ez-.028),50,(0,-.15,s.ez),mix(2.4,3.6,sm(65.4,66.2,t)))
     def main_chose(s,t,hn,t2):
         T=s.ch; c=T.pose.bones['lowerarm02.R'].constraints['IK']; c.influence=1; s.O['CibleMain'].location=V((.26,.30,1.15)).lerp(V((.158,.070,1.418)),hn)+V((0,0,s.dz)); bpy.context.view_layer.update(); s.oriente(T,'R',(-.30,-1,mix(.35,-.12,hn)),(-1,.3,.05)); ty=out(t2-.2,t2+.55,t)
         for i,fz in enumerate(range(2,6)):

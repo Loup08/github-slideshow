@@ -281,9 +281,9 @@ function underDoor(t,a,feet){
 
 /* ---------- écran : vignette, grain, textes ---------- */
 const GR=[0,1,2].map(i=>{const g=document.createElement('canvas');g.width=g.height=200;const x=g.getContext('2d'),im=x.createImageData(200,200),r=rng(100+i);for(let p=0;p<im.data.length;p+=4){const v=r()*255|0;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}x.putImageData(im,0,0);return g});
-function screenFX(t){
+function screenFX(t,vig=.8){
   screen(c);
-  const v=c.createRadialGradient(W/2,H/2,H*.22,W/2,H/2,H*.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.8)');
+  const v=c.createRadialGradient(W/2,H/2,H*.22,W/2,H/2,H*.62);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,`rgba(0,0,0,${vig})`);
   c.fillStyle=v;c.fillRect(0,0,W,H);
   const f=Math.floor(t*24);c.save();c.globalAlpha=.06;c.globalCompositeOperation='overlay';
   c.translate((f*37)%200,(f*53)%200);c.fillStyle=c.createPattern(GR[f%3],'repeat');c.fillRect(-200,-200,W+400,H+400);c.restore();

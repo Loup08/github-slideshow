@@ -183,7 +183,8 @@ function titles(ts){
 
 /* ---------- une image du film ---------- */
 function frame(t){
-  if(t<3.35){                                       /* accroche : son œil au judas, et sa propre voix de l'autre côté */
+  if(F.plate&&(t<3.35||t>=OFF))F.plate(t);          /* version 3D : l'image vient de Blender (tools/render-3d.js) */
+  else if(t<3.35){                                       /* accroche : son œil au judas, et sa propre voix de l'autre côté */
     K.black();const u=t/3.35;eyeShot(t,{ex:track([[0,-60],[.7,0,'p2out']])(t),open:1.0+.34*smooth(1.0,1.5,t),gx:track([[1.2,0],[1.35,.3,'expoOut'],[2.2,.3],[2.35,-.2,'expoOut']])(t),bl:blink(t,[.55]),pupil:1.2-.55*smooth(.9,1.6,t),lampOn:t>2.9?(hash(Math.floor(t*24))<.5?.25:1):1});
     if(t>3.2)K.black();
   }else if(t<OFF){
@@ -191,7 +192,10 @@ function frame(t){
     F.textAt('23:48',540,930,'200px VT323, monospace',`rgba(255,59,48,${u*fl*o})`);
     F.typed('Deux minutes plus tôt',540,1050,'56px "Special Elite", Georgia, serif',`rgba(232,228,218,${o})`,3.5,t,.03);K.film(t,{bloom:.5,vig:.3});
   }else{
-    const ts=t-OFF;draw(ts);
+    draw(t-OFF);
+  }
+  if(t>=OFF){
+    const ts=t-OFF;
     if(ts>=69.6&&ts<ROLL1+.2){const a=ts<69.9?(ts-69.6)/.3:ts<ROLL0?1:.7*(1-(ts-ROLL0)/(ROLL1+.2-ROLL0));F.glitch(ts,a);
       if(ts>=69.9&&ts<ROLL0){F.textAt('◀◀',150,380,'90px VT323, monospace','rgba(255,255,255,.85)','left')}}
     titles(ts);
