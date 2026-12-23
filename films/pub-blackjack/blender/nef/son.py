@@ -59,7 +59,7 @@ t = D['machines']; met(choc(.2, 320), t + .60, .45, .3, .3); met(choc(.25, 240),
 while k < 2.9: met(choc(.03, 2100), t + k, .09, .2 * np.sin(k * 40), .1); k += .042
 for i in range(3): met(choc(.12, 700), t + 2.15 + .38 * i, .45, (i - 1) * .4, .3); met(cloche(79 + 4 * i, 1.6), t + 2.15 + .38 * i, .10, (i - 1) * .4, .6)
 [met(cloche(m, 1.4), t + 2.96 + .07 * i, .09, (i % 3 - 1) * .5, .6) for i, m in enumerate((79, 83, 86, 91, 95, 91, 95, 98))]; pieces(t + 3.0, 1.5, 70, .05)
-[met(carte(), D['cartes'] + .35 + .68 * i + .60, .55, (-.4, 0, .4)[i % 3], .3) for i in range(6)]; [met(souffle(.22, 1500, 6000), D['cartes'] + .35 + .68 * i + .20, .05, .2) for i in range(6)]
+[met(carte(), D['cartes'] + .35 + .74 * i + .41, .55, (-.4, 0, .4)[i % 3], .3) for i in range(6)]; [met(souffle(.22, 1500, 6000), D['cartes'] + .35 + .74 * i + .10, .05, .2) for i in range(6)]
 def tas(t, v, pan, k=9): [met(jet(), t + q, v * g.uniform(.4, 1), pan + g.uniform(-.15, .15), .25) for q in np.sort(g.uniform(0, .22, k))]
 for a, d_, pn in ((.15, 1.15, .4), (.75, 1.15, -.4), (1.55, 1.15, .4), (2.1, 1.05, -.4)): tas(D['jetons'] + a + .12 * d_, .16, pn, 6); met(filt(g.normal(0, 1, int(.5 * R)), (700, 2600), 'band') * env(int(.5 * R), .1, .2), D['jetons'] + a + .3 * d_, .05, pn); tas(D['jetons'] + a + .66 * d_, .30, pn)
 t = D['fumoir']; [met(choc(.02, 3200) * g.uniform(.3, 1), t + 1.0 + q, .05, .1) for q in np.sort(g.uniform(0, .9, 40))]; met(filt(g.normal(0, 1, int(.9 * R)), (900, 2800), 'band') * env(int(.9 * R), .5, .3), t + 1.0, .035, 0, .2); met(filt(g.normal(0, 1, int(1.3 * R)), (350, 1700), 'band') * env(int(1.3 * R), .15, .9), t + 2.4, .09, 0, .3)
