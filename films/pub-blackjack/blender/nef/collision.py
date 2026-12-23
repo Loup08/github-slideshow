@@ -10,7 +10,7 @@ class Bras:   # un personnage réduit à quelques milliers de points de ses bras
         for c in 'LR':
             for k, q in [('bras', n // 5), ('av1', n // 5), ('av2', n // 4), ('main', n // 5)] + [(f'd{i}{j}', n // 60) for i in range(1, 6) for j in (1, 2, 3)]:
                 i = np.flatnonzero(dom == OI[f'{k}.{c}']); i = r.choice(i, min(q, len(i)), False); K.append(i); C += [(c, k)] * len(i)
-        t = np.flatnonzero(np.isin(dom, [OI['buste'], OI['bas'], OI['clav.L'], OI['clav.R']]) & (V.v[:, 1] > 2.2) & (V.v[:, 1] < 6.3) & (np.abs(V.v[:, 0]) < 2.2)); t = r.choice(t, min(6000, len(t)), False); s.tronc = V.v[t]
+        t = np.flatnonzero(np.isin(dom, [OI['buste'], OI['bas'], OI['clav.L'], OI['clav.R'], OI['cou']]) & (V.v[:, 1] > 2.2) & (V.v[:, 1] < (7.4 if 'geante' in f else 6.3)) & (np.abs(V.v[:, 0]) < (4.5 if 'geante' in f else 2.2))); t = r.choice(t, min(30000, len(t)), False); s.tronc = V.v[t]
         K = np.concatenate(K); s.C = np.array([c[0] for c in C]); s.K = np.array([c[1] for c in C]); V.v = V.v[K]; V.wi = V.wi[K]; V.ww = V.ww[K]; V.su = V.sk = V.de = np.zeros(0, int); V.a = V.b = 0; V.CIL = []
     def pts(s, k): return s.V.pose(**{a: b for a, b in k.items() if a not in ('e', 'regard')})
 class Relief:
@@ -28,8 +28,8 @@ ET = np.array(np.meshgrid(AL, KA, LE, PS, indexing='ij')).reshape(4, -1).T
 def avec(V, c, m, b): return corrige(V, c, {**m, 'p': np.asarray(m['p'], float) + [0, b[2], 0]} if 'leve' in m else m, b)
 def dans_tronc(B, p):   # profondeur dans le buste : rayon du tronc par hauteur et par direction
     if not hasattr(B, 'tr'):
-        q = B.tronc; h = np.clip(((q[:, 1] - 2.2) / .25).astype(int), 0, 16); a = ((np.arctan2(q[:, 0], q[:, 2] - .1) + np.pi) / (2 * np.pi) * 36).astype(int) % 36; B.tr = np.zeros((17, 36)); np.maximum.at(B.tr, (h, a), np.hypot(q[:, 0], q[:, 2] - .1) * (h < 13))
-    M = B.V.M['buste']; q = (p - M[:3, 3]) @ M[:3, :3]; h = ((q[:, 1] - 2.2) / .25).astype(int); a = ((np.arctan2(q[:, 0], q[:, 2] - .1) + np.pi) / (2 * np.pi) * 36).astype(int) % 36; ok = (h >= 0) & (h < 13); return np.where(ok, B.tr[np.clip(h, 0, 16), a] - np.hypot(q[:, 0], q[:, 2] - .1), -9.)
+        q = B.tronc; h = np.clip(((q[:, 1] - 2.2) / .25).astype(int), 0, 23); a = ((np.arctan2(q[:, 0], q[:, 2] - .1) + np.pi) / (2 * np.pi) * 36).astype(int) % 36; B.tr = np.zeros((24, 36)); np.maximum.at(B.tr, (h, a), np.hypot(q[:, 0], q[:, 2] - .1) * (h < 23)); X_ = B.V.d['extra']; [np.maximum.at(B.tr, (np.clip(((X_[:, 1] + e - 2.2) / .25).astype(int), 0, 23), ((np.arctan2(X_[:, 0], X_[:, 2] - .1) + np.pi) / (2 * np.pi) * 36).astype(int) % 36), np.hypot(X_[:, 0], X_[:, 2] - .1) + .3) for e in (-.2, 0, .2)] if len(X_) else None
+    M = B.V.M['buste']; q = (p - M[:3, 3]) @ M[:3, :3]; h = ((q[:, 1] - 2.2) / .25).astype(int); a = ((np.arctan2(q[:, 0], q[:, 2] - .1) + np.pi) / (2 * np.pi) * 36).astype(int) % 36; ok = (h >= 0) & (h < 23); return np.where(ok, B.tr[np.clip(h, 0, 23), a] - np.hypot(q[:, 0], q[:, 2] - .1), -9.)
 def coude0(V, c):
     M = V.M; sg = 1 if c == 'L' else -1; ap = lambda k, j: M[k + '.' + c][:3, :3] @ V.jo[j + '.' + c] + M[k + '.' + c][:3, 3]; S1, E, W = ap('clav', 'bras'), ap('av1', 'av1'), V.poignet[c][0]; u = nz(W - S1); a = nz(np.array([0, -1., 0]) + u * u[1]); e = E - S1; return np.arctan2(sg * (e @ np.cross(u, a)), e @ a), nz(W - E)
 MARGE = .035

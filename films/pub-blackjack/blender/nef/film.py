@@ -18,7 +18,7 @@ def pcarte(n, plate=False):
     return D_[n]
 def base(x, y, z, p, s): m = Matrix.Identity(4); [[m[i].__setitem__(j, q[i] * s) for j, q in enumerate((x, y, z))] and m[i].__setitem__(3, p[i]) for i in range(3)]; return m
 # ---------- les personnages vivants. Repère du corps : x à leur gauche, y en haut, z devant
-FICH = dict(geante='geante.npz'); ACT = {}; BRAS, IM = {}, [None, 0]; import collision   # BRAS : gestes corrigés par collision.py, (plan, personnage, main) -> une ligne par image
+FICH = dict(geante='geante.npz'); ACT = {}; BRAS, IM, ZB = {}, [None, 0], {}; import collision   # BRAS : gestes corrigés par collision.py, (plan, personnage, main) -> une ligne par image
 if os.path.exists(BF := os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bras.npz')): BRAS.update({tuple(k.split('/')): v for k, v in np.load(BF).items()})
 def levee(nom, c): b = BRAS.get((IM[0], nom, c)); return 0. if b is None else float(b[min(IM[1], len(b) - 1), 2])
 class Act:
@@ -33,7 +33,13 @@ class Act:
     def mon(s, p): p = np.asarray(p, float) * s.ech; c, q = math.cos(s.ang), math.sin(s.ang); return np.array(s.R.location) + [c * p[0] + q * p[2], q * p[0] - c * p[2], p[1]]
     def joue(s, cle=None, **k):
         if cle is not None and cle == s.cle: return s
-        s.cle = cle; k = {**k, 'mains': {c: collision.corrige(s.V, c, m, BRAS[IM[0], s.nom, c][min(IM[1], len(BRAS[IM[0], s.nom, c]) - 1)]) if (IM[0], s.nom, c) in BRAS else m for c, m in k.get('mains', {}).items()}}; v = s.V.pose(**k); s.o.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); s.o.data.update(); return s
+        s.cle = cle; k0 = k; k = {**k, 'mains': {c: collision.corrige(s.V, c, m, BRAS[IM[0], s.nom, c][min(IM[1], len(BRAS[IM[0], s.nom, c]) - 1)]) if (IM[0], s.nom, c) in BRAS else m for c, m in k.get('mains', {}).items()}}; s.zone_bras(k0, k) if '--bras' in A else None; v = s.V.pose(**k); s.o.data.vertices.foreach_set('co', np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype('f4').ravel()); s.o.data.update(); return s
+    def zone_bras(s, k0, k):   # points touchés par la correction : bras avant et après, cartes tenues, ombres sur le tapis
+        cs = [c for c in 'LR' if (IM[0], s.nom, c) in BRAS]
+        if not cs: return
+        B = collision.bras(SCU, s.nom); ZB[s.nom] = []
+        for q in (k0, k):
+            p = B.pts(q); p = p[np.isin(B.C, cs)][::3]; m = B.K[np.isin(B.C, cs)][::3] == 'main'; e = np.concatenate([p] + [p[m] + d for d in ([0, 0, 1.3], [.7, 0, .6], [-.7, 0, .6])]); o = e.copy(); o[:, 1] = np.minimum(o[:, 1], TY); ZB[s.nom] += [s.mon(x) for x in np.concatenate([e, o])]
     def serrer(s, c, p, z, y, flex='prise', av=0.):   # poing fermé autour d'un barreau passant par p
         G_ = s.V.doigts(c, flex); q = lambda k, j: (G_[f'd{k}{j}.{c}'] @ np.r_[s.V.jo[f'd{k}{j}.{c}'], 1])[:3]; t = np.mean([q(2, 2), q(4, 2), q(3, 3), q(3, 1), s.V.jo['d31.' + c] * .5 + s.V.H['b' + c] * .5 if 'b' + c in s.V.H else q(3, 1)], 0) - s.V.jo['main.' + c]; t = s.V.H[c] @ t; t = t + [0, -av, 0]; F = s.V.repere(c, z, y); return dict(p=np.asarray(p, float) - t @ F, z=z, y=y, f=flex)
 def act(nom, ech=.1): ACT[nom] = ACT.get(nom) or Act(nom, ech); return ACT[nom]
@@ -106,7 +112,7 @@ ZONES = dict(donne=[(0, 400, 345, 860)], gain=[(0, 440, 215, 800), (425, 440, 61
 def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des visages (--retouche dossier) et les incruste dans une image déjà faite
     from PIL import Image; from scipy.ndimage import gaussian_filter, maximum_filter
     I = np.asarray(Image.open(src).convert('RGB')).astype('f4'); H, W = I.shape[:2]; bpy.context.view_layer.update(); mc = np.array(cam.matrix_world.inverted()); n_ = 0; vz = np.array(cam.matrix_world)[:3, 3]
-    for nom, a in (ACT.items() if '--zone' not in A else ()):
+    for nom, a in (ACT.items() if '--zone' not in A and '--bras' not in A else ()):
         if nom in ('roi', 'valet'): continue
         d = a.V.d; b0, b1 = d['tete']; uv = d['uv'][b0:b1]; k = np.flatnonzero(((uv[:, 0] > .2) & (d['v'][b0:b1][:, 2] > d['lv'][2] - .3)) | ((uv[:, 1] > .2) & (nom == 'dame'))); k = np.flatnonzero(d['fuite']) if '--fuite' in A else k; co = np.empty(len(a.o.data.vertices) * 3, 'f4'); a.o.data.vertices.foreach_get('co', co); m = np.array(a.o.matrix_world); q = co.reshape(-1, 3)[b0:b1][k] @ m[:3, :3].T + m[:3, 3]; av = a.dl(vz - q.mean(0))
         c = q @ mc[:3, :3].T + mc[:3, 3]
@@ -117,7 +123,10 @@ def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des
         r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + .05) / W, (x1 + .05) / W, 1 - (y1 - .05) / H, 1 - (y0 - .05) / H; r.filepath = dst + '.z.png'; bpy.ops.render.render(write_still=True); Z = np.asarray(Image.open(dst + '.z.png').convert('RGB')).astype('f4'); os.remove(dst + '.z.png'); O = I[y0:y1, x0:x1]
         if Z.shape != O.shape: print('taille', nom, Z.shape, O.shape); z_ = np.zeros_like(O); h_, l_ = min(Z.shape[0], O.shape[0]), min(Z.shape[1], O.shape[1]); z_[:h_, :l_] = Z[:h_, :l_]; Z = z_
         t_ = T[y0:y1, x0:x1]; hors = t_ < .01; ec = np.array([np.median((O - Z)[hors][:, j]) for j in range(3)]); print('retouche', nom, x1 - x0, y1 - y0, 'écart', ec.round(1), 'bruit', np.abs((O - Z - ec)[hors]).mean().round(2), flush=True); I[y0:y1, x0:x1] = O + (Z + ec - O) * t_[..., None]; n_ += 1
-    for zo in (ZONES.get(P, []) if '--fuite' not in A else []):   # un morceau d'image refait en entier (x0, y0, x1, y1 en pixels de 612 x 1088)
+    ZP = ZONES.get(P, [])
+    if '--bras' in A:
+        c = np.array(sum(ZB.values(), [])); c = c @ mc[:3, :3].T + mc[:3, 3]; c = c[c[:, 2] < -.05]; e = cd.lens / 36 * H; X = W / 2 - c[:, 0] / c[:, 2] * e; Y = H / 2 + c[:, 1] / c[:, 2] * e; g = W * 34 / 612; b = lambda v, n: float(np.clip(v, 0, n)) * 612 / W; ZP = [(b(X.min() - g, W), b(Y.min() - g, H), b(X.max() + g, W), b(Y.max() + g, H))]; ZP = [(0 if z[0] < 40 else z[0], z[1], 612 if z[2] > 572 else z[2], z[3] if z[3] < 1048 else 1088) for z in ZP]; print('zone', round((ZP[0][2] - ZP[0][0]) * (ZP[0][3] - ZP[0][1]) / 612 / 1088, 2), np.round(ZP[0]), flush=True)
+    for zo in (ZP if '--fuite' not in A else []):   # un morceau d'image refait en entier (x0, y0, x1, y1 en pixels de 612 x 1088)
         x0, y0, x1, y1 = [int(q * W / 612) for q in zo]; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = (x0 + .05) / W, (x1 + .05) / W, 1 - (y1 - .05) / H, 1 - (y0 - .05) / H; r.filepath = dst + '.z.png'; bpy.ops.render.render(write_still=True); Z = np.asarray(Image.open(dst + '.z.png').convert('RGB')).astype('f4'); os.remove(dst + '.z.png'); O = I[y0:y1, x0:x1]; assert Z.shape == O.shape, (Z.shape, O.shape)
         yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]; di = np.min([yy + (999 if y0 == 0 else 0), y1 - y0 - 1 - yy + (999 if y1 >= H else 0), xx + (999 if x0 == 0 else 0), x1 - x0 - 1 - xx + (999 if x1 >= W else 0)], 0); t_ = np.clip(di / 24, 0, 1); ec = np.median((O - Z)[di < 24], 0); I[y0:y1, x0:x1] = O + (Z + ec - O) * (t_ * t_ * (3 - 2 * t_))[..., None]; n_ += 1; print('zone', P, 'écart', ec, 'bord', np.abs((O - Z - ec)[di < 24]).mean().round(2), flush=True)
     r.use_border = r.use_crop_to_border = False; Image.fromarray(np.clip(I + .5, 0, 255).astype('u1')).save(dst, compress_level=3); return n_
@@ -126,7 +135,7 @@ if __name__ == '__main__':
     for i in F[k::q]:
         p = os.path.join(OUT, f"{P}{'_g' if ARG else ''}_{i:04d}.png")
         if os.path.exists(p) and '--force' not in A: continue
-        print('profil', y.samples) if '--profil' in A else None; t = time.time(); IM[:] = P, i; vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
+        print('profil', y.samples) if '--profil' in A else None; t = time.time(); IM[:] = P, i; ZB.clear(); vide(); LO[0] and setattr(LO[0], 'hide_render', True); lum(1, 1, 1, 1, 1); salle(1); BR['k'] = .80; f(i / FPS, i / max(1, n - 1)); BR0 and setattr(BR0['n'].inputs[1], 'default_value', BR['k']); mi = w.mist_settings; mi.start = BR['debut']; mi.depth = BR['prof']; mi.falloff = 'LINEAR'; y.seed = i
         for o in FA:
             for x in o.data.materials[0].node_tree.nodes:
                 if x.name == 'FUMEE': x.inputs['W'].default_value = i / FPS * .12
