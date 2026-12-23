@@ -74,7 +74,7 @@
     const L = [], un = (T_, n, f) => { if (!T_[n]) L.push(A.modele(f).then((g) => { T_[n] = g; prepare(g); })); };
     for (const k of cles) if (MD.LOOKS[k]) un(CH, k, 'char/' + k);
     for (const k of ['g', ...cles]) if (ARME[k]) un(AR, ARME[k], 'arme/' + ARME[k]);
-    for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k);
+    for (const k of armes || MD.armes || VUE) un(AR, k, 'arme/' + k); if (!armes) un(AR, 'grenade', 'arme/grenade');
     if (moi) { un(FP, moi, 'char/fp_' + moi); for (const k in FP) if (k !== moi) delete FP[k]; }
     if (!PIECES) L.push(fetch('assets/fp.json?v=3').then((r) => r.json()).then((j) => { PIECES = j; }));
     await Promise.all(L);
@@ -120,7 +120,7 @@
       m.traverse((o) => { if (o.isBone || o.name) { u.os[o.name] = u.os[o.name] || o; u.os[uni(o.name)] = u.os[uni(o.name)] || o; } if (o.isMesh) { const n = o.material.name; o.material = mt[n] = mt[n] || matiere(o.material, u.ecl); o.frustumCulled = false; o.userData.partage = true; } });
       m.updateMatrixWorld(true); const ty = u.os.head.getWorldPosition(new T.Vector3()).y + 0.1; root.scale.setScalar((1.66 * (L.big || 1)) / ty);
       u.l0 = u.os.lod0; u.l1 = u.os.lod1; u.mix = new T.AnimationMixer(m); u.act = {};
-      for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
+      for (const c of gl.animations) { const a = u.mix.clipAction(c); u.act[c.name] = a; if (/^(death|u_fire|u_melee|u_reload|u_lance)/.test(c.name)) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
       u.type = u.melee ? 'baton' : L.gun === 'pistol' ? 'pistol' : 'rifle'; if (!u.act['u_aim_' + u.type]) u.type = u.act.u_aim_rifle ? 'rifle' : 'pistol';
       tient(u, u.arme || (L.gun === 'pistol' || AR[L.gun] ? L.gun : 'smg'));
       if (L.shield) { const s = A.objet('bouclier'); u.bou = s; g.add(s); s.scale.setScalar(1.06); }
@@ -142,7 +142,7 @@
     // vitesse réelle, et sens de la marche
     if (!u.px) u.px = p.clone(); let sens = 1; if (dt > 0) { const vx = (p.x - u.px.x) / dt, vz = (p.z - u.px.z) / dt, v = Math.min(8, Math.hypot(vx, vz)); u.vit += (v - u.vit) * Math.min(1, dt * 8); if (v > 0.3) { u.av = (u.av || 0) + (((vx * -Math.sin(g.rotation.y) + vz * -Math.cos(g.rotation.y)) / v) - (u.av || 0)) * Math.min(1, dt * 8); } u.px.copy(p); } if ((u.av || 0) < -0.35) sens = -1;
     if (st.dead) {
-      if (!u.mort) {
+      if (!u.mort) { if (u.grn) u.grn.visible = false; u.lanU = false;
         u.mort = st.down && u.act.down ? 'down' : 'chute'; let a = u.act[u.mort];
         if (u.mort === 'chute') { const r = (u.os.pelvis.userData.y0 || u.os.pelvis.position.y) / 0.985, C = clipMort(u.chute ? u.chute.k : Math.random() < 0.5 ? 'arriere1' : 'avant1', r); if (C) { a = u.act.chute = u.mix.clipAction(C); a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
         for (const n in u.act) if (n !== u.mort && u.act[n].isRunning()) u.act[n].fadeOut(0.12); u.poids = {}; if (a) { a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.1); a.play(); u.mortD = a.getClip().duration; } u.mortT = 0; if (st.deadT > 3) dt = 3; u.flash.visible = false;
@@ -155,8 +155,8 @@
     { const b = (u.bk = (u.bk || 0) + ((st.bas && u.act.l_bas ? 1 : 0) - (u.bk || 0)) * Math.min(1, dt * 10)); if (b > 0.01 || u.poids.l_bas) { const q = Math.min(1, v / 0.9); vise(u, 'l_bas', b < 0.02 ? 0 : b * (1 - q), dt, 30); vise(u, 'l_bas_marche', b < 0.02 ? 0 : b * q, dt, 30); if (u.act.l_bas_marche) u.act.l_bas_marche.timeScale = sens * Math.max(0.6, v / 0.95); } u.hk = 1 - b; }
     vise(u, 'l_idle', wi * u.hk, dt, 9); vise(u, 'l_walk', ww * u.hk, dt, 9); vise(u, 'l_run', wr * u.hk, dt, 9); if (u.act.l_walk) u.act.l_walk.timeScale = sens * Math.max(0.6, v / 1.05); if (u.act.l_run) u.act.l_run.timeScale = sens * Math.max(0.7, v / 3.6);
     if (u.act.l_run && u.act.l_walk && wr > 0 && ww > 0) u.act.l_run.time = (u.act.l_walk.time / 1.0) * 0.64;
-    if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
-    if (u.un) { u.unT -= dt; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; } }
+    if (u.flashT > 0) { u.flashT -= dt; if (!u.melee) { u.flash.visible = true; if (u.flash.material) u.flash.material.rotation = Math.random() * 6; } if (!u.tire && !u.lanU) { u.tire = true; const n = u.melee ? 'u_melee' : 'u_fire_' + u.type, a = u.act[n]; if (a) { a.reset(); a.setEffectiveWeight(1); a.play(); u.unT = a.getClip().duration; u.un = n; } } } else { u.flash.visible = false; u.tire = false; }
+    if (u.un) { u.unT -= dt; if (u.lanU && u.grn && u.unT < 0.5) u.grn.visible = false; if (u.unT <= 0) { u.act[u.un].stop(); u.un = null; u.lanU = false; } }
     if (st.rel && !u.relA && u.act['u_reload_' + u.type]) { u.relA = u.act['u_reload_' + u.type]; u.relA.reset(); u.relA.setEffectiveWeight(1); u.relA.play(); u.relT = u.relA.getClip().duration; } if (u.relA) { u.relT -= dt; if (u.relT <= 0) { u.relA.stop(); u.relA = null; } }
     const t = u.type, but = u.un || u.relA ? 0 : 1, aim = st.aim !== undefined ? st.aim : true; let up = aim ? 'u_aim_' + t : v > 2.4 ? 'u_run_' + (t === 'baton' ? 'pistol' : t) : 'u_low_' + t; if (st.carry && u.act.u_carry) up = 'u_carry'; else if (u.bou && u.act.u_shield) up = 'u_shield'; if (!u.act[up]) up = 'u_aim_' + t;
     for (const n of ['u_aim_' + t, 'u_low_' + t, 'u_run_' + t, 'u_run_pistol', 'u_carry', 'u_shield']) vise(u, n, n === up ? but : 0, dt, u.un ? 30 : 8);
@@ -247,6 +247,16 @@
     if (P.caches) for (const n of P.caches) if (u.pi[n]) u.pi[n].visible = c === 'reload' && !!rel;
     if (u.mix) { const ca = c === 'repos' ? 'reload' : c, ka = c === 'repos' ? 0 : k; for (const n in u.a) { const a = u.a[n]; a.enabled = true; a.setEffectiveWeight(n === ca ? 1 : 0); a.time = Math.min(ka, 0.9995) * a.getClip().duration; } u.mix.update(0); }
   };
+
+  // version légère d'une arme, seule (grenade en vol, grenade dans la main d'un personnage)
+  MD.nue = function (k) { const w = arme(k); if (!w) return null; const lo = noeud(w, 'loin'); if (!lo) return w; w.traverse((o) => { if (o.isMesh) { let p = o, l = false; while (p) { if (p === lo) l = true; p = p.parent; } o.visible = l; } }); return w; };
+  // lancer de grenade d'un personnage : la grenade reste dans la main gauche jusqu'au lâcher
+  MD.lance = function (g) {
+    const u = g.userData, n = 'u_lance_' + (u.type === 'pistol' ? 'pistol' : 'rifle'), a = u.act && u.act[n]; if (!a) return; if (u.un) u.act[u.un].stop(); if (u.relA) { u.relA.stop(); u.relA = null; }
+    a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.1); a.play(); u.un = n; u.unT = a.getClip().duration; u.lanU = true; u.tire = true;
+    if (u.os.hand_l) { if (!u.grn) { u.grn = MD.nue('grenade'); if (u.grn) { u.grn.position.set(...GMAIN); u.os.hand_l.add(u.grn); } } if (u.grn) u.grn.visible = true; }
+  };
+  const GMAIN = [-0.016, -0.068, -0.075]; // creux de la main gauche (repère du poignet)
 
   /* ------------------------------------------------------------ objets à ramasser */
   const IT = { card: 'carte', book: 'registre', chip: 'jeton', diamond: 'diamant', key: 'cle', duck: 'canard', sduck: 'canard_argent', cash: 'billets', med: 'soin', ammo: 'munitions', nade: 'grenade', shell: 'obus', rocket: 'roquette', bag: 'sac_billets', bag_gold: 'sac_or', bag_art: 'sac_art', bag_jewel: 'sac_bijoux', bag_cash: 'sac_billets' };

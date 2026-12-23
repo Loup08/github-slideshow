@@ -247,6 +247,8 @@ def eglise(K, s, Y):
         K.escalier(c, 0, 4.0, w, H4, L, 0, 'bois', 0xb89468, 7, plein=False); palier(c, c, 4 + H4)
         K.escalier(0, c, 4 + H4, w, H4, L, -90, 'bois', 0xb89468, 7, plein=False); palier(-c, c, 4 + 2 * H4)
         K.escalier(-c, 0, 4 + 2 * H4, w, H4, L, 180, 'bois', 0xb89468, 7, plein=False)
+        K.voies.append([K.pt(*q) for q in ((3.9, 4, .6), (3.9, 4, -1.2), (1.8, 4.05, -1.2), (1.9, 4 + H4, 1.9), (-1.9, 4 + 2 * H4, 1.9), (-1.9, hb, -1.9), (.9, hb, -1.9), (1.2, hb, .3))])
+        for q, e in (((-.3, 6.6, -1.2), 150), ((.4, 11.2, .2), 120), ((0, 3.2, 0), 60)): K.lampe(*q, 0xffb870, e, .15, 0)
         # plancher des cloches, percé au-dessus de la dernière volée
         xk = -.15; zk = i_ - w # percé aussi au-dessus de la fin de la deuxième volée
         for x, z, ww, d in ((w / 2, -w / 2, 2 * i_ - w, 2 * i_ - w), ((xk + i_) / 2, c, i_ - xk, w), (-c, -i_ + w / 2, w, w)): K.B(x, hb - .2, z, ww, .2, d, 'bois', 0xb08a60, .0, dens=.8)
@@ -274,10 +276,11 @@ def eglise(K, s, Y):
         for o in ((5.2, 1.3, .8, 1.7, 'arc'), (8.3, 1.3, .8, 1.7, 'arc')): K.fenetre(4.6, 3.05, 4.6, 14.5, 0, o, .5, 'allumee', None, lum=0xff9a50)
         K.fenetre(4.6, -2.75, 4.6, 3.05, 0, (2.3, 1.2, .8, 1.7, 'arc'), .5, 'allumee', None, lum=0xff9a50)
         # parapet bas du côté de la place, garde-corps le long
-        K.B(4.75, 4.0, .1, .3, .62, 5.6, m, cl, .03); K.garde(4.75, 3.0, 4.75, 12.4, 4.0, 1.0); K.B(3.9, 4.0, -2.55, 2.0, .95, .3, m, cl, .03)
-        K.escalier(3.85, 16.6, 0, 1.9, 4.0, 5.2, 180, 'pierre', 0xf0e4cc, 20); K.garde(4.8, 19.1, 4.8, 14.1, 2.0, 1.0) if 0 else None
-        for i in range(6): K.B(4.86, 0, 14.4 + i * .87, .14, 4.0 * (1 - (i + .5) / 6) + .9, .14, 'metal', 0x24262a, .01, col=0, det=True)
-        K.tige((4.86, 4.9, 14.0), (4.86, 1.0, 19.1), .03, 'metal', 0x24262a, 6)
+        K.B(4.75, 4.0, .1, .3, .62, 5.6, m, cl, .03); K.garde(4.75, 3.0, 4.75, 6.7, 4.0, 1.0); K.garde(4.75, 8.3, 4.75, 14.6, 4.0, 1.0); K.garde(4.75, 14.6, 2.9, 14.6, 4.0, 1.0); K.B(3.9, 4.0, -2.55, 2.0, .95, .3, m, cl, .03)
+        K.escalier(5.8, 10.9, 0, 1.6, 4.0, 5.2, 180, 'pierre', 0xf0e4cc, 20); K.B(5.8, 0, 7.5, 1.6, 4.0, 1.6, 'pierre', 0xf0e4cc, .02, dens=.8)
+        K.garde(6.55, 8.3, 6.55, 6.75, 4.0, 1.0); K.garde(6.55, 6.75, 4.75, 6.75, 4.0, 1.0)
+        for i in range(6): K.B(6.55, 4.0 * (1 - (i + .5) / 6), 8.7 + i * .87, .05, .95, .05, 'metal', 0x24262a, .01, col=0, det=True)
+        K.tige((6.55, 4.95, 8.3), (6.55, .95, 13.5), .03, 'metal', 0x24262a, 6); K.col(6.6, 0, 10.9, .06, 1.0, 5.2, 180, 5.0, f=2)
         # nef
         K.mur(2.75, 14.5, -4.6, 14.5, 0, 6.6, .5, m, t, dos=False, col=0, pignon=0, dens=.6); K.mur(2.75, 2.75, 2.75, 14.5, 3.9, 2.7, .5, m, t, [(1.8, .7, .8, 1.3, 'arc'), (4.9, .7, .8, 1.3, 'arc'), (8.0, .7, .8, 1.3, 'arc')], dos=False, col=0); K.mur(-4.6, 14.5, -4.6, 2.75, 0, 6.6, .5, m, t, dos=False, col=0, dens=.6); K.mur(-4.6, 2.75, -2.75, 2.75, 0, 6.6, .5, m, t, dos=False, col=0)
         for o in ((1.8, .7, .8, 1.3, 'arc'), (4.9, .7, .8, 1.3, 'arc'), (8.0, .7, .8, 1.3, 'arc')): K.fenetre(2.75, 2.75, 2.75, 14.5, 3.9, o, .5, 'allumee', None, lum=0xff9a50)
@@ -313,6 +316,7 @@ def maison_ouverte(K, s, Y, t, v):
         for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             for q in range(int(h / .42)): ww, dd = (.52, .34) if q % 2 else (.34, .52); K.B(i * (w / 2 + ep / 2 + .025 - ww / 2), q * .42, j * (d / 2 + ep / 2 + .025 - dd / 2), ww, .4, dd, 'pierre', 0xe6dcc4, .02, col=0, dens=.6, sauf='hb')
         iw, id_ = w - ep, d - ep; K.B(0, 0, 0, iw, .03, id_, 'tuile', 0xe8b89a, 0, col=0, sauf='bgdac')
+        for q, e in (((1.6, 2.7, -.6), 170), ((-2.2, 2.7, -.6), 120), ((1.4, e1 + 2.5, -.6), 190), ((-2.4, e1 + 2.5, -.4), 150)): K.lampe(*q, 0xffc080, e, .15, 0); K.tige((q[0], q[1] + .12, q[2]), (q[0], q[1] + .6, q[2]), .012, 'metal', 0x2a2a2c, 4); K.B(q[0], q[1] + .04, q[2], .09, .11, .09, 'lum', 0xffd8a0, 0, col=0, det=True)
         # escalier le long du mur nord, trémie dans le plancher
         L = 4.6; K.escalier(-iw / 2 + .3 + L / 2 + .6, id_ / 2 - .55, 0, 1.1, e1, L, 90, 'bois', 0xb89468, 17); xt = -iw / 2 + .9 + L
         for x, z, a, b in ((0, -.55, iw, id_ - 1.1), ((xt + iw / 2) / 2, id_ / 2 - .55, iw / 2 - xt, 1.1)): K.B(x, e1 - .22, z, a, .22, b, 'bois', 0xc8a478, 0, dens=.8, sauf='gda')

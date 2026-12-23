@@ -137,7 +137,7 @@ def tour_guet(K, x, z, y0):
             for b in (-2.05, 2.05): K.B(a, Y, b, .14, 2.5, .14, 'metal', g, .015, dens=.5)
         K.B(0, Y + 2.5, 0, 4.9, .2, 4.9, 'metal', g, .05); K.B(0, Y + 2.7, 0, 4.7, .14, 4.7, 'platre', NEIGE, .06, col=0); n = 12; A = np.linspace(-90, 90, 9); K.tour(0, 0, [(1.25 * math.cos(math.radians(q)), Y + 3.95 + 1.25 * math.sin(math.radians(q))) for q in A], 'plastique', BLANC, 18, dens=.6); K.B(0, Y + 2.8, 0, 1.0, .3, 1.0, 'metal', 0x6a7278, .03, col=0)
         neon(K, 0, Y + 2.46, .4, 0, 1.2, 0xffc27a, 70, .9); K.pose('caisse0', -1.35, Y, 1.35, 5, .5); K.tige((1.9, Y + 2.7, 1.9), (1.9, Y + 6.4, 1.9), .03, 'metal', 0xc8ccd0, 6); K.B(1.9, Y + 6.4, 1.9, .12, .16, .12, 'lum', 0xff2818, 0, col=0, det=True); K.lampe(1.9, Y + 6.7, 1.9, 0xff2010, 40, .1, 2.)
-        K.B(-2.0, Y + 2.2, -2.35, .4, .3, .35, 'metal', NOIR, .02, col=0, det=True); K.B(-2.0, Y + 2.24, -2.54, .32, .22, .03, 'lum', 0xffe0a8, 0, col=0, det=True); K.lampe(-2.0, Y + 2.2, -2.9, 0xffcf90, 900, .2, 2.4)
+        K.B(-2.0, Y + 2.2, -2.35, .4, .3, .35, 'metal', NOIR, .02, col=0, det=True); K.B(-2.0, Y + 2.24, -2.54, .32, .22, .03, 'lum', 0xffe0a8, 0, col=0, det=True); K.lampe(-2.0, Y + 2.2, -2.9, 0xffcf90, 420, .2, 2.4)
 
 
 def chenillette(K, x, z, ry):

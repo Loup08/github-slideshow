@@ -259,7 +259,34 @@ def goldgun():
     return dict(corps=b, chargeur=mg), dict(bouche=(0, -.53, .048)), 'rifle'
 
 
-ALL = dict(pistol=pistol, smg=smg, rifle=rifle, shotgun=shotgun, magnum=magnum, lmg=lmg, launcher=launcher, baton=baton, sniper=sniper, goldgun=goldgun)
+def grenade():
+    """grenade à main : corps quadrillé, bande de laiton, cuillère, anneau de goupille (axe vertical, prise au centre)"""
+    K_, S_, L_ = KAKI(), SOMBRE(), LAITON(); R = .0300; H = lambda z: R * math.sqrt(max(.02, 1 - (abs(z) / .046) ** 2.6))
+    zs = np.linspace(-.040, .036, 40); corps = turn([(-.0405, .001)] + [(z, H(z) + .0006) for z in zs] + [(.0365, .001)], K_, 64, 'z')
+    b = [corps]
+    # écailles en relief : 5 rangs × 12
+    for i, z in enumerate((-.0285, -.0165, .0135, .0255)):
+        for j in range(12):
+            a = (j + .5 * (i % 2)) * math.pi / 6; r = H(z) + .0002; t = math.atan2(H(z + .003) - H(z - .003), .006)
+            M = Matrix.Rotation(a, 3, 'Z') @ Matrix.Rotation(t, 3, 'Y'); o = box((.0042, r * .40, .0092), (0, 0, 0), K_, b=.0012); o.data.transform(M.to_4x4()); o.data.transform(Matrix.Translation(M @ Vector((0, 0, 0)) + Vector((math.cos(a) * r, math.sin(a) * r, z)))); b.append(o)
+    b += [turn([(-.0062, H(-.006) + .0004), (-.0055, H(-.0055) + .0022), (-.0005, H(0) + .0026), (.0045, H(.0045) + .0022), (.0052, H(.005) + .0004)], L_, 64, 'z', cap=False)]
+    b += [box((.0016, .0040, .0016), (math.cos(a) * (R + .0028), math.sin(a) * (R + .0028), -.0005), S_, (0, 0, math.degrees(a))) for a in np.linspace(0, 2 * math.pi, 19)[:-1]]
+    b += [turn([(.034, .0150), (.037, .0165), (.040, .0165), (.0415, .0140), (.0415, .0118), (.046, .0118), (.047, .0130), (.054, .0130), (.056, .0110), (.0575, .004), (.0575, .001)], S_, 40, 'z')]
+    b += [box((.0030, .0030, .007), (math.cos(a) * .0165, math.sin(a) * .0165, .0385), S_, (0, 0, math.degrees(a)), .0006) for a in np.linspace(0, 2 * math.pi, 17)[:-1]]
+    b += [turn([(-.0500, .001), (-.0500, .0085), (-.0475, .0100), (-.0400, .0100)], L_, 32, 'z'), turn([(-.0505, .0045), (-.0508, .001)], smart('a_voyant', 0xff3010, rough=.3, emit=0xff2810), 20, 'z')]
+    b += [box((.0052, .0100, .0085), (.0100, 0, .0505), S_, b=.0008), box((.0052, .0100, .0085), (-.0100, 0, .0505), S_, b=.0008)]
+    # cuillère : descend le long du corps, côté paume (+Y)
+    c = [prof([(.004, .0600), (-.006, .0610), (-.0065, .0580), (.004, .0572), (.0170, .0555), (.0285, .0400), (.0365, .0150), (.0385, -.0100), (.0360, -.0300), (.0375, -.0305), (.0403, -.0100), (.0382, .0160), (.0302, .0418), (.0180, .0582)], .0125, S_, b=.0006)]
+    # goupille + anneau (côté gauche, +X)
+    an = [Vector((.0275 + math.cos(a) * .0125, math.sin(a) * .0125, .0505)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
+    g = [cyl_((-.0150, 0, .0505), (.0160, 0, .0505), .0014, L_), tube([tuple(v) for v in an], .0013, L_, 8, True)]
+    return dict(corps=b, cuillere=c, goupille=g), dict(bouche=(0, 0, .0)), 'pistol'
+
+
+def cyl_(a, b, r, m): return tube([a, tuple((np.array(a) + np.array(b)) / 2), b], r, m, 10)
+
+
+ALL = dict(grenade=grenade, pistol=pistol, smg=smg, rifle=rifle, shotgun=shotgun, magnum=magnum, lmg=lmg, launcher=launcher, baton=baton, sniper=sniper, goldgun=goldgun)
 
 
 def run(k, S=1024):
@@ -303,4 +330,4 @@ def run(k, S=1024):
 
 if __name__ == '__main__':
     for k in sys.argv[1:]:
-        run(k)
+        run(k, 512 if k == 'grenade' else 1024)

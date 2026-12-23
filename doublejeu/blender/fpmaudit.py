@@ -206,10 +206,24 @@ def veuve(m, t):
     p['cocon'] = (pos - VC + V(0, -av, -.012 * ss((t - .66) / .05)), rz(70 * (1 - j)) @ lean(-60 * (1 - j))) if .33 < t < .735 else (CACHE, I); return Wp, Wr, (Wr @ h[0] + Wp, Wr @ h[1], Wr @ h[2]), p
 
 
-ARMES = dict(murene=murene, kraken=kraken, horloger=horloger, cyclope=cyclope, ruche=ruche, gloire=gloire, veuve=veuve)
-DUREE = dict(murene=(2.3, .32), kraken=(2.4, .55), horloger=(2.5, .10), cyclope=(2.6, .12), ruche=(2.8, .45), gloire=(2.7, .40), veuve=(3.0, 1.25))
-REPOS = dict(murene=4.2, kraken=5.0, horloger=2.0, cyclope=7.0, ruche=5.0, gloire=3.6, veuve=5.5)
-NTIR = dict(murene=8, kraken=12, horloger=4, cyclope=2, ruche=8, gloire=10, veuve=30)
+# ================================================================== LANCER DE GRENADE (on dégoupille, on arme le bras, on lance ; « reload » = le geste entier)
+GO = V(.016, -.006, .024); GP, GL = V(.0275, 0, .0505) + GO, .60                                          # anneau ; instant du lâcher
+def grenade(m, t):
+    h = (V(.17, .10, -.20), nz([-.3, -1, .4]), nz([0, .2, 1]))
+    if m != 'reload': return V(0, .1, -.5), I, (V(.20, .15, -.6), h[1], h[2]), {'cuillere': (V(0, 0, 0), I), 'goupille': (V(0, 0, 0), I), 'corps': (V(0, 0, 0), I)}
+    ks = [(0, V(-.02, .10, -.22)), (.17, V(.075, -.030, .050)), (.27, V(.075, -.030, .050)), (.345, V(.060, -.010, .052)), (.50, V(-.085, .200, .215)), (.535, V(-.085, .205, .215)), (GL, V(.050, -.120, .235)), (.69, V(.100, -.120, .060)), (.82, V(.110, .040, -.200)), (1, V(.10, .10, -.34))]; Wp = keyed(t, ks)
+    pen = keyed(t, [(0, 20.), (.17, -12.), (.33, -8.), (.50, -72.), (.535, -75.), (GL, 8.), (.70, 62.), (1, 80.)]); lac = keyed(t, [(0, 0.), (.17, -34.), (.34, -38.), (.50, 18.), (GL, 6.), (.72, -28.), (1, -28.)]); Wr = rz(lac) @ ry(keyed(t, [(0, 0.), (.17, 22.), (.36, 26.), (.52, -14.), (GL, 0.), (1, 0.)])) @ lean(pen)
+    tire = ss((t - .275) / .075); an = Wr @ (GP + V(.030, .012, .004)) + Wp; loin = an + V(.115, .010, -.012)
+    c = keyed(t, [(0, V(.24, .10, -.26)), (.175, an), (.275, an), (.35, loin), (.39, loin + V(.05, -.03, -.05)), (.50, V(.38, -.04, -.20)), (1, V(.26, .14, -.36))]); lh = (c, nz([-.75, -.50, .25]), nz([-.45, .30, .85]))
+    tr = Wr.T @ (c - an) if t > .275 else V(0, 0, 0); p = {'corps': (GO, I), 'cuillere': (GO, I), 'goupille': (GO + tr, Wr.T @ rx(40 * tire) @ Wr if t > .275 else I)}
+    if t >= GL - 1e-6: p['corps'] = (CACHE, I); p['cuillere'] = (CACHE, I)
+    return Wp, Wr, lh, p
+
+
+ARMES = dict(grenade=grenade, murene=murene, kraken=kraken, horloger=horloger, cyclope=cyclope, ruche=ruche, gloire=gloire, veuve=veuve)
+DUREE = dict(grenade=(1.10, .1), murene=(2.3, .32), kraken=(2.4, .55), horloger=(2.5, .10), cyclope=(2.6, .12), ruche=(2.8, .45), gloire=(2.7, .40), veuve=(3.0, 1.25))
+REPOS = dict(grenade=1., murene=4.2, kraken=5.0, horloger=2.0, cyclope=7.0, ruche=5.0, gloire=3.6, veuve=5.5)
+NTIR = dict(grenade=1, murene=8, kraken=12, horloger=4, cyclope=2, ruche=8, gloire=10, veuve=30)
 CACHES = dict(murene=['poisson'], kraken=['cartouches', 'douilles'], cyclope=['oeil2'], ruche=['cadre2'], gloire=['briquet', 'capot'], veuve=['cocon'])
 CLIPS = {k: dict(reload=(DUREE[k][0], lambda t, f=f: f('reload', t)), tir=(DUREE[k][1], lambda t, f=f: f('tir', t)), repos=(REPOS[k], lambda t, f=f: f('repos', t))) for k, f in ARMES.items()}
 

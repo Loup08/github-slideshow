@@ -124,6 +124,7 @@ def portique(K, s):
     for q in (-1, 1):
         K.garde(q * 1.32, 0, q * 1.32, 15.6 if q > 0 else 17, 10.2, 1.0, 'metal', j, style='tube')
         for z in ((3.2, 10.4) if q > 0 else (6.0, 13.2)): K.B(q * 1.30, 10.22, z, .05, .92, 2.8, 'metal', 0xd8d4c8, .0); K.image('rayures', q * 1.27, 10.4, z, 1.6, .5, -q * 90)
+    for z in (5.2, 12.8): neon(K, -1.24, 10.5, z, 90, 1.2, 0xffc070, 34, .7)
     K.B(.55, 10.2, 8.6, .9, .95, .6, 'metal', 0x7a8288, .03); K.B(-.55, 10.2, 2.4, .9, 1.0, .5, 'metal', 0x7a8288, .03)
     for z in (4.5, 11.): K.B(1.55, 8.55, z, .4, .3, .4, 'metal', NOIR, .02, col=0, det=True); K.B(1.55, 8.52, z, .32, .03, .32, 'lum', 0xe8f2ff, 0, col=0, det=True); K.lampe(1.55, 8.3, z, 0xdcebff, 1700, .25, 2.4)
     K.B(-1.3, 11.2, 16.9, .12, .18, .12, 'lum', 0xff2818, 0, col=0, det=True); K.lampe(-1.3, 11.4, 16.9, 0xff2010, 26, .1, 2.); neon(K, 6.7, 6.6, 15.9, 0, 1.2, 0xffe0b0, 60)
@@ -237,7 +238,7 @@ def demi(K, s):
     pile(K, -2.4, 45.8, 0, 12.19, 3, 5, r); pile(K, 10.2, 45.8, 0, 12.19, 2, 0, r, 'compagnie'); pile(K, 23.0, 45.8, 0, 12.19, 3, 2, r); K.col(11, 0, 47.4, 42, 14, .5, f=2)
     # au-delà du mur : dalles et piles lointaines
     d, K.dens = K.dens, .12
-    for x0, x1, z0, z1 in ((-75, -31, 5.3, 90), (31, 75, 5.3, 90), (-31, 31, 47, 90)): K.grille([[(x, -.02, z) for z in (z0, z1)] for x in (x0, x1)], 'quai', 0xffffff, inv=True)
+    for x0, x1, z0, z1 in ((-75, -31, 5.3, 47), (-75, -31, 47, 90), (31, 75, 5.3, 47), (31, 75, 47, 90), (-31, 0, 47, 90), (0, 31, 47, 90)): K.grille([[(x, -.02, z) for z in (z0, z1)] for x in (x0, x1)], 'quai', 0xffffff, inv=True)
     K.dens = d; f, K.fin = K.fin, False
     for i in range(16):
         a = [(-38 - r.rand() * 25, 14 + r.rand() * 55), (38 + r.rand() * 25, 14 + r.rand() * 55), (-25 + r.rand() * 50, 54 + r.rand() * 25)][i % 3]; n = r.randint(2, 5); K.B(a[0], 0, a[1], 12.2, 2.6 * n, 2.44, 'tole', COUL[r.randint(9)], 0, ry=90 * r.randint(2), col=0, det=True)
@@ -248,7 +249,7 @@ def demi(K, s):
 
 def port(K):
     barge(K); K.eaux.append([0, -1.35, 0, 80, 5.2])
-    K.B(0, -5.2, 0, 160, .1, 12, 'plastique', 0x060a0c, 0, col=0, det=True)
+    for i in range(4): K.B(-60 + i * 40, -5.2, 0, 40, .1, 12, 'plastique', 0x060a0c, 0, col=0, det=True)
     for s in (0, 1):
         with K.en(0, 0, 0, 180 * s): demi(K, s)
 

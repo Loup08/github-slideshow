@@ -117,6 +117,7 @@
   function buildGuns(look) {
     vGun.clear(); guns = {};
     for (const k of P ? P.owned : ['pistol']) monteArme(k, look);
+    if (!DU.on) monteArme('grenade', look);
   }
   function monteArme(k, look) { if (guns[k] || !MD.prete(k)) return; const g = MD.viewGun(k, look); g.visible = false; vGun.add(g); guns[k] = g; }
   let sky = null, sea = null, rain = null, thunderT = 0, flashT = 0;
@@ -489,6 +490,7 @@
       case 'msg': if (m.to == null || m.to === G.me) toast(m.text); break;
       case 'drop': makeDrop(m); break;
       case 'nade': addNade(m); break;
+      case 'lance': { const e = enemies.find((x) => x.id === m.id); if (e && !e.dead) MD.lance(e.model); break; }
       case 'proj': MAU.projectile(m); if (m.by === G.me) P.projN = 1; break;
       case 'feu': MAU.brasier(m); break;
       case 'finp': MAU.finProj(m.id, m.i); break;
@@ -557,8 +559,8 @@
   function addNade(m) {
     if (nades.some((n) => n.id === m.id)) return;
     const g = new T.Group();
-    g.add(new T.Mesh(nadeGeo, m.impact ? MD.lam(0x5a5a5a) : nadeM));
-    const blink = new T.Mesh(new T.SphereGeometry(0.035, 6, 4), nadeLM); blink.position.y = 0.09; g.add(blink);
+    const gm = !m.impact && MD.nue('grenade'); if (gm) { gm.scale.setScalar(1.7); g.add(gm); } else g.add(new T.Mesh(nadeGeo, m.impact ? MD.lam(0x5a5a5a) : nadeM));
+    const blink = new T.Mesh(new T.SphereGeometry(0.035, 6, 4), nadeLM); blink.position.y = gm ? -0.085 : 0.09; if (gm) blink.scale.setScalar(0.5); g.add(blink);
     g.position.set(m.p[0], m.p[1], m.p[2]);
     scene.add(g);
     nades.push({ id: m.id, x: m.p[0], y: m.p[1], z: m.p[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], fuse: m.fuse, impact: !!m.impact, by: m.by, m: g, blink, t: 0, big: !!m.big });
@@ -1121,6 +1123,7 @@
     if (e.brule > 0 && !e.friendly) { e.brule -= dt; e.bT -= dt; if (e.bT <= 0) { e.bT = 0.3; blesse(e, 6 * (K.boss ? 0.5 : 1), e.bruleur, e.last || e, { dx: 0, dz: 0, fort: 0 }); if (e.dead) return; } }
     if (e.rx || e.rz) { const k = Math.min(1, dt * 7); e.x += e.rx * dt; e.z += e.rz * dt; e.rx *= 1 - k; e.rz *= 1 - k; if (Math.abs(e.rx) + Math.abs(e.rz) < 0.05) e.rx = e.rz = 0; E.collide(L, e, 0.35); }
     if (e.stunT > 0) { e.stunT -= dt; e.moving = false; e.cool = Math.max(e.cool || 0, 0.35); return; }
+    if (e.lan && (e.lan.t -= dt) <= 0) lacheNade(e);
     if (e.relT > 0) { e.relT -= dt; if (e.relT <= 0) e.ammo = K.mag; }
     if (e.friendly) return friendlyTurret(e, dt);
     let best = null, bd = 1e9;
@@ -1315,13 +1318,15 @@
       }
     }
   }
-  function throwNade(e, t) {
-    const W = G.W;
-    const tt = 1.15, g = 14;
-    const x0 = e.x, y0 = 1.5, z0 = e.z;
+  function throwNade(e, t) { // le geste d'abord ; la grenade part au lâcher (sauf si le lanceur meurt avant)
+    e.lan = { t: 0.6, x: t.x, z: t.z }; e.cool = Math.max(e.cool, 1.2); emit({ k: 'lance', id: e.id });
+  }
+  function lacheNade(e) {
+    const W = G.W, t = e.lan; e.lan = null;
+    const tt = 1.15, g = 14, s = Math.sin(e.yaw), c = Math.cos(e.yaw);
+    const x0 = e.x - c * 0.25 - s * 0.35, y0 = 1.95, z0 = e.z + s * 0.25 - c * 0.35;
     const vx = (t.x - x0) / tt, vz = (t.z - z0) / tt, vy = (0.1 - y0) / tt + 0.5 * g * tt;
-    emit({ k: 'nade', id: W.nadeId++, p: [x0, y0, z0], v: [+vx.toFixed(2), +vy.toFixed(2), +vz.toFixed(2)], fuse: 2.3, by: -1 });
-    e.model.userData.flashT = 0.2;
+    emit({ k: 'nade', id: W.nadeId++, p: [+x0.toFixed(2), y0, +z0.toFixed(2)], v: [+vx.toFixed(2), +vy.toFixed(2), +vz.toFixed(2)], fuse: 2.3, by: -1 });
   }
   function nearest(e, pl) { let b = null, bd = 1e9; for (const p of pl) { if (p.down) continue; const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; b = p; } } return b; }
   function enterCombat(e) {
@@ -1459,7 +1464,7 @@
   const _o = new T.Vector3(), _d = new T.Vector3(), _m = new T.Vector3(), _h = new T.Vector3(), _n = new T.Vector3();
   function fire() {
     const w = P.w, B = WEAP[w], s = wstat(w), a = P.ammo[w], L = G.L;
-    if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0) return;
+    if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0 || P.lanT > 0) return;
     const rage = P.abT > 0 && P.ab === 1;
     if (a.mag <= 0) { AU.empty(); P.fireCD = 0.3; startReload(); return; }
     if (B.monte) P.chauf = Math.min(1, (P.chauf || 0) + 0.055); P.tirT = now();
@@ -1587,7 +1592,7 @@
   }
   function startReload() {
     const w = P.w, s = wstat(w), a = P.ammo[w];
-    if (P.reloadT > 0 || a.mag >= s.mag || a.res <= 0 || P.down) return;
+    if (P.reloadT > 0 || P.lanT > 0 || a.mag >= s.mag || a.res <= 0 || P.down) return;
     P.reloadT = s.reload; P.reloadMax = s.reload;
     AU.reload(s.reload, w);
   }
@@ -1611,7 +1616,9 @@
   // visée (clic droit maintenu, ou bouton VISER : un appui pour viser, un appui pour quitter)
   let vise = false;
   function viser(on) { vise = !!on; const b = $('bVise'); if (b) b.classList.toggle('on', vise); }
-  const viseOk = () => vise && P && !P.down && !P.out && !P.holding && P.reloadT <= 0 && !(P.takeT > 0) && P.swapT <= 0.1 && !modalOpen();
+  // vrai pendant un tir (et un court instant après) : on ne sprinte pas en tirant
+  const tirOuvert = () => (fireHeld && !modalOpen()) || P.tirAtt > 0 || now() - Math.max(P.tirT || 0, P.veutT || 0) < 0.4;
+  const viseOk = () => vise && P && !P.down && !P.out && !P.holding && P.reloadT <= 0 && !(P.lanT > 0) && !(P.takeT > 0) && P.swapT <= 0.1 && !modalOpen();
   const zoomSens = () => (P && P.vk ? Math.tan((camera.fov * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360) * (1 - P.vk * 0.1) : 1);
   // respiration dans la lunette : elle se calme si l'on reste immobile ; Maj retient le souffle un instant
   const NUL = [0, 0], sf = [0, 0]; let calme = 1, air = 1;
@@ -1625,19 +1632,32 @@
     return k;
   }
   function switchWeapon(w) {
-    if (!P || !P.owned.includes(w) || P.w === w || !guns[w]) return;
+    if (!P || P.lanT > 0 || !P.owned.includes(w) || P.w === w || !guns[w]) return;
     P.w = w; P.reloadT = 0; P.swapT = 0.32; P.chauf = 0; viser(false); AU.coupe();
     for (const k in guns) guns[k].visible = k === w;
     AU.swap();
   }
   function cycleWeapon(d) { const L_ = P.owned.filter((w) => guns[w]), i = L_.indexOf(P.w); switchWeapon(L_[(i + d + L_.length) % L_.length]); }
+  // lancer : l'arme s'abaisse, on dégoupille, on arme le bras, on lance — la grenade ne part qu'au moment du geste
+  const LAN = { bas: 0.14, d: 1.1, lache: 0.6 };
   function throwGrenade() {
-    if (!P || P.down || P.nades <= 0 || P.nadeCD > 0) return;
-    P.nades--; P.nadeCD = 0.8;
+    if (!P || P.down || P.out || P.holding || P.lanT > 0 || P.nades <= 0 || P.nadeCD > 0) return;
+    if (P.reloadT > 0) { P.reloadT = 0; AU.coupe(); } viser(false);
+    P.lanT = LAN.bas + LAN.d; P.lanP = P.lanG = false; if (net.connected) net.send({ t: 'lance' });
+  }
+  function majLancer(dt) {
+    if (!(P.lanT > 0)) return;
+    if (P.down || P.out) { P.lanT = 0; return; }
+    P.lanT = Math.max(0, P.lanT - dt); const k = (LAN.d - P.lanT) / LAN.d;
+    if (!P.lanG && k > 0.28) { P.lanG = true; AU.pin(); }
+    if (!P.lanP && k >= LAN.lache) { P.lanP = true; lacheGrenade(); }
+    if (P.lanT === 0) P.swapT = 0.3;
+  }
+  function lacheGrenade() {
+    P.nades--; P.nadeCD = 0.25; AU.lance();
     camera.getWorldPosition(_o); camera.getWorldDirection(_d);
     const v = [_d.x * 15, _d.y * 15 + 3.5, _d.z * 15];
-    req({ t: 'nade', p: [+(_o.x + _d.x * 0.4).toFixed(2), +(_o.y - 0.1).toFixed(2), +(_o.z + _d.z * 0.4).toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
-    P.throwT = 0.4;
+    req({ t: 'nade', p: [+(_o.x + _d.x * 0.5).toFixed(2), +(_o.y + 0.02).toFixed(2), +(_o.z + _d.z * 0.5).toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
   }
   function useAbility() {
     if (!P || P.down || P.abCD > 0) return;
@@ -1878,7 +1898,7 @@
   function playerUpdate(dt) {
     const L = G.L, W = G.W;
     P.inv = Math.max(0, P.inv - dt);
-    P.fireCD -= dt; P.swapT = Math.max(0, (P.swapT || 0) - dt); P.nadeCD = Math.max(0, (P.nadeCD || 0) - dt); P.pingCD = Math.max(0, (P.pingCD || 0) - dt);
+    P.fireCD -= dt; P.swapT = Math.max(0, (P.swapT || 0) - dt); majLancer(dt); P.nadeCD = Math.max(0, (P.nadeCD || 0) - dt); P.pingCD = Math.max(0, (P.pingCD || 0) - dt);
     P.abCD = Math.max(0, P.abCD - dt); P.abT = Math.max(0, P.abT - dt);
     P.recoil = Math.max(0, P.recoil - dt * 0.9);
     P.kick = Math.max(0, P.kick - dt * 7);
@@ -1915,7 +1935,7 @@
     }
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding && !viseOk() && !P.acc;
+    const run = (keys.ShiftLeft || keys.ShiftRight || joy.run) && ml > 0.5 && !P.holding && !viseOk() && !P.acc && !tirOuvert();
     const rage = P.abT > 0 && P.ab === 1;
     let spd = 4.4 * (run ? 1.5 : 1) * (P.bag && !rage && P.ab !== 1 ? 0.72 : 1) * (WEAP[P.w].slow || 1) * (P.holding ? 0.25 : 1) * (1 - 0.42 * (P.vk || 0)) * (P.acc ? 0.5 : 1);
     const c = Math.cos(P.yaw), s = Math.sin(P.yaw);
@@ -1944,7 +1964,10 @@
     // tir
     if (P.chauf > 0 && now() - (P.tirT || 0) > 0.25) P.chauf = Math.max(0, P.chauf - dt * 0.9);
     const wantFire = fireHeld && !P.down && !P.out && !G.paused && !modalOpen() && !P.holding;
-    if (wantFire) { if (WEAP[P.w].rpm >= 300 || !P.fired) fire(); P.fired = true; } else P.fired = false;
+    if (wantFire && !P.fired) P.tirAtt = 0.5; else if (P.tirAtt > 0) P.tirAtt -= dt;
+    if (wantFire) P.veutT = now(); // l'arme doit être épaulée avant que la balle parte : on casse la course, puis on tire
+    if ((P.runK || 0) < 0.22) { if ((wantFire && (WEAP[P.w].rpm >= 300 || !P.fired)) || P.tirAtt > 0) { fire(); P.tirAtt = 0; } } 
+    P.fired = wantFire;
     // maintien (piratage, crochetage, réanimation)
     curInter = DU.on ? null : interInfo();
     if (P.holding) {
@@ -1965,14 +1988,14 @@
       const so = P.lu ? souffle(dt, sp) : NUL; camera.rotation.set(P.pitch + P.kick * 0.012 + so[1], P.yaw + so[0], down ? 0.35 : Math.sin(P.bob) * 0.004 * Math.min(1, sp / 4));
     }
     // arme en vue subjective
-    const g = guns[P.w];
+    const lan = P.lanT > 0 && P.lanT <= LAN.d && guns.grenade, g = lan ? guns.grenade : guns[P.w];
     if (g) {
       P.swayX += (-(mx * 0.02) - P.swayX) * Math.min(1, dt * 6);
       const bobX = Math.sin(P.bob) * 0.012 * Math.min(1, sp / 4), bobY = Math.abs(Math.cos(P.bob)) * 0.012 * Math.min(1, sp / 4);
       const rl = P.reloadT > 0 ? Math.sin(Math.PI * (1 - P.reloadT / (P.reloadMax || 1))) : 0;
-      const sw = P.swapT > 0 ? P.swapT / 0.32 : 0;
-      const runK = P.run ? 1 : 0;
-      P.runK = (P.runK || 0) + (runK - (P.runK || 0)) * Math.min(1, dt * 8); const rk = P.runK * (rl ? 0 : 1);
+      const sw = lan ? 0 : P.lanT > 0 ? Math.min(1, (LAN.d + LAN.bas - P.lanT) / LAN.bas) : P.swapT > 0 ? P.swapT / 0.32 : 0;
+      const runK = P.run && !tirOuvert() ? 1 : 0;
+      P.runK = (P.runK || 0) + (runK - (P.runK || 0)) * Math.min(1, dt * (runK ? 8 : tirOuvert() ? 24 : 12)); const rk = P.runK * (rl || lan ? 0 : 1);
       vGun.position.set(0.15 + bobX * (1 + rk) + P.swayX + rk * 0.02, -0.175 - bobY * (1 + rk) - sw * 0.3 - (P.takeT > 0 ? 0.25 : 0) - (P.holding ? 0.3 : 0) - (down ? 0.5 : 0) - rk * 0.03 + (P.vyk || 0), -0.37 + P.kick * 0.045);
       vGun.rotation.set(P.kick * 0.05 - rk * 0.28 - sw * 0.5, rk * 0.55, rk * 0.12 + P.swayX * 2);
       for (const k in guns) if (guns[k].visible !== (guns[k] === g)) guns[k].visible = guns[k] === g;
@@ -1982,8 +2005,8 @@
         vGun.position.set(vGun.position.x * q + (-v.x + bobX * 0.18) * vk, vGun.position.y * q + (-v.y - bobY * 0.18 + br) * vk, vGun.position.z * q + (-V[1] - v.z + P.kick * 0.03) * vk);
         vGun.rotation.set(vGun.rotation.x * q + P.kick * 0.012 * vk, vGun.rotation.y * q, vGun.rotation.z * q);
       }
-      const rl_ = P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0; MD.animGun(g, dt, rl_); MAU.anime(g, P.w, P.ammo[P.w].mag, wstat(P.w).mag, rl_, dt);
-      g.visible = !P.lu;
+      const rl_ = P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0; if (lan) MD.animGun(g, dt, Math.max(0.0001, 1 - P.lanT / LAN.d)); else MD.animGun(g, dt, rl_); if (!lan) MAU.anime(g, P.w, P.ammo[P.w].mag, wstat(P.w).mag, rl_, dt);
+      g.visible = !P.lu || !!lan;
     }
     if (mflash.visible) { mflash.userData.t -= dt; if (mflash.userData.t <= 0) mflash.visible = false; }
     // lampe torche
@@ -2417,6 +2440,7 @@
       case 'p': gotPlayer(m); break;
       case 'shot': remoteShot(m); break;
       case 'rage': if (R) R.ab = true; break;
+      case 'lance': if (R && R.model) MD.lance(R.model); break;
       case 'dt': case 'dm': case 'ds': case 'dr': DU.recoit(m); break;
       default: if (G.state === 'play' && GUEST_REQ.includes(m.t)) hostReq(1, m);
     }
@@ -2435,6 +2459,7 @@
       case 'p': gotPlayer(m); break;
       case 'shot': remoteShot(m); break;
       case 'rage': if (R) R.ab = true; break;
+      case 'lance': if (R && R.model) MD.lance(R.model); break;
     }
   }
   function gotPlayer(m) {

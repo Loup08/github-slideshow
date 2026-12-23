@@ -12,11 +12,11 @@
   /* ================================================================ les cartes */
   M.CARTES = [
     { id: 'village', name: 'Les Deux Clochers', desc: 'Village perché, soleil couchant. Deux clochers se font face : tout le monde les surveille.', img: 'img/d_village.jpg',
-      theme: { fog: [0xe8b890, 60, 340], grade: { exposure: 0.92, sat: 1.08, con: 1.06, vig: 0.42, tint: [1.03, 1, 0.96], bloom: 0.7 }, out: true, amb: 1, pas: 'dur', ciel: [-12, 78, 1], poussiere: 0xffd8a0 } },
+      theme: { fog: [0xe8b890, 90, 620], grade: { exposure: 0.62, sat: 1.08, con: 1.06, vig: 0.42, tint: [1.03, 1, 0.96], bloom: 0.7 }, out: true, amb: 1, pas: 'dur', ciel: [-12, 78, 1], poussiere: 0xffd8a0 } },
     { id: 'port', name: 'Minuit au port', desc: "Conteneurs, portiques et passerelles sous l'orage. Chaque éclair trahit une silhouette.", img: 'img/d_port.jpg',
-      theme: { fog: [0x16202c, 30, 190], grade: { exposure: 1.05, sat: 1, con: 1.08, vig: 0.5, tint: [0.97, 1, 1.05], bloom: 0.95 }, out: true, amb: 0.5, pas: 'dur', ciel: [-12, 78, 1], rain: true, mouille: 0.8 } },
+      theme: { fog: [0x141a24, 40, 300], grade: { exposure: 1.05, sat: 1, con: 1.08, vig: 0.5, tint: [0.97, 1, 1.05], bloom: 0.95 }, out: true, amb: 0.5, pas: 'dur', ciel: [-12, 78, 1], rain: true, mouille: 0.8 } },
     { id: 'polaire', name: 'Station Aurore', desc: 'Base polaire, aurore boréale. La neige crisse, le vent couvre les pas, et rien ne cache une ombre.', img: 'img/d_polaire.jpg',
-      theme: { fog: [0x5a7a98, 45, 260], grade: { exposure: 1, sat: 1.05, con: 1.05, vig: 0.42, tint: [0.97, 1, 1.04], bloom: 0.85 }, out: true, amb: 0.8, pas: 'neige', ciel: [-12, 78, 1], neige: true } },
+      theme: { fog: [0x3c5870, 60, 420], grade: { exposure: 0.72, sat: 1.05, con: 1.05, vig: 0.42, tint: [0.97, 1, 1.04], bloom: 0.85 }, out: true, amb: 0.8, pas: 'neige', ciel: [-12, 78, 1], neige: true } },
   ];
   M.mission = function (i) {
     const c = M.CARTES[i] || M.CARTES[0];
@@ -115,6 +115,15 @@
     L.anim.push((dt) => { tv -= dt; if (tv > 0) return; tv = 0.2; const zo = GFX.zoomK || 1; asm.maj(E.cam.x, E.cam.z, dl * zo); for (const q of L.det) q.visible = Math.hypot(q.position.x - E.cam.x, q.position.z - E.cam.z) < ([38, 60, 110][A.q] || 60) * zo; });
     // eau des bassins
     for (const [x, y, z, r, r2] of J.eaux) {
+      if (r2) { // grande eau noire : vagues, reflet du ciel et de la ville, traînées des lampes
+        const la = J.lampes.filter((l) => l[4] >= 2).sort((a, b) => Math.abs(a[2] - z) - Math.abs(b[2] - z)).slice(0, 8), u = { uT: { value: 0 }, tC: { value: null }, uB: { value: new T.Vector4(0, 1, 1, 0) }, uFlash: { value: 0 }, uL: { value: Array.from({ length: 8 }, (_, i) => (la[i] ? new T.Vector3(la[i][0], la[i][1], la[i][2]) : new T.Vector3(0, -99, 0))) }, uLc: { value: Array.from({ length: 8 }, (_, i) => new T.Color(la[i] ? la[i][3] : 0)) } };
+        const w = new T.Mesh(new T.PlaneGeometry(r * 2, r2 * 2), new T.ShaderMaterial({ uniforms: u, vertexShader: vsEau, fragmentShader: `precision highp float;varying vec3 vW;uniform float uT,uFlash;uniform sampler2D tC;uniform vec4 uB;uniform vec3 uL[8];uniform vec3 uLc[8];
+          float h(vec2 p){return sin(p.x*1.3+uT*.9)*.5+sin(p.y*2.1-uT*1.2+p.x*.6)*.42+sin((p.x*.8+p.y)*3.9+uT*1.9)*.2+sin((p.x-p.y*1.2)*7.3-uT*2.7)*.09+sin(p.x*13.7+p.y*11.1+uT*4.1)*.035;}
+          vec3 ciel(vec3 d){float la=asin(clamp(d.y,-1.,1.));vec3 c=textureLod(tC,vec2(.5+atan(-d.x,d.z)/6.2831853,clamp(1.-(la-uB.x)/(uB.y-uB.x),.001,.999)),0.).rgb;c*=c;return c/(1.004-c)*uB.z;}
+          void main(){vec3 v=normalize(vW-cameraPosition);float di=length(vW-cameraPosition),k=.05/(1.+di*.03);vec2 p=vW.xz;p+=.55*vec2(sin(p.y*.83+uT*.31+sin(p.x*.47)),sin(p.x*.71-uT*.27+sin(p.y*.39)))+.16*vec2(sin(p.y*3.1-uT*.7),cos(p.x*2.7+uT*.8));float e=.05,a=h(p);vec3 n=normalize(vec3((a-h(p+vec2(e,0.)))/e*k,1.,(a-h(p+vec2(0.,e)))/e*k));vec3 r=reflect(v,n);r.y=abs(r.y)+.015;r=normalize(r);float f=.03+.97*pow(1.-max(0.,dot(-v,n)),5.);
+          vec3 c=mix(vec3(.004,.010,.013),ciel(r),f);for(int i=0;i<8;i++){vec3 l=uL[i]-vW;float d2=dot(l,l);l=normalize(l);float s=pow(max(0.,dot(r,l)),90.)*1.6+pow(max(0.,dot(r,l)),900.)*14.;c+=uLc[i]*s*min(1.,260./d2)*(.12+f);}c+=vec3(.55,.65,.95)*uFlash*f*.5;gl_FragColor=vec4(c,1.);}` }));
+        w.rotation.x = -PI / 2; w.position.set(x, y, z); L.group.add(w); L.anim.push((dt) => { u.uT.value += dt; const c = GFX.uCiel; if (c) { u.tC.value = c.tC.value; u.uB.value.copy(c.uB.value); u.uFlash.value = c.uFlash.value; } }); continue;
+      }
       const m = new T.Mesh(r2 ? new T.PlaneGeometry(r * 2, r2 * 2) : new T.CircleGeometry(r, 36), new T.ShaderMaterial({ transparent: true, uniforms: { uT: { value: 0 }, uE: { value: L.clarte(x, z, y) } }, vertexShader: vsEau, fragmentShader: `varying vec3 vW;uniform float uT,uE;float h(vec2 p){return sin(p.x*3.1+uT*1.3)*.5+sin(p.y*4.3-uT*1.7)*.4+sin((p.x+p.y)*7.7+uT*2.9)*.22+sin((p.x-p.y)*13.1-uT*3.7)*.1;}void main(){vec3 v=normalize(cameraPosition-vW);float e=.04;vec3 n=normalize(vec3((h(vW.xz)-h(vW.xz+vec2(e,0.)))*.9,1.,(h(vW.xz)-h(vW.xz+vec2(0.,e)))*.9));float f=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);vec3 c=mix(vec3(.02,.09,.10),vec3(.75,.72,.70)*(.5+.5*r.y),f)*uE*1.6+pow(max(0.,h(vW.xz*2.3)-.85),2.)*uE*3.;gl_FragColor=vec4(c,.82+.18*f);}` }));
       m.rotation.x = -PI / 2; m.position.set(x, y, z); m.renderOrder = 3; L.group.add(m); L.anim.push((dt) => { m.material.uniforms.uT.value += dt; });
     }
@@ -289,6 +298,10 @@
     const N = [], K = new Map(), cle = (i, j, y) => i + ',' + j + ',' + Math.round(y / 0.9), Q = [], aj = (i, j, y) => { for (const d of [0, 1, -1]) { const q = K.get(i + ',' + j + ',' + (Math.round(y / 0.9) + d)); if (q !== undefined && Math.abs(N[q].y - y) < 0.7) return q; } const n = { i, j, x: (i + 0.5) * g, y, z: (j + 0.5) * g, v: [] }; K.set(cle(i, j, y), N.length); N.push(n); Q.push(N.length - 1); return N.length - 1; };
     const p = { x: 0, y: 0, z: 0 }; for (const s of L.spawns.flat()) { const i = Math.floor(s.x / g), j = Math.floor(s.z / g); p.x = (i + 0.5) * g; p.y = s.y; p.z = (j + 0.5) * g; L.pousse(p, 0.32, 1.7); if (Math.hypot(p.x - (i + 0.5) * g, p.z - (j + 0.5) * g) < 0.15) aj(i, j, L.appui(p.x, s.y, p.z)); }
     for (let q = 0; q < Q.length && N.length < 30000; q++) { const n = N[Q[q]]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { p.x = n.x; p.y = n.y; p.z = n.z; const tx = n.x + dx * g, tz = n.z + dz * g; let ok = true; for (let k = 1; k <= 3; k++) { p.x += (dx * g) / 3; p.z += (dz * g) / 3; if (L.pousse(p, 0.33, 1.72, 0.38)) { ok = Math.hypot(p.x - (n.x + (dx * g * k) / 3), p.z - (n.z + (dz * g * k) / 3)) < 0.12; if (!ok) break; } const s = L.appui(p.x, p.y, p.z, 0.39, 0.14); if (s < p.y - 0.6) { ok = false; break; } p.y = s; } if (!ok || Math.hypot(p.x - tx, p.z - tz) > 0.2) continue; const m = aj(n.i + dx, n.j + dz, p.y); if (m !== Q[q]) n.v.push(m); } }
+    // passages étroits tracés à la main (escalier du clocher)
+    for (const v of L.J.voies || []) { let a = -1; v.forEach(([x, y, z], k) => { const m = N.length; N.push({ x, y, z, v: [] }); if (a >= 0) { N[a].v.push(m); N[m].v.push(a); } a = m; if (k === 0 || k === v.length - 1) for (let i = 0; i < m; i++) if (Math.hypot(N[i].x - x, N[i].z - z) < 0.9 && Math.abs(N[i].y - y) < 0.35) { N[i].v.push(m); N[m].v.push(i); } }); }
+    // supprime les culs-de-sac sans retour (on y descend, on n'en ressort qu'accroupi)
+    const inv = N.map(() => []); N.forEach((n, i) => { for (const v of n.v) inv[v].push(i); }); const ok = new Uint8Array(N.length), F = [0]; ok[0] = 1; for (let i = 0; i < F.length; i++) for (const v of inv[F[i]]) if (!ok[v]) { ok[v] = 1; F.push(v); } for (const n of N) n.v = n.v.filter((v) => ok[v]);
     return N;
   }
   M.reseau = reseau;

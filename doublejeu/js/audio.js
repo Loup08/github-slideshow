@@ -121,6 +121,7 @@
   AU.alert = function () { this.tone(880, 0.09, 0.09, 'square'); this.tone(1320, 0.14, 0.09, 'square', null, 0.09); };
   AU.sus = function () { this.tone(520, 0.12, 0.05, 'triangle', 620); };
   AU.nadeBounce = function (d) { const k = 1 / (1 + d * 0.2); this.tone(900, 0.05, 0.08 * k, 'triangle', 500); };
+  AU.lance = function () { this.noise(0.22, 900, 1.2, 0.16, 'bandpass'); this.tone(2600, 0.03, 0.05, 'triangle', 1500, 0.02); };
   AU.pin = function () { this.tone(1800, 0.04, 0.08, 'square'); this.noise(0.05, 4000, 2, 0.08, 'bandpass', 0.05); };
   // sang et corps
   const loin = (d) => 1 / (1 + d * 0.16);

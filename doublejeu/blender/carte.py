@@ -22,7 +22,7 @@ taille = lambda m: INF['mat'][m]['t'] * ECH_.get(m, 1.) if m in INF['mat'] else 
 
 class Carte:
     def __init__(s, seed=1):
-        s.P = []; s.C = []; s.props = []; s.lampes = []; s.R = np.random.RandomState(seed); s.st = [(1., 0., 0., 0., 0.)]; s.spawns = []; s.pts = []; s.dens = 1.; s.k_t = 1.; s.eaux = []; s.fin = True
+        s.P = []; s.C = []; s.props = []; s.lampes = []; s.R = np.random.RandomState(seed); s.st = [(1., 0., 0., 0., 0.)]; s.spawns = []; s.pts = []; s.dens = 1.; s.k_t = 1.; s.eaux = []; s.voies = []; s.fin = True
 
     # ---------------------------------------------------------------- repères emboîtés
     def en(s, x=0., z=0., y=0., ry=0.):
@@ -408,6 +408,8 @@ def code(x): return np.sqrt(np.clip(1.004 * x / (1 + x), 0, 1)) # inverse de irr
 
 def exporte(nom, K, monde, soleil, theme, S=2048, ech=128, cell=1.5, hs=(1.3, 8.), sale=None, cpu=4, rapide=False):
     from PIL import Image
+    json.dumps([K.props, K.C, K.lampes, K.spawns, K.pts, K.eaux], default=lambda v: v.item()) # échoue tout de suite plutôt qu'après la cuisson
+    for p in K.P: assert np.abs(p['V'] - p['V'].mean(0)).max() < 55, ('pièce trop grande', p['m'], p['V'].min(0), p['V'].max(0))
     V = np.concatenate([p['V'] for p in K.P]); dedans = theme.get('zone'); x0, z0, x1, z1 = dedans; W = math.ceil((x1 - x0) / cell); H = math.ceil((z1 - z0) / cell); range_(K.P, S); sc = Scene(K, monde, soleil, cpu=cpu); log('scène', len(V), 'sommets', len(K.props), 'objets')
     # --- sondes : six petites facettes par point
     dirs = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float); nz = 2; pts = np.array([[x0 + (i + .5) * cell, h, z0 + (j + .5) * cell] for h in hs for j in range(H) for i in range(W)]); t = sc.bvh(); ok = np.ones(len(pts), bool)
@@ -472,9 +474,9 @@ def ecrit(nom, K, S, th):
         J['mail'].append(m)
     for o in K.props: J['objets'].append([o[0], round(o[1] + dec[0], 3), o[2], round(o[3] + dec[2], 3), *o[4:]])
     for c in K.C: J['col'].append([round(c[0] + dec[0], 3), round(c[1] + dec[2], 3), *c[2:]])
-    J['lampes'] = [[round(l[0] + dec[0], 2), round(l[1], 2), round(l[2] + dec[2], 2), l[3], l[6]] for l in K.lampes]; J['departs'] = [[[round(q[0] + dec[0], 2), round(q[1], 2), round(q[2] + dec[2], 2), round(q[3], 3)] for q in s] for s in K.spawns]; J['postes'] = [[round(q[0] + dec[0], 2), round(q[1], 2), round(q[2] + dec[2], 2), *q[3:]] for q in K.pts]; J['eaux'] = [[round(e[0] + dec[0], 2), e[1], round(e[2] + dec[2], 2), *e[3:]] for e in K.eaux]
+    J['lampes'] = [[round(l[0] + dec[0], 2), round(l[1], 2), round(l[2] + dec[2], 2), l[3], l[6]] for l in K.lampes]; J['departs'] = [[[round(q[0] + dec[0], 2), round(q[1], 2), round(q[2] + dec[2], 2), round(q[3], 3)] for q in s] for s in K.spawns]; J['postes'] = [[round(q[0] + dec[0], 2), round(q[1], 2), round(q[2] + dec[2], 2), *q[3:]] for q in K.pts]; J['voies'] = [[[round(q[0] + dec[0], 2), round(q[1], 2), round(q[2] + dec[2], 2)] for q in v] for v in K.voies]; J['eaux'] = [[round(e[0] + dec[0], 2), e[1], round(e[2] + dec[2], 2), *e[3:]] for e in K.eaux]
     if getattr(K, 'relief', None): X, Z = np.meshgrid(np.arange(x0, x1 + .5), np.arange(z0, z1 + .5)); J['relief'] = dict(h=met(np.round(K.relief(X, Z) * 200).astype(np.int16)), nx=X.shape[1], nz=X.shape[0])
-    j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); os.makedirs(OUT + '/duel', exist_ok=True); open(f'{OUT}/duel/{nom}.carte', 'wb').write(gzip.compress(struct.pack('<I', len(j)) + j + bytes(B), 9)); log('triangles', nt, 'volumes', len(K.C), 'maillages', len(J['mail']))
+    j = json.dumps(J, separators=(',', ':'), default=lambda v: v.item()).encode(); j += b' ' * (-len(j) % 4); os.makedirs(OUT + '/duel', exist_ok=True); open(f'{OUT}/duel/{nom}.carte', 'wb').write(gzip.compress(struct.pack('<I', len(j)) + j + bytes(B), 9)); log('triangles', nt, 'volumes', len(K.C), 'maillages', len(J['mail']))
 
 
 def ciel(nom, monde, decor, S=4096, bas=-12., haut=78., ech=48, expo=1., cpu=4, soleil=None):
