@@ -1,0 +1,4 @@
+Images et animations des exercices : personnage adapté de « Z-Anatomy — The libre 3D atlas of anatomy » (https://www.z-anatomy.com), CC BY-SA 4.0,
+lui-même basé sur BodyParts3D © The Database Center for Life Science.
+Modèle modifié (peau du visage et des mains, cheveux, matières, couleurs, mise en mouvement, matériel ajouté).
+Ces images sont sous licence CC BY-SA 4.0 : https://creativecommons.org/licenses/by-sa/4.0/deed.fr

@@ -1,13 +1,13 @@
 /* Carnet de Fonte — service worker : hors connexion, fin de repos et rappels de séance */
 /* VERSION : même numéro que CDF_V dans index.html et CDF_APP_V dans app.js */
-const VERSION='cdf-v3.12.0';
+const VERSION='cdf-v3.13.0';
 const STATE='cdf-state';
-const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png','art/disque.webp','art/barre.webp','art/kettlebell.webp','art/record.webp','art/haltere.webp','art/nutrition.webp'];
+const SHELL=['./','index.html','style.css','lib.js','foods.js','app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png','icons/apple-touch-icon.png','art/disque.webp','art/barre.webp','art/kettlebell.webp','art/record.webp','art/haltere.webp','art/nutrition.webp','carte/d-abdos.webp','carte/d-avbras.webp','carte/d-biceps.webp','carte/d-dorsaux.webp','carte/d-epaules.webp','carte/d-fessiers.webp','carte/d-ischios.webp','carte/d-mollets.webp','carte/d-pecs.webp','carte/d-quadris.webp','carte/d-triceps.webp','carte/d.webp','carte/f-abdos.webp','carte/f-avbras.webp','carte/f-biceps.webp','carte/f-dorsaux.webp','carte/f-epaules.webp','carte/f-fessiers.webp','carte/f-mollets.webp','carte/f-pecs.webp','carte/f-quadris.webp','carte/f-triceps.webp','carte/f.webp'];
 const ICON='icons/icon-192.png',BADGE='icons/badge-96.png';
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k!==VERSION&&k!==STATE&&k!=='cdf-fonts'&&k!=='cdf-muscles')await caches.delete(k);
+  for(const k of await caches.keys())if(k!==VERSION&&k!==STATE&&k!=='cdf-fonts'&&k!=='cdf-muscles'&&k!=='cdf-vues')await caches.delete(k);
   await self.clients.claim();await checkReminder();})())});
 
 /* le code de l'appli : réseau d'abord (toujours la dernière version), cache si hors ligne ou réseau trop lent */
@@ -21,6 +21,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(u.origin===location.origin){
     if(u.pathname.includes('/muscles/')){e.respondWith(caches.open('cdf-muscles').then(c=>c.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
+    if(/\/(gros-plan|tour)\//.test(u.pathname)){e.respondWith(caches.open('cdf-vues').then(c=>c.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
     if(r.mode==='navigate'){e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
     if(/\/(?:index\.html|app\.js|lib\.js|foods\.js|style\.css)$/.test(u.pathname)){e.respondWith(netFirst(e,r));return}
     e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{const net=fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(r,cp))}return res}).catch(()=>hit);return hit||net}));return}
