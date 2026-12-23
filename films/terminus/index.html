@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terminus</title>
+<style>
+body{margin:0;background:#0c0706;display:grid;place-items:center;min-height:100vh}canvas{height:min(100vh,177.8vw);aspect-ratio:9/16;cursor:pointer}
+</style></head><body><canvas id="c" width="1080" height="1920" aria-label="Reel animé. Cliquer pour lancer ou arrêter"></canvas>
+<script src="film.js"></script>
+<script>
+const son=new Audio('son.mp3');let joue=false;const tour=()=>{if(joue){frame(son.currentTime);requestAnimationFrame(tour)}};
+FILM.ready.then(()=>frame(1.2));son.onended=()=>joue=false;
+document.getElementById('c').onclick=()=>{joue=!joue;joue?son.play().then(tour):son.pause()};
+</script></body></html>
