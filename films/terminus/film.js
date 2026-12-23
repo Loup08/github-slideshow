@@ -25,6 +25,7 @@ const LUT=new Uint8Array(32768);for(let r=0;r<32;r++)for(let g=0;g<32;g++)for(le
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.47);
 
 /* ---------- le décor fixe : une fois pour toutes ---------- */
+const NU=new Float32Array(N*3);
 const MUR=(()=>{const a=new Float32Array(N*3),SA=A,SE=E;A=a;E=new Float32Array(N);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c;
     if(y<40){const k=.7+fb(x*.06,y*.1,20)*.7;c=[70*k,64*k,60*k]}
@@ -43,6 +44,7 @@ const MUR=(()=>{const a=new Float32Array(N*3),SA=A,SE=E;A=a;E=new Float32Array(N
   // affiche arrachée : un œil barré
   poly([[7,126],[36,124],[38,170],[28,168],[25,175],[17,168],[8,173]],[186,168,128],0,.5);disc(22,144,10,[40,32,30],0,6);disc(22,144,7,[186,168,128],0,4);disc(22,144,3,[150,24,26]);line(11,133,33,156,[150,20,22],0,2);rect(12,161,20,2,[60,50,42]);
   // graffiti
+  NU.set(a); // le mur avant le graffiti
   for(const[m,x,y]of[['PERSONNE',119,124],['NE',131,137],['DESCEND',122,150]]){texte(m,x+1,y+1,[60,14,14],0,1,1);texte(m,x,y,[232,34,32],0,1,1)}line(120,161,166,159,[214,30,30],0,2);for(const[x,l]of[[127,14],[141,24],[142,17],[158,9]])for(let j=0;j<l;j++)px(x,162+j,[200-j*3,28,28]);
   // rails, bord du quai
   rect(0,236,W,2,[150,140,122],0,.4);rect(0,238,W,3,[60,44,34],0,.4);rect(0,245,W,5,[176,168,140],0,.4);for(let x=0;x<W;x++)if(h2(x>>1,4,31)>.3)rect(x,246,1,3,[176,138,44],0,.5);rect(0,250,W,1,[30,27,26]);
@@ -84,12 +86,12 @@ const oeil=(x,y,d,t,s)=>{if(mod(t+s*.37,3.1)<.1)return;px(x-d,y,[255,250,225],1)
 const lampeT=t=>h2(floor(t*9),3,62)>.12?1:.3;
 
 /* ---------- la silhouette à la capuche ---------- */
-function perso(x,y,s,{face=0,pas=0,vent=0,yeux=0,t=0}){MK=1;const P=(p,c,a=.5)=>poly(p.map(q=>[x+q[0]*s,y+q[1]*s]),c,0,a),sw=[96,86,82],so=[62,54,54],je=[116,120,126],bo=[46,40,38],br=sin(t*1.9)*.7;
+function perso(x,y,s,{croix=1,face=0,pas=0,vent=0,yeux=0,t=0}){MK=1;const P=(p,c,a=.5)=>poly(p.map(q=>[x+q[0]*s,y+q[1]*s]),c,0,a),sw=[96,86,82],so=[62,54,54],je=[116,120,126],bo=[46,40,38],br=sin(t*1.9)*.7;
   for(const k of[-1,1]){const l=max(0,sin(pas*PI*2+(k>0?PI:0)))*6*(pas?1:0),lx=k*6.5;P([[lx-5,-36],[lx+5,-36],[lx+4.5,-6-l],[lx-4.5,-6-l]],je);P([[lx-4,-22-l*.5],[lx+2,-21-l*.5],[lx+1,-17-l*.5],[lx-3,-18-l*.5]],[150,128,106],0);P([[lx-5.5,-8-l],[lx+5.5,-8-l],[lx+(face?6:6.5),-l],[lx-6.5,-l]],bo)}
   const w=vent*6,b=br*.6;P([[-19,-60-b],[-23,-36],[-20,-30],[-14,-32],[-13,-58]],so);P([[19,-60-b],[23,-36],[20,-30],[14,-32],[13,-58]],so);
   P([[-11,-66-b],[11,-66-b],[19,-60-b],[18,-40],[19+w*.5,-27],[13+w,-24],[9+w,-28],[3+w,-23],[-3+w*.7,-27],[-9+w*.6,-23],[-14+w*.4,-28],[-18+w*.3,-26],[-18,-40],[-19,-60-b]],sw);
   for(const[a,c,d,e]of[[-10,-56,-13,-34],[11,-55,12,-33],[3,-40,5,-28]])line(x+a*s,y+c*s,x+d*s,y+e*s,[44,38,38]);
-  if(!face){for(const q of[-1,1])line(x-7*s,y+(-46-q*7)*s,x+7*s,y+(-46+q*7)*s,[196,28,30],0,2)}else{line(x,y-62*s,x,y-30*s,[36,31,31]);line(x-4*s,y-62*s,x-5*s,y-50*s,[168,156,130]);line(x+4*s,y-62*s,x+5*s,y-52*s,[168,156,130])}
+  if(!face){if(croix)for(const q of[-1,1])line(x-7*s,y+(-46-q*7)*s,x+7*s,y+(-46+q*7)*s,[196,28,30],0,2)}else{line(x,y-62*s,x,y-30*s,[36,31,31]);line(x-4*s,y-62*s,x-5*s,y-50*s,[168,156,130]);line(x+4*s,y-62*s,x+5*s,y-52*s,[168,156,130])}
   const v=vent*2;P([[-12,-62-b],[-14,-73-b],[-9+v,-83-b],[0+v,-87-b],[8+v,-83-b],[14,-73-b],[12,-62-b],[0,-59-b]],sw);if(!face){line(x+v*s,y-(85+b)*s,x+1*s,y-62*s,[52,45,45]);line(x-8*s,y-66*s,x+8*s,y-65*s,[52,45,45])}
   else{disc(x,y-(72+b)*s,8*s,[6,5,7],0,9.5*s);if(yeux>0)oeil(round(x),round(y-(73+b)*s),3,t,1)}MK=0}
 function etui(x,y,k,t){const c=[70,58,52],l=[112,82,50];poly([[x-13,y],[x-15,y-22],[x-9,y-34],[x-5,y-40],[x-5,y-64],[x-3,y-70],[x+4,y-70],[x+6,y-64],[x+6,y-40],[x+10,y-34],[x+16,y-22],[x+14,y]],c,0,.6);line(x-13,y-1,x-15,y-22,l);line(x+15,y-22,x+13,y-1,l);line(x-5,y-64,x-5,y-40,l);for(const j of[-54,-30,-12])rect(x+(j<-40?5:12),y+j,3,3,[186,170,120]);poly([[x-9,y-16],[x-3,y-18],[x-1,y-12],[x-8,y-10]],[150,26,28],0,.4);
@@ -110,23 +112,25 @@ function large(t){const q=floor(t*12)/12,I=lampe(t);A.set(MUR);E.fill(0);M.fill(
   etui(134,280,IO(at(t,T.etui,.5))*(.75+.25*sin(t*9)*(t<17?1:0)),t);if(t<12.75)ph();
   // le rat
   if(t>T.rat&&t<2.7){const x=round(-14+(q-T.rat)*150-(q>1.75?min(.35,q-1.75)*150:0)),y=300;const h=floor(q*12)&1;MK=1;rect(x,y-5,11,5,[64,54,52]);rect(x+2,y-6,7,1,[64,54,52]);rect(x+10,y-5,5,3,[70,58,54]);px(x+11,y-6,[110,70,66]);px(x+13,y-4,[255,240,210],1);for(let i=0;i<10;i++)px(x-1-i,y-2-round(sin(i*.6+q*20)*1.4),[120,74,68]);rect(x+1+h*2,y,2,1,[90,60,56]);rect(x+8-h*2,y,2,1,[90,60,56]);MK=0}
-  // éclairage, pixel par pixel
+  eclaire(t,q,I,lx,ly,balance,tr,p,o,t)}
+/* éclairage du plan large, pixel par pixel. te : temps « partie 1 » qui déclenche poussière, étincelles et ombres */
+function eclaire(t,q,I,lx,ly,balance,tr,p,o,te){
   const TG=tr?(t>T.yeux&&t<T.part?.75:1):0,rouge=o;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const dx=x-lx,dy=y-ly,d=hypot(dx,dy),ang=dy>0?abs(dx+balance*dy*-1)/(dy+7):9,cone=dy>-2?clamp(1.35-ang*.95):0,fa=1/(1+d*d*.000042),k=I*(cone*fa*1.25+.17*fa);let r=.075+k*1.02,g=.072+k*.98,b=.08+k*.68;
     if(M[i]&&I>.1&&(!M[i-W]||!M[i-W-1]||!M[i-W+1])){r+=k*.9+.12*I;g+=k*.88+.12*I;b+=k*.6+.07*I}
     if(TG){const u=floor(x-p),gl=u>=0&&u<TL?GL[u]:0,sol=y>244?gl*1.15*exp(-(y-244)*.022):y<TY?gl*.22*exp(-(TY-y)*.05):.10;let e=sol*TG;if(M[i]){e*=.32;const bord=!M[i-1]||!M[i+1]||!M[i-W];if(bord&&y>100)e+=.85*TG*(gl+.25)}r+=e*.98;g+=e*.9;b+=e*.52;if(rouge>0){const z=(y>240?exp(-((x-90)**2)/(260+(y-240)*22))*exp(-(y-240)*.017):0)*rouge*1.25*(M[i]?((!M[i-1]||!M[i+1])&&y>200?.9:0):1);r+=z*1.25;g+=z*.16;b+=z*.14}}
     // ombre portée sous la capuche et l'étui
-    const j=i*3,e=E[i],sh=y>280&&y<290&&(abs(x-76)<22&&t<12.3||abs(x-134)<19)?1-.5*clamp((290-y)/8):1;F[j]=A[j]*(r*sh*(1-e)+e);F[j+1]=A[j+1]*(g*sh*(1-e)+e);F[j+2]=A[j+2]*(b*sh*(1-e)+e);
+    const j=i*3,e=E[i],sh=y>280&&y<290&&(abs(x-76)<22&&te<12.3||abs(x-134)<19)?1-.5*clamp((290-y)/8):1;F[j]=A[j]*(r*sh*(1-e)+e);F[j+1]=A[j+1]*(g*sh*(1-e)+e);F[j+2]=A[j+2]*(b*sh*(1-e)+e);
     if(cone>.1&&I>.1){const h=cone*I*fa*(8+6*vn(x*.06+t*.7,y*.05-t*.3,72))*(y>100?1:1.4);F[j]+=h;F[j+1]+=h*.98;F[j+2]+=h*.6}}
   // flaques : le quai renvoie la scène à l'envers
   for(let y=H-1;y>=252;y--)for(let x=0;x<W;x++){const i=y*W+x,w=FLQ[i];if(!w||M[i]===1)continue;const sy=max(0,round(252-(y-252)*1.7+(y>284?0:0))),sx=clamp(x+round(sin(y*.9+q*5)*1.3),0,W-1),s=(sy*W+sx)*3,j=i*3;for(let c=0;c<3;c++)F[j+c]=mix(F[j+c]*.45,F[s+c]*.62,w)+(w<.35?6:0)}
   // gouttes, poussière, étincelles
   const pt=(x,y,c,k=1)=>{x=round(x);y=round(y);if(x<0||y<0||x>=W||y>=H)return;const j=(y*W+x)*3;for(let a=0;a<3;a++)F[j+a]=mix(F[j+a],c[a],k)};
   for(let i=0;i<5;i++){const per=1.3+h2(i,0,73)*1.2,u=mod(t+h2(i,1,73)*3,per),x=[24,58,112,151,168][i],y=36+u*u*420,s=262+i*11;if(y<s)for(let k=0;k<4;k++)pt(x,y-k,[190,190,160],.7-k*.15);else if((y-s)/420<.35){const z=floor((y-s)/14);for(const a of[-1,1]){pt(x+a*(2+z),s-3+abs(z-2),[170,170,140],.6);pt(x+a*(3+z),s,[130,130,110],.4)}}}
-  if(t>T.gronde&&t<9||t>T.part&&t<T.vide)for(let i=0;i<46;i++){const u=mod(t*.75+h2(i,2,74),1);pt(h2(i,3,74)*W+sin(t*3+i)*3,38+u*u*230,[170,152,120],.75*(1-u))}
-  if(t>6.9&&t<8.35)for(let i=0;i<34;i++){const u=mod(t*2.6+h2(i,4,75),1),s=1-at(t,7.9,.45);if(h2(i,5,75)>s)continue;const x=40+(i%2)*92-u*60*(.4+h2(i,6,75)),y=238-u*34*h2(i,7,75)+u*u*30;pt(x,y,[255,214,120]);pt(x+1,y,[214,110,46])}
+  if(te>T.gronde&&te<9||te>T.part&&te<T.vide)for(let i=0;i<46;i++){const u=mod(t*.75+h2(i,2,74),1);pt(h2(i,3,74)*W+sin(t*3+i)*3,38+u*u*230,[170,152,120],.75*(1-u))}
+  if(te>6.9&&te<8.35)for(let i=0;i<34;i++){const u=mod(t*2.6+h2(i,4,75),1),s=1-at(t,7.9,.45);if(h2(i,5,75)>s)continue;const x=40+(i%2)*92-u*60*(.4+h2(i,6,75)),y=238-u*34*h2(i,7,75)+u*u*30;pt(x,y,[255,214,120]);pt(x+1,y,[214,110,46])}
   for(let i=0;i<22;i++){const u=mod(t*.05+h2(i,8,76),1);pt(mod(h2(i,9,76)*W+t*4,W),70+u*170,[150,146,104],.4*I)}
-  if(t>11.9&&t<14)for(let i=0;i<40;i++){const u=mod(t*.4+h2(i,1,77),1);pt(74+h2(i,2,77)*32+sin(t+i)*8+u*(i%2?14:-14),246-u*26,[120,30,30],.35*(1-u)*ouv(t))}}
+  if(te>11.9&&te<14)for(let i=0;i<40;i++){const u=mod(t*.4+h2(i,1,77),1);pt(74+h2(i,2,77)*32+sin(t+i)*8+u*(i%2?14:-14),246-u*26,[120,30,30],.35*(1-u)*ouv(t))}}
 
 /* ---------- gros plan : ce qu'il y a sous la capuche ---------- */
 function gros(t){const deux=t>T.gp2-.01,q=floor(t*12)/12;A.fill(0);E.fill(0);M.fill(0);const u0=deux?0:t*520;
@@ -148,7 +152,7 @@ function gros(t){const deux=t>T.gp2-.01,q=floor(t*12)/12;A.fill(0);E.fill(0);M.f
     F[j]=A[j]*(r*(1-e)+e);F[j+1]=A[j+1]*(g*(1-e)+e);F[j+2]=A[j+2]*(b*(1-e)+e)}}
 
 /* ---------- dernier plan : l'étui resté sur le quai ---------- */
-function etuiGros(t){const I=lampe(t),k=IO(at(t,16.55,.22))*.28+IO(at(t,16.95,.35))*.72,Z=3.5,cx=90,by=292,noir=t>T.noir;A.fill(0);E.fill(0);M.fill(0);
+function etuiGros(t,O={}){const I=O.I??lampe(t),k=O.k??IO(at(t,16.55,.22))*.28+IO(at(t,16.95,.35))*.72,Z=3.5,cx=90,by=292,noir=O.noir??t>T.noir;A.fill(0);E.fill(0);M.fill(0);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c;if(y<246){const R=floor(y/27),o=(R&1)*24,gx=(x+o)%48,gy=y%27,v=h2(floor((x+o)/48),R,111),m=clamp(1.3-fb(x*.03,y*.012,112)*1.05-(vn(x*.22,2,113)>.66?.35:0),.2,1);c=gx<2||gy<2?[44,42,34]:[150,146,120].map(z=>z*m*(.8+v*.25)*(gx<4||gy<4?1.15:1))}else{const m=.6+fb(x*.03,y*.07,114)*.7+(h2(x,y,115)-.5)*.14;c=[108*m,100*m,90*m];if(y<249)c=[26,23,22]}px(x,y,c)}
   MK=1;const S=p=>p.map(q=>[cx+q[0]*Z,by+q[1]*Z]),bord=[[-13,0],[-15,-22],[-9,-34],[-5,-40],[-5,-64],[-3,-70],[4,-70],[6,-64],[6,-40],[10,-34],[16,-22],[14,0]];poly(S(bord),[84,70,62],0,.7);for(let i=0;i<bord.length-1;i++){const[a,b]=S([bord[i],bord[i+1]]);line(a[0],a[1],b[0],b[1],[136,100,62],0,2);line(a[0]*.96+cx*.04,a[1]*.97+160*.03,b[0]*.96+cx*.04,b[1]*.97+160*.03,[52,42,38])}
   poly(S([[-11,-17],[-4,-20],[-2,-12],[-9,-8]]),[164,28,30],0,.5);for(const[u,v,h]of[[-40,-150,18],[36,-60,26],[-44,-50,14],[30,-104,10]])line(cx+u,by+v,cx+u+5,by+v+h,[150,130,104]);
@@ -156,19 +160,21 @@ function etuiGros(t){const I=lampe(t),k=IO(at(t,16.55,.22))*.28+IO(at(t,16.95,.3
   if(k>0){const g=k*15;poly([[cx+2,70],[cx+4+g*.35,74],[cx+3+g*.5,148],[cx+6+g*1.5,190],[cx+8+g*1.9,222],[cx+4+g*1.1,284],[cx-1-g*.2,284],[cx-3-g*1.25,222],[cx-2-g*.8,188],[cx-1-g*.15,146]],[3,2,4],1);
     // des doigts sur le bord, puis les yeux
     const d=IO(at(t,17,.2));if(d>0&&!noir)for(let i=0;i<4;i++){const y=196+i*8;rect(cx+5+g*1.55,y,round(12*d),4,[196,180,150],0,.4);rect(cx+5+g*1.55+round(12*d)-3,y+1,3,2,[60,30,30])}
-    const e=IO(at(t,17.12,.12))*(1-IO(at(t,18.0,.07)))*(t>17.68&&t<17.78?.1:1);if(e>.05)for(const s of[-1,1]){disc(cx+3+s*8,214,4,[255,250,226],1,max(.6,4*e));if(e>.8)disc(cx+3+s*8,214,1,[150,16,20],1)}}
-  MK=0;const ey=k>0&&t>17.12&&t<18.05?.5:0;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=i*3,d=hypot(x-120,y+30),q=I*(1/(1+d*d*.000022))*1.15,bd=M[i]&&(!M[i+1]||!M[i-W])?.5*I:0,z=ey*exp(-hypot(x-93,y-214)/16),sh=!M[i]&&y>240?clamp(.35+abs(x-84)/90+(y-292)/60,.3,1):1;const e=E[i],r=(.02+q*sh+bd),v=[r+z,r*.96+z*.94,r*.68+z*.75];for(let c=0;c<3;c++)F[j+c]=A[j+c]*(v[c]*(1-e)+e)}}
+    const e=O.e??IO(at(t,17.12,.12))*(1-IO(at(t,18.0,.07)))*(t>17.68&&t<17.78?.1:1);if(e>.05)for(const s of[-1,1]){disc(cx+3+s*8,214,4,[255,250,226],1,max(.6,4*e));if(e>.8)disc(cx+3+s*8,214,1,[150,16,20],1)}}
+  O.fn?.();MK=0;const ey=O.e!==undefined?O.e*.5:k>0&&t>17.12&&t<18.05?.5:0;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const j=i*3,d=hypot(x-120,y+30),q=I*(1/(1+d*d*.000022))*1.15,bd=M[i]&&(!M[i+1]||!M[i-W])?.5*I:0,z=ey*exp(-hypot(x-93,y-214)/16),sh=!M[i]&&y>240?clamp(.35+abs(x-84)/90+(y-292)/60,.3,1):1;const e=E[i],r=(.02+q*sh+bd),v=[r+z,r*.96+z*.94,r*.68+z*.75];for(let c=0;c<3;c++)F[j+c]=A[j+c]*(v[c]*(1-e)+e)}}
 
 /* ---------- crasse, pellicule, dérèglements ---------- */
 const CR=(()=>{const a=new Float32Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const b=min(x,W-1-x,y*.7,(H-1-y)*.7),v=fb(x*.07,y*.07,90)+(h2(x,y,91)-.5)*.22;let k=clamp((b+2)/26+v*.75-.12);if(vn(x*.9,y*.06,92)>.93)k*=.72;a[y*W+x]=.42+.58*clamp(k*1.35)}for(let i=0;i<26;i++){const x=h2(i,1,93)*W,y=h2(i,2,93)*H,r=1+h2(i,3,93)*3.5;if(abs(x-90)<62&&abs(y-190)<100)continue;for(let k=0;k<40;k++){const q=h2(i,k,94)*r*2.6,th=h2(i,k,95)*6.3,xx=round(x+cos(th)*q),yy=round(y+sin(th)*q);if(xx>=0&&yy>=0&&xx<W&&yy<H)a[yy*W+xx]*=.35}}return a})();
 const CHOCS=[[T.gp1,.13,.7],[T.yeux,.3,1],[T.gp2,.12,.6],[T.regard,.36,1.3],[T.gp2f,.12,.6],[13.15,.16,.7],[T.gp3,.12,.6],[T.noir,.14,.6]];
-function frame(t){t=clamp(t,0,DUR-.001);const gp=t>=T.gp1&&t<T.gp1f||t>=T.gp2&&t<T.gp2f,f=floor(t*24);t>=T.gp3?etuiGros(t):gp?gros(t):large(t);let gl=0;for(const[a,d,g]of CHOCS)if(t>=a&&t<a+d)gl=max(gl,g*(1-(t-a)/d*.6));
-  const s=gp||t>T.gp3?0:secousse(t),sx=round((h2(f,1,100)-.5)*2*s),sy=round((h2(f,2,100)-.5)*2*s)+(h2(f,3,100)>.965?1:0),D=IM.data,fin=t>T.noir?0:1;
+function frame(t){t=clamp(t,0,DUR-.001);const gp=t>=T.gp1&&t<T.gp1f||t>=T.gp2&&t<T.gp2f;t>=T.gp3?etuiGros(t):gp?gros(t):large(t);let gl=0;for(const[a,d,g]of CHOCS)if(t>=a&&t<a+d)gl=max(gl,g*(1-(t-a)/d*.6));
+  sortie(t,gl,gp||t>T.gp3?0:secousse(t),18.2)}
+/* crasse, grain, dérèglements, puis réduction à la palette */
+function sortie(t,gl,s,coupe){const f=floor(t*24),sx=round((h2(f,1,100)-.5)*2*s),sy=round((h2(f,2,100)-.5)*2*s)+(h2(f,3,100)>.965?1:0),D=IM.data;
   const ra=[];for(let i=0;i<3;i++)if(h2(floor(t*8),i,101)>.55)ra.push(floor(h2(floor(t*8),i,102)*W));
   for(let y=0;y<H;y++){const bande=floor(y/(3+floor(h2(f,7,103)*9))),dec=gl&&h2(bande,f,104)<.42*gl?round((h2(bande,f,105)-.5)*46*gl):0;for(let x=0;x<W;x++){const X0=clamp(x+sx+dec,0,W-1),Y0=clamp(y+sy,0,H-1),j=(Y0*W+X0)*3,i=y*W+x,k=CR[i],n=(h2(x,y,f+200)-.5)*(9+gl*16),bd=BAY[(x&3)+4*(y&3)];
       const lum=(F[j]+F[j+1]+F[j+2])/3,am=9+min(26,lum*.32);let r=F[j]*k+n+bd*am,g=F[j+1]*k+n+bd*am,b=F[j+2]*k+n+bd*am;if(ra.includes(x)&&h2(y>>3,f,106)>.35){r+=20;g+=19;b+=15}if(dec&&gl>.5){r+=14}
       const c=PAL[LUT[clamp(r/8.2,0,31)<<10|clamp(g/8.2,0,31)<<5|clamp(b/8.2,0,31)]],q=i*4;D[q]=c[0];D[q+1]=c[1];D[q+2]=c[2];D[q+3]=255}}
-  if(t>18.2)for(let q=0;q<D.length;q+=4)D[q]=5,D[q+1]=4,D[q+2]=6;
+  if(t>coupe)for(let q=0;q<D.length;q+=4)D[q]=5,D[q+1]=4,D[q+2]=6;
   PG.putImageData(IM,0,0);X.imageSmoothingEnabled=false;X.drawImage(PC,0,0,cv.width,cv.height)}
 
 window.FILM={dur:DUR,beats:T,frame,ready:Promise.resolve(),jpg:t=>{frame(t);return cv.toDataURL('image/jpeg',.96).split(',')[1]}};

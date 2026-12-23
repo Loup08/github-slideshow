@@ -11,3 +11,13 @@ node ../studio/tools/render.js --dir . --fps 30 --crf 25    # export/terminus.mp
 ```
 
 Pour le regarder sans exporter : ouvrir `index.html` et cliquer.
+
+## Partie 2 : ce qu'il y a dans l'étui (19,2 s)
+
+- `partie-2.js` : la suite. Elle réutilise le décor, la lumière et la palette de `film.js` ; ses temps sont dans `T2`, les accords du riff dans `COUPS`.
+- `tools/son2.py` : sa bande-son (instruments communs dans `tools/outils.py`).
+
+```bash
+python tools/son2.py
+node ../studio/tools/render.js --dir . --page partie-2.html --son son-2.wav --nom terminus-2 --fps 30 --crf 25
+```
