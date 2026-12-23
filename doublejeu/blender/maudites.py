@@ -202,7 +202,7 @@ def kraken():
         o = []
         for s in (1, -1): o += [turn([(.030, .0165), (.027, .0165), (.026, .0150), (.010, .0150), (.0099, .0145)], LAIT(), 18, 'y', (s * .0205, .02, .062)), turn([(.010, .0145), (-.040, .0145), (-.0405, .0145 if vide else .0120), (-.038, .012), (-.02 if vide else -.0381, .00001)], smart('m_douille', 0x7a1426, 0x4a0a1a, vs=50, rough=.4, dirt=.4, grain=.0003), 18, 'y', (s * .0205, .02, .062))]
         return o
-    P.update(corps=c, manteau=man, oeil=oe, paupiere=pau, canons=k, cartouches=cartes(False), douilles=cartes(True)); pv.update(canons=tuple(FM.KH), oeil=KO, paupiere=KO, cartouches=(0, .02, .062), douilles=(0, .02, .062)); return P, dict(bouche=(0, -.42, .062), ejection=(0, -.05, .08), viseur=(0, 0, .097)), 'rifle', pv
+    P.update(corps=c, manteau=man, oeil=oe, paupiere=pau, canons=k, cartouches=cartes(False), douilles=cartes(True)); pv.update(canons=tuple(FM.KH), oeil=KO, paupiere=KO, cartouches=(0, .02, .062), douilles=(0, .02, .062)); return P, dict(bouche=(0, -.42, .062), ejection=(0, -.05, .08), viseur=(.004, 0, .172)), 'rifle', pv
 
 
 # ================================================================== L'HORLOGER

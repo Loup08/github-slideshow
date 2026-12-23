@@ -14,7 +14,7 @@
     gloire: { name: 'La Main de gloire', dmg: 85, rpm: 120, mag: 5, res: 30, spread: 0, reload: 2.7, noise: 18, pellets: 1, kick: 0.024, price: 14000, proj: 'feu', col: 0xff8a28 },
     veuve: { name: 'La Veuve', dmg: 230, rpm: 46, mag: 5, res: 30, spread: 0.06, reload: 3.0, noise: 34, pellets: 1, kick: 0.075, price: 16000, pierce: 3, lunette: true, slow: 0.9, coup: true },
   };
-  M.VISE = { murene: [58, 0.34], kraken: [60, 0.36], horloger: [54, 0.33], cyclope: [52, 0.33], ruche: [58, 0.34], gloire: [60, 0.44], veuve: [17, 0.22] };
+  M.VISE = { murene: [58, 0.34], kraken: [58, 0.46], horloger: [54, 0.33], cyclope: [52, 0.33], ruche: [58, 0.34], gloire: [60, 0.44], veuve: [17, 0.22] };
   M.GROS = { kraken: 1, veuve: 1, gloire: 1 };
   M.DESC = {
     murene: "Une anguille vivante : l'éclair saute d'ennemi en ennemi et les paralyse. On la recharge avec un poisson.",
