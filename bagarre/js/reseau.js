@@ -2,7 +2,7 @@
    PeerJS (WebRTC direct entre téléphones) ou le salon « room » quand la page tourne dans Claude.
    L'hôte donne le tempo : il annonce « avancez jusqu'au pas T, voici les ordres récents ». Les ordres des
    deux dernières secondes sont répétés à chaque envoi : un message perdu se rattrape tout seul. */
-const PFX = 'bagarre-generale-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
+const PFX = 'bagarre-generale-v2-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
 export const nettoieCode = (c) => c.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 let salon; const salonClaude = () => (salon ||= (async () => { try { return window.claude && claude.use ? await Promise.race([claude.use('room'), new Promise((r) => setTimeout(() => r(null), 9000))]) : null; } catch (e) { return null; } })());
 export const dansClaude = () => !!(window.claude && window.claude.use);
@@ -16,7 +16,7 @@ export class Reseau {
   }
   ouvrir(id) { return new Promise((ok, ko) => { const p = id ? new Peer(id) : new Peer(); const t = setTimeout(() => { p.destroy(); ko({ type: 'timeout' }); }, 12000); p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', (e) => { clearTimeout(t); ko(e); }); }); }
   brancher(c, nom) { const id = nom || c.peer; c.on('data', (d) => this.recu(id, d)); c.on('close', () => this.parti(id)); c.on('error', () => this.parti(id)); }
-  async entrer(r, c) { const n = (this.r = await r.join('bg-' + c.toLowerCase())); n.on('m', (e) => { if (e.sameTab) return; const d = e.data; if (!d || !!d.h === this.hote) return; if (d.a && d.a !== this.cle) return; const id = this.hote ? String(d.c) : 'hote'; if (d.n !== undefined) { const k = id + d.i, m = (this.mor[k] ||= []); m[d.p] = d.d; if (m.filter((x) => x !== undefined).length === d.n) { delete this.mor[k]; try { this.recu(id, JSON.parse(m.join(''))); } catch (x) {} } return; } this.recu(id, d.d); }); this.cle = Math.random().toString(36).slice(2, 10); if (!this.hote) this.vu.set('hote', Date.now()); }
+  async entrer(r, c) { const n = (this.r = await r.join('bg2-' + c.toLowerCase())); n.on('m', (e) => { if (e.sameTab) return; const d = e.data; if (!d || !!d.h === this.hote) return; if (d.a && d.a !== this.cle) return; const id = this.hote ? String(d.c) : 'hote'; if (d.n !== undefined) { const k = id + d.i, m = (this.mor[k] ||= []); m[d.p] = d.d; if (m.filter((x) => x !== undefined).length === d.n) { delete this.mor[k]; try { this.recu(id, JSON.parse(m.join(''))); } catch (x) {} } return; } this.recu(id, d.d); }); this.cle = Math.random().toString(36).slice(2, 10); if (!this.hote) this.vu.set('hote', Date.now()); }
   recu(id, d) { if (!d || typeof d !== 'object') return; this.vu.set(id, Date.now()); if (d.t === 'pouls') return; if (d.t === 'adieu') return this.parti(id); try { this.surMsg(id, d); } catch (e) { console.error(e); } }
   parti(id) { if (!this.vu.has(id)) return; this.vu.delete(id); const c = this.cx.get(id); this.cx.delete(id); try { c && c.close(); } catch (e) {} if (id === 'hote') this.surPerdu(); else this.surPart(id); }
   battre() { this.b = setInterval(() => { this.dire({ t: 'pouls' }); const n = Date.now(); for (const [id, t] of [...this.vu]) if (n - t > 6500) this.parti(id); }, 1500); }

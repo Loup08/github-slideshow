@@ -10,18 +10,23 @@ F = dict(chevalier=('attack',.3,-28,1.5 if os.environ.get('ICONE') else 1.12,.7 
  coq=('attack',.2,-34,1.1,.52,'#fff19a','#2f6fd1'), petanqueur=('idle',.3,-20,1.08,.55,'#ffe3a0','#3c8ec4'), golem=('attack',.35,-26,1.08,.54,'#c5d2e2','#46566f'), concierge=('attack',.25,-26,1.08,.55,'#b6f3ef','#2c5d86'),
  scaphandrier=('attack',.25,-34,1.08,.55,'#9be7ff','#0f5b8c'), montgolfiere=('idle',.3,-25,1.02,.5,'#c4ebff','#3f86d4'), dragon=('attack','hit',-38,1.08,.52,'#ffe28a','#cf7a12'), docteur=('attack','hit',-14,1.08,.56,'#c5fff0','#1d8f8f'),
  rat=('attack',.15,-38,1.08,.5,'#d9d2c8','#6c5a4c'), pickpocket=('attack',.2,-30,1.08,.55,'#b9c6ff','#33387d'), apiculteur=('attack',.3,-28,1.08,.55,'#fff0a6','#c58a10'), gargouille=('attack',.2,-32,1.05,.52,'#c8bfe6','#4b3b74'), peintre=('attack','hit',-14,1.08,.56,'#ffc7e6','#c03a86'),
- crepiere=('idle',.3,-28,1.05,.5,'#ffe5b5','#c47a2c'), metro=('idle',.3,-30,1.05,.5,'#c9efc9','#2d7a4c'), jukebox=('idle',.3,-24,1.05,.5,'#ffb5dc','#6a2bb0'), eiffel=('idle',.3,-24,1.02,.5,'#ffd9a0','#5d3f8f'), fontaine=('idle',.3,-24,1.05,.5,'#ffc1d3','#c22b5a'), radar=('idle',.3,-30,1.05,.5,'#d5dde8','#59697f'))
+ crepiere=('idle',.3,-28,1.05,.5,'#ffe5b5','#c47a2c'), metro=('idle',.3,-30,1.05,.5,'#c9efc9','#2d7a4c'), jukebox=('idle',.3,-24,1.05,.5,'#ffb5dc','#6a2bb0'), eiffel=('idle',.3,-24,1.02,.5,'#ffd9a0','#5d3f8f'), fontaine=('idle',.3,-24,1.05,.5,'#ffc1d3','#c22b5a'), radar=('idle',.3,-30,1.05,.5,'#d5dde8','#59697f'),
+ footballeur=('attack','hit',-34,1.06,.55,'#b9f0a8','#2c8f4a'), fermiere=('attack',.2,-22,1.06,.55,'#ffe7a0','#d0802a'), catcheur=('win',.2,-18,1.08,.56,'#ffc0d8','#b8203f'), sirene=('attack',.4,-30,1.05,.55,'#a8f4f0','#1d7fa8'), momie=('attack',.3,-22,1.08,.56,'#f4e2a8','#7a5a9a'),
+ hommecanon=('win',.2,-20,1.08,.56,'#ffd69a','#c8402a'), jardinier=('idle',.3,-22,1.08,.56,'#c8f0a0','#4a8f3a'), diva=('attack',.5,-22,1.06,.56,'#ffd0f0','#a82a7a'), teckel=('walk',.3,-58,1.12,.5,'#ffe0b8','#c07038'), mousquetaire=('attack','hit',-40,1.02,.55,'#bcd4ff','#3346b0'),
+ voyante=('attack',.3,-14,1.08,.56,'#e0b8ff','#5a2a9a'), aspirateur=('idle',.3,-34,1.08,.52,'#c8f4ff','#2a86b8'), yeti=('attack',.25,-24,1.05,.55,'#dff4ff','#4a8fd0'), aviatrice=('idle',.2,-44,1.08,.5,'#c4ebff','#4a90d8'), baffes=('attack','hit',-30,1.02,.5,'#ffd0b0','#c0402a'), moulin=('idle',.2,-26,1.03,.52,'#d0f0ff','#6aa84a'), pinces=('idle',.3,-26,1.05,.5,'#ffc8f0','#6a35b8'),
+ germaine=('win',.2,-14,1.4,.72,'#ffc8d8','#c22b5a'), raymond=('win',.2,-14,1.4,.72,'#c8e4ff','#2a63c9'), lulu=('win',.2,-14,1.4,.72,'#ffe08a','#d0471c'), maestro=('win',.2,-14,1.4,.72,'#e0d0ff','#4c2a91'))
 def Rz(a): a=rad(a); return np.array([[np.cos(a),-np.sin(a),0],[np.sin(a),np.cos(a),0],[0,0,1]])
 SORT = dict(baguettes=('#ffe6a8','#d08a28',[('baguette',(-.55,.2,.35),(25,20,20),1.1),('baguette',(.1,0,-.05),(20,-15,60),1.35),('baguette',(.65,.3,.5),(30,40,-30),1.05),('baguette',(-.5,-.1,-.65),(10,10,-50),1.0),('baguette',(.6,.1,-.6),(15,60,10),.95)]),
  mistral=('#cdf5ff','#2f93b8',[('ventilo',(0,0,0),(0,0,-28),1.9)]), fondue=('#ffedb0','#d9771c',[('marmite',(0,0,-.15),(12,0,-15),1.9)]), neige=('#e3f7ff','#3d7fd6',[('neige',(0,0,0),(8,8,-15),1.9)]),
- feu14=('#6c6bff','#1b1450',[('fusee',(-.45,.1,-.05),(0,-22,-20),1.45),('fusee',(.05,-.1,.22),(0,0,-20),1.7),('fusee',(.55,.1,-.1),(0,22,-20),1.45)]), greve=('#ffc0a8','#c22d22',[('pancarte',(-.3,.1,.05),(0,-9,-14),1.75),('megaphone',(.45,-.35,-.45),(0,-15,35),1.25)]), cafe=('#f0d4b4','#6b3a1f',[('tasse',(0,0,-.05),(14,0,-25),1.95)]))
+ feu14=('#6c6bff','#1b1450',[('fusee',(-.45,.1,-.05),(0,-22,-20),1.45),('fusee',(.05,-.1,.22),(0,0,-20),1.7),('fusee',(.55,.1,-.1),(0,22,-20),1.45)]), greve=('#ffc0a8','#c22d22',[('pancarte',(-.3,.1,.05),(0,-9,-14),1.75),('megaphone',(.45,-.35,-.45),(0,-15,35),1.25)]), cafe=('#f0d4b4','#6b3a1f',[('tasse',(0,0,-.05),(14,0,-25),1.95)]),
+ camion=('#d4f0b8','#3a8a4a',[('camion',(0,0,0),(10,0,-52),2.1)]), trampoline=('#c8d8ff','#4a4ac0',[('trampoline',(0,0,-.35),(24,0,20),1.9),('volaille',(0,-.1,.5),(0,20,-30),.95)]), banane=('#c8f4ff','#2f86c8',[('banane',(0,0,0),(28,12,-24),1.9)]))
 def piece(c, nom):
     i = c.order.index(nom); o = c.posed(); me = o.data; bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); g = c.W[:,0].astype(int)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if g[v.index] != i], context='VERTS'); bm.to_mesh(me); bm.free(); return me
-for n in sys.argv[1:]:
-    reset(); lamp = None; W, H = (336, 420) if not os.environ.get('ICONE') else (512, 512)
+for n in sys.argv[1:] if __name__ == "__main__" else ():
+    reset(); lamp = None; W, H = (512, 512) if os.environ.get('ICONE') else (360, 360) if n in ('germaine','raymond','lulu','maestro') else (336, 420)
     if n in SORT:
-        hau, bas, L = SORT[n]; c = REG['objets'](); c.mesh(rays=20); V = []
+        hau, bas, L = SORT[n]; c = REG['objets2' if n in ('camion','trampoline','banane') else 'objets'](); c.mesh(rays=20); V = []
         from mathutils import Euler, Matrix
         for nom, p, r, k in L:
             me = piece(c, nom); co = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co', co); co = co.reshape(-1,3); s = k/np.ptp(co, axis=0).max(); co = (co-(co.max(0)+co.min(0))/2)*s

@@ -1,5 +1,5 @@
 """Décors : python arenes.py nom... -> ../arenes/<nom>.jpg (sol rendu sous Cycles) + ../arenes/<nom>.bin (décor animé)"""
-import sys, kit; kit.Q=.6; from base import *; from persos5 import text
+import sys, kit; kit.Q=.38 if 'marche' in sys.argv else .6; from base import *; from persos5 import text
 import persos5
 AR={}
 def arene(f): AR[f.__name__]=f; return f
@@ -230,7 +230,7 @@ def volcan(c):
     # le volcan du fond
     X,Y=0,24.5; g=lathe([(7.4,0),(6.2,1.2),(4.6,3.0),(3.0,5.2),(2.1,6.8),(1.9,7.3),(1.5,7.2),(1.3,6.6),(.001,6.5)],40); g=g.fn(lambda x,y,z:(x*(1+.07*sin(7*math.atan2(y,x)+z)),y*(1+.07*sin(7*math.atan2(y,x)+z)),z)); c.add(g.at(X,Y,0),'#5a3c48',b,.95,noise=.10,colf=lambda x,y,z:'#7a5262' if z<2.4 else '#4d333f'); c.add(cyl(1.4,.1,.02,24).at(X,Y,6.75),'#ffb02e',b,.8,emit=1)
     for a,l in ((-1.75,1),(-1.35,.8),(-1.1,.55),(-2.1,.65)): P=[(X+q*cos(a+.12*sin(q*3)),Y+q*sin(a+.12*sin(q*3)),z+.10) for q,z in ((1.7,7.3),(2.1,6.8),(3.0,5.2),(4.6,3.0),(6.2,1.2))]; P=P[:max(3,int(5*l+.5))]; c.add(tube(P,[.30,.34,.30,.34,.20][:len(P)],8,14,flat=.5),'#ff8a1e',b,.8,emit=.9)
-    fu=[c.bone(f'fum{i}',b,(X,Y,8)) for i in range(4)]; [c.add(sph(1.0-.1*i,seg=14,ring=10).at(X,Y,8.2),mix('#8a6a78','#d8a890',.2*i),fu[i],.95,noise=.06) for i in range(4)]
+    fu=[c.bone(f'fum{i}',b,(X,Y,8)) for i in range(4)]; [c.add(sph(1.25-.15*i,1.25-.15*i,.95-.1*i,14,10).at(X+[-.7,.8,0,.3][i],Y,[8.0,8.2,9.2,10][i]),mix('#fff0ea','#ffd0b8',.2*i),fu[i],.95,noise=.12) for i in range(4)]
     # rochers, cristaux, geysers, marmites, dents
     for s in (1,-1):
         for i,(y,q_) in enumerate(((15.0,1.1),(11.4,.8),(4.6,1.2),(-3.2,.9),(-9.4,1.2),(-14.6,1.0))):
@@ -340,7 +340,7 @@ SOL={'marche':('#8ecb4e','#76b53c','#f3dfae','#e2c78c','#b39458','pave','#86a860
  'toits':('#7391dc','#5f7bc6','#e08a64','#c9704e','#7a3a34','tuile','#4a5f9c','#5570ae','#c9d4ec','#f0c060'),
  'plage':('#ffe3a0','#f8d080','#d9a668','#c48c50','#8a5a30','planche','#ffe6ae','#f6d494','#fff6e0','#3ab8d0'),
  'foire':('#a274e0','#8b5ccc','#ffd06a','#f2b448','#a86a2a','planche','#6a4a9a','#7a58ac','#ffe9b8','#ff5a8a'),
- 'ski':('#f4fbff','#d3e9fb','#a8d2f2','#8fc0e8','#5f98c8','pave','#eaf5fd','#ffffff','#fffaf0','#e0445a'),
+ 'ski':('#f6fcff','#b8d8f5','#a8d2f2','#8fc0e8','#5f98c8','pave','#eaf5fd','#ffffff','#fffaf0','#e0445a'),
  'volcan':('#9c7086','#78516a','#e2a26c','#cc8450','#7a4030','pave','#5a3c4c','#6e4c5c','#c8a0a0','#ff8a2e'),
  'metro':('#f2f6fb','#b9cbe6','#ffcf4a','#f4b92a','#a87a14','lisse','#b8c0cc','#a4adbc','#ffffff','#2f8a5a'),
  'versailles':('#86cf5c','#69b944','#fbeac0','#f0d8a0','#d0ac68','gravier','#6ab04a','#82c45c','#ffffff','#e8b93a'),

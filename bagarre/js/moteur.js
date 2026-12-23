@@ -2,7 +2,7 @@
    Chaque modèle est un .bin compressé sorti de Blender (voir atelier/kit.py : export). */
 import * as T from '../lib/three.min.js';
 export { T };
-export const MAXOS = 32;
+export const MAXOS = 44;
 const cache = new Map();
 async function degonfler(r) {
   const b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] !== 0x1f || u[1] !== 0x8b) return b; // déjà décompressé par le serveur
@@ -40,10 +40,10 @@ mat4x3 os_(float i){ int k=int(i+.5)*3; vec4 a=uOs[k],b=uOs[k+1],c=uOs[k+2]; ret
 void peau_(out vec3 p,out vec3 n){ vec3 v=position*uSc+uLo; float w=peau.z/255.; mat4x3 M=os_(peau.x)*w; if(w<.996) M+=os_(peau.y)*(1.-w); p=M*vec4(v,1.); n=mat3(M[0],M[1],M[2])*nor.xyz; }`;
 export const GLSL_OMB = `
 uniform sampler2D uOmb; uniform float uOmbF;
-float ombre_(vec3 w){ vec2 u=vec2(w.x/${(OMBRE_ZONE[0] * 2).toFixed(1)}+.5,.5-w.z/${(OMBRE_ZONE[1] * 2).toFixed(1)}); vec2 e=vec2(1.1/1024.,1.1/1448.); float s=texture2D(uOmb,u).r*2.; s+=texture2D(uOmb,u+e).r+texture2D(uOmb,u-e).r+texture2D(uOmb,u+vec2(e.x,-e.y)).r+texture2D(uOmb,u+vec2(-e.x,e.y)).r; return 1.-uOmbF*s/6.; }`;
+float ombre_(vec3 w){ vec2 u=vec2(w.x/${(OMBRE_ZONE[0] * 2).toFixed(1)}+.5,.5-w.z/${(OMBRE_ZONE[1] * 2).toFixed(1)}); vec2 e=vec2(1.1/1024.,1.1/1448.); float s=texture2D(uOmb,u).r*2.; s+=texture2D(uOmb,u+e).r+texture2D(uOmb,u-e).r+texture2D(uOmb,u+vec2(e.x,-e.y)).r+texture2D(uOmb,u+vec2(-e.x,e.y)).r; vec2 bo=step(vec2(.004),u)*step(u,vec2(.996)); return 1.-uOmbF*s/6.*bo.x*bo.y; }`;
 export const GLSL_FIN = `
 uniform vec3 uBrume; uniform vec2 uBrumeD;
-vec3 ton_(vec3 c){ c*=.68; float l=dot(c,vec3(.3,.55,.15)); c=max(mix(vec3(l),c,1.24),0.); c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }`;
+vec3 ton_(vec3 c){ c*=.68; float l=dot(c,vec3(.3,.55,.15)); c=max(mix(vec3(l),c,1.18),0.); c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }`;
 const VS = VS_OS + `
 varying vec3 vN,vW,vC; varying vec3 vM; varying vec3 vL;
 uniform vec3 uEq; uniform vec3 uEcr;

@@ -84,6 +84,10 @@ export const PLUS = {
     }
     if (this.pat) for (const p of this.pat) if (p) { const an = p.m.anim; if (an.nom === 'attack' && an.fini() || H - p.at > 1.8 && an.nom === 'attack') an.joue('idle', { fondu: .25 }); if (this.fete === p.eq && an.nom === 'idle' && p.m.h.clips.win) an.joue('win', { fondu: .3 }); an.avance(dt); p.m.maj(); }
   },
+  effetPose(f, x, z) {
+    const sc = this.sc, J = (n, d, c, o = {}) => this.apres(.3, () => sc.jet(n, (i, m) => ({ x: x + R(.4), y: .3, z: z + R(.4), vx: Math.cos(i / m * PI2) * R(1.5, 3), vz: Math.sin(i / m * PI2) * R(1.5, 3), vy: R(2.5, 5), g: 7, t: R(.8, 1.2), d, r0: .18, r1: .1, c: c[i % c.length], vr: 6, net: 1, ...o })));
+    ({ p_confettis: () => J(24, 15, [C.bleu, C.blanc, C.rouge, C.or]), p_coeurs: () => J(14, 5, [C.rose, [1, .25, .4]], { rot: 0, vr: 0, r0: .12, r1: .3, g: 3 }), p_etoiles: () => J(16, 2, [C.or, [1, .95, .7]]), p_notes: () => J(14, 6, [C.violet, C.bleu, C.rose], { rot: 0, vr: 0, r0: .15, r1: .28, g: 3 }), p_plumes: () => J(18, 9, [C.blanc, [1, .85, .6]], { g: 2, fr: 1.4, t: 1.5 }), p_bulles: () => J(16, 3, [C.eau, [.6, .85, 1]], { g: -.5, fr: 1.6, r0: .08, r1: .26, vr: 0, rot: 0 }), p_flammes: () => J(20, 7, [[1, .5, .1], [1, .75, .2]], { add: 1, g: 2, r0: .4, r1: .05, rot: 0, vr: 0 }), p_eclairs: () => { J(12, 4, [C.bleu, C.blanc], { add: 1 }); this.apres(.3, () => this.temps(.25, (k) => { for (let i = 0; i < 3; i++) sc.eclair({ x, y: .2, z }, { x: x + R(1.6), y: R(1.5, 3), z: z + R(1.6) }, [160, 215, 255], .06, 1 - k); })); } })[f]?.();
+  },
   propre2() { if (this.fix) { for (const o of this.fix.values()) o.m.jeter(); this.fix.clear(); } if (this.pat) { for (const p of this.pat) p && p.m.jeter(); this.pat = null; } for (const m of this.zo.values()) { if (m.ob) m.ob.jeter(); if (m.es) for (const o of m.es) o.jeter(); } this.zo.clear(); },
   sort2(e) {
     const { x, z } = e, sc = this.sc, son = this.son, c = e.eq === this.moi ? C.bleu : C.rouge;

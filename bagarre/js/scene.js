@@ -4,12 +4,12 @@ const V3 = T.Vector3, C = (h) => { const c = new T.Color(); c.setHex(parseInt(h.
 /* ambiance de chaque arène : soleil, ciel, terre, brume, eau (0 eau, 1 épais, 2 vide, 3 glace) */
 const AMB = {
   marche: { sol: [.5, .8, .42], solC: '#fff0d2', f: 2.1, ciel: '#bcd6ff', terre: '#8a7a62', brume: '#cfe8fa', bord: '#94ac68', eau: ['#1f6d74', '#4fb5ac', '#e9fff8'], te: 0, haut: '#7db7ea' },
-  cuisine: { sol: [-.45, .85, .35], solC: '#ffe9c8', f: 2.0, ciel: '#ffe8d2', terre: '#94664e', brume: '#ffe3c2', bord: '#bd7f42', eau: ['#4a2413', '#7a4323', '#c08a5c'], te: 1, haut: '#f7c59a' },
-  toits: { sol: [.4, .75, -.45], solC: '#c9d8ff', f: 1.35, ciel: '#7f9be0', terre: '#4b4a70', brume: '#27325f', bord: '#506698', eau: ['#0b1026', '#161f44', '#ffd070'], te: 2, haut: '#0e1436' },
+  cuisine: { sol: [-.45, .85, .35], solC: '#fff1da', f: 2.0, ciel: '#fff0e2', terre: '#94664e', brume: '#ffe3c2', bord: '#bd7f42', eau: ['#4a2413', '#7a4323', '#c08a5c'], te: 1, haut: '#f7c59a' },
+  toits: { sol: [.4, .75, -.45], solC: '#e6ebff', f: 1.45, ciel: '#a4b6ee', terre: '#4b4a70', brume: '#27325f', bord: '#506698', eau: ['#0b1026', '#161f44', '#ffd070'], te: 2, haut: '#0e1436' },
   plage: { sol: [.35, .88, .3], solC: '#fff2d0', f: 2.25, ciel: '#c2e4ff', terre: '#b59a6a', brume: '#d8f1fb', bord: '#fbdca0', eau: ['#0f7fa8', '#46cfd0', '#ffffff'], te: 0, haut: '#6cc4f0' },
-  foire: { sol: [-.4, .7, .5], solC: '#ffd2e6', f: 1.6, ciel: '#c6a2f2', terre: '#6a4a70', brume: '#6d4a94', bord: '#7250a2', eau: ['#a3123f', '#f0447a', '#ffd9e4'], te: 1, haut: '#33215e' },
+  foire: { sol: [-.4, .7, .5], solC: '#ffe8f0', f: 1.75, ciel: '#d8c4f8', terre: '#6a4a70', brume: '#6d4a94', bord: '#7250a2', eau: ['#a3123f', '#f0447a', '#ffd9e4'], te: 1, haut: '#33215e' },
   ski: { sol: [-.5, .7, .4], solC: '#fff3dc', f: 1.7, ciel: '#c9e2ff', terre: '#8fa6c4', brume: '#e6f1fb', bord: '#f0f8ff', eau: ['#6fb2d8', '#a9dcf0', '#ffffff'], te: 3, haut: '#9cc8ee' },
-  volcan: { sol: [-.45, .8, .4], solC: '#ffd9b0', f: 1.95, ciel: '#ffb9a0', terre: '#8a4a4a', brume: '#c9808a', bord: '#6a4a5c', eau: ['#7a1408', '#ff5a10', '#ffe27a'], te: 4, haut: '#5a3a72' },
+  volcan: { sol: [-.45, .8, .4], solC: '#ffe8cc', f: 2.05, ciel: '#ecc8dc', terre: '#7a566a', brume: '#a8708c', bord: '#6a4a5c', eau: ['#7a1408', '#ff5a10', '#ffe27a'], te: 4, haut: '#5a3a72' },
   metro: { sol: [.35, .9, .3], solC: '#fff3d8', f: 1.9, ciel: '#dce8ff', terre: '#8a8478', brume: '#c4d0de', bord: '#a8b2c0', eau: ['#2a2830', '#4a4650', '#cfd6e2'], te: 5, haut: '#6a86b8' },
   versailles: { sol: [.5, .8, .4], solC: '#fff2cc', f: 2.15, ciel: '#c4dcff', terre: '#8f9a62', brume: '#dcecfa', bord: '#7cbc54', eau: ['#1c7fb8', '#5ccbe8', '#ffffff'], te: 0, haut: '#62b0f2' },
   lune: { sol: [-.5, .75, .45], solC: '#fff4d8', f: 2.0, ciel: '#b8b0ff', terre: '#a8803a', brume: '#3a2f78', bord: '#ffe49a', eau: ['#e08a12', '#ffc23a', '#fff0a8'], te: 1, haut: '#120c3a' },
@@ -112,7 +112,7 @@ export class Scene {
     if (this.vue === 'libre') q = this.libre; else if (this.vue === 'epaule') { const s = this.suivi; const c = this.cote; if (s) { this.sv ||= { p: s.p.clone(), d: s.d.clone() }; const k = 1 - Math.exp(-4 * dt), k2 = 1 - Math.exp(-1.6 * dt); this.sv.p.lerp(s.p, k); this.sv.d.lerp(s.d, k2); if (this.sv.d.length() < .2) this.sv.d.set(0, 0, -c); const d = this.sv.d.clone().normalize(); q = { p: this.sv.p.clone().addScaledVector(d, -7).add(new V3(0, 5.2, 0)), l: this.sv.p.clone().addScaledVector(d, 4.5).add(new V3(0, .6, 0)), f: 46, s: 1, x: 0, y: .12, d: 0 }; } else { this.sv = null; q = { p: new V3(0, 10.5, 12 * c), l: new V3(0, 0, -2 * c), f: 50, s: 1, x: 0, y: .12, d: 0 }; } } else q = this.cadre(this.vue);
     if (this.tr < 1) { this.tr = Math.min(1, this.tr + dt / this.trD); const u = this.tr, k = u * u * u * (u * (6 * u - 15) + 10), A = this.A; P.p.lerpVectors(A.p, q.p, k); P.l.lerpVectors(A.l, q.l, k); for (const n of ['f', 's', 'x', 'y']) P[n] = A[n] + (q[n] - A[n]) * k; P.d = A.d + ((q.d || 0) - A.d) * k; } else this.applique(q);
     const c = this.cam; c.position.copy(P.p); c.fov = P.f; c.up.set(0, 1, 0).lerp(new V3(0, 0, -this.cote), P.d).normalize(); c.lookAt(P.l);
-    if (this.secousse > .001) { const s = this.secousse * .22; c.position.x += Math.sin(this.t * 71) * s; c.position.y += Math.sin(this.t * 83 + 1) * s; this.secousse *= Math.exp(-7 * dt); }
+    if (this.tremble === false) this.secousse = 0; if (this.secousse > .001) { const s = this.secousse * .22; c.position.x += Math.sin(this.t * 71) * s; c.position.y += Math.sin(this.t * 83 + 1) * s; this.secousse *= Math.exp(-7 * dt); }
     c.updateProjectionMatrix(); const e = c.projectionMatrix.elements; for (let i = 0; i < 4; i++) { e[i * 4] = e[i * 4] * P.s + P.x * e[i * 4 + 3]; e[i * 4 + 1] = e[i * 4 + 1] * P.s + P.y * e[i * 4 + 3]; } c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(true);
     const d = P.p.length(); LUM.uBrumeD.value.set(d + 16, d + 75);
   }
