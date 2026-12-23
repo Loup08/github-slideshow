@@ -97,6 +97,21 @@ def compo():
     L(out, gl.inputs['Image']); L(gl.outputs['Image'], o.inputs[0])
 r.compositor_device = 'CPU'; compo()
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'plans.py')).read())
+def retouche(src, dst, force=1.):   # ne recalcule que les zones maquillées des visages (--retouche dossier) et les incruste dans une image déjà faite
+    from PIL import Image; from scipy.ndimage import gaussian_filter, maximum_filter
+    I = np.asarray(Image.open(src).convert('RGB')).astype('f4'); H, W = I.shape[:2]; bpy.context.view_layer.update(); mc = np.array(cam.matrix_world.inverted()); n_ = 0; vz = np.array(cam.matrix_world)[:3, 3]
+    for nom, a in ACT.items():
+        if nom in ('roi', 'valet'): continue
+        d = a.V.d; b0, b1 = d['tete']; uv = d['uv'][b0:b1]; k = np.flatnonzero(((uv[:, 0] > .2) & (d['v'][b0:b1][:, 2] > d['lv'][2] - .3)) | ((uv[:, 1] > .2) & (nom == 'dame'))); co = np.empty(len(a.o.data.vertices) * 3, 'f4'); a.o.data.vertices.foreach_get('co', co); m = np.array(a.o.matrix_world); q = co.reshape(-1, 3)[b0:b1][k] @ m[:3, :3].T + m[:3, 3]; av = a.dl(vz - q.mean(0))
+        c = q @ mc[:3, :3].T + mc[:3, 3]
+        if av[2] < 0 or c[:, 2].max() > -.02: continue
+        e = cd.lens / 36 * H; X = W / 2 - c[:, 0] / c[:, 2] * e; Y = H / 2 + c[:, 1] / c[:, 2] * e; g = (X > 0) & (X < W) & (Y > 0) & (Y < H)
+        if g.sum() < 200 or np.ptp(X) < 5: continue
+        T = np.zeros((H, W), 'f4'); T[Y[g].astype(int), X[g].astype(int)] = 1; dl_ = 5 + int(np.ptp(X) * .10); T = np.clip(gaussian_filter(maximum_filter(T, dl_), dl_ * .35), 0, 1); T[T < .01] = 0; ys, xs = np.nonzero(T); mg = 26; x0, x1, y0, y1 = max(0, xs.min() - mg), min(W, xs.max() + 1 + mg), max(0, ys.min() - mg), min(H, ys.max() + 1 + mg)
+        r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H; r.filepath = dst + '.z.png'; bpy.ops.render.render(write_still=True); Z = np.asarray(Image.open(dst + '.z.png').convert('RGB')).astype('f4'); os.remove(dst + '.z.png'); O = I[y0:y1, x0:x1]
+        if Z.shape != O.shape: print('taille', nom, Z.shape, O.shape); z_ = np.zeros_like(O); h_, l_ = min(Z.shape[0], O.shape[0]), min(Z.shape[1], O.shape[1]); z_[:h_, :l_] = Z[:h_, :l_]; Z = z_
+        t_ = T[y0:y1, x0:x1]; hors = t_ < .01; ec = np.array([np.median((O - Z)[hors][:, j]) for j in range(3)]); print('retouche', nom, x1 - x0, y1 - y0, 'écart', ec.round(1), 'bruit', np.abs((O - Z - ec)[hors]).mean().round(2), flush=True); I[y0:y1, x0:x1] = O + (Z + ec - O) * t_[..., None]; n_ += 1
+    r.use_border = r.use_crop_to_border = False; Image.fromarray(np.clip(I + .5, 0, 255).astype('u1')).save(dst, compress_level=3); return n_
 if __name__ == '__main__':
     P = opt('--plan'); D, f = PLANS[P]; n = int(D * FPS); F = [int(x) for x in opt('--images').split(',')] if opt('--images') else list(range(int(opt('--de', 0)), int(opt('--a', n)), int(opt('--pas', 1)))); k, q = map(int, opt('--part', '0/1').split('/'))
     for i in F[k::q]:
@@ -106,4 +121,5 @@ if __name__ == '__main__':
         for o in FA:
             for x in o.data.materials[0].node_tree.nodes:
                 if x.name == 'FUMEE': x.inputs['W'].default_value = i / FPS * .12
+        if opt('--retouche'): t1 = time.time(); q_ = retouche(os.path.join(opt('--retouche'), os.path.basename(p)), p + '.tmp.png'); os.replace(p + '.tmp.png', p); print('image', P, i, 'zones', q_, round(t1 - t, 1), round(time.time() - t1, 1), flush=True); continue
         r.filepath = p + '.tmp.png'; t1 = time.time(); bpy.ops.render.render(write_still=True); os.replace(p + '.tmp.png', p); print('image', P, i, round(t1 - t, 1), round(time.time() - t1, 1), flush=True)

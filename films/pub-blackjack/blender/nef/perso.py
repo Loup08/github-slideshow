@@ -126,6 +126,18 @@ class Vivant:
         d = s.d = dict(np.load(f)); s.v = d['v'].astype(float); s.jo = {k: d['J'][i] for i, k in enumerate(OS)}; a, b = d['tete']; s.a, s.b = int(a), int(b); s.C = NS(OE=[*d['OE']], OR=float(d['OR']), lv=d['lv'], CH=d['CH']); s.vis = Visage(s.C, s.v[a:b], d['tn'], d['mj'], float(d['ride']) if 'ride' in d else 1.); s.su = np.flatnonzero(d['suit'] >= 0); s.sk = d['suit'][s.su]; s.de = np.flatnonzero(d['dents']); s.wi, s.ww = d['wi'].astype(int), d['ww'].astype(float); s.H = {}
         for i, c in enumerate('LR'):
             j = s.jo; W0 = j['main.' + c]; z = nz(j['d31.' + c] - W0); x = j['d51.' + c] - j['d21.' + c]; x = nz(x - z * (x @ z)); y = np.cross(z, x); y = -y if y @ (d['bouts'][i][0] - W0) > 0 else y; s.H[c] = np.stack([x, y, z]); s.H['s' + c] = np.sign(np.cross(y, z) @ x)
+        s._cils()
+    def _cils(s):   # cils : ils tournent avec la paupière du haut au lieu de glisser
+        from scipy.sparse.csgraph import connected_components; from scipy.sparse import coo_matrix
+        s.CIL = []; f = s.d['f'][s.d['m'] == MAT['laque']]; su = np.zeros(len(s.v), bool); su[s.su] = True; f = f[su[f].all(1)]
+        if not len(f): return
+        u, inv = np.unique(f, return_inverse=True); g = inv.reshape(f.shape); lab = connected_components(coo_matrix((np.ones(len(g) * 3), (np.r_[g[:, 0], g[:, 1], g[:, 2]], np.r_[g[:, 1], g[:, 2], g[:, -1]])), shape=(len(u), len(u))))[1]
+        for i, c in enumerate(s.C.OE):
+            k, wu, _, H, L, _ = s.vis.LI[i]; r = np.linalg.norm(s.v[u] - c, axis=1); n = lab.max() + 1; mi = np.full(n, 9.); np.minimum.at(mi, lab, r); ma = np.zeros(n); np.maximum.at(ma, lab, r); bon = (mi < s.C.OR * 1.12) & (ma < s.C.OR + .30); q = np.flatnonzero(bon[lab]); bord = k[wu > .9]; Hk, Lk = H[wu > .9], L[wu > .9]
+            if not len(q) or not len(bord): continue
+            hm, lm_ = np.zeros(n), np.zeros(n)
+            for j in np.unique(lab[q]): w = np.flatnonzero(lab == j); b = u[w[np.argmin(r[w])]]; t = np.argmin(np.abs(s.v[s.a:s.b][bord][:, 0] - s.v[b, 0])); hm[j], lm_[j] = Hk[t], Lk[t]
+            s.CIL.append((u[q], c, hm[lab[q]], lm_[lab[q]]))
     def doigts(s, c, flex, ec=0.):   # transformations locales des phalanges, dans le repère de repos
         flex = np.asarray(FLEX[flex] if isinstance(flex, str) else flex, float); B = s.H[c]; G = {}; i = 'LR'.index(c)
         for k in range(1, 6):
@@ -152,5 +164,8 @@ class Vivant:
             Rm = s.repere(c, m['z'], m['y']).T @ s.H[c]; q = Rm @ Ra.T; ax = nz(W - E); w4 = np.sqrt(max(0, 1 + np.trace(q))) / 2; vv = np.array([q[2, 1] - q[1, 2], q[0, 2] - q[2, 0], q[1, 0] - q[0, 1]]) @ ax; th = 2 * np.arctan2(vv / max(4 * w4, 1e-6), w4) if w4 > 1e-3 else np.pi; th = (th + np.pi) % (2 * np.pi) - np.pi; M['av1.' + c] = A(rot(ax, th * .22) @ Ra, E0, E); M['av2.' + c] = A(rot(ax, th * .72) @ Ra, E0, E); H = M['main.' + c] = A(Rm, W0, W); s.poignet[c] = (W, Rm)
             for k, G in s.doigts(c, m.get('f', 'repos'), m.get('e', 0.)).items(): M[k] = H @ G
         v = s.v.copy(); h = v[s.a:s.b]; vis = s.vis.anime(e, h) if e else h; (v.__setitem__(s.su, v[s.su] + (vis - h)[s.sk]) if e else None); v[s.a:s.b] = vis
+        for i, (q, c, H, L) in enumerate(s.CIL if e else []):
+            fe = e.get('clos', 0) + e.get('clos.' + 'LR'[i], 0)
+            if fe: a = (L + .04 * (H - L) - H) * fe; p = s.v[q] - c; ca, sa = np.cos(a), np.sin(a); v[q] = c + np.stack([p[:, 0], p[:, 1] * ca + p[:, 2] * sa, p[:, 2] * ca - p[:, 1] * sa], 1)
         if e.get('machoire') and len(s.de): v[s.de] = s.vis.dents(v[s.de], e['machoire'])
         A = np.stack([M[k][:3] for k in OS]); s.M = M; out = np.zeros_like(v); seul = s.ww[:, 0] > .995; k = np.flatnonzero(seul); B = A[s.wi[k, 0]]; out[k] = np.einsum('vij,vj->vi', B[:, :, :3], v[k]) + B[:, :, 3]; k = np.flatnonzero(~seul); B = np.einsum('vb,vbij->vij', s.ww[k], A[s.wi[k]]); out[k] = np.einsum('vij,vj->vi', B[:, :, :3], v[k]) + B[:, :, 3]; return out
