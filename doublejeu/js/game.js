@@ -41,19 +41,23 @@
   const allDucks = (pr) => (pr.ducks || []).every(Boolean);
 
   /* ================================================================ armes, ennemis, difficulté */
+  const MAU = DJ.MAU;
   const WEAP = {
-    pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.1, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
-    smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.7, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
+    pistol: { name: 'Pistolet silencieux', dmg: 26, rpm: 330, mag: 12, res: Infinity, spread: 0.011, reload: 1.45, noise: 5, pellets: 1, kick: 0.014, price: 0, sil: true },
+    smg: { name: 'Mitraillette', dmg: 16, rpm: 720, mag: 30, res: 180, spread: 0.032, reload: 1.6, noise: 22, pellets: 1, kick: 0.007, price: 3000 },
     shotgun: { name: 'Fusil à pompe', dmg: 14, rpm: 78, mag: 6, res: 36, spread: 0.085, reload: 2.2, noise: 26, pellets: 8, kick: 0.045, price: 4500 },
     rifle: { name: "Fusil d'assaut", dmg: 31, rpm: 480, mag: 25, res: 150, spread: 0.015, reload: 1.9, noise: 24, pellets: 1, kick: 0.01, price: 7000 },
-    magnum: { name: 'Magnum .44', dmg: 78, rpm: 140, mag: 6, res: 42, spread: 0.006, reload: 1.9, noise: 30, pellets: 1, kick: 0.06, price: 6000, pierce: true },
+    magnum: { name: 'Magnum .44', dmg: 78, rpm: 140, mag: 6, res: 42, spread: 0.006, reload: 2.3, noise: 30, pellets: 1, kick: 0.06, price: 6000, pierce: true },
     lmg: { name: 'Mitrailleuse lourde', dmg: 23, rpm: 760, mag: 80, res: 240, spread: 0.04, reload: 3.6, noise: 28, pellets: 1, kick: 0.008, price: 12000, slow: 0.86 },
     launcher: { name: 'Lance-grenades', dmg: 0, rpm: 70, mag: 4, res: 12, spread: 0.004, reload: 2.8, noise: 30, pellets: 1, kick: 0.05, price: 15000, proj: true },
+    ...MAU.WEAP,
   };
   // visée : champ de vision, distance de l'œil à l'organe de visée
-  const VISE = { pistol: [58, .30], smg: [54, .25], shotgun: [60, .30], rifle: [42, .24], magnum: [48, .34], lmg: [48, .27], launcher: [58, .30] };
-  const GROS = { shotgun: 1, magnum: 1, launcher: 1, sniper: 1 }; // calibres qui arrachent
-  const WORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher'];
+  const VISE = { pistol: [58, .30], smg: [54, .25], shotgun: [60, .30], rifle: [42, .24], magnum: [48, .34], lmg: [48, .27], launcher: [58, .30], ...MAU.VISE };
+  const GROS = { shotgun: 1, magnum: 1, launcher: 1, sniper: 1, ...MAU.GROS }; // calibres qui arrachent
+  const WORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'lmg', 'launcher', ...MAU.ORDRE];
+  const SAC = 6; // armes emportées en mission
+  const sac = (pr) => { const o = WORDER.filter((w) => pr.owned.includes(w)); const c = (pr.sac || o.slice(-SAC)).filter((w) => o.includes(w)).slice(0, SAC); return WORDER.filter((w) => c.includes(w) || (!c.length && w === 'pistol')); };
   const wstat = (w) => {
     const b = WEAP[w], l = prog.up[w] || 0;
     return { dmg: b.dmg * (1 + 0.12 * l), mag: Math.round(b.mag * (1 + 0.15 * l)), reload: b.reload * (1 - 0.08 * l), res: b.res === Infinity ? Infinity : Math.round(b.res * (1 + 0.15 * l)) };
@@ -112,8 +116,9 @@
   mflash.visible = false;
   function buildGuns(look) {
     vGun.clear(); guns = {};
-    for (const k of WORDER) { const g = MD.viewGun(k, look); g.visible = false; vGun.add(g); guns[k] = g; }
+    for (const k of P ? P.owned : ['pistol']) monteArme(k, look);
   }
+  function monteArme(k, look) { if (guns[k] || !MD.prete(k)) return; const g = MD.viewGun(k, look); g.visible = false; vGun.add(g); guns[k] = g; }
   let sky = null, sea = null, rain = null, thunderT = 0, flashT = 0;
 
   function resize() {
@@ -175,7 +180,7 @@
     if (sky && sky.userData.stat) scene.remove(sky.userData.stat);
     sky = sea = rain = null; chaseW = null;
     for (const n of nades) scene.remove(n.m);
-    nades.length = 0;
+    nades.length = 0; MAU.vide();
     for (const m of marks) scene.remove(m.s);
     marks.length = 0;
     if (laserG) laserG.visible = false;
@@ -259,11 +264,11 @@
     const meIdx = G.me;
     const sp = L.spawns[meIdx][0] || L.spawns[0][0];
     const look = o.skins ? o.skins[meIdx] : prog.skin[meIdx];
-    const owned = WORDER.filter((w) => prog.owned.includes(w));
+    const owned = sac(prog);
     const maxHp = 100 + 15 * prog.hpLvl;
     P = {
       x: sp.x, z: sp.z, yaw: Math.PI, pitch: 0, hp: maxHp, max: maxHp, armor: [0, 25, 50, 75][prog.vest] + (W.flags.armor ? 25 : 0), down: false, out: false, outT: 0, bleed: 0, adren: 1,
-      vx: 0, vz: 0, bob: 0, inv: 2, w: owned.includes('rifle') ? 'rifle' : owned.includes('smg') ? 'smg' : 'pistol', owned, ammo: {}, reloadT: 0, fireCD: 0, lastDmg: -99, kick: 0, mv: false, run: false, sendT: 0, used: {},
+      vx: 0, vz: 0, bob: 0, inv: 2, w: prog.main && owned.includes(prog.main) ? prog.main : owned.includes('rifle') ? 'rifle' : owned.includes('smg') ? 'smg' : owned[0], owned, ammo: {}, reloadT: 0, fireCD: 0, lastDmg: -99, kick: 0, mv: false, run: false, sendT: 0, used: {},
       nades: 2 + prog.nadeLvl, nadeMax: 2 + prog.nadeLvl, abT: 0, abCD: 0, ab: meIdx, look, bag: null, fl: false, vis: 1, stepT: 0, swayX: 0, swayY: 0, recoil: 0,
     };
     P.armorMax = P.armor;
@@ -291,7 +296,7 @@
     if (G.mode !== 'guest') setStage(0);
     if (o.world) applyWorld(o.world);
     refreshSignals();
-    DJ.GORE.niveau = prog.gore == null ? 1 : prog.gore; DJ.GORE.attache(scene, L);
+    DJ.GORE.niveau = prog.gore == null ? 1 : prog.gore; DJ.GORE.attache(scene, L); MAU.attache(scene);
     G.state = 'play';
     G.paused = false;
     scr('none');
@@ -464,7 +469,7 @@
       case 'cash': W.cash = m.n; break;
       case 'inv': W.inv = m.inv; refreshSignals(); updateObjective(); break;
       case 'weapon':
-        if (!P.owned.includes(m.w)) { P.owned.push(m.w); P.owned.sort((a, b) => WORDER.indexOf(a) - WORDER.indexOf(b)); }
+        if (!P.owned.includes(m.w)) { P.owned.push(m.w); P.owned.sort((a, b) => WORDER.indexOf(a) - WORDER.indexOf(b)); const w = m.w, lk = P.look; MD.charge([], null, [w]).then(() => { if (P) monteArme(w, lk); }); }
         if (!prog.owned.includes(m.w)) { prog.owned.push(m.w); saveProg(); }
         switchWeapon(m.w);
         toast('Nouvelle arme : ' + WEAP[m.w].name + ' (gardée pour toujours)', true);
@@ -481,6 +486,10 @@
       case 'msg': if (m.to == null || m.to === G.me) toast(m.text); break;
       case 'drop': makeDrop(m); break;
       case 'nade': addNade(m); break;
+      case 'proj': MAU.projectile(m); if (m.by === G.me) P.projN = 1; break;
+      case 'feu': MAU.brasier(m); break;
+      case 'finp': MAU.finProj(m.id, m.i); break;
+      case 'etat': { const e = byId.get(m.id); if (e) { if (m.s === 'choc') { e.chocT = m.t; MD.choc(e.model, Math.random() - 0.5, Math.random() - 0.5, 1.4); } else e.feuT = m.t + 0.2; } break; }
       case 'boom': {
         const i = nades.findIndex((n) => n.id === m.id); if (i >= 0) { scene.remove(nades[i].m); nades.splice(i, 1); }
         const p = new T.Vector3(m.x, m.y, m.z), d = Math.hypot(P.x - m.x, P.z - m.z);
@@ -638,10 +647,9 @@
       }
       case 'hit': {
         const e = byId.get(m.id); if (!e || e.dead) break;
-        e.hp -= m.d;
-        if (!e.friendly && e.st !== 'combat') { e.st = 'combat'; e.sus = 1; e.combatT = 0.6; e.last = { x: pos.x, z: pos.z }; e.alertT = 1.5; }
-        if (e.kind === 'B') bossPhase(e);
-        if (e.hp <= 0) killEnemy(e, from, false, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < 5 ? 1 : 0 });
+        if (m.st) etat(e, m.st, m.st === 'choc' ? 1.1 : 2.5, from);
+        if (m.r && !e.K.veh && !e.K.turret && !e.K.boss) { e.rx = (e.rx || 0) + m.dx * m.r * 5; e.rz = (e.rz || 0) + m.dz * m.r * 5; }
+        blesse(e, m.d, from, pos, { dx: m.dx || 0, dz: m.dz || 0, tete: m.z, fort: GROS[m.w] ? 1 : 0, pres: Math.hypot(e.x - pos.x, e.z - pos.z) < (GROS[m.w] ? 5 : 2.5) ? 1 : 0 });
         break;
       }
       case 'hitb': { const e = ent(m.id); if (!e || e.gone || e.t !== 'barrel') break; e.hp -= m.d; if (e.hp <= 0) barrelBoom(e, from); break; }
@@ -653,6 +661,7 @@
       }
       case 'revive': emit({ k: 'revive', to: m.to }); break;
       case 'noise': noise(m.x, m.z, m.r, from, m.soft); break;
+      case 'proj': emit({ k: 'proj', id: W.nadeId++, g: m.g, p: m.p, v: m.v, n: m.n, d: m.d, by: from }); noise(pos.x, pos.z, m.g === 'feu' ? 18 : 12, from); break;
       case 'nade': {
         if (m.impact) { emit({ k: 'nade', id: W.nadeId++, p: m.p, v: m.v, fuse: 4, impact: true, by: from }); noise(pos.x, pos.z, 26, from); }
         else emit({ k: 'nade', id: W.nadeId++, p: m.p, v: m.v, fuse: 2.2, by: from });
@@ -674,6 +683,26 @@
       case 'down': { W.downs++; const c = W.carry[from]; if (c) { emit({ k: 'carry', who: from, bag: null }); emit({ k: 'drop', id: W.nextEnt++, et: 'loot', bag: c.bag, v: c.v, x: pos.x, z: pos.z }); } break; }
     }
   }
+  function blesse(e, d, from, pos, cause) {
+    e.hp -= d;
+    if (!e.friendly && e.st !== 'combat') { e.st = 'combat'; e.sus = 1; e.combatT = 0.6; e.last = { x: pos.x, z: pos.z }; e.alertT = 1.5; }
+    if (e.kind === 'B') bossPhase(e);
+    if (e.hp <= 0) killEnemy(e, from, false, cause);
+  }
+  // paralysie électrique ou brûlure : décidée par l'hôte, montrée partout
+  function etat(e, st, t, by) { if (e.dead || (st === 'feu' && e.feuT > t - 0.4)) return; if (st === 'choc') { e.stunT = e.K.boss || e.K.veh ? 0.25 : t; } else { e.brule = t; e.bruleur = by; e.bT = 0.3; } emit({ k: 'etat', id: e.id, s: st, t }); }
+  MAU.lie({
+    P: () => P, ennemis: () => enemies, volumes: hitVolumes, hote: () => G.mode !== 'guest', libre: () => !!G.L.libre,
+    voit: (...a) => E.los(G.L, ...a), rayon: (...a) => E.rayWorld(G.L, ...a), normale: () => E.hitN,
+    piqure: (q, e) => { emit({ k: 'finp', id: q.id, i: q.i }); if (q.by === G.me) hitmark(false); blesse(e, q.d * (e.K.veh ? 0.4 : e.K.armor || 1), q.by, { x: q.p.x, z: q.p.z }, { dx: q.v.x / 9, dz: q.v.z / 9, fort: 0 }); },
+    impactFeu: (q) => {
+      const L = G.L, x = q.p.x, h = Math.max(0.15, q.p.y), z = q.p.z, y = L.libre ? L.sol(x, h, z) : 0; emit({ k: 'feu', id: q.id, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), h: +h.toFixed(2), by: q.by, sol: h - y < 2.4 });
+      for (const e of enemies) { if (e.dead || e.friendly) continue; const ey = e.K.veh || e.K.fly ? hitVolumes(e)[0][0] : 1.1, d = Math.hypot(e.x - x, ey - h, e.z - z); if (d > 2.7 || (e !== q.e && !E.los(L, x, h + 0.1, z, e.x, ey, e.z))) continue; etat(e, 'feu', 2.6, q.by); blesse(e, q.d * (e === q.e ? 1 : 1 - d / 3.4) * (e.K.veh ? 1.3 : 1), q.by, { x, z }, { dx: +((e.x - x) || q.v.x * 0.05).toFixed(2), dz: +((e.z - z) || q.v.z * 0.05).toFixed(2), fort: 1, pres: 0 }); if (q.by === G.me) hitmark(false); }
+      for (const b of L.barrels) if (!b.gone && Math.hypot(b.x - x, b.z - z) < 1.9) { b.hp = 0; barrelBoom(b, q.by); }
+      noise(x, z, 20, q.by);
+    },
+    brule: (f) => { for (const e of enemies) if (!e.dead && !e.friendly && !e.K.fly && Math.hypot(e.x - f.x, e.z - f.z) < f.r) etat(e, 'feu', 1.8, f.by); for (const p of players()) if (!p.down && f.s && Math.hypot(p.x - f.x, p.z - f.z) < f.r * 0.7) dealDamage(p.idx, 3, f.x, f.z, 'boom'); },
+  });
   function secure(v) { const W = G.W; W.secured++; W.cash += v; emit({ k: 'secure', n: W.secured, cash: W.cash, v }); }
   // bruit : tirs (alerte immédiate) ou pas de course (soupçon)
   function noise(x, z, r, from, soft) {
@@ -1086,6 +1115,9 @@
   function aiUpdate(e, dt, pl) {
     const K = e.K, W = G.W, L = G.L, Df = D();
     if (e.alertT > 0) e.alertT -= dt;
+    if (e.brule > 0 && !e.friendly) { e.brule -= dt; e.bT -= dt; if (e.bT <= 0) { e.bT = 0.3; blesse(e, 6 * (K.boss ? 0.5 : 1), e.bruleur, e.last || e, { dx: 0, dz: 0, fort: 0 }); if (e.dead) return; } }
+    if (e.rx || e.rz) { const k = Math.min(1, dt * 7); e.x += e.rx * dt; e.z += e.rz * dt; e.rx *= 1 - k; e.rz *= 1 - k; if (Math.abs(e.rx) + Math.abs(e.rz) < 0.05) e.rx = e.rz = 0; E.collide(L, e, 0.35); }
+    if (e.stunT > 0) { e.stunT -= dt; e.moving = false; e.cool = Math.max(e.cool || 0, 0.35); return; }
     if (e.relT > 0) { e.relT -= dt; if (e.relT <= 0) e.ammo = K.mag; }
     if (e.friendly) return friendlyTurret(e, dt);
     let best = null, bd = 1e9;
@@ -1426,7 +1458,8 @@
     if (P.reloadT > 0 || P.fireCD > 0 || P.swapT > 0) return;
     const rage = P.abT > 0 && P.ab === 1;
     if (a.mag <= 0) { AU.empty(); P.fireCD = 0.3; startReload(); return; }
-    P.fireCD = 60 / B.rpm / (rage ? 1.35 : 1);
+    if (B.monte) P.chauf = Math.min(1, (P.chauf || 0) + 0.055); P.tirT = now();
+    P.fireCD = 60 / (B.rpm * (B.monte ? 1 + (B.monte - 1) * P.chauf : 1)) / (rage ? 1.35 : 1);
     if (!rage) a.mag--;
     camera.getWorldPosition(_o);
     const g = guns[w];
@@ -1448,7 +1481,12 @@
       if (assist) _d.lerp(assist, 0.75).normalize();
     }
     const vk = P.vk || 0, spread = B.spread * (P.mv ? 1.5 : 1) * (P.run ? 2 : 1) * (1 + P.recoil * 5 * (1 - vk * 0.6)) * (isTouch ? 0.8 : 1) * (1 - vk * (B.pellets > 1 ? 0.3 : 0.78));
-    if (B.proj) {
+    P.arc = null;
+    if (B.arc) tirArc(B, s, w);
+    else if (B.proj && B.proj !== true) {
+      const wall = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 1.2), k = Math.min(0.55, wall - 0.15); _h.copy(_o).addScaledVector(_d, k); _h.y -= 0.1; const feu = B.proj === 'feu', v0 = feu ? 23 : 8;
+      req({ t: 'proj', g: B.proj, n: B.n || 1, d: Math.round(s.dmg), p: [+_h.x.toFixed(2), +_h.y.toFixed(2), +_h.z.toFixed(2)], v: [_d.x * v0, _d.y * v0 + (feu ? 1.2 : 0.6), _d.z * v0].map((x) => +x.toFixed(2)) }); P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
+    } else if (B.proj) {
       const v = [_d.x * 26, _d.y * 26 + 2.5, _d.z * 26];
       req({ t: 'nade', impact: true, p: [+_o.x.toFixed(2), +(_o.y - 0.15).toFixed(2), +_o.z.toFixed(2)], v: v.map((x) => +x.toFixed(2)) });
     } else {
@@ -1473,7 +1511,7 @@
         }
         cands.sort((p, q) => p[0] - q[0]);
         let end = wall, blood = null;
-        const maxPierce = B.pierce ? 2 : 1;
+        const maxPierce = B.pierce === true ? 2 : B.pierce || 1;
         for (let c = 0; c < Math.min(maxPierce, cands.length); c++) {
           const [t, e, zone] = cands[c];
           const K = e.K;
@@ -1491,7 +1529,7 @@
           else if (zone === 'legs') d *= 0.75;
           if (zone === 'veh') d *= 0.55;
           if (K.armor && zone !== 'head') d *= K.armor;
-          if (w === 'shotgun') d *= Math.max(0.3, 1 - t / 18);
+          if (w === 'shotgun' || B.chute) d *= Math.max(0.3, 1 - t / (B.chute || 18));
           if (e.st !== 'combat' && !K.veh && !K.boss) d *= 1.6; // attaque surprise
           hits[e.id] = (hits[e.id] || 0) + d;
           end = t;
@@ -1511,17 +1549,16 @@
         _h.set(_o.x + ux * end, _o.y + uy * end, _o.z + uz * end);
         if (!blood && end < 90) {
           _n.set(wn.x, wn.y, wn.z);
-          GFX.fxImpact(_h, _n, 'metal');
-          GFX.hole(_h, _n);
+          if (B.rayon) { MAU.brulure(_h, _n); if (Math.random() < 0.5) GFX.hole(_h, _n); } else { GFX.fxImpact(_h, _n, 'metal'); GFX.hole(_h, _n); }
           if (k === 0 && Math.random() < 0.25) AU.impact(end);
         }
-        if (k < 3) GFX.tracer(_m, _h, w === 'pistol' ? 0xffe0a0 : 0xffc060, w === 'lmg' || w === 'magnum' ? 1.6 : 1);
+        if (B.rayon) { MAU.rayon(0, _m, _h); if (blood) MAU.brulure(_h, _n.set(-ux, -uy, -uz)); } else if (k < 3) GFX.tracer(_m, _h, w === 'pistol' ? 0xffe0a0 : 0xffc060, w === 'lmg' || w === 'magnum' ? 1.6 : 1);
         if (k === 0) P.lastShot = [_m.x, _m.y, _m.z, _h.x, _h.y, _h.z];
       }
       for (const id in hits) {
         if (id.endsWith('t')) continue;
         const e = byId.get(+id);
-        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2) });
+        req({ t: 'hit', id: +id, d: Math.round(hits[id]), w, z: hits[id + 't'] ? 1 : 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), r: B.recul || 0 });
         if (e && !e.dead) { if (e.hp - hits[id] <= 0 && G.mode === 'guest') hitmark(true); else hitmark(false); if (G.mode === 'guest') e.hp -= hits[id]; }
       }
     }
@@ -1530,43 +1567,65 @@
     else { P.noiseT = (P.noiseT || 0); if (now() - P.noiseT > 0.4) { P.noiseT = now(); req({ t: 'noise', x: +P.x.toFixed(1), z: +P.z.toFixed(1), r: B.noise }); } }
     // effets
     AU.shot(w, 0, 0);
-    GFX.fxMuzzle(_m, _d);
-    GFX.flash(_m, 0xffb060, B.sil ? 10 : 34, 9, 0.05);
+    if (!B.col && !P.lu) GFX.fxMuzzle(_m, _d, GROS[w] ? 1.7 : 1);
+    GFX.flash(_m, B.col || 0xffb060, B.sil ? 10 : B.rayon ? 16 : 34, 9, B.col ? 0.1 : 0.05);
     if (g) g.userData.t = 0;
-    mflash.visible = true; mflash.userData.t = 0.05; mflash.rotation.z = Math.random() * 6;
+    mflash.visible = !B.col; mflash.userData.t = 0.05; mflash.rotation.z = Math.random() * 6;
     if (g && g.userData.muzzle) { g.userData.muzzle.getWorldPosition(mflash.position); }
     P.kick = Math.min(1, P.kick + 0.5);
     P.recoil = Math.min(0.3, P.recoil + B.kick);
     P.pitch = clamp(P.pitch + B.kick * (isTouch ? 0.4 : 0.8) * (1 - 0.35 * (P.vk || 0)), -1.45, 1.45);
     P.yaw += (Math.random() - 0.5) * B.kick * 0.5;
     GFX.shake(B.kick * 2.5);
-    if (P.lastShot) net.connected && net.send({ t: 'shot', w, a: P.lastShot.map((v) => +v.toFixed(2)) });
+    if (P.lastShot) net.connected && net.send({ t: 'shot', w, a: P.lastShot.map((v) => +v.toFixed(2)), b: P.arc || undefined });
     if (a.mag === 0 && !rage) setTimeout(() => P && P.ammo[w].mag === 0 && startReload(), 180);
   }
   function startReload() {
     const w = P.w, s = wstat(w), a = P.ammo[w];
     if (P.reloadT > 0 || a.mag >= s.mag || a.res <= 0 || P.down) return;
     P.reloadT = s.reload; P.reloadMax = s.reload;
-    AU.reload(s.reload);
+    AU.reload(s.reload, w);
+  }
+  // la Murène : l'éclair cherche une cible dans un cône puis saute de proche en proche
+  function tirArc(B, s, w) {
+    const L = G.L, viv = enemies.filter((e) => !e.dead && !e.friendly), haut = (e) => hitVolumes(e)[e.K.veh || e.K.fly ? 0 : 1][0], pts = [_m.x, _m.y, _m.z]; let c = null, bd = 1e9;
+    const mur = E.rayWorld(L, _o.x, _o.y, _o.z, _d.x, _d.y, _d.z, 17);
+    for (const e of viv) { const y = haut(e); _h.set(e.x - _o.x, y - _o.y, e.z - _o.z); const d = _h.length(); if (d > 17) continue; const a = Math.acos(clamp(_h.dot(_d) / d, -1, 1)), lim = Math.max(P.vk > 0.5 ? 0.09 : 0.17, Math.atan(0.7 / d)); if (a > lim) continue; const q = d + a * 40; if (q < bd && E.los(L, _o.x, _o.y, _o.z, e.x, y, e.z)) { bd = q; c = e; } }
+    let baril = null; if (!c) for (const b of L.barrels) { if (b.gone) continue; const t = E.raySphere(_o.x, _o.y, _o.z, _d.x, _d.y, _d.z, b.x, 0.55, b.z, 0.6); if (t > 0 && t < mur + 0.6) baril = b; }
+    if (c) {
+      const vu = new Set(); let k = 0, p = c;
+      while (p && k < 4) {
+        vu.add(p); const y = haut(p); pts.push(p.x, y, p.z); const d = Math.round(s.dmg * [1, 0.7, 0.5, 0.35][k] * (p.st !== 'combat' && !p.K.veh && !p.K.boss ? 1.5 : 1)); p.model.userData.hurtT = 0.12;
+        req({ t: 'hit', id: p.id, d, w, z: 0, dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), st: 'choc' }); if (G.mode === 'guest') { hitmark(p.hp - d <= 0); p.hp -= d; } else hitmark(false);
+        let n = null, nd = 6; for (const e of viv) { if (vu.has(e) || e.dead) continue; const q = Math.hypot(e.x - p.x, e.z - p.z); if (q < nd && E.los(L, p.x, y, p.z, e.x, haut(e), e.z)) { nd = q; n = e; } } p = n; k++;
+      }
+    } else if (baril) { pts.push(baril.x, 0.6, baril.z); req({ t: 'hitb', id: baril.id, d: s.dmg }); }
+    else { const t = Math.min(mur, 11); _h.copy(_o).addScaledVector(_d, t); pts.push(_h.x, _h.y, _h.z); if (mur < 11) { _n.set(E.hitN.x, E.hitN.y, E.hitN.z); GFX.fxImpact(_h, _n, 'metal'); } }
+    MAU.eclair(pts); P.arc = pts.slice(6).map((v) => +v.toFixed(2)); P.lastShot = pts.slice(0, 6);
   }
   // visée (clic droit maintenu, ou bouton VISER : un appui pour viser, un appui pour quitter)
   let vise = false;
   function viser(on) { vise = !!on; const b = $('bVise'); if (b) b.classList.toggle('on', vise); }
   const viseOk = () => vise && P && !P.down && !P.out && !P.holding && P.reloadT <= 0 && !(P.takeT > 0) && P.swapT <= 0.1 && !modalOpen();
   const zoomSens = () => (P && P.vk ? Math.tan((camera.fov * Math.PI) / 360) / Math.tan((FOV * Math.PI) / 360) * (1 - P.vk * 0.1) : 1);
+  // respiration dans la lunette : elle se calme si l'on reste immobile ; Maj retient le souffle un instant
+  const NUL = [0, 0], sf = [0, 0]; let calme = 1, air = 1;
+  function souffle(dt, sp) { const t = now(), ret = keys.ShiftLeft && air > 0; air = clamp(air + (ret ? -dt / 3.5 : dt / 4), 0, 1); if (air <= 0) keys.ShiftLeft = false; const c = ret ? 0.04 : clamp(0.3 + sp * 0.5, 0.3, 1.8); calme += (c - calme) * Math.min(1, dt * 3); sf[0] = (Math.sin(t * 0.9) + Math.sin(t * 2.17) * 0.35) * 0.0042 * calme; sf[1] = (Math.sin(t * 1.63) + Math.cos(t * 0.71) * 0.4) * 0.0036 * calme; return sf; }
   const FOV = 74, VFOV = 58;
   function majVise(dt) {
     const k0 = P.vk || 0, V = VISE[P.w] || VISE.pistol, ok = viseOk(); P.va = clamp((P.va || 0) + (ok ? dt : -dt) * (WEAP[P.w].slow ? 4 : 6), 0, 1); const k = (P.vk = P.va * P.va * (3 - 2 * P.va));
+    const lu = WEAP[P.w].lunette && k > 0.82; if (lu !== !!P.lu) { P.lu = lu; $('lunette').style.display = lu ? 'block' : 'none'; $('hud').classList.toggle('lu', lu); if (lu) AU.tic(); }
+    $('pt').style.opacity = !lu && k > 0.8 ? 1 : 0;
     if (k !== k0 || P.vf !== V[0]) { P.vf = V[0]; camera.fov = FOV + (V[0] - FOV) * k; camera.updateProjectionMatrix(); vCam.fov = VFOV - 14 * k; vCam.updateProjectionMatrix(); $('xh').style.opacity = k > 0.35 ? 0 : 1; }
     return k;
   }
   function switchWeapon(w) {
-    if (!P || !P.owned.includes(w) || P.w === w) return;
-    P.w = w; P.reloadT = 0; P.swapT = 0.32; viser(false);
+    if (!P || !P.owned.includes(w) || P.w === w || !guns[w]) return;
+    P.w = w; P.reloadT = 0; P.swapT = 0.32; P.chauf = 0; viser(false); AU.coupe();
     for (const k in guns) guns[k].visible = k === w;
     AU.swap();
   }
-  function cycleWeapon(d) { const i = P.owned.indexOf(P.w); switchWeapon(P.owned[(i + d + P.owned.length) % P.owned.length]); }
+  function cycleWeapon(d) { const L_ = P.owned.filter((w) => guns[w]), i = L_.indexOf(P.w); switchWeapon(L_[(i + d + L_.length) % L_.length]); }
   function throwGrenade() {
     if (!P || P.down || P.nades <= 0 || P.nadeCD > 0) return;
     P.nades--; P.nadeCD = 0.8;
@@ -1716,7 +1775,7 @@
       case 'KeyT': case 'KeyV': doPing(); break;
       case 'KeyL': toggleFlash(); break;
       case 'Tab': ev.preventDefault(); cycleWeapon(1); break;
-      default: if (/^Digit[1-7]$/.test(ev.code)) { const w = P.owned[+ev.code[5] - 1]; if (w) switchWeapon(w); }
+      default: if (/^Digit[1-9]$/.test(ev.code)) { const w = P.owned[+ev.code[5] - 1]; if (w) switchWeapon(w); }
     }
   });
   addEventListener('keyup', (ev) => { keys[ev.code] = false; if (ev.code === 'KeyE' || ev.code === 'KeyF') useUp(); });
@@ -1878,6 +1937,7 @@
     const lum = ((_c.r + _c.g + _c.b) / 3 - 1) * L.amb / 0.9;
     P.vis = clamp(0.45 + lum * 1.3, 0.45, 1.3) * (P.fl ? 1.6 : 1) * (P.run ? 1.25 : !P.mv ? 0.85 : 1) * (P.bag ? 1.15 : 1);
     // tir
+    if (P.chauf > 0 && now() - (P.tirT || 0) > 0.25) P.chauf = Math.max(0, P.chauf - dt * 0.9);
     const wantFire = fireHeld && !P.down && !P.out && !G.paused && !modalOpen() && !P.holding;
     if (wantFire) { if (WEAP[P.w].rpm >= 300 || !P.fired) fire(); P.fired = true; } else P.fired = false;
     // maintien (piratage, crochetage, réanimation)
@@ -1897,7 +1957,7 @@
     if (P.out && R) { camera.position.set(R.x + Math.sin(R.yaw) * 2.6, 2.4, R.z + Math.cos(R.yaw) * 2.6); camera.rotation.set(-0.35, R.yaw, 0); }
     else {
       camera.position.set(P.x, ey, P.z);
-      camera.rotation.set(P.pitch + P.kick * 0.012, P.yaw, down ? 0.35 : Math.sin(P.bob) * 0.004 * Math.min(1, sp / 4));
+      const so = P.lu ? souffle(dt, sp) : NUL; camera.rotation.set(P.pitch + P.kick * 0.012 + so[1], P.yaw + so[0], down ? 0.35 : Math.sin(P.bob) * 0.004 * Math.min(1, sp / 4));
     }
     // arme en vue subjective
     const g = guns[P.w];
@@ -1917,8 +1977,8 @@
         vGun.position.set(vGun.position.x * q + (-v.x + bobX * 0.18) * vk, vGun.position.y * q + (-v.y - bobY * 0.18 + br) * vk, vGun.position.z * q + (-V[1] - v.z + P.kick * 0.03) * vk);
         vGun.rotation.set(vGun.rotation.x * q + P.kick * 0.012 * vk, vGun.rotation.y * q, vGun.rotation.z * q);
       }
-      MD.animGun(g, dt, P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0);
-      g.visible = true;
+      const rl_ = P.reloadT > 0 ? 1 - P.reloadT / (P.reloadMax || 1) : 0; MD.animGun(g, dt, rl_); MAU.anime(g, P.w, P.ammo[P.w].mag, wstat(P.w).mag, rl_, dt);
+      g.visible = !P.lu;
     }
     if (mflash.visible) { mflash.userData.t -= dt; if (mflash.userData.t <= 0) mflash.visible = false; }
     // lampe torche
@@ -1958,12 +2018,12 @@
     for (const e of L.lasers) if (e.active) e.beamM.opacity = 0.6 + Math.sin(W.t * 20 + e.id) * 0.25;
     for (const e of L.zones.exit || []) e.mesh.visible = !!(P.bag || (G.L.M.stages[W.stage] && G.L.M.stages[W.stage].goal && G.L.M.stages[W.stage].goal.includes(e.ch)));
     // grenades
-    simNades(dt);
+    simNades(dt); MAU.maj(dt, camera);
     // ennemis : interpolation (invité) et animation
     let li = 0;
     let warn = null;
     for (const e of enemies) {
-      const K = e.K;
+      const K = e.K; if (e.feuT > 0 || e.chocT > 0) MAU.etats(e, dt);
       if (G.mode === 'guest' && !e.dead) {
         const k = Math.min(1, dt * 12);
         e.x += (e.tx - e.x) * k; e.z += (e.tz - e.z) * k;
@@ -2371,7 +2431,7 @@
     if (!R || G.state !== 'play') return;
     if (!R.seen) { R.x = m.x; R.z = m.z; }
     R.seen = true;
-    R.tx = m.x; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.max = m.max || 100; R.down = !!m.d; R.out = !!m.o; R.mv = !!m.mv; R.run = !!m.run; R.w = m.w; R.fl = !!m.fl; R.ab = !!m.ab; R.vis = m.vis || 1;
+    R.tx = m.x; R.tz = m.z; R.tyaw = m.yaw; R.pitch = m.pitch; R.hp = m.hp; R.max = m.max || 100; R.down = !!m.d; R.out = !!m.o; R.mv = !!m.mv; R.run = !!m.run; if (R.w !== m.w && WEAP[m.w]) MD.tient(R.model, m.w); R.w = m.w; R.fl = !!m.fl; R.ab = !!m.ab; R.vis = m.vis || 1;
   }
   function gotSnap(m) {
     if (G.state !== 'play') return;
@@ -2392,16 +2452,17 @@
   function remoteShot(m) {
     if (G.state !== 'play' || !R) return;
     const a = m.a;
-    GFX.tracer(new T.Vector3(a[0], a[1], a[2]), new T.Vector3(a[3], a[4], a[5]), 0xffc060, 1);
-    GFX.flash(new T.Vector3(a[0], a[1], a[2]), 0xffb060, WEAP[m.w] && WEAP[m.w].sil ? 8 : 26, 8, 0.05);
-    GFX.fxImpact(new T.Vector3(a[3], a[4], a[5]), new T.Vector3(a[0] - a[3], a[1] - a[4], a[2] - a[5]).normalize(), 'metal');
+    const B = WEAP[m.w] || {}, pa = new T.Vector3(a[0], a[1], a[2]), pb = new T.Vector3(a[3], a[4], a[5]);
+    if (B.arc) MAU.eclair(a.concat(Array.isArray(m.b) ? m.b.slice(0, 9) : [])); else if (B.rayon) MAU.rayon(1, pa, pb); else if (!B.proj) GFX.tracer(pa, pb, 0xffc060, 1);
+    GFX.flash(pa, B.col || 0xffb060, B.sil ? 8 : 26, 8, 0.05);
+    if (!B.proj) GFX.fxImpact(new T.Vector3(a[3], a[4], a[5]), new T.Vector3(a[0] - a[3], a[1] - a[4], a[2] - a[5]).normalize(), 'metal');
     if (R.model) MD.fire(R.model);
     const d = Math.hypot(a[0] - P.x, a[2] - P.z);
     const pan = clamp(-Math.sin(wrapA(Math.atan2(-(a[0] - P.x), -(a[2] - P.z)) - P.yaw)), -1, 1);
     AU.shot(m.w, d, pan);
   }
   net.onstatus = (s) => {
-    if (s === 'open') { if (G.mode === 'guest') net.send({ t: 'hello', skin: prog.skin[1], money: prog.money }); return; }
+    if (s === 'open') { if (G.mode === 'guest') net.send({ t: 'hello', skin: prog.skin[1], money: prog.money, w: sac(prog) }); return; }
     if (s === 'close') {
       if (G.mode === 'host') {
         $('p1s').textContent = 'Déconnecté — même code pour revenir'; $('p1s').classList.remove('ok');
@@ -2555,7 +2616,7 @@
     $('load').style.display = 'flex';
     $('loadT').textContent = 'Chargement du niveau…';
     G.state = G.state === 'play' ? 'charge' : G.state;
-    try { const M = missionFor(spec), sk = o.skins || prog.skin; DJ.GORE.charge(); await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
+    try { const M = missionFor(spec), sk = o.skins || prog.skin; DJ.GORE.charge(); MD.armes = sac(prog); await E.prepare(M, [sk[G.me], sk[1 - G.me]], (k, t) => { $('loadT').textContent = `${t}… ${Math.round(k * 100)} %`; }); }
     catch (e) { console.error(e); toast('Chargement incomplet : ' + e.message); }
     await DJ.GORE.charge();
     await new Promise((r) => setTimeout(r, 30));
@@ -2662,12 +2723,15 @@
     const it = [];
     for (const w of WORDER) {
       const B = WEAP[w];
-      if (!prog.owned.includes(w)) it.push({ g: 'Armes', n: B.name, d: weapDesc(w), p: B.price, buy: () => { prog.owned.push(w); } });
+      if (!prog.owned.includes(w)) it.push({ g: MAU.WEAP[w] ? 'Collection maudite' : 'Armes', n: B.name, d: weapDesc(w), p: B.price, buy: () => { const c = sac(prog); prog.owned.push(w); if (c.length < SAC) c.push(w); prog.sac = c; } });
       else {
         const l = prog.up[w] || 0;
         if (l < 3) it.push({ g: 'Améliorations', n: B.name + ' niv. ' + (l + 1), d: '+12 % dégâts, +15 % chargeur et réserve, rechargement −8 %', p: [2000, 4000, 7000][l], buy: () => { prog.up[w] = l + 1; } });
       }
     }
+    { const c = sac(prog); const h = it.filter((x) => x.g === 'Armes' || x.g === 'Collection maudite').sort((a, b) => (a.g < b.g ? -1 : a.g > b.g ? 1 : 0)), a = it.filter((x) => x.g === 'Améliorations'); it.length = 0; it.push(...h);
+      for (const w of WORDER) if (prog.owned.includes(w)) it.push({ g: `Râtelier — armes emportées (${c.length}/${SAC})`, n: WEAP[w].name, d: c.includes(w) ? 'Emportée en mission' : c.length >= SAC ? 'Sac plein : reposez une arme d’abord' : 'Laissée à la Planque', p: c.length >= SAC && !c.includes(w) ? null : 0, own: true, lbl: c.includes(w) ? '✓' : 'Prendre', sel: c.includes(w), buy: () => { prog.sac = c.includes(w) ? (c.length > 1 ? c.filter((x) => x !== w) : c) : c.concat(w); } });
+      it.push(...a); }
     const lv = (k, prices, n, d) => { const l = prog[k]; if (l < prices.length) it.push({ g: 'Équipement', n: n + ' ' + (l + 1) + '/' + prices.length, d, p: prices[l], buy: () => { prog[k] = l + 1; } }); };
     lv('vest', [2500, 5000, 9000], 'Gilet pare-balles', "+25 d'armure (absorbe 70 % des dégâts)");
     lv('hpLvl', [3000, 6000], 'Endurance', '+15 points de santé');
@@ -2685,7 +2749,7 @@
   }
   function weapDesc(w) {
     const B = WEAP[w];
-    return { smg: 'Cadence élevée, peu précise de loin', shotgun: 'Dévastateur au contact', rifle: 'Polyvalent et précis', magnum: 'Énorme, traverse les boucliers et deux ennemis', lmg: '80 balles, ralentit un peu', launcher: 'Grenades à impact. Pour les blindés.' }[w] || '' + (B.sil ? ' (silencieux)' : '');
+    return MAU.DESC[w] || { smg: 'Cadence élevée, peu précise de loin', shotgun: 'Dévastateur au contact', rifle: 'Polyvalent et précis', magnum: 'Énorme, traverse les boucliers et deux ennemis', lmg: '80 balles, ralentit un peu', launcher: 'Grenades à impact. Pour les blindés.' }[w] || '' + (B.sil ? ' (silencieux)' : '');
   }
   function showShop() {
     G.state = 'shop';
@@ -2696,7 +2760,7 @@
     items.forEach((it, k) => {
       if (it.g !== grp) { grp = it.g; html += `<h3>${esc(grp)}</h3>`; }
       const can = it.p != null && prog.money >= it.p;
-      const lbl = it.own ? (it.sel ? '✓' : 'Porter') : it.p == null ? '🔒' : it.p === 0 ? 'Gratuit' : fmt(it.p);
+      const lbl = it.lbl ? it.lbl : it.own ? (it.sel ? '✓' : 'Porter') : it.p == null ? '🔒' : it.p === 0 ? 'Gratuit' : fmt(it.p);
       html += `<button class="si${can ? '' : ' no'}${it.sel ? ' sel' : ''}" data-k="${k}"><span><b>${esc(it.n)}</b><small>${esc(it.d)}</small></span><em>${lbl}</em></button>`;
     });
     $('shopList').innerHTML = html;
@@ -2802,5 +2866,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
 
   // Débogage (console) : DJG.debug
-  G.debug = { viser, arme: (w) => { if (!P.owned.includes(w)) P.owned.push(w); if (!P.ammo[w]) P.ammo[w] = { mag: wstat(w).mag, res: 99 }; switchWeapon(w); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
+  G.debug = { viser, tire: () => { P.fireCD = 0; P.swapT = 0; fire(); }, arme: (w) => { if (!P.owned.includes(w)) P.owned.push(w); if (!P.ammo[w]) P.ammo[w] = { mag: wstat(w).mag, res: 99 }; switchWeapon(w); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, fps: G.fps, dyn: G.dynRes }), req, emit, hostReq, setStage, enemies: () => enemies, P: () => P, R: () => R, W: () => G.W, sigVal, launch, ent, prog: () => prog, saveProg, showShop, showLobby, interInfo, spawnEnemy, killAll: () => enemies.forEach((e) => !e.dead && killEnemy(e, 0)), fire, throwGrenade, useAbility, doPing, useDown, useUp, takeDamage, setAlarm, nades: () => nades, keys, setFire: (v) => (fireHeld = v) };
 })();

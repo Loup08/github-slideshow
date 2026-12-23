@@ -139,6 +139,8 @@ input{font:700 22px "Barlow Condensed",system-ui;background:#0d1020;color:var(--
 @keyframes bl{50%{opacity:.4}}
 #boss{position:absolute;left:50%;top:calc(46px + var(--st));transform:translateX(-50%);width:min(44vw,460px);display:none;text-align:center;font:400 15px "Archivo Black";text-shadow:0 2px 0 #000}
 #boss .bar{height:10px}#boss .bar i{background:var(--gold)}
+#pt{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff3a28;box-shadow:0 0 5px 1px #ff4030;opacity:0}
+#lunette{position:absolute;inset:0;display:none}#lunette svg{position:absolute;inset:0;width:100%;height:100%}
 #xh{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px}
 #xh::before,#xh::after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #xh::before{left:11px;top:0;width:2px;height:24px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
@@ -322,7 +324,12 @@ select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);bord
   <div id="vig"></div>
   <div id="dirs"></div>
   <div id="mark"><span id="markD"></span></div>
-  <div id="xh"></div><div id="hm"></div>
+  <div id="xh"></div><i id="pt"></i>
+  <div id="lunette"><svg viewBox="-100 -100 200 200" overflow="visible"><defs><radialGradient id="lug"><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset=".93" stop-color="#120004" stop-opacity=".55"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
+    <circle r="96.5" fill="url(#lug)"/><path fill="#000" fill-rule="evenodd" d="M-900-400H900V400H-900ZM96 0A96 96 0 1 0-96 0A96 96 0 1 0 96 0Z"/><circle r="96" fill="none" stroke="#5a0a12" stroke-width="1.2"/>
+    <path d="M60.0 0.0Q52.1 13.9 52.0 30.0M52.0 30.0Q38.1 38.1 30.0 52.0M30.0 52.0Q14.0 52.1 0.0 60.0M0.0 60.0Q-13.9 52.1 -30.0 52.0M-30.0 52.0Q-38.1 38.1 -52.0 30.0M-52.0 30.0Q-52.1 14.0 -60.0 0.0M-60.0 0.0Q-52.1 -14.0 -52.0 -30.0M-52.0 -30.0Q-38.1 -38.1 -30.0 -52.0M-30.0 -52.0Q-14.0 -52.1 -0.0 -60.0M-0.0 -60.0Q13.9 -52.1 30.0 -52.0M30.0 -52.0Q38.1 -38.1 52.0 -30.0M52.0 -30.0Q52.1 -14.0 60.0 -0.0M70.0 0.0Q60.7 16.3 60.6 35.0M60.6 35.0Q44.5 44.5 35.0 60.6M35.0 60.6Q16.3 60.7 0.0 70.0M0.0 70.0Q-16.3 60.7 -35.0 60.6M-35.0 60.6Q-44.5 44.5 -60.6 35.0M-60.6 35.0Q-60.7 16.3 -70.0 0.0M-70.0 0.0Q-60.7 -16.3 -60.6 -35.0M-60.6 -35.0Q-44.5 -44.5 -35.0 -60.6M-35.0 -60.6Q-16.3 -60.7 -0.0 -70.0M-0.0 -70.0Q16.3 -60.7 35.0 -60.6M35.0 -60.6Q44.5 -44.5 60.6 -35.0M60.6 -35.0Q60.7 -16.3 70.0 -0.0M80.0 0.0Q69.4 18.6 69.3 40.0M69.3 40.0Q50.8 50.8 40.0 69.3M40.0 69.3Q18.6 69.4 0.0 80.0M0.0 80.0Q-18.6 69.4 -40.0 69.3M-40.0 69.3Q-50.8 50.8 -69.3 40.0M-69.3 40.0Q-69.4 18.6 -80.0 0.0M-80.0 0.0Q-69.4 -18.6 -69.3 -40.0M-69.3 -40.0Q-50.8 -50.8 -40.0 -69.3M-40.0 -69.3Q-18.6 -69.4 -0.0 -80.0M-0.0 -80.0Q18.6 -69.4 40.0 -69.3M40.0 -69.3Q50.8 -50.8 69.3 -40.0M69.3 -40.0Q69.4 -18.6 80.0 -0.0M89.0 0.0Q77.2 20.7 77.1 44.5M77.1 44.5Q56.5 56.5 44.5 77.1M44.5 77.1Q20.7 77.2 0.0 89.0M0.0 89.0Q-20.7 77.2 -44.5 77.1M-44.5 77.1Q-56.5 56.5 -77.1 44.5M-77.1 44.5Q-77.2 20.7 -89.0 0.0M-89.0 0.0Q-77.2 -20.7 -77.1 -44.5M-77.1 -44.5Q-56.5 -56.5 -44.5 -77.1M-44.5 -77.1Q-20.7 -77.2 -0.0 -89.0M-0.0 -89.0Q20.7 -77.2 44.5 -77.1M44.5 -77.1Q56.5 -56.5 77.1 -44.5M77.1 -44.5Q77.2 -20.7 89.0 -0.0M56.0 0.0L96.0 0.0M48.5 28.0L83.1 48.0M28.0 48.5L48.0 83.1M0.0 56.0L0.0 96.0M-28.0 48.5L-48.0 83.1M-48.5 28.0L-83.1 48.0M-56.0 0.0L-96.0 0.0M-48.5 -28.0L-83.1 -48.0M-28.0 -48.5L-48.0 -83.1M-0.0 -56.0L-0.0 -96.0M28.0 -48.5L48.0 -83.1M48.5 -28.0L83.1 -48.0" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".35"/>
+    <path d="M-96 0H-40M40 0H96M0 40V96M0-96V-40" stroke="#0a0204" stroke-width="1.9"/><path d="M-40 0H-3M3 0H40M0-40V-3M0 3V40M7 -1.2v2.4M-1.2 7h2.4M-7 -1.2v2.4M-1.2 -7h2.4M14 -1.2v2.4M-1.2 14h2.4M-14 -1.2v2.4M-1.2 -14h2.4M21 -1.2v2.4M-1.2 21h2.4M-21 -1.2v2.4M-1.2 -21h2.4M28 -1.2v2.4M-1.2 28h2.4M-28 -1.2v2.4M-1.2 -28h2.4M35 -2.5v5M-2.5 35h5M-35 -2.5v5M-2.5 -35h5M42 -1.2v2.4M-1.2 42h2.4M-42 -1.2v2.4M-1.2 -42h2.4M49 -1.2v2.4M-1.2 49h2.4M-49 -1.2v2.4M-1.2 -49h2.4M56 -1.2v2.4M-1.2 56h2.4M-56 -1.2v2.4M-1.2 -56h2.4M63 -1.2v2.4M-1.2 63h2.4M-63 -1.2v2.4M-1.2 -63h2.4M70 -2.5v5M-2.5 70h5M-70 -2.5v5M-2.5 -70h5" stroke="#0a0204" stroke-width=".45"/>
+    <path d="M-1.5-1.9H1.5L.35 0L1.5 1.9H-1.5L-.35 0Z" fill="#ff1a28"/></svg></div><div id="hm"></div>
   <svg id="hold" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="rgba(0,0,0,.4)" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle id="holdC" cx="34" cy="34" r="28" fill="none" stroke="#ffc928" stroke-width="6" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 34 34)"/></svg>
   <div id="prompt"></div>
   <div id="nadeWarn"></div>
@@ -381,6 +388,7 @@ select{font:700 18px "Barlow Condensed";background:#0d1020;color:var(--ink);bord
 <script src="js/levels.js?v=3"></script>
 <script src="js/procgen.js?v=3"></script>
 <script src="js/gore.js?v=3"></script>
+<script src="js/maudites.js?v=3"></script>
 <script src="js/net.js?v=3"></script>
 <script src="js/game.js?v=3"></script>
 </body>

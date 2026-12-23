@@ -80,7 +80,7 @@ def murene(m, t):
     Wr = rz(-10 * q + 2.2 * vib) @ ry(-20 * q + 3 * vib) @ lean(10 * q - 6 * go); Wp = V(-.015, .055, .055) * q + V(.002 * vib, 0, .003 * vib)
     mo = 40 * go + 16 * bump(t, .56, .58, .60, .63) + 12 * bump(t, .64, .66, .68, .71); p = {'machoire': (V(0, 0, 0), lean(-mo)), 'tete': (V(0, 0, 0), lean(mo * .35) @ rz(10 * bump(t, .06, .16, .28, .40)))}
     bou = Wr @ V(.012, -.455, .060) + Wp; c = keyed(t, [(0, Wr @ h[0] + Wp), (.16, BELT), (.24, BELT), (.40, bou + V(.03, .0, .055)), (.47, bou + V(.01, .055, .045)), (.51, bou + V(.03, .0, .06)), (.60, V(.10, -.20, .05)), (.72, Wr @ V(.035, -.06, .13) + Wp), (.78, Wr @ V(.03, -.09, .115) + Wp), (.90, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)])
-    g = bump(t, .04, .14, .80, .90); lh = main(h, g, Wp, Wr, c, nz([-.4, -.8, -.35]), nz([-.8, .1, .5]))
+    g = bump(t, .04, .14, .80, .90); lh = main(h, g, Wp, Wr, c, nz([-.50, -.84, -.18]), nz([-.8, .3, .5]))
     f = keyed(t, [(0, 0.), (.46, 0.), (.535, 1.), (1, 1.)]); m_ = Wr.T @ (c - Wp) + V(-.012, -.035, -.045); av = V(0, -.36 + .10 * f, .060)     # le poisson pend de la main puis est avalé
     p['poisson'] = ((m_ if t < .47 else av) - V(0, -.44, .06), lean(-62 + 62 * ss((t - .34) / .1)) @ rz(14 * sin(t * 90) * (1 - f))) if .20 < t < .56 else (CACHE, I)
     p.update(chaine('queue', MQ[::-1], ML, mel([(0, .100, .062), (.012, .165, .040), (.055, .185, -.020), (.075, .150, -.075)], [(0, .100, .062), (.02, .165, .075), (.075, .175, .105), (.10, .12, .12)], sec * (.8 + .2 * sin(t * 90))))); return Wp, Wr, lh, p
@@ -124,7 +124,7 @@ def horloger(m, t):
     poi = -80 + 180 * ss(f / .62) if f < .62 else 100 - 180 * ss((f - .62) / .38); poi = poi if 0 < u < n else (-80 if u <= 0 else 100)
     lch = 0 if f < .62 else sin(np.pi * (f - .62) / .38); cle = HK + V(.052 + .030 * lch * (0 < u < n), 0, 0); c = Wr @ cle + Wp; g = bump(t, .04, .15, .69, .80)
     R = rx(poi * .55); d = nz(R @ V(-.96, -.25, .10)); up = nz(R @ V(0, -.55, .83)); lh = main(h, g, Wp, Wr, c, d, up); k = bump(t, .785, .815, .93, .97); z = abs(sin(t * 95)) * bump(t, .82, .84, .90, .93)
-    return Wp, Wr, lh, {**G(-tour * 1.5), 'cle': (V(0, 0, 0), rx(tour)), 'tambour': (V(0, 0, 0), ry(-tour * .67)), 'balancier': (V(0, 0, 0), ry(26 * sin(t * 40))), 'volet': (V(0, 0, 0), lean(112 * k)), 'coucou': (V(0, .012 * z * 0, .046 * k + .006 * z), rz(0) @ lean(-16 * z))}
+    return Wp, Wr, lh, {**G(-tour * 1.5), 'cle': (V(0, 0, 0), rx(tour)), 'tambour': (V(0, 0, 0), ry(-tour * .67)), 'balancier': (V(0, 0, 0), ry(26 * sin(t * 40))), 'volet': (V(0, 0, 0), lean(112 * k)), 'coucou': (V(0, .030 * k + .010 * z, .001 * z), lean(14 * z))}
 
 
 # ================================================================== LE CYCLOPE (on change l'œil fatigué)
@@ -135,7 +135,7 @@ def cyclope(m, t):
         a = t * TAU; cl = bump(t, .30, .325, .33, .36) + bump(t, .37, .39, .395, .42) + bump(t, .80, .825, .83, .86); rg = keyed(t, [(0, 0.), (.08, 0.), (.13, 38.), (.27, 38.), (.33, -24.), (.50, -24.), (.55, 168.), (.76, 168.), (.82, 0.), (1, 0.)]); return V(0, 0, .0018 * sin(a)), I, h, {'oeil': (V(0, 0, 0), rz(rg) @ lean(6 * sin(3 * a))), **P(-62 * min(1, cl)), 'oeil2': (CACHE, I)}
     if m == 'tir': k = bump(t, 0, .2, .4, 1); return V(0, 0, 0), I, h, {'oeil': (V(0, .002 * k, 0), I), **P(14 * k), 'oeil2': (CACHE, I)}
     q = bump(t, 0, .12, .84, .98); Wr = rz(-12 * q) @ ry(-26 * q) @ lean(12 * q); Wp = V(-.02, .06, .035) * q; pr = Wr @ (CO + V(.030, .010, .040)) + Wp; jet = V(.42, -.10, .16)
-    c = keyed(t, [(0, Wr @ h[0] + Wp), (.17, pr), (.23, pr), (.31, pr + V(.05, .02, .09)), (.38, V(.26, .0, .10)), (.48, BELT), (.54, BELT), (.68, pr + V(.03, .0, .07)), (.74, pr), (.79, pr + V(.02, 0, .02)), (.90, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .05, .15, .80, .92); lh = main(h, g, Wp, Wr, c, nz([-.55, -.45, -.70]), nz([-.75, .1, .55]))
+    c = keyed(t, [(0, Wr @ h[0] + Wp), (.17, pr), (.23, pr), (.31, pr + V(.05, .02, .09)), (.38, V(.26, .0, .10)), (.48, BELT), (.54, BELT), (.68, pr + V(.03, .0, .07)), (.74, pr), (.79, pr + V(.02, 0, .02)), (.90, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .05, .15, .80, .92); lh = main(h, g, Wp, Wr, c, nz([-.66, -.70, -.26]), nz([-.70, .45, .55]))
     loc = lambda w: Wr.T @ (w - Wp) - V(.030, .010, .040) - CO; x = loc(c); p = {}
     if t < .225: p['oeil'] = (V(0, 0, 0), rz(10 * sin(t * 60)))
     elif t < .36: p['oeil'] = (x, rx(-200 * (t - .22)))
@@ -154,7 +154,7 @@ def ruche(m, t):
     if m == 'tir': k = bump(t, 0, .15, .3, 1); return V(0, 0, 0), I, h, {**guepes(0), 'couvercle': (V(0, 0, 0), lean(-14 * k)), 'cadre2': (CACHE, I)}
     q = bump(t, 0, .11, .86, .98); Wr = rz(-10 * q) @ ry(-14 * q) @ lean(8 * q - 5 * bump(t, .80, .83, .84, .90)); Wp = V(-.02, .035, .012) * q + V(0, 0, -.014) * bump(t, .80, .83, .84, .90); o = bump(t, .10, .17, .775, .825)
     cou = Wr @ (V(.02, -.045, .140)) + Wp; pr = Wr @ (RK + V(.020, 0, .080)) + Wp
-    c = keyed(t, [(0, Wr @ h[0] + Wp), (.10, cou), (.17, cou + V(.02, .10, .05)), (.22, pr), (.25, pr), (.36, pr + V(.03, .02, .13)), (.46, BELT + V(.06, 0, 0)), (.52, BELT), (.65, pr + V(.02, 0, .12)), (.74, pr), (.78, cou + V(.01, .06, .06)), (.825, cou), (.86, cou), (.95, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .03, .10, .86, .95); lh = main(h, g, Wp, Wr, c, nz([-.50, -.55, -.62]), nz([-.8, .1, .5]))
+    c = keyed(t, [(0, Wr @ h[0] + Wp), (.10, cou), (.17, cou + V(.02, .10, .05)), (.22, pr), (.25, pr), (.36, pr + V(.03, .02, .13)), (.46, BELT + V(.06, 0, 0)), (.52, BELT), (.65, pr + V(.02, 0, .12)), (.74, pr), (.78, cou + V(.01, .06, .06)), (.825, cou), (.86, cou), (.95, Wr @ h[0] + Wp), (1, Wr @ h[0] + Wp)]); g = bump(t, .03, .10, .86, .95); lh = main(h, g, Wp, Wr, c, nz([-.66, -.70, -.26]), nz([-.70, .45, .55]))
     x = Wr.T @ (c - Wp) - V(.020, 0, .080) - RK; p = {**guepes(t * 40, 1.3), 'couvercle': (V(0, 0, 0), lean(-108 * o))}
     p['cadre'] = (x if .25 < t else V(0, 0, 0), I) if t < .48 else (CACHE, I); p['cadre2'] = (x if t < .74 else V(0, 0, 0), I) if t > .50 else (CACHE, I); return Wp, Wr, lh, p
 

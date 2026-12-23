@@ -25,9 +25,9 @@ BLANC = lambda: smart('m_blanc', 0xece2d2, 0xd89a88, vs=34, rough=.08, rv=.03, d
 VEINE = lambda: smart('m_veine', 0x9a1c1c, 0x5c0c14, vs=60, rough=.2)
 IRIS = lambda: smart('m_iris', 0xd8a018, 0x8a3c08, vs=120, rough=.08)
 PUP = lambda: smart('m_pupille', 0x040304, rough=.04)
-PEAU = lambda: smart('m_peau', 0x7c5a3a, 0x3e2818, vs=26, rough=.55, dirt=.7, dc=0x1c0e06, wear=.4, wc=0xb08a58, grain=.0010, gs=260, dents=.0014, ds=60, aod=.03)
+PEAU = lambda: smart('m_peau', 0xb08a5c, 0x74502e, vs=26, rough=.5, dirt=.45, dc=0x3a2010, wear=.5, wc=0xe0b880, grain=.0010, gs=260, dents=.0014, ds=60, aod=.03)
 OSM = lambda: smart('m_osm', 0xd8ccae, 0xa08a62, vs=40, rough=.45, dirt=.6, dc=0x3a2814, grain=.0003, aod=.02)
-BANDE = lambda: smart('m_bande', 0xb8a67e, 0x84704a, vs=30, rough=.85, dirt=.7, dc=0x2c1c0c, grain=.0009, gs=900, wear=.4, wc=0xe0d4b0, aod=.02)
+BANDE = lambda: smart('m_bande', 0xe0d2a8, 0xb8a478, vs=30, rough=.85, dirt=.45, dc=0x4c341c, grain=.0009, gs=900, wear=.4, wc=0xe0d4b0, aod=.02)
 CIRE = lambda: smart('m_cire', 0xe8d9a8, 0xc8a860, vs=30, rough=.3, dirt=.4, dc=0x6a4414, grain=.0003, aod=.02)
 CIRE2 = lambda: smart('m_cire2', 0xd89a28, 0x9a5c0c, vs=40, rough=.28, dirt=.5, dc=0x4a2004, grain=.0004, gs=300, aod=.02)
 PAILLE = lambda: smart('m_paille', 0xc09a4c, 0x7e5a22, vs=60, rough=.7, dirt=.7, dc=0x2c1a06, grain=.0010, gs=700, stretch=(1, 1, 6), wear=.5, wc=0xecd08c, aod=.02)
@@ -39,7 +39,7 @@ LAQUE = lambda: smart('m_laque', 0x0c0a0d, 0x1a0e14, vs=8, rough=.10, rv=.05, we
 SANGR = lambda: smart('m_sangr', 0xb80c14, 0x7a0410, vs=30, rough=.12, metal=.1, aod=.02)
 CHIT = lambda: smart('m_chitine', 0x120e12, 0x2a1418, vs=40, rough=.18, wear=.5, wc=0x5a3a3c, wsize=.0014, grain=.0004, gs=500, aod=.02)
 SOIE = lambda: smart('m_soie', 0xe8e6e0, 0xc4c0b8, vs=60, rough=.55, grain=.0006, gs=900, dirt=.3, aod=.02)
-ROSE = lambda: smart('m_poisson', 0x8aa8b4, 0x3c5a72, vs=50, rough=.18, metal=.55, grain=.0005, gs=700, aod=.012)
+ROSE = lambda: smart('m_poisson', 0xf0862c, 0xd0d8dc, vs=60, rough=.2, metal=.25, grain=.0005, gs=700, aod=.012)
 
 
 def corde(J, rr, m, seg=14, plat=1., relief=.0, fr=60., cap=True, up=(0, 0, 1), sub=1):
@@ -169,8 +169,8 @@ def murene():
     ouies = [corde([(s * .036, -.268 - k * .012, .090), (s * .0405, -.272 - k * .012, .070), (s * .037, -.268 - k * .012, .050)], [.0012, .0030, .0012], GUEULE(), 7, sub=4) for s in (1, -1) for k in range(3)] + [boule((s * .0415, -.274 - k * .012, .070), .0022, ARC(), (.5, 1, 4), 1) for s in (1, -1) for k in range(3)]
     P, pv = segs('queue', FM.MQ[::-1], FM.ML, [.0225, .020, .0165, .0125, .008, .003], A, 14, relief=.0012, deco=lambda i, a, b, f, r0, r1: [corde([a + f[:, 1] * r0 * .9, (a + b) / 2 + f[:, 1] * (r0 + .008 - i * .001), b + f[:, 1] * r1 * .9], [.002, .0016, .002], NAG(), 6, sub=3)])
     # le poisson du rechargement, tête en bas
-    c = np.array([0, -.44, .06]); poi = [corde([c + (0, .0, .045), c + (0, 0, .032), c + (0, 0, .012), c + (0, 0, -.012), c + (0, 0, -.036), c + (0, 0, -.050)], [.003, .008, .014, .0165, .012, .003], ROSE(), 14, 1, .0004, sub=3)]; [moved(o, (0, 0, 0), (0, 0, 0), (.55, 1.25, 1), tuple(c)) for o in poi]
-    poi += [prof([(c[1] - .018, c[2] + .072), (c[1], c[2] + .058), (c[1] + .018, c[2] + .072), (c[1] + .004, c[2] + .042), (c[1] - .004, c[2] + .042)], .003, ROSE()), prof([(c[1] + .016, c[2] + .010), (c[1] + .030, c[2] + .022), (c[1] + .016, c[2] - .012)], .002, ROSE())] + [o for s in (1, -1) for o in oeil(c + (s * .0065, -.004, -.036), .0045, (s, -.1, 0))]
+    c = np.array([0, -.44, .06]); poi = [corde([c + (0, .0, .045), c + (0, 0, .032), c + (0, 0, .012), c + (0, 0, -.012), c + (0, 0, -.036), c + (0, 0, -.050)], [.003, .008, .014, .0165, .012, .003], ROSE(), 14, 1, .0004, sub=3)]; [moved(o, (0, 0, 0), (0, 0, 0), (.9, 1.7, 1.25), tuple(c)) for o in poi]
+    poi += [prof([(c[1] - .027, c[2] + .092), (c[1], c[2] + .072), (c[1] + .027, c[2] + .092), (c[1] + .005, c[2] + .050), (c[1] - .005, c[2] + .050)], .004, ROSE()), prof([(c[1] + .024, c[2] + .014), (c[1] + .042, c[2] + .030), (c[1] + .024, c[2] - .016)], .003, ROSE())] + [o for s in (1, -1) for o in oeil(c + (s * .0105, -.006, -.044), .0062, (s, -.1, 0))]
     P.update(corps=corps, tete=tete, machoire=mach, ouies=ouies, aiguille=aig, poisson=poi); pv.update(tete=tuple(H), machoire=tuple(H), poisson=tuple(c), aiguille=(0, .046, .124)); return P, dict(bouche=(0, -.47, .060), ejection=(.03, -.05, .1), viseur=(0, 0, .152)), 'rifle', pv
 
 

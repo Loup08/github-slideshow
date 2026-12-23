@@ -81,6 +81,7 @@
     turret: (k, o) => { AU.noise(0.06, 2200, 1, 0.3 * k, 'bandpass', 0, o); AU.tone(300, 0.04, 0.08 * k, 'square', 120, 0, null, o); },
   };
   // d : distance ; pan : position stéréo
+  AU.GUN = GUN;
   AU.shot = function (w, d = 0, pan = 0) {
     if (!this.c) return;
     const k = d <= 0 ? 1 : 1 / (1 + d * 0.09);
