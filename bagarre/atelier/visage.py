@@ -29,6 +29,9 @@ TRAITS = {
  'lulu':dict(nez='retrousse',j=.84,m=.4,p=.65,a=.0,l=1.,c=0.,b=.25,o=1.05,i=.12,bouche='ruse'), 'maestro':dict(nez='aquilin',j=.88,m=.75,p=.85,a=1.,l=1.14,c=-.65,b=.9,o=.75,bouche='triste'),
  'sorciere':dict(nez='bec',j=.82,m=1.2,p=1.05,a=1.,l=1.1,c=-.7,b=.8,o=.85,i=.2,bouche='ruse'), 'soucoupe':dict(nez='camus',j=.7,m=.2,p=.6,a=.0,l=1.05,c=-.5,b=.2,o=1.2,y=1.4,i=.35),
 }
+TRAITS.update({
+ 'veuve':dict(nez='fin',j=.80,m=.55,p=1.0,a=.55,l=1.14,c=-.85,b=.45,o=.95,i=.14,bouche='triste'), 'fossoyeur':dict(nez='casse',j=1.12,m=.95,p=.95,a=1.,l=1.12,c=-.6,b=1.2,o=.62,bouche='ruse'),
+})
 def traits(nom): return {**D0, **TRAITS.get(nom, {})}
 
 def smin(a, b, k): h = np.clip(.5+.5*(b-a)/k, 0, 1); return b*(1-h)+a*h-k*h*(1-h)

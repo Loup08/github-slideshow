@@ -1,6 +1,8 @@
 """Décors : python arenes.py nom... -> ../arenes/<nom>.jpg (sol rendu sous Cycles) + ../arenes/<nom>.bin (décor animé)"""
-import sys, kit; kit.Q=.38 if 'marche' in sys.argv else .6; from base import *; from persos5 import text
+import sys, kit; kit.Q=.38 if {'marche','cimetiere'}&set(sys.argv) else .6; from base import *; from persos5 import text
 import persos5
+from persos_h4 import tombe_
+from persos_h3 import corbeau_
 AR={}
 def arene(f): AR[f.__name__]=f; return f
 b='root'; rnd=np.random.default_rng
@@ -324,6 +326,81 @@ def lune(c):
 
 # habille les six premières arènes : muret trapu + public
 MUR={'marche':('#cdbb9a','#a8967a','#e9d9b4','#e0343a'),'cuisine':('#fff4e0','#ffe2c0','#ff6a5a','#ffc22e'),'toits':('#6a86c8','#5570ae','#f0c060','#ffdf80'),'plage':('#f2d08a','#e0b768','#3ab8d0','#ff6a5a'),'foire':('#e8508a','#ffc22e','#fff3dc','#7ad0ff'),'ski':('#bfe0f8','#e8f6ff','#ffffff','#e0445a')}
+def arbremort(c,x,y,h=3.2,s=1.,seed=0,col='#4a4046',corb=0):
+    """arbre mort tordu, avec corbeaux"""
+    r=rnd(seed); bn=c.jiggle(f'am{len(c.order)}',b,(x,y,h*.45),(0,0,h*.4),26,2,3); T=[(x,y,-.05),(x+.10*s,y,.35*h),(x-.06*s,y+.05,.62*h),(x+.12*s,y,.86*h)]; c.add(tube(T,[.30*s,.19*s,.14*s,.07*s],9,12),col,b,.95,colf=lambda X,Y,Z:mix(col,'#2a2228',.5+.5*sin(Z*9+3*math.atan2(Y-y,X-x)))); [c.add(tube([(x+.20*s*cos(a),y+.20*s*sin(a),.16),(x+.46*s*cos(a),y+.46*s*sin(a),.05),(x+.74*s*cos(a+.3),y+.74*s*sin(a+.3),-.04)],[.11*s,.08*s,.02*s],6,6),col,b,.95) for a in r.uniform(0,6.3,1)+np.linspace(0,2*pi,6)[:-1]]
+    def br(p,d,l,q,n):
+        m=p+d*l*.5+v3(*(r.normal(size=3)*.10*l)); e=p+d*l+v3(0,0,.12*l); c.add(tube([tuple(p),tuple(m),tuple(e)],[q,q*.72,q*.42 if n else q*.08],[3,4,5][n],[3,4,5][n],cap='round' if n>1 else 'flat'),col,bn,.95)
+        if n: [br(m if j==0 else e,(lambda w:w/np.linalg.norm(w))(d+v3(*(r.normal(size=3)*.75))+v3(0,0,.12)),l*(.72 if j else .5),q*.45,n-1) for j in range(3 if n>1 else 2)]
+    for i in range(6): a=i*2.4+r.random(); z=h*(.50+.075*i); p=v3(x+.03*s,y+.02,z); br(p,(lambda w:w/np.linalg.norm(w))(v3(cos(a),sin(a),.55+.12*i)),h*.30,.085*s,2)
+    for i in range(corb): a=i*2.4+.8; corbeau_(lambda g_,k_,**q_:c.add(g_.sc(1.1).rot('z',r.uniform(-60,60)).at(x+.42*s*cos(a),y+.42*s*sin(a),h*(.66+.1*i)),k_,bn,**q_))
+def pique(a,m,e,f,r=.020):
+    """barreau à quatre pans terminé en fer de lance"""
+    R_=[(p,q_) for p,q_ in ((a,r),(e,r),(v3(*e)*.8+v3(*f)*.2,r*2.6),(f,0))]; V=[]; F=[]
+    for p,q_ in R_[:-1]: V+=[(p[0]+x*q_,p[1]+y*q_,p[2]) for x,y in ((1,1),(-1,1),(-1,-1),(1,-1))]
+    V.append(tuple(f)); n=len(R_)-1
+    for i in range(n-1): F+=[(4*i+j,4*i+(j+1)%4,4*i+4+(j+1)%4,4*i+4+j) for j in range(4)]
+    F+=[(4*n-4+j,4*n-4+(j+1)%4,4*n) for j in range(4)]; return G(np.array(V,float),F)
+def grille(c,x0,y0,x1,y1,h=1.15,col='#3a3640',seed=0):
+    """grille en fer forgé, un peu tordue, entre deux points"""
+    r=rnd(seed+40); d=v3(x1-x0,y1-y0,0); L=np.linalg.norm(d); d/=L; n=int(L/.40); q=lambda t,z:(x0+d[0]*t,y0+d[1]*t,z)
+    [c.add(tube([q(0,z),q(L/2,z+r.normal()*.03),q(L,z)],.028,5,5),col,b,.45,.7) for z in (.62,h-.16)]
+    for i in range(1,n):
+        if r.random()<.07: continue
+        t=L*i/n; k=r.normal()*.03+(r.random()<.10)*r.uniform(-.2,.2); hh=h+.10*(i%2); c.add(pique(q(t,.40),q(t+k*.4,h*.75),q(t+k,hh-.02),q(t+k*1.1,hh+.15)),col,b,.45,.7)
+def capuches(c,seed=8):
+    """le public : des ombres encapuchonnées, deux yeux et une chandelle"""
+    r=rnd(seed); B=[c.bone(f'pub{i}',b,(0,0,0)) for i in range(4)]; P=[(x,17.9,0) for x in np.arange(-8.6,8.8,1.12)]+[(x,-17.9,180) for x in np.arange(-8.6,8.8,1.12)]+[(s*10.45,y,s*-90) for s in (1,-1) for y in (9.0,7.6,-5.6,-7.2,-10.8,-12.4)]
+    for i,(x,y,rz) in enumerate(P):
+        x+=r.uniform(-.14,.14); y+=r.uniform(-.10,.10); bn=B[(i*7+i//3)%4]; k=['#3c3444','#2c2834','#443438','#30383a'][int(r.integers(4))]; sc_=.95+.28*r.random(); G_=lambda g:g.sc(sc_).rot('z',rz).at(x,y,0); ye=['#ffb03a','#ff5a30','#9affa0'][int(r.integers(3))]
+        c.add(G_(loft([(-.1,.30,.26),(.35,.28,.24),(.66,.22,.18),(.80,.17,.15),(.95,.19,.19,0,.01),(1.10,.17,.18,0,.03),(1.24,.07,.09,0,.08),(1.29,.01,.02,0,.12)],9,1)),k,bn,.95); c.add(G_(sph(.125,.07,.15,10,7).at(0,-.135,.97)),'#08060a',bn); [c.add(G_(sph(.022,seg=6,ring=5).at(s*.045,-.200,.99)),ye,bn,.1,emit=1) for s in (1,-1)]
+        if i%3==0: c.add(G_(tube([(.20,-.06,.66),(.24,-.22,.58),(.12,-.30,.60)],[.08,.07,.05],6,5)),k,bn,.95); c.add(G_(cyl(.032,.20,.004,7).at(.10,-.33,.72)),'#d8ceb0',bn,.6); c.add(G_(tube([(.10,-.33,.82),(.10,-.33,.88),(.105,-.33,.95)],[.012,.026,.002],6,5)),'#ffc050',bn,.1,emit=1)
+    return lambda u,k=4:{f'pub{i}_p':(0,0,.05*sin(2*pi*(u*2+i/4))) for i in range(4)}|{f'pub{i}':(0,0,0) for i in range(4)}
+@arene
+def cimetiere(c):
+    r=rnd(12); pi1,pi2='#7c7684','#5a5562'; fe='#3a3640'; os_='#cfc4a4'
+    berges(c,'#6a6470','#4a4450')
+    for s in (1,-1):   # crânes et os pris dans la berge
+        for i in range(9): x=-13.6+3.35*i+r.uniform(-.5,.5); (abs(abs(x)-5.5)>1.9) and (c.add(sph(.15,.16,.15,10,7).at(x,s*1.06,.10),os_,b,.8),[c.add(sph(.042,seg=6,ring=5).at(x+o*.055,s*.93,.11),'#140e14',b) for o in (1,-1)],c.add(tube([(x+.28,s*1.1,.06),(x+.62,s*1.02,.10)],[.035,.035],6,3),os_,b,.8))
+    for x in (-5.5,5.5):   # ponts : planches et couvercles de cercueil
+        for i in range(10): y=-1.4+i*.31; c.add(box(2.62+.14*r.random(),.27,.09,.02,1).rot('z',r.uniform(-2.5,2.5)).rot('x',r.uniform(-2,2)).at(x+r.uniform(-.05,.05),y,.09),mix('#6e5244','#463238',r.random()),b,.95)
+        for q_,k_ in ((-.62,8),(.60,-10)): c.add(extr([(-.30,-.95),(.30,-.95),(.44,.38),(.24,.98),(-.24,.98),(-.44,.38)],.07,.02).rot('x',-90).rot('z',k_).at(x+q_,.02,.175),'#5a3630',b,.8); c.add(box(.07,1.15,.03,.006).rot('z',k_).at(x+q_,.0,.22),'#a8884a',b,.4,.7); c.add(box(.38,.07,.03,.006).rot('z',k_).at(x+q_-.02,.30,.22),'#a8884a',b,.4,.7)
+        for s in (1,-1):
+            c.add(tube([(x+s*1.38,-1.45,.52),(x+s*1.38,-.7,.42),(x+s*1.38,0,.50),(x+s*1.38,.7,.40),(x+s*1.38,1.45,.52)],.035,6,12),os_,b,.8)
+            for y in (-1.45,0,1.45): c.add(cyl(.075,.62,.015,7).at(x+s*1.38,y,.30),'#4a3630',b,.95); (y!=0) and (c.add(sph(.15,.155,.155,11,8).at(x+s*1.38,y,.74),os_,b,.8),c.add(box(.13,.12,.08,.02).at(x+s*1.38,y+(.03 if y>0 else -.03),.62),os_,b,.8),[c.add(sph(.042,.03,.045,7,5).at(x+s*1.38+o*.055,y+(.135 if y>0 else -.135),.75),'#ffb04a',b,.1,emit=.9) for o in (1,-1)])
+    # mur bas, grille, piliers à lanterne
+    def pil(x,y,z): c.add(cyl(.17,.06,.01,8).at(x,y,z+.02),fe,b,.5,.6); c.add(cyl(.12,.32,.01,6).at(x,y,z+.20),'#ffb850',b,.1,emit=1); [c.add(tube([(x+.14*cos(a),y+.14*sin(a),z+.03),(x+.14*cos(a),y+.14*sin(a),z+.37)],.014,4,3),fe,b,.5,.6) for a in np.linspace(0,2*pi,7)[:-1]]; c.add(cone(.22,.24,6).at(x,y,z+.48),fe,b,.5,.6)
+    muret(c,'#6e6876','#57525e','#837d8a',.42,.95,1.12,orn=pil)
+    X,Y=9.52,16.95
+    for sx in (1,-1):
+        for sy in (1,-1): grille(c,sx*X,sy*2.1,sx*X,sy*16.5,1.12,seed=int(3+sx+2*sy))
+    for sy in (1,-1): grille(c,-9.0,sy*Y,9.0,sy*Y,1.12 if sy>0 else .95,seed=9+sy)
+    # tombes autour, cierges, tombe ouverte
+    def cierge(x,y,z=0,h=.24): c.add(cyl(.045,h,.006,7).at(x,y,z+h/2),'#d8ceb0',b,.6); c.add(tube([(x,y,z+h),(x,y,z+h+.07),(x+.006,y,z+h+.16)],[.014,.030,.003],6,5),'#ffb040',b,.1,emit=1)
+    k=0
+    for s in (1,-1):
+        for y in (14.6,12.4,10.6,5.6,3.4,-3.2,-4.6,-8.9,-14.4,-16.2):
+            for q_ in (0,1):
+                x=s*(11.3+1.75*q_+r.uniform(-.25,.25)); yy=y+r.uniform(-.35,.35); tombe_(lambda g,k_:c.add(g,k_,b,.95),x,yy,s*-90+r.uniform(-16,16),1.45+.3*r.random(),k,r.uniform(-11,11)); k+=1; (k%3==0) and cierge(x-s*.42,yy+.36,0,.18+.16*r.random()); (k%4==1) and c.add(sph(.55,.95,.16,12,6).rot('z',90).at(x-s*.75,yy,.0),'#5a4a3c',b,.95)
+    for x,y in ((-6.9,19.4),(-4.4,19.9),(4.8,19.5),(7.4,19.9),(-7.4,-19.5),(-3.4,-20.0),(2.6,-19.6),(6.6,-19.9),(9.4,-19.2),(-10.4,19.0),(10.6,19.2)): tombe_(lambda g,k_:c.add(g,k_,b,.95),x,y,(0 if y>0 else 180)+r.uniform(-16,16),1.6,k,r.uniform(-11,11)); k+=1; (k%2) and cierge(x+.5,y-(.4 if y>0 else -.4))
+    [arbremort(c,*a) for a in ((-12.0,8.0,4.2,1.25,1,'#4a4046',2),(12.2,1.7,3.8,1.1,2,'#4a4046',1),(-11.8,-6.8,3.6,1.1,3,'#4a4046',1),(12.0,-11.8,4.0,1.2,4,'#4a4046',2),(-9.6,21.6,4.4,1.3,5,'#4a4046',1),(11.6,16.9,3.4,1.0,6,'#4a4046',0))]
+    # mains qui sortent de terre
+    for i,(x,y) in enumerate(((10.75,7.0),(-10.8,1.9),(-10.85,-9.9),(10.8,-6.4),(-2.0,18.9))):
+        j=c.bone(f'main{i}',b,(x,y,.05)); a0=r.uniform(-60,60); G_=lambda g:g.sc(1.15).rot('z',a0).at(x,y,0); pe='#8a9a86'; c.add(sph(.36,.32,.12,10,6).at(x,y,.0),'#4a3c30',b,.95); c.add(G_(tube([(0,0,-.1),(0,.01,.22),(0,-.01,.42)],[.095,.070,.075],8,6)),pe,j,.7); c.add(G_(sph(.12,.06,.13,10,7).at(0,-.01,.52)),pe,j,.7)
+        [c.add(G_(tube([(o*.08,-.01,.58),(o*.13,-.04,.74),(o*.15,-.12,.84)],[.034,.028,.012],6,6)),pe,j,.7) for o in (-1.1,-.4,.35,1.05)]; c.add(G_(tube([(.09,-.02,.46),(.20,-.06,.54),(.22,-.12,.63)],[.036,.030,.012],6,6)),pe,j,.7)
+    # chapelle au fond, rosace rouge, cloche
+    cx,cy=0,21.0; mu='#57515f'; c.add(box(4.2,2.6,2.9,.04).at(cx,cy,1.45),mu,b,.95); [c.add(box(.42,.5,3.3 if abs(s_)>1 else 0.01,.04).at(cx+s_*1.06,cy-1.3,1.6),pi2,b,.95) for s_ in (-2,2)]; c.add(extr([(-2.35,0),(2.35,0),(0,2.1)],2.8,.05).at(cx,cy,2.9),'#3a3546',b,.8)
+    c.add(torus(.62,.10,26,7).rot('x',90).at(cx,cy-1.42,3.35),pi1,b,.9); c.add(cyl(.60,.05,.005,26).rot('x',90).at(cx,cy-1.41,3.35),'#d8202c',b,.1,emit=.95); [c.add(box(.05,.06,1.2,.008).rot('y',a).at(cx,cy-1.45,3.35),'#2c2834',b) for a in (0,45,90,135)]; c.add(torus(.24,.035,18,5).rot('x',90).at(cx,cy-1.46,3.35),'#2c2834',b)
+    arc=[(-.62,0),(.62,0),(.62,1.15),(.34,1.62),(0,1.82),(-.34,1.62),(-.62,1.15)]; c.add(extr([(x*1.28,z*1.12) for x,z in arc],.18,.03).at(cx,cy-1.38,0),pi1,b,.95); c.add(extr(arc,.10,.02).at(cx,cy-1.47,0),'#3a2028',b,.8); [c.add(box(.05,.04,1.5,.006).at(cx+o,cy-1.53,.72),'#241418',b) for o in (-.3,0,.3)]; [c.add(sph(.05,seg=7,ring=5).at(cx+o,cy-1.56,.80),'#a8884a',b,.3,.8) for o in (-.08,.08)]
+    for s in (1,-1): c.add(extr([(-.20,0),(.20,0),(.20,.9),(0,1.2),(-.20,.9)],.06,.01).at(cx+s*1.36,cy-1.33,.9),'#ffb850',b,.1,emit=.9); [c.add(box(.03,.05,1.05,.004).at(cx+s*1.36+o,cy-1.38,1.4),'#2c2834',b) for o in (-.07,.07)]
+    c.add(box(1.25,1.25,1.7,.04).at(cx,cy+.35,4.6),mu,b,.95); [c.add(box(.75,.08,.95,.02).rot('z',a).at(cx+(.60 if a==90 else 0),cy+.35-(.60 if a==0 else 0),4.75),'#0e0a10',b) for a in (0,90)]; cl=c.bone('glas',b,(cx,cy-.28,5.15)); c.add(lathe([(.001,0),(.10,-.02),(.15,-.20),(.26,-.44),(.28,-.50),(.001,-.46)],16).at(cx,cy-.34,5.15),'#b08a3e',cl,.3,.85); c.add(sph(.06,seg=7,ring=5).at(cx,cy-.34,4.62),'#2c2834',cl); c.add(tube([(cx,cy+.35,5.4),(cx,cy+.35,5.9),(cx+.04,cy+.35,6.7),(cx+.12,cy+.35,7.6)],[1.02,.62,.26,.02],8,8),'#3a3546',b,.8); c.add(box(.06,.06,.7,.01).at(cx+.12,cy+.35,7.8),fe,b,.4,.8); c.add(box(.40,.06,.06,.01).at(cx+.12,cy+.35,7.92),fe,b,.4,.8)
+    # caveaux et ange brisé
+    for x,k_ in ((-6.0,1.1),(6.6,1.0)): c.add(box(2.3,1.7,1.7,.04).at(x,21.4,.85),pi2,b,.95); c.add(extr([(-1.35,0),(1.35,0),(0,.75)],1.95,.04).at(x,21.4,1.7),mix(pi2,pi1,.5),b,.95); c.add(box(.75,.08,1.25,.02).at(x,20.52,.66),'#14100f',b); [c.add(box(.04,.06,1.25,.006).at(x+o,20.46,.66),fe,b,.45,.7) for o in (-.27,-.09,.09,.27)]; [c.add(sph(.045,seg=7,ring=5).at(x+o,20.52,.92),'#8affa0',b,.1,emit=1) for o in (-.09,.09)]; [c.add(cyl(.13,1.6,.02,10).at(x+o,20.45,.8),pi1,b,.95) for o in (-.9,.9)]
+    for s in (1,-1):
+        x,y=s*11.7,-1.9 if s>0 else 3.0; G_=lambda g:g.rot('z',s*-90).at(x,y,0); c.add(G_(box(1.1,1.1,.75,.04).at(0,0,.37)),pi2,b,.95); c.add(G_(loft([(.75,.40,.36,0,.05),(1.1,.34,.30,0,.04),(1.6,.24,.19,0,.0),(1.95,.27,.18,0,-.02),(2.15,.12,.10,0,-.03)],18,3)),pi1,b,.95); c.add(G_(sph(.17,.18,.21,12,9).at(0,-.08,2.36)),pi1,b,.95) if s>0 else None; [c.add(G_(tube([(o*.24,-.02,1.98),(o*.36,-.18,1.66),(o*.06,-.34,1.84),(o*.03,-.34,2.10)],[.085,.075,.055,.04],7,9)),pi1,b,.95) for o in (1,-1)]
+        for o in (1,-1):
+            for f_ in range(6): (s>0 or o>0 or f_<2) and c.add(G_(tube([(o*.10,.17,1.85-.05*f_),(o*(.55+.07*f_),.34,2.35-.16*f_),(o*(.72+.05*f_),.36,1.9-.24*f_)],[.075,.085,.015],6,6,flat=.4)),mix(pi1,'#9a949e',.3),b,.95)
+    w=capuches(c); c.bake('idle',6.0,lambda u:{**w(u),'glas':(0,24*sin(6*pi*u),0),**{f'main{i}':(16*sin(2*pi*(2*u+i*.31)),12*sin(2*pi*(u+i*.2)),20*sin(2*pi*(u+i*.17))) for i in range(5)},**{n:(1.6*sin(2*pi*u+i),1.6*sin(4*pi*u+i*2),0) for i,n in enumerate(c.jig)}},True,fps=12)
 def habille(n,f):
     def g(c):
         bk=c.bake; k=MUR[n]
