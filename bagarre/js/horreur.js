@@ -31,7 +31,7 @@ export const monde = (U, B, S) => ({
       d: "Elles tournent, et leurs tresses finissent par des fers à repasser. Tue l'une sans l'autre, elle revient." }),
     ver: U({ nom: 'Le Ver des Tombes', c: 5, rar: 2, pv: 1250, deg: 205, cad: 2.2, arme: .4935, vit: 1.35, masse: 12, r: .62, portee: 1.3, att: 'surgit', zone: 1.6, terrier: 1, ech: 1.05,
       d: "Sous terre, rien ne peut le toucher. Il ressort juste sous les pieds de sa cible." }),
-    chirurgien: U({ nom: 'Le Chirurgien', c: 4, rar: 2, pv: 980, deg: 132, cad: 1.25, arme: .399, vit: 1.1, masse: 3, r: .4, portee: .8, att: 'melee', recoud: 5.5, ech: 1,
+    chirurgien: U({ nom: 'Le Chirurgien', c: 4, rar: 2, pv: 1120, deg: 138, cad: 1.25, arme: .399, vit: 1.1, masse: 3, r: .4, portee: .8, att: 'melee', recoud: 5.5, ech: 1,
       d: "Quand une de tes troupes tombe près de lui, il la recoud. Elle repart avec la moitié de sa vie." }),
     ventriloque: U({ nom: 'Le Ventriloque', c: 5, rar: 3, pv: 720, deg: 84, cad: 1.5, arme: .42, vit: 1, masse: 3, r: .4, portee: 4.8, cible: 'sa', att: 'tir', proj: 'dent', pv_: 12, controle: 8.5, ech: 1,
       d: "Sa poupée crache ses dents. Toutes les huit secondes, elle parle à la place d'un ennemi, qui change de camp quatre secondes." }),
