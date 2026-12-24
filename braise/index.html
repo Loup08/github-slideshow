@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Braise</title>
+<meta name="claude:search" content="Braise, jeu 3D dans le navigateur : on pilote un dragon oriental au-dessus d'une baie de pics rocheux, au crépuscule et sous la pluie. On cueille des feux follets, on souffle sur neuf brasiers et la ville s'illumine de lanternes. Vol libre en monde ouvert, au doigt, au clavier ou à la manette, avec un mode ciné.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="polices.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="charge">
+<canvas id="vue" aria-label="Vue du jeu"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div id="haut">
+    <div id="feux"></div>
+    <div id="points"><b id="score">0</b><span id="chrono">0:00</span></div>
+  </div>
+  <canvas id="carte" width="264" height="264"></canvas>
+  <div id="cible"><i></i><span></span></div>
+  <div id="bravo"></div>
+  <div id="dire"></div>
+</div>
+
+<div id="mains">
+  <div id="manche"><i></i></div>
+  <button id="b-elan" aria-label="Élan"><svg viewBox="0 0 48 48"><path d="M8 30c8-2 12-8 14-18 2 9 1 14-3 20 9-1 15-6 21-16-1 14-9 24-22 24-5 0-9-4-10-10z"/></svg><span>Élan</span></button>
+  <button id="b-feu" aria-label="Souffle"><svg class="jauge" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle id="arc" cx="60" cy="60" r="54" pathLength="100"/></svg><svg viewBox="0 0 48 48"><path d="M25 4c2 9 12 13 12 25 0 9-6 15-13 15S11 38 11 30c0-6 4-9 6-14 2 3 3 5 3 8 4-5 6-11 5-20zm-1 24c-1 4-5 5-5 9 0 3 2 5 5 5s5-2 5-5c0-4-3-5-5-9z"/></svg><span>Souffle</span></button>
+</div>
+<div id="outils">
+  <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+  <button id="b-cam" aria-label="Changer de vue"><svg viewBox="0 0 24 24"><path d="M4 7h4l1.6-2.5h4.8L16 7h4v12H4zm8 2.5a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2z"/></svg></button>
+</div>
+
+<section id="titre" class="ecran">
+  <div class="pied">
+    <h1>Braise</h1>
+    <p>La nuit a mangé les feux de la baie. Tu es le dernier dragon : rallume les neuf brasiers.</p>
+    <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
+    <button id="spectacle" class="lien" hidden>Regarder le dragon voler</button>
+  </div>
+</section>
+
+<section id="pause" class="ecran" hidden>
+  <div class="feuille">
+    <h2>Pause</h2>
+    <dl class="touches"></dl>
+    <div class="choix"><span>Image</span><div role="group" id="r-image"><button data-v="auto">Auto</button><button data-v="belle">Belle</button><button data-v="legere">Légère</button></div></div>
+    <div class="choix"><span>Son</span><div role="group" id="r-son"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+    <div class="choix"><span>Manche vers le haut</span><div role="group" id="r-axe"><button data-v="monte">Monte</button><button data-v="descend">Descend</button></div></div>
+    <button id="reprendre" class="grand"><span>Reprendre</span></button>
+    <div class="bas"><button id="cine" class="lien">Mode ciné</button><button id="recommencer" class="lien">Recommencer</button></div>
+  </div>
+</section>
+
+<section id="fin" class="ecran" hidden>
+  <div class="pied">
+    <h2>Le jour se lève</h2>
+    <p id="bilan"></p>
+    <button id="continuer" class="grand"><span>Continuer à voler</span></button>
+    <button id="rejouer" class="lien">Rejouer depuis la nuit</button>
+  </div>
+</section>
+<p id="panne" hidden></p>
+<div id="voile"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
