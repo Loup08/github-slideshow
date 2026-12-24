@@ -44,7 +44,7 @@ export function finition(tex, prof) {
       vec3 lu_(vec2 p){ vec4 t=texture2D(tx,p); return t.rgb*t.a; }
       void main(){ vec2 px=gl_FragCoord.xy/uE; float k=floor(uT*8.); vec2 ds=vec2(fract(k*.371),fract(k*.713)), e=uE/uR;                              // la planche est regravée huit fois par seconde
         vec2 o=(vec2(texture2D(uGrain,px/240.+ds).g,texture2D(uGrain,px/240.+ds.yx+.4).g)-.5)*1.7; vec2 p=v+o*e; vec3 c=texture2D(tx,p).rgb;
-        vec3 h=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785+.3; vec2 d=vec2(cos(a),sin(a)); h+=lu_(v+d*3.2*e)*.5+lu_(v+d*8.*e)*.34+lu_(v+d.yx*15.*e)*.20; } h*=.26;                 // les yeux et les flammes bavent un peu dans le noir
+        vec3 h=vec3(0.); for(int i=0;i<5;i++){ float a=float(i)*1.2566+.3; vec2 d=vec2(cos(a),sin(a)); h+=lu_(v+d*3.6*e)*.5+lu_(v-d*10.5*e)*.36; } h*=.5;                 // les yeux et les flammes bavent un peu dans le noir
         vec4 g=texture2D(uGrain,px/256.), g2=texture2D(uGrain,px/610.+.3); float l=dot(c,G); c*=mix(1.,.70+.55*g.r,.75-.45*smoothstep(.45,.9,l)); c+=h*(.75+.5*g.r);
         c+=(1.-smoothstep(.0,.3,l))*(vec3(.030,.027,.026)+.05*smoothstep(.80,.98,g.r)*step(.45,g2.g)+.028*smoothstep(.72,.95,g.a));                                                                 // le noir n'est pas pur : poussière et rayures de la carte
         float vi=length((v-.5)*vec2(.95,1.))+(g2.g-.5)*.10; c*=1.-.90*smoothstep(.36,.76,vi); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`
@@ -143,12 +143,13 @@ export class Scene {
   /* des voiles de brume au ras des tombes, faits de longs traits ; ils mangent un peu les jambes */
   brouillard(g) {
     const m = (y, k) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: 200, blendDstAlpha: T.OneMinusSrcAlphaFactor, uniforms: { ...LUM }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `precision highp float; varying vec3 vW; uniform float uT,uPlie,uJour; ${GLSL_FIN} ${BR}
-      void main(){ vec2 p=vW.xz*vec2(.13,.24)*${k.toFixed(2)}+vec2(uT*${(.05 * k).toFixed(3)},uT*.012+${y.toFixed(1)}*7.); float w=n_(p*.7+uT*.03), n=n_(p+1.7*w)*.62+n_(p*2.7-uT*.05)*.38; float a=smoothstep(.50,.74,n); a*=1.-.55*uPlie; a=max(a,uPlie*.62*smoothstep(9.8,14.5,max(abs(vW.x),abs(vW.z)*.62))*smoothstep(.34,.6,n)); a*=mix(smoothstep(30.,8.,abs(vW.x)),1.,uPlie);
+      void main(){ vec2 p=vW.xz*vec2(.13,.24)*${k.toFixed(2)}+vec2(uT*${(.05 * k).toFixed(3)},uT*.012+${y.toFixed(1)}*7.); float w=.5+(texture2D(uGrain,p*.13+uT*.005).g-.5)*.6, n=.5+(texture2D(uGrain,p*.19+.31*w).g-.5)*.42+(texture2D(uGrain,p*.5-uT*.009).g-.5)*.26; float a=smoothstep(.50,.74,n); a*=1.-.55*uPlie; a=max(a,uPlie*.62*smoothstep(9.8,14.5,max(abs(vW.x),abs(vW.z)*.62))*smoothstep(.34,.6,n)); a*=mix(smoothstep(30.,8.,abs(vW.x)),1.,uPlie);
         float s=vW.z*1.3+1.6*w+.5*sin(vW.x*.6+uT*.25)+.4*n; float c=burin_(s,pente_(s),a*${(y < .5 ? .40 : .26).toFixed(2)},uPas*1.5); float al=max(c*.62,a*${(y < .5 ? .34 : .16).toFixed(2)}); gl_FragColor=vec4(vec3(.62,.70,.74)*c*.62,al); }` });
-    for (const [y, k] of [[.36, 1], [.95, 1.45]]) { const o = new T.Mesh(new T.PlaneGeometry(70, 52).rotateX(-Math.PI / 2), m(y, k)); o.position.y = y; o.renderOrder = 4; g.add(o); }
+    for (const [y, k] of [[.36, 1], [.95, 1.45]]) { const o = new T.Mesh(new T.PlaneGeometry(70, 52).rotateX(-Math.PI / 2), m(y, k)); o.position.y = y; o.renderOrder = 4; g.add(o); if (y > .5) this.voile = o; }
   }
   /* minuit : les lanternes faiblissent ; l'orage éclaire parfois le cimetière, doucement */
   humeur(dt) {
+    if (this.voile) this.voile.visible = this.q > 1;   // un seul voile de brume sur les petits téléphones
     const n = this.noir || 0; if (this.uPlie.value) { this.or = (this.or ?? 14) - dt; if (this.or < 0) { this.or = 22 + Math.random() * 26; this.ec = 1; this.surEclair && this.surEclair(); } } this.ec = Math.max(0, (this.ec || 0) - dt * 1.6); const e = this.ec * this.ec * .8, t = this.t;
     LUM.uJour.value = (this.uPlie.value ? 1 - .45 * n + e : 1.1); LUM.uFlam.value = (1 - .8 * n) * (.94 + .06 * Math.sin(t * 11) * Math.sin(t * 4.7) + .05 * Math.sin(t * 23)); if (this.uCamp) this.uCamp.value = this.cote || 1;
   }
