@@ -133,4 +133,6 @@ export function cercueils() {
   { const v = toile(64, 96), x = v.getContext('2d'), q = pointe(x, 4); x.fillStyle = '#080707'; x.beginPath(); x.ellipse(32, 17, 25, 13, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(20, 20); x.lineTo(44, 20); x.lineTo(33, 94); x.fill(); for (let i = 0; i < 6; i++) q.tr(q.li([12 + i * 1.5, 11 + i * 3], [52 - i * 1.5, 9 + i * 3], .6, 8), 4, OS); for (let i = 0; i < 5; i++) q.tr(q.li([26 + i * 3.2, 28], [31 + i * .8, 88], .5, 9), 3.2, OS); O.clou = sort(v, .9); }
   return O;
 }
-globalThis.A = { cercueils, carte, buste, arene, logo, mur, visage, habits, decoupe, LISTES: { cartes: Object.keys(F) } }; globalThis.PRET = 1;
+/* l'icône : le treizième cercueil, un œil derrière la planche */
+export async function appli(n) { const cv = toile(n, n), x = cv.getContext('2d'); x.scale(n / 512, n / 512); const q = pointe(x, 13); x.fillStyle = '#080707'; x.fillRect(0, 0, 512, 512); q.halo(256, 256, 150, 420, 6.5, RG); const m = new Image(); m.src = cercueils().ferme; await m.decode(); x.translate(256, 256); x.rotate(.12); x.drawImage(m, -143, -234, 286, 468); return cv.toDataURL('image/png'); }
+globalThis.A = { appli, cercueils, carte, buste, arene, logo, mur, visage, habits, decoupe, LISTES: { cartes: Object.keys(F) } }; globalThis.PRET = 1;
