@@ -1,0 +1,19 @@
+:root{--or:#e2b866;--clair:#f4e6c8;--nuit:#07090f;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--nuit);color:var(--clair);font:400 16px/1.45 "Didot","Bodoni 72","Playfair Display",Georgia,serif;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#vue{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+button,#jouer{font:inherit;color:var(--clair);background:#0b0d14c9;border:1px solid #e2b86680;padding:.7em 1.35em;border-radius:2px;cursor:pointer;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,#jouer:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+#seuil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;text-align:center;padding:24px 24px calc(56px + env(safe-area-inset-bottom));background:linear-gradient(#07090f00 25%,#07090fd9 78%);transition:opacity 1.2s}
+#seuil.plein{background:var(--nuit)}#seuil.part{opacity:0;pointer-events:none}
+#seuil h1{font-size:clamp(46px,14vw,92px);font-weight:400;line-height:1;letter-spacing:-.01em;color:var(--or)}
+#barre{width:min(260px,70vw);height:2px;background:#e2b86633;overflow:hidden}#barre i{display:block;height:100%;width:100%;background:var(--or);transform:scaleX(0);transform-origin:0 0}
+#charge{font-size:14px;color:#cdbf9f}#choix{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#libre{background:var(--or);color:#17110a;border-color:var(--or)}
+#manche{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:1px solid #f4e6c855;opacity:0;transition:opacity .25s;pointer-events:none}#manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#e2b866a0}
+#aide{position:fixed;left:0;right:0;bottom:calc(118px + env(safe-area-inset-bottom));text-align:center;padding:0 28px;text-shadow:0 1px 12px #000,0 0 3px #000;pointer-events:none;transition:opacity .8s}
+#haut{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;display:flex;gap:8px}#haut button{font-size:14px;padding:.4em .95em}
+#haut [aria-pressed=true]{background:var(--or);color:#17110a}
+#lieu{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:16px 18px;background:#080a11d9;border-top:1px solid var(--or);display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
+#lieu h2{font-weight:400;font-size:25px;line-height:1.1;color:var(--or)}#lieu p{grid-column:1;font-size:15px}#jouer{grid-column:2;grid-row:1/3;background:var(--or);color:#17110a;border-color:var(--or)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
