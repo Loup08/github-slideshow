@@ -24,9 +24,9 @@ def scene(nom):
     m=(lo+hi)/2; T=tuple(m); lamp('SUN',3.6,(-4,-6,7),T); lamp('SUN',1.,(6,-4,1),T,col=(1,.82,.65)); lamp('SUN',5,(4,6,4),T,col=(1,.93,.7)); lamp('SUN',2.5,(-6,5,1),T,col=(.7,.85,1)); w,h=hi[0]-lo[0],hi[2]-lo[2]
     e=max(w*1.05,h*1.05*W/H); camera((m[0],m[1]-14,m[2]+1.1),T,ortho=e); shoot(f'../img/m/{nom}.webp',88); print(nom,round(w,2),round(h,2),flush=True)
 # ---------------------------------------------------------------- la route de campagne : dix régions de 10 unités, vues de haut en biais
-L=10.; EL=52.; PX=64
+L=10.; EL=52.; PX=64; AMP=3.9; ECART=2.; LARG=16 # demi-balancement de la route, décalage des décors vers les bords, unités visibles en largeur
 SOLS=['#8fd24a','#f2b35c','#f7dd94','#7fa0dc','#eef7ff','#c98af0','#c9cfda','#5fc84a','#a5586a','#f6cf4a']
-def route(t): return 2.55*math.sin(t*pi*2*.5+.6)      # x de la route ; t en régions
+def route(t): return AMP*math.sin(t*pi*2*.5+.6)      # x de la route ; t en régions
 def teinte(y):
     t=y/L-.5; i=int(math.floor(t)); f=t-i; f=min(1,max(0,(f-.38)/.24)); f=f*f*(3-2*f); g=lambda k:lin(SOLS[max(0,min(9,k))]); return g(i)*(1-f)+g(i+1)*f
 def villes(c):
@@ -67,31 +67,51 @@ def villes(c):
     r=rnd(3); [add(sph(.25+.35*r.random(),seg=9,ring=6).at(s*(3.9+.9*r.random()),y+.8+8.4*r.random(),.1),'#5a2a3a',b,.95) for s in (1,1,1,1,1,1)]
     # 9 lune
     y=90; [add(sph(q_,q_,.12,22,8).at(x_,y+v,0),'#d8a82a',b,.9) for x_,v,q_ in ((1.2,1.8,.7),(3.8,3.0,.7),(-3.9,7.6,1.0),(2.2,9.0,.5),(-2.4,9.2,.35))]; add(lathe([(.02,.35),(.4,.35),(.62,.9),(.6,1.9),(.3,2.75),(.02,3.05)],24).at(3.3,y+6.6,0),'#ffffff',b,.3,colf=lambda px,py,pz:'#e8323c' if pz>2.2 or pz<.62 else '#ffffff'); add(sph(.24,seg=14,ring=10).at(3.3,y+6.02,1.6),'#5ac0ff',b,.1); [add(box(.1,.6,.8,.04).rot('z',a).at(3.3+.62*sin(rad(a)),y+6.6-.62*cos(rad(a)),.42),'#e8323c',b,.3) for a in (0,90,-90,180)]
+STATUES=(('eiffel','idle',.2,-3.4,37.6,0,1.35),('montgolfiere','idle',.2,3.7,14.2,-10,.9),('metro','idle',.2,-3.4,65.4,8,1.25),('fontaine','idle',.2,3.6,75.4,0,1.2),('moulin','idle',.2,4.0,85.4,-14,1.2),('jukebox','idle',.2,3.9,51.8,-20,.9))
+def garnir(c,occ): # petits décors tirés au sort là où il reste de la place, loin de la route
+    r=rnd(12); occ=[tuple(o) for o in occ]; b='root'
+    for i in range(10):
+        n=0
+        for _ in range(400):
+            if n>=9: break
+            x=-7.7+15.4*r.random(); y=i*L+.4+9.2*r.random(); k=.8+.45*r.random()
+            if min(math.hypot(x-route(t/L),y-t) for t in np.arange(y-3,y+3,.3))<1.9 or min(math.hypot(x-a,y-d) for a,d in occ)<1.75: continue
+            occ.append((x,y)); n+=1; co=['#ff4a5c','#ffd23e','#3aa0ff','#ff8ac0','#6cd06a'][n%5]
+            if i in (0,7): ar.arbre(c,x,y,1.7*k,seed=n) if n%2 else [c.add(sph(.09,seg=8,ring=6).at(x+.35*cos(a*2.1),y+.35*sin(a*2.1),.14),co,b,.6) for a in range(3)]
+            elif i==1: c.add(sph(.34*k,seg=16,ring=11).at(x,y,.28*k),'#e8323c' if n%2 else '#5a8a3a',b,.25); c.add(cyl(.03,.16,.01,6).at(x,y,.62*k),'#3a6a2a',b)
+            elif i==2: c.add(sph(.34*k,seg=16,ring=11).at(x,y,.3*k),co,b,.3,colf=lambda px,py,pz,x=x,y=y,co=co:co if int((math.atan2(py-y,px-x)+pi)/(pi/3))%2 else '#ffffff') if n%2 else c.add(sph(.3*k,.22*k,.12,12,8).at(x,y,.06),'#e8b98a',b,.8)
+            elif i in (3,6): ar.lampadaire(c,x,y,1.7) if n%3==0 else ar.arbre(c,x,y,1.5*k,col='#3f7a6a' if i==3 else '#4f9a5a',seed=n)
+            elif i==4: ar.sapin(c,x,y,1.9*k,True,n)
+            elif i==5: c.add(sph(.3*k,.3*k,.36*k,14,10).at(x,y,1.1),co,b,.2); c.add(tube([(x,y,0),(x,y,.8)],.02,5),'#ffffff',b)
+            elif i==8: c.add(sph(.42*k,seg=9,ring=6).at(x,y,.1),'#5a2a3a',b,.95)
+            else: c.add(sph(.55*k,.55*k,.1,20,8).at(x,y,0),'#d8a82a',b,.9)
 def carte_route(noms):
     reset(); kit.Q=1.2
     # sol en grille colorée, chemin peint dedans
-    nx,ny=84,900; x0,x1,y0,y1=-7,7,-4,108; r=rnd(1); xs=np.linspace(x0,x1,nx); ys=np.linspace(y0,y1,ny); V=[]; C=[]
+    nx,ny=130,900; x0,x1,y0,y1=-10.5,10.5,-4,108; r=rnd(1); xs=np.linspace(x0,x1,nx); ys=np.linspace(y0,y1,ny); V=[]; C=[]
     for y in ys:
         base=teinte(y); rx=route(y/L)
         for x in xs:
-            d=abs(x-rx)/math.sqrt(1+(2.55*pi/L*math.cos(y/L*pi+.6))**2); dam=1.06 if (math.floor(x/1.25)+math.floor(y/1.25))%2 else .95; q=base*dam; z=.16*math.sin(x*1.3+y*.7)*math.cos(y*.9-x*.4)*min(1,max(0,(d-1.0)/1.2))+max(0,abs(x)-4.7)**2*.10
+            d=abs(x-rx)/math.sqrt(1+(AMP*pi/L*math.cos(y/L*pi+.6))**2); dam=1.06 if (math.floor(x/1.25)+math.floor(y/1.25))%2 else .95; q=base*dam; z=.16*math.sin(x*1.3+y*.7)*math.cos(y*.9-x*.4)*min(1,max(0,(d-1.0)/1.2))+max(0,abs(x)-7.7)**2*.10
             V.append((x,y,z)); C.append(q)
     F=[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(ny-1) for i in range(nx-1)]; me=bpy.data.meshes.new('sol'); me.from_pydata(V,[],F); me.polygons.foreach_set('use_smooth',[True]*len(F)); C=np.clip(np.array(C),0,1); paint(me,C,np.tile([.95,0],(len(C),1)).astype(float)); me.materials.append(mat()); bpy.context.scene.collection.objects.link(bpy.data.objects.new('sol',me))
     def f(c):
         # dalles de la route
         t=-.3
         while t<10.6:
-            y=t*L; x=route(t); a=math.degrees(math.atan(2.55*pi/L*math.cos(t*pi+.6))); i=int(max(0,min(9,t))); p=['#ffe2a8','#fff3dc','#e0b070','#c0c8e8','#a8d8f8','#ffd23e','#f8d84a','#fff0cc','#e8a060','#fff8dc'][i]
+            y=t*L; x=route(t); a=math.degrees(math.atan(AMP*pi/L*math.cos(t*pi+.6))); i=int(max(0,min(9,t))); p=['#ffe2a8','#fff3dc','#e0b070','#c0c8e8','#a8d8f8','#ffd23e','#f8d84a','#fff0cc','#e8a060','#fff8dc'][i]
             for j in range(3): c.add(box(.50,.44,.16,.06,2).at((j-1)*.54+(.12 if int(t*20)%2 else -.12),0,.04).rot('z',-a).at(x,y,0),mix(p,'#8a6a4a',.22*r.random()),'root',.85)
             t+=.0475*math.cos(rad(a))
-        villes(c)
+        n0=len(c.parts); villes(c)
+        for p in c.parts[n0:]: V_=np.array(p[0].V,float); V_[:,0]+=ECART*(1 if V_[:,0].mean()>0 else -1); p[0].V=V_
+        garnir(c,[p[0].V.mean(0)[:2] for p in c.parts[n0:]]+[(x+ECART*(1 if x>0 else -1),y) for _,_,_,x,y,_,_ in STATUES])
     decor(f)
-    for n,cl,u,x,y,yaw,k in (('eiffel','idle',.2,-3.4,37.6,0,1.35),('montgolfiere','idle',.2,3.7,14.2,-10,.9),('metro','idle',.2,-3.4,65.4,8,1.25),('fontaine','idle',.2,3.6,75.4,0,1.2),('moulin','idle',.2,4.0,85.4,-14,1.2),('jukebox','idle',.2,3.9,51.8,-20,.9)): pose(n,cl,u,x,y,yaw,k)
-    W=640; H=980; e=10.; se,ce=math.sin(rad(EL)),math.cos(rad(EL)); hv=H/PX; tot=100*se; sc,lamp=studio(W*5//4,H*5//4,14,(.60,.68,.86)); sc.cycles.max_bounces=2; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.look='None'; sc.view_settings.exposure=-.1; lamp('SUN',3.9,(-5,-5,8),(0,0,0),col=(1,.95,.85))
-    for i in range(5):
+    for n,cl,u,x,y,yaw,k in STATUES: pose(n,cl,u,x+ECART*(1 if x>0 else -1),y,yaw,k)
+    W=LARG*PX; H=980; HB=384; se,ce=math.sin(rad(EL)),math.cos(rad(EL)); hv=H/PX; tot=100*se; sc,lamp=studio(W,H,14,(.60,.68,.86)); sc.cycles.max_bounces=2; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.look='None'; sc.view_settings.exposure=-.1; lamp('SUN',3.9,(-5,-5,8),(0,0,0),col=(1,.95,.85))
+    for i in range(6): # le dernier morceau, plus bas, donne de l'air au-dessus de la Lune
         if noms and str(i) not in noms: continue
-        v=(i+.5)*hv; y=v/se; T=v3(0,y,0); D=60; o=camera((0,y-D*ce,D*se),(0,y,0),ortho=hv); o.data.sensor_fit='VERTICAL'; o.data.clip_end=300; shoot(f'../img/m/route{i}.webp',80); print('route',i,flush=True)
-    print('total',5*hv,'unités écran ; région',L*se)
+        h=hv if i<5 else HB/PX; sc.render.resolution_y=H if i<5 else HB; v=(i+.5)*hv if i<5 else 5*hv+h/2; y=v/se; T=v3(0,y,0); D=60; o=camera((0,y-D*ce,D*se),(0,y,0),ortho=h); o.data.sensor_fit='VERTICAL'; o.data.clip_end=300; shoot(f'../img/m/route{i}.webp',80); print('route',i,flush=True)
+    print('total',5*hv+HB/PX,'unités écran ; région',L*se)
 if __name__=='__main__':
     if A[0]=='scene': [scene(n) for n in (A[1:] or S)]
     else: carte_route(A[1:])
