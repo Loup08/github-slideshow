@@ -1,6 +1,6 @@
-import sys, importlib; from kit import *; from base import REG; import persos_h4
+import sys, importlib; from kit import *; from base import REG; import persos_h4, persos_h7
 """python planche_o.py sortie : tous les objets, un par case"""
-reset(); c = REG['objetsh'](); c.mesh(ao=True, rays=6); n = len(c.order)-1
+reset(); c = REG[sys.argv[2] if len(sys.argv) > 2 else 'objetsh'](); c.mesh(ao=True, rays=6); n = len(c.order)-1
 for i, b in enumerate(c.order[1:]):
     m = c.W[:,0] == i+1
     if not m.any(): continue
