@@ -120,7 +120,7 @@ def veuve():
     for i in range(9): a = rad(-100+25*i); x,y,z = .205*sin(a),-.175*cos(a)+.02,1.665-.02*abs(sin(a)); [c.add(sph(.040-.009*j,.040-.009*j,.022,9,5).rot('y',j*30).at(x+.006*r.normal(),y,z+.012*j),'#ffffff' if i%2 else '#241c2a','head',.8,team=bool(i%2)) for j in range(3)]
     c.meta['muzzle'] = ['handR',*map(float,f.pt((0,0,.5)))]
     fl = lambda u,p: {}
-    anims(c,dict(hR=(-.30,-.34,.02),hL=(.24,-.26,-.24),wR=(-4,0,-66),wL=(-18,0,0),chest=(0,0,-4),head=(2,5,6)),walk=1.2,stride=.30,lean=2,swing=(.03,.02),bob=.012,sway=.6)
+    anims(c,dict(hR=(-.45,-.27,-.10),hL=(.24,-.26,-.24),wR=(-4,0,-66),wL=(-18,0,0),chest=(0,0,-4),head=(2,5,6)),walk=1.2,stride=.30,lean=2,swing=(.03,.02),bob=.012,sway=.6)
     ow(c,1.2,.48,hi=(-.36,-.10,.42),lo=(-.14,-.50,.18),cock=(-10,0,-66),rel=(6,0,-66),tw=16,step=False,extra=dict(hL=[(0,(.24,-.26,-.24)),(.3,(.40,-.10,.30)),(.5,(.30,-.46,.16)),(.8,(.30,-.46,.12)),(1,(.24,-.26,-.24))])); return c
 
 @perso

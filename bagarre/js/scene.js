@@ -22,7 +22,7 @@ const NUIT = {
   foire: { solC: '#ff9cc4', ciel: '#5a3f9c', terre: '#3a1a3a', haut: '#12081f', brume: '#24102f', jour: .74, lampe: '#ffd040' }, ski: { solC: '#b8d0ff', ciel: '#4a6aa0', terre: '#2a3a5a', haut: '#0a1224', brume: '#18263f', jour: .62, lampe: '#ffa050' },
   volcan: { solC: '#f0b496', ciel: '#5c4660', terre: '#3a2028', haut: '#140508', brume: '#240c0e', jour: .84, lampe: '#ff5020' }, metro: { solC: '#dbe6b0', ciel: '#5a6a52', terre: '#2a2e22', haut: '#0a0d0a', brume: '#12160f', jour: .66, lampe: '#d8ff80' },
   versailles: { solC: '#a8c0d8', ciel: '#3a6260', terre: '#2a3420', haut: '#06100f', brume: '#0d1b18', jour: .72, lampe: '#ffc060' }, lune: { solC: '#c4a8ff', ciel: '#4a3c96', terre: '#3a2a4a', haut: '#0a0618', brume: '#130c26', jour: .74, lampe: '#70ffd0' },
-  cimetiere: { solC: '#a9c4cc', ciel: '#3d5a5c', terre: '#23261f', haut: '#04080a', brume: '#101a1a', jour: .80, lampe: '#74ff9c' },
+  cimetiere: { solC: '#b4cbe0', ciel: '#3a5262', terre: '#23261f', haut: '#04080a', brume: '#101a1a', jour: .70, lampe: '#86ff9e' },
 };
 const ambiance = (n) => (PIXEL ? { ...AMB[n], ...NUIT[n], f: 2, page: NUIT[n].haut } : { ...AMB[n], brume: '#ffffff', page: '#ffffff' });
 const VSOL = `varying vec3 vW; varying vec2 vU; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vU=vec2(w.x/30.+.5,.5-w.z/44.); gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -46,7 +46,7 @@ export function finition(tex, prof) {
       vec3 pal_(vec3 c){ c=clamp(c,0.,1.)*31.; vec3 q=floor(c+.5); return texture2D(pal,vec2((q.b*32.+q.r+.5)/1024.,(q.g+.5)/32.)).rgb; }
       void main(){ vec2 e=1./uR; vec4 t0=texture2D(tx,v); vec3 c=t0.rgb; float al=t0.a; float z=z_(v); float s=z*.0065+.09; float zu=z_(v+vec2(0.,e.y)),zd=z_(v-vec2(0.,e.y)),zl=z_(v-vec2(e.x,0.)),zr=z_(v+vec2(e.x,0.)); float pente=min(abs(zu-z),abs(z-zd)); s+=pente*1.6;
         float m=min(min(zu,zd),min(zl,zr)); if(z-m>s&&(z<240.||al<.5)){ c=c*.16*al; al=1.; } else if(zu-z>s*1.3) c=c*1.28+.03;                                               // contour d'un pixel, et un liseré clair sur l'arête du haut
-        vec2 w=(v-.5); c*=1.-uBord*.55*smoothstep(.34,.80,length(w)); c+=(bay(gl_FragCoord.xy)-.5)*.046*smoothstep(.02,.25,dot(c,G)); if(al<.5) discard; gl_FragColor=vec4(pal_(c),1.); }`;
+        vec2 w=(v-.5); c*=1.-uBord*${HORREUR ? '.86*smoothstep(.26,.78,length(w))' : '.55*smoothstep(.34,.80,length(w))'}; c+=(bay(gl_FragCoord.xy)-.5)*.046*smoothstep(.02,.25,dot(c,G)); if(al<.5) discard; gl_FragColor=vec4(pal_(c),1.); }`;
     return new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: fs });
 }
 export class Scene {
@@ -118,8 +118,8 @@ export class Scene {
   /* deux nappes de brume au ras des tombes : les jambes s'y perdent, les lanternes la verdissent */
   brouillard(g) {
     const m = (y, k) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { ...LUM, uLampe: this.uLampe }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `precision highp float; varying vec3 vW; uniform vec3 uLampe; uniform float uT,uPlie,uJour; ${GLSL_FIN} ${BR}
-      void main(){ vec2 p=vW.xz*vec2(.16,.21)*${k.toFixed(2)}+vec2(uT*${(.045 * k).toFixed(3)},uT*.012+${y.toFixed(1)}*7.); float n=n_(p+1.7*n_(p*.7+uT*.03))*.62+n_(p*2.7-uT*.05)*.38; float a=smoothstep(.46,.80,n)*${(y < .5 ? .46 : .30).toFixed(2)}; a+=uPlie*.34*smoothstep(9.8,14.5,max(abs(vW.x),abs(vW.z)*.62)); a*=mix(smoothstep(46.,14.,abs(vW.x))*1.25,1.,uPlie);
-        vec2 q=abs(vW.xz)-vec2(5.5,8.6); float lp=max(1.-length(q)/5.2,1.-length(vec2(vW.x,abs(vW.z)-12.6))/5.); vec3 c=vec3(.052,.072,.070)*uJour*1.5+uLampe*max(lp,0.)*max(lp,0.)*.115; a=clamp(a,0.,.62); gl_FragColor=vec4(ton_(c)*a,a); }` });
+      void main(){ vec2 p=vW.xz*vec2(.16,.21)*${k.toFixed(2)}+vec2(uT*${(.045 * k).toFixed(3)},uT*.012+${y.toFixed(1)}*7.); float n=n_(p+1.7*n_(p*.7+uT*.03))*.62+n_(p*2.7-uT*.05)*.38; float a=smoothstep(.46,.72,n)*${(y < .5 ? .60 : .34).toFixed(2)}; a+=uPlie*.34*smoothstep(9.8,14.5,max(abs(vW.x),abs(vW.z)*.62)); a*=mix(smoothstep(46.,14.,abs(vW.x))*1.25,1.,uPlie);
+        vec2 q=abs(vW.xz)-vec2(5.5,8.6); float lp=max(1.-length(q)/5.2,1.-length(vec2(vW.x,abs(vW.z)-12.6))/5.); vec3 c=vec3(.060,.118,.142)*uJour*1.5+uLampe*max(lp,0.)*max(lp,0.)*.115; a=clamp(a,0.,.62); gl_FragColor=vec4(ton_(c)*a,a); }` });
     for (const [y, k] of [[.36, 1], [.95, 1.45]]) { const o = new T.Mesh(new T.PlaneGeometry(70, 52).rotateX(-Math.PI / 2), m(y, k)); o.position.y = y; o.renderOrder = 4; g.add(o); }
   }
   /* minuit : les lanternes faiblissent ; l'orage éclaire parfois le cimetière, doucement */

@@ -174,6 +174,7 @@ export const MODES = H ? H.MODES : {
   hasard: { nom: 'Deck surprise', d: 'Huit cartes tirées au sort pour chacun.', hasard: 1 },
   subite: { nom: 'Mort subite', d: "La première tour qui tombe, c'est fini.", sub: 1, jus: 1.5, jus0: 7 },
 };
+export const HABIT = H;   // noms, règles et répliques du monde horreur, sinon rien
 export const DECKS = H ? H.DECKS : [
   { nom: 'Le Classique', c: ['chevalier', 'mamie', 'pigeon', 'mobylette', 'chef', 'baguettes', 'crepiere', 'cafe'] },
   { nom: 'Mur de pavés', c: ['golem', 'docteur', 'dragon', 'rat', 'peintre', 'fontaine', 'neige', 'grenouille'] },

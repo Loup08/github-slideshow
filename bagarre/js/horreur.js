@@ -45,6 +45,11 @@ export const monde = (U, B, S) => ({
     fossoyeur: { nom: 'Le Fossoyeur', titre: 'Il connaît le terrain', p: 'Fosse commune', att: 75, d: 'Un trou s\'ouvre sous le plus gros groupe d\'ennemis entré chez toi et le retient. Les volants passent au-dessus.' },
   },
   MODES: { classique: { nom: 'Classique', d: 'Trois minutes, sang double à la fin.' } },
+  /* habillage des écrans */
+  JUS: 'sang', NOMS: ['Barnabé', 'Ophélie', 'Ambroise', 'Morgane', 'Célestin', 'Prudence', 'Balthazar', 'Eulalie', 'Anselme', 'Hortense', 'Gaspard', 'Violette', 'Lazare', 'Octavie'],
+  TITRES: ['Ne dort jamais', 'Mort en 1894', 'Vit sous l’escalier', 'Revient chaque nuit', 'Gardien des clés', 'Ne ferme pas l’œil', 'Dernier de la lignée', 'Entend des voix'],
+  EMOTES: [['Bouh !', 'fantome'], ['Même pas peur.', 'rire'], ['C’était quoi, ce bruit ?', 'grince'], ['Repose en paix.', 'glas'], ['Miam.', 'gobe']],
+  REGLES: ['Glisse une carte sur ta moitié du cimetière. Le monstre avance tout seul.', 'Chaque carte coûte du sang. La fiole se remplit avec le temps.', 'Éteins les lanternes, puis fais tomber le manoir. À la fin du temps, celui qui en a cassé le plus gagne.', 'Une troupe qui a peur lâche tout et court chez elle. Sers-t’en pour gagner du temps.', 'Ce qui vole ne peut être touché que par ce qui vole ou tire en l’air. L’aile sur la carte te le dit.', 'Quand ton patron est prêt, touche son portrait.', 'À minuit, les lanternes faiblissent et des squelettes se lèvent des deux côtés.', 'Un cœur tombe parfois sur un pont : deux de sang pour qui l’attrape.'],
   DECKS: [
     { nom: 'La veillée', c: ['affame', 'decapite', 'veilleur', 'bete', 'epouvantail', 'mains', 'puits', 'poupee'] },
     { nom: 'Les grands méchants', c: ['ankou', 'croque', 'dame', 'veilleur', 'affame', 'sang', 'boite', 'poupee'] },
