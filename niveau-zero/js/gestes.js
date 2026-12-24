@@ -9,6 +9,7 @@ export const BRAS = {
   cr: [-.95, .75, .5, -1.7, 0, 0, 0], ci: [-1.5, .55, .5, -1.2, 0, 0, 0], te: [-1.3, -.5, .2, -2.3, 0, 0, 0], hm: [.3, 0, -.25, -.7, 0, 1.3, 0], cl: [-2.4, 0, .55, 0, 0, 0, 0], so: [-.7, 0, .55, 0, 0, 0, 0],
   ba: [0, 0, -.25, 0, 0, -.2, -.9], be: [-.8, .35, .5, -1.2, 0, 0, .3], pi: [-.8, .55, .5, -1.7, 0, 0, -.3], fl: [-.6, 0, .45, -2.2, 0, 0, 0], hg: [-1.4, -.65, .5, -.3, 0, 0, 0], tr: [0, -.4, -.96, 0, 2.3, 0, 0],
   cu: [0, .25, -.9, 0, 2.1, 0, 0], mo: [-1.1, .25, .4, -2.2, 0, 0, 0], ep: [-2.85, .25, .55, -.5, 0, 0, 0], eb: [-.75, .3, .55, -.05, 0, 0, 0], la: [-1.2, 1.25, .5, -.4, 0, 0, 0], ve: [-1.2, 0, .5, -.7, 0, 0, .9],
+  q0: [-1.6, 0, .5, 0, 0, 0, 0], q1: [-1.5, -1.75, .5, -.55, 0, 0, 0], q2: [-1.45, 1.15, .5, -.20, 0, 0, 0], q3: [-2.85, -.55, .5, -.85, 0, 0, 0], q4: [-.55, .75, .5, -.12, 0, 0, 0], q5: [.45, -.75, .45, -.25, 0, 0, 0], q6: [-2.45, .85, .5, -.45, 0, 0, 0], q7: [-3.0, .10, .5, -1.0, 0, 0, 0], q8: [-.72, .10, .5, -.08, 0, 0, 0], q9: [-.35, -.55, .4, -1.75, 0, 0, 0], // coups d'arme : armés à droite, à gauche, en haut, en bas
   lo: [-.35, 0, .5, -.4, 0, 0, -.9], dc: [-3.35, 0, .55, -.6, 0, 0, 0], su: [-1, .45, .45, -2.35, 0, 0, 0], ae: [.25, 0, -.75, 0, 0, .15, .2], dg: [0, 0, -1.7, 0, 0, 0, 0], db: [0, 0, -.3, 0, 0, 0, 0], ds: [.5, 0, .5, -1.5, 0, 0, 0],
 };
 // bassin, buste, tête
@@ -265,26 +266,27 @@ export const mouvement = k => { const l = MVT[k], i = kM[k] = ((kM[k] ?? -1) + 1
 const JETER = '.12 dc = R l|.08 av = P f *|.30 so = P f';
 
 const cache = new Map, bras = (n, g) => { const b = BRAS[n]; return g ? [b[0], -b[1], -b[2], b[3], -b[4], -b[5], b[6]] : b; };
-function lire(l) { if (cache.has(l)) return cache.get(l); let D = 're', G = 're', C = 'd', V = 'd', t = 0; const g = { f: [], T: 0, d: 0, tenir: -1 }; let tours = 0, salto = 0, haut = 0; l.split('|').forEach((s, i) => { const [du, d, b, c, j, ...o] = s.trim().split(/\s+/); if (d !== '.') D = d; G = b === '=' ? D : b === '.' ? G : b; if (c !== '.') C = c; if (j !== '.') V = j; haut = 0; let tr = 0; t += +du; for (const x of o) { if (x === '*') g.d = t; else if (x === '~') g.tenir = i; else if (x === 't') tr = 1; else if (x[0] === 's') haut = +x.slice(1); else if (x[0] === 'v') tours = +x.slice(1); else if (x[0] === 'f') salto = +x.slice(1); }
-  if (!BRAS[D] || !BRAS[G] || !TORSE[C] || !JAMBES[V] || !(du > 0)) throw Error('geste illisible : ' + l); g.f.push({ t, du: +du, D: bras(D), G: bras(G, 1), C: TORSE[C], J: JAMBES[V], s: haut, v: tours * Math.PI * 2, f: salto * Math.PI * 2, tr, nd: D, ng: G }); }); g.T = t; cache.set(l, g); return g; }
+function lire(l) { if (cache.has(l)) return cache.get(l); let D = 're', G = 're', C = 'd', V = 'd', t = 0; const g = { f: [], T: 0, d: 0, tenir: -1 }; let tours = 0, salto = 0, haut = 0; l.split('|').forEach((s, i) => { const [du, d, b, c, j, ...o] = s.trim().split(/\s+/); if (d !== '.') D = d; G = b === '=' ? D : b === '.' ? G : b; if (c !== '.') C = c; if (j !== '.') V = j; haut = 0; let tr = 0, bl = 1.1; t += +du; for (const x of o) { if (x === '*') g.d = t; else if (x === '~') g.tenir = i; else if (x === 't') tr = 1; else if (x[0] === 'b') bl = +x.slice(1); else if (x[0] === 's') haut = +x.slice(1); else if (x[0] === 'v') tours = +x.slice(1); else if (x[0] === 'f') salto = +x.slice(1); }
+  if (!BRAS[D] || !BRAS[G] || !TORSE[C] || !JAMBES[V] || !(du > 0)) throw Error('geste illisible : ' + l); g.f.push({ t, du: +du, D: bras(D), G: bras(G, 1), C: TORSE[C], J: JAMBES[V], s: haut, v: tours * Math.PI * 2, f: salto * Math.PI * 2, tr, bl, nd: D, ng: G }); }); g.T = t; cache.set(l, g); return g; }
 let kB = 0;
+export const coup = l => lire(l); // un coup d'arme écrit dans la même langue ; b : inclinaison de la lame dans la main
 export const geste = i => lire(i === 'jeter' ? JETER : i >= 0 ? TOUT[i] : BASE[kB = (kB + 1) % BASE.length]);
 export const NB = TOUT.length, LIGNES = TOUT;
 
 // état d'une chorégraphie en cours, posé sur le corps du mage
-const N = 7 + 7 + 9 + 6 + 4, plat = f => [...f.D, ...f.G, ...f.C, ...f.J, f.s, f.v, f.f, f.tr];
-export function jouer(e, g) { const a = e.ge, d = a && a.w > .3 ? a.v.slice() : null; if (d) { d[30] -= Math.round(d[30] / 6.2832) * 6.2832; d[31] = 0; } e.ge = { g, t: 0, w: d ? a.w : 0, v: d || plat(g.f[0]).map((x, i) => i > 28 ? 0 : x), de: d, but: g.f.map(plat), tenu: 0 }; }
+const N = 7 + 7 + 9 + 6 + 5, plat = f => [...f.D, ...f.G, ...f.C, ...f.J, f.s, f.v, f.f, f.tr, f.bl], SUITE = new Set([3, 4, 5, 6, 10, 11, 12, 13, 33]), fini = u => { u = Math.max(0, Math.min(1, u)) - 1; return 1 + 2.4 * u * u * u + 1.4 * u * u; }; // SUITE : coude, poignet et lame arrivent après l'épaule, comme un fouet
+export function jouer(e, g) { const a = e.ge, d = a && a.w > .3 ? a.v.slice() : null; if (d) { d[30] -= Math.round(d[30] / 6.2832) * 6.2832; d[31] = 0; } e.ge = { g, t: 0, w: d ? a.w : 0, v: d || plat(g.f[0]).map((x, i) => i > 28 && i < 33 ? 0 : x), de: d, but: g.f.map(plat), tenu: 0 }; }
 export function majGeste(e, dt, canal) { const a = e.ge; if (!a) return; const { g } = a, F = g.f; let i = 0; while (i < F.length - 1 && a.t >= F[i].t) i++;
   if (g.tenir >= 0 && canal && a.t >= F[g.tenir].t - 1e-3 && a.tenu < 8) { a.tenu += dt; i = g.tenir; } else a.t += dt;
-  const f = F[i], u = Math.max(0, Math.min(1, 1 - (f.t - a.t) / f.du)), k = f.du < .15 ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u), A = i ? a.but[i - 1] : a.de, B = a.but[i]; for (let q = 0; q < N; q++) { const x = A ? A[q] : q > 28 ? 0 : B[q]; a.v[q] = x + (B[q] - x) * k; }
+  const f = F[i], u = Math.max(0, Math.min(1, 1 - (f.t - a.t) / f.du)), k = f.du < .15 ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u), A = i ? a.but[i - 1] : a.de, B = a.but[i]; const vif = f.du < .15, kE = vif ? fini(u) : k, kS = vif ? fini(u * 1.45 - .45) : (z => z * z * (3 - 2 * z))(Math.max(0, u * 1.25 - .25)), kT = vif ? fini(u * 1.25) : Math.min(1, k * 1.15); for (let q = 0; q < N; q++) { const x = A ? A[q] : q > 28 && q < 33 ? 0 : B[q]; a.v[q] = x + (B[q] - x) * (q > 28 && q < 33 ? k : SUITE.has(q) ? kS : q > 19 && q < 23 ? kT : kE); }
   if (a.t > g.T) { a.w -= dt * 4.5; if (a.w <= 0) e.ge = null; } else a.w = Math.min(1, a.w + dt * 14); }
 
 // le geste se fond dans la marche : bras et torse toujours, jambes seulement si elles sont libres
 const OSB = ['bras', 'avant', 'main'];
-export function poserGeste(e, E) { const a = e.ge; e.dy = 0; e.tour = 0; if (!a || a.w <= 0) return; const v = a.v, w = a.w * a.w * (3 - 2 * a.w), o = e.os, id = E.id, t = e.t; const m = (n, k, x) => { const i = id[n] * 3 + k; o[i] += (x - o[i]) * w; }, tr = v[32] * .05;
+export function poserGeste(e, E) { const a = e.ge; e.dy = e.dyA || 0; e.tour = 0; e.poids = 0; if (!a || a.w <= 0) return; const v = a.v, w = a.w * a.w * (3 - 2 * a.w), o = e.os, id = E.id, t = e.t; const m = (n, k, x) => { const i = id[n] * 3 + k; o[i] += (x - o[i]) * w; }, tr = v[32] * .05;
   for (const [c, d] of [['D', 0], ['G', 7]]) { const s = c === 'D' ? 1.3 : 0; m('bras' + c, 0, v[d] + tr * Math.sin(t * 47 + s)); m('bras' + c, 1, v[d + 1]); m('bras' + c, 2, v[d + 2] + tr * Math.sin(t * 53 + s * 2)); m('avant' + c, 0, v[d + 3] + tr * Math.sin(t * 61 + s)); m('avant' + c, 1, v[d + 4]); m('avant' + c, 2, v[d + 5]); m('main' + c, 0, v[d + 6]); }
   for (let k = 0; k < 3; k++) { m('bassin', k, v[14 + k]); m('buste', k, v[17 + k]); m('tete', k, v[20 + k]); } o[id.bassin * 3] += v[31] * w;
   const lw = a.g.libre ? w : w * (1 - Math.min(1, e.al * 1.6) * (1 - e.air)), n = (b, x) => { const i = b * 3; o[i] += (x - o[i]) * lw; }, z = (b, x) => { const i = b * 3 + 2; o[i] += (x - o[i]) * lw; }; let bas = -9;
   for (const [c, q] of [['G', 23], ['D', 26]]) { n(id['cuisse' + c], v[q]); z(id['cuisse' + c], v[q + 1]); n(id['tibia' + c], v[q + 2]); n(id['pied' + c], Math.max(-.7, Math.min(.9, -(v[q] + v[q + 2]) * .8))); const h = .44 * Math.cos(v[q]) * Math.cos(v[q + 1]); bas = Math.max(bas, h + .05, h + .42 * Math.cos(v[q] + v[q + 2]) * Math.cos(v[q + 1])); }
-  e.dy = (bas - .86) * lw * (1 - e.air) + v[29] * w; e.tour = v[30] * w; if (a.t > a.g.T) e.tour = v[30]; if (v[31]) { const f = v[31] * w; e.dy += 0; }
+  e.poids = w; e.blade = v[33]; e.dy = (e.dyA || 0) * (1 - lw) + (bas - .86) * lw * (1 - e.air) + v[29] * w; e.tour = v[30] * w; if (a.t > a.g.T) e.tour = v[30]; if (v[31]) { const f = v[31] * w; e.dy += 0; }
 }

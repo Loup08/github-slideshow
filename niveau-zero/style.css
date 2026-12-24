@@ -166,3 +166,7 @@ body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.b
 @media (max-width:860px){#bac .nom{width:150px}#bac .barre>.note{padding:0 10px}}
 
 #credits{font-size:12px;opacity:.62;margin:.6em 0 0;line-height:1.4}
+
+#b-arme{width:50px;height:50px;color:#ffe2a8}#b-arme svg{width:26px;fill:currentColor;stroke:none}#b-arme img{width:42px;height:42px;pointer-events:none}
+#b-att img{width:74px;height:74px;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}#b-att.armee{color:var(--c);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,transparent)}
+#combo{position:absolute;right:calc(236px + var(--d));top:38%;font-size:17px;font-weight:700;color:var(--papier);text-shadow:0 1px 4px #000;opacity:0;pointer-events:none}#combo b{font-size:40px;color:var(--or);line-height:1}#combo.vu{animation:combo 2.2s}@keyframes combo{0%{opacity:1;transform:scale(1.5)}10%{transform:none}75%{opacity:1}100%{opacity:0}}
