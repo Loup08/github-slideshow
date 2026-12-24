@@ -5,5 +5,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   if (quoi === 'cartes') { const L = noms.length ? noms : await p.evaluate(() => A.LISTES.cartes); let t = 0; for (const k of L) t += ecris(`c/${k}.webp`, await p.evaluate((k) => A.carte(k), k)); console.log(L.length, 'cartes', t / 1e3 | 0, 'Ko'); }
   if (quoi === 'bustes') for (const [k, c, u, r, f] of [['germaine', 'idle', .6, .2, '#d8463a'], ['raymond', 'idle', .6, .15, '#2f6b55'], ['lulu', 'idle', .6, .15, '#8a5a9e'], ['maestro', 'idle', .6, .15, '#3b6fb6']]) console.log(k, ecris(`p/${k}.webp`, await p.evaluate((a) => A.buste(...a), [k, c, u, r, f])));
   if (quoi === 'arenes') for (const n of noms.length ? noms : ['marche', 'cuisine', 'toits', 'plage', 'foire', 'ski', 'volcan', 'metro', 'versailles', 'lune']) console.log(n, ecris(`a/${n}.webp`, await p.evaluate((n) => A.arene(n), n)));
+  if (quoi === 'icones') for (const [k, o] of [['panier', { rot: .4 }]]) console.log(k, ecris(`i/${k}.webp`, await p.evaluate((a) => A.icone(...a), [k, o])));
+  if (quoi === 'icones') for (const k of ['coupe', 'piece']) ecris(`i/${k}.webp`, await p.evaluate((k) => A.dessin(k), k));
   if (quoi === 'fond') console.log('fond', ecris('m/fond.webp', await p.evaluate(() => A.fondTour())));
   await b.close(); })().catch((e) => { console.log(e.message.slice(0, 900)); process.exit(1); });

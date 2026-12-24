@@ -31,7 +31,7 @@ export class Scene {
   async arene(nom) {
     const [h, tx] = await Promise.all([charger(`arenes/${nom}.bin`), new T.TextureLoader().loadAsync(`arenes/${nom}.webp`)]); const A = AMB[nom]; this.nomA = nom;
     if (this.gA) { this.s.remove(this.gA); this.decor.jeter(); this.tx?.dispose(); this.persos.delete(this.decor); }
-    LUM.uSol.value.set(...A.sol).normalize(); LUM.uSolC.value.copy(C(A.solC)).multiplyScalar(A.f); LUM.uCiel.value.copy(C(A.ciel)).multiplyScalar(1.05); LUM.uTerre.value.copy(C(A.terre)).multiplyScalar(.95); LUM.uBrume.value.copy(C(A.brume)); this.mCiel.uniforms.a.value.copy(C(A.haut));
+    this.soleil(); LUM.uSolC.value.copy(C(A.solC)).multiplyScalar(A.f); LUM.uCiel.value.copy(C(A.ciel)).multiplyScalar(1.05); LUM.uTerre.value.copy(C(A.terre)).multiplyScalar(.95); LUM.uBrume.value.copy(C(A.brume)); this.mCiel.uniforms.a.value.copy(C(A.haut));
     LUM.uOmbF.value = 1; LUM.uJour.value = A.jour || 1; tx.minFilter = T.LinearMipmapLinearFilter; tx.anisotropy = 4; tx.colorSpace = T.NoColorSpace; this.tx = tx;
     const g = (this.gA = new T.Group());
     const ms = new T.ShaderMaterial({ uniforms: { tx: { value: tx }, bord: { value: C(A.bord) }, pose: this.uPose ||= { value: new T.Vector4(0, 0, 0, 0) }, zone: this.uZone ||= { value: new T.Vector4(0, 0, 0, 0) }, ...LUM }, vertexShader: VSOL, fragmentShader: `precision highp float; varying vec3 vW; varying vec2 vU; uniform sampler2D tx; uniform vec3 bord,uSolC,uCiel,uTerre; uniform float uJour; uniform vec4 pose,zone; ${GLSL_FIN} ${GLSL_TON} ${GLSL_OMB}
@@ -52,6 +52,9 @@ export class Scene {
     const eau = new T.Mesh(new T.PlaneGeometry(200, 2.6).rotateX(-Math.PI / 2), me); eau.position.y = [-.3, -.3, -.9, -.16, -.26, -.42][A.te]; g.add(eau);
     this.decor = new Perso(h, 0, { recoit: true, coul: [.5, .5, .5] }); this.decor.anim.t = 0; g.add(this.decor.mesh); this.s.add(g); return g;
   }
+
+  /* en combat le soleil de l'arène ; de près, une lumière de face et des hachures */
+  soleil(pres = false) { if (!this.nomA) return; LUM.uSol.value.set(...(pres ? [-.42, .62, .7] : AMB[this.nomA].sol)).normalize(); LUM.uHach.value = pres ? .42 : 0; }
 
   /* ---------- lots : une seule passe chacun, quel que soit le nombre d'effets */
   lots() {
