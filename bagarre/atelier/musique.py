@@ -114,4 +114,51 @@ def jingles():
     p.n(3,8,.5,36,110); p.n(3,9,.5,36,110); p.n(3,10,3,36,115); [p.n(9,b,.5,x,105) for b in (8,9,10) for x in (36,49)]; p.rendre('victoire',13,False,br='112k')
     p=P_(92); p.prog(0,ACC,104); p.prog(7,57,104); p.prog(3,CTB,108); p.prog(4,VIO,80)
     mel(p,0,0,"E5:.75 D#5:.25 D5:1 C5:.75 B4:.25 A4:1 G#4:.5 A4:.5 B4:.5 G#4:.5 E4+A4+C5:3",96); mel(p,7,4,"E4:.5 D#4:.5 D4:.5 C#4:.5 A3+C4:3",90); mel(p,3,0,"A2:1 G#2:1 A2:1 F2:1 E2:1 E2:1 A1:3",100); mel(p,4,0,"C5+E5:2 A4+C5:2 G#4+B4:2 A4+E5:3",60); p.rendre('defaite',9,False,br='112k')
-{'combat':lambda:combat('combat',208),'final':lambda:combat('final',246,True),'menu':menu,'jingles':jingles}[sys.argv[1]]()
+# ---- deux autres thèmes de combat : un motif rythmique posé sur la grille, qui suit les notes de l'accord
+def gamme(c,mode):
+    r,q=acc(c); ech={'m':[0,2,3,5,7,8,11],'M':[0,2,4,5,7,9,11]}[mode[1]]; t=N[mode[0]]; return [(t+x)%12 for x in ech],[(r+x)%12 for x in q]
+def phrase(p,ch,b0,grille,motifs,mode,v=92,bas=69,haut=88,octv=0):
+    """motif : liste de (durée, pas) ; pas 'c' = note d'accord la plus proche, entier = degrés de gamme depuis la note d'avant, 'r' = silence"""
+    x=76
+    for i,c in enumerate(grille):
+        g,a=gamme(c,mode); ga=sorted(k for k in range(bas-5,haut+6) if k%12 in set(g)|set(a) and not(k%12 not in a and ((k-1)%12 in a and (k-1)%12 not in g))); m=motifs[i%len(motifs)]; b=b0+i*4
+        for d,s in m:
+            if s=='r': b+=d; continue
+            if isinstance(s,str): cible=x+{'c':0,'h':5,'b':-5}[s]; cible=max(bas,min(haut,cible)); x=min((k for k in range(bas-5,haut+6) if k%12 in a),key=lambda k:(abs(k-cible),k))
+            else: j=min(range(len(ga)),key=lambda j:abs(ga[j]-x)); x=ga[max(0,min(len(ga)-1,j+s))]
+            p.n(ch,b,d*.92,x+12*octv,v+(6 if b%2==0 else 0)); b+=d
+def tango():
+    p=P_(142); p.prog(0,ACC,106,54,55); p.prog(1,PNO,92,34,35); p.prog(2,48,70,92,60); p.prog(3,CTB,120,64,18); p.prog(4,VIO,98,84,60); p.prog(5,CLA,84,40,50); p.prog(7,TBA,90,70,30); p.prog(9,0,96,64,25)
+    A=['Dm','Dm','A7','A7','A7','A7','Dm','D7','Gm','Gm','Dm','Dm','E7','E7','A7','A7']; B=['F','F','C7','C7','Gm','Gm','A7','A7','Dm','D7','Gm','Bb','Dm','A7','Dm','A7']; F=A+B+A+B
+    for i,c in enumerate(F):
+        b=i*4; r,q=acc(c); ba=38+(r-2)%12; ba-=12 if ba>45 else 0; vo=sorted(52+(r+x-4)%12 for x in q)
+        for k,d in ((0,1.4),(1.5,.45),(2,.9),(3,.9)): p.n(3,b+k,d,ba+(q[2] if k==3 else 0),108 if k in(0,1.5) else 92)
+        for k,v in ((0,92),(1.5,84),(2,66),(3,78)):
+            for n_ in vo: p.n(1,b+k,.32,n_,v-14); p.n(1,b+k,.32,n_+12,v-26)
+        p.n(9,b,.2,36,104); p.n(9,b+1.5,.2,36,84); p.n(9,b+3,.2,38,84); p.n(9,b+2,.2,37,60)
+        for k in range(8): p.n(9,b+k/2,.1,42,46 if k%2==0 else 30)
+        if i%8==7:
+            for k in range(8): p.n(9,b+2+k/4,.12,38,50+k*8)
+        if i%16==0: p.n(9,b,.5,49,92)
+        for n_ in vo[:3]: p.n(2,b,3.9,n_+12,46)
+    mA=[[(.5,'r'),(.5,'c'),(.5,1),(.5,1),(1.5,'c'),(.5,-1)],[(.75,'c'),(.25,1),(.5,-1),(.5,-1),(2,'c')],[(.5,'r'),(.5,'c'),(.5,'h'),(.5,-1),(1,'c'),(.5,-1),(.5,-1)],[(1,'c'),(.5,-1),(.5,-1),(1.5,'b'),(.5,'r')]]
+    mB=[[(1.5,'h'),(.5,-1),(1,'c'),(1,-1)],[(.5,'c'),(.5,1),(.5,-1),(.5,-1),(2,'c')],[(1.5,'c'),(.5,1),(1,'h'),(1,-1)],[(.25,'c'),(.25,1),(.25,-1),(.25,-1),(1,'c'),(1.5,'b'),(.5,'r')]]
+    phrase(p,0,0,A,mA,'Dm',98); phrase(p,4,64,B,mB,'Dm',96); phrase(p,4,128,A,mA,'Dm',92,octv=0); phrase(p,0,128,A,mA,'Dm',84,octv=-1); phrase(p,0,192,B,mB,'Dm',98); phrase(p,5,192,B,mB,'Dm',74,octv=0)
+    for i in range(32,64):
+        r,q=acc(F[i]); [p.n(7,i*4+k,.4,50+(r+q[1]-2)%12,66) for k in (0,1.5,3)]
+    p.rendre('combat2',len(F)*4)
+def polka():
+    p=P_(232,.06); p.prog(0,ACC,108,54,50); p.prog(1,GTR,90,34,30); p.prog(2,25,66,96,30); p.prog(3,58,104,64,20); p.prog(4,TPT,84,84,50); p.prog(5,CLA,96,40,50); p.prog(6,XYL,84,92,40); p.prog(7,105,70,98,30); p.prog(9,0,94,64,25)
+    A=['F','F','F','C7','C7','C7','C7','F','F','F7','Bb','Bb','F','C7','F','F']; B=['Dm','Dm','A7','A7','A7','A7','Dm','Dm','Bb','Bb','F','F','G7','G7','C7','C7']; F=A+B+A+A
+    for i,c in enumerate(F):
+        b=i*4; pompe(p,b,c,.95,basse=False); r,q=acc(c); ba=41+(r-5)%12; ba-=12 if ba>46 else 0
+        p.n(3,b,.7,ba,104); p.n(3,b+2,.7,ba+q[2]-(12 if ba+q[2]>50 else 0),94); bal(p,b,1.1,i%8==7)
+        for k in (1,3): p.n(9,b+k,.2,39,44)
+        if i%16==0: p.n(9,b,.5,49,90)
+    mA=[[(.5,'c'),(.5,1),(.5,'c'),(.5,1),(1,'h'),(1,'c')],[(.5,'c'),(.5,-1),(.5,-1),(.5,-1),(1,'c'),(1,'r')],[(.5,'c'),(.5,'c'),(1,'h'),(.5,-1),(.5,-1),(1,'c')],[(.5,'c'),(.5,-1),(.5,'c'),(.5,-1),(1.5,'b'),(.5,'r')]]
+    mB=[[(1.5,'c'),(.5,1),(1,'h'),(1,'c')],[(.5,'c'),(.5,-1),(.5,-1),(.5,1),(2,'c')],[(.5,'r'),(.5,'c'),(.5,1),(.5,1),(1,'h'),(1,-1)],[(1,'c'),(.5,-1),(.5,-1),(1.5,'b'),(.5,'r')]]
+    phrase(p,0,0,A,mA,'FM',98); phrase(p,5,64,B,mB,'FM',98); phrase(p,4,128,A,mA,'FM',88,bas=65,haut=81); phrase(p,6,128,A,mA,'FM',64,octv=0); phrase(p,0,192,A,mA,'FM',100); phrase(p,5,192,A,mA,'FM',70)
+    for i in range(16,32):
+        r,q=acc(F[i]); p.n(4,i*4+2,1.6,60+(r+q[1])%12,54)
+    p.rendre('combat3',len(F)*4)
+{'combat':lambda:combat('combat',208),'final':lambda:combat('final',246,True),'tango':tango,'polka':polka,'menu':menu,'jingles':jingles}[sys.argv[1]]()
