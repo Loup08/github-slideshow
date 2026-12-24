@@ -60,7 +60,7 @@ const F = {
   ver: [(q) => { q.lune(110, 100, 54); q.croix(70, 420, 130, -.16); q.croix(418, 400, 120, .14); q.terre(470); }, 'attack', .55, .5, { l: 470, h: 540, bas: 590 }],
   chirurgien: [(q) => { q.rais(250, 170, 96, 640, 190, 4.2); }, 'idle', .3, .18, { cadre: (a, b, c, d) => [a, b + (d - b) * .30, c, d], l: 480, h: 560, bas: 604 }],
   ventriloque: [(q) => { q.rideau(); q.halo(240, 240, 150, 420, 2.6); }, 'idle', .3, .2, { cadre: (a, b, c, d) => [a, b + (d - b) * .34, c, d], l: 480, h: 560, bas: 604, sol: BAS }],
-  bourreau: [(q) => { q.pluie(170, .25); q.terre(520); }, 'attack', .3, .35, { l: 478, h: 560, bas: 596 }],
+  bourreau: [(q) => { q.pluie(170, .25); q.terre(520); }, 'idle', .3, .9, { l: 478, h: 560, bas: 596 }],
   rapiece: [(q) => { q.rais(240, 220, 150, 560, 170, 4); }, 'idle', .3, .22, { cadre: (a, b, c, d) => [a, b + (d - b) * .24, c, d], l: 480, h: 570, bas: 604, haut: -.02 }],
   phalene: [(q) => { q.lune(240, 210, 150); q.brume(440, 600, .9); }, 'idle', .3, .15, { l: 470, h: 480, bas: 520, pch: 1.05, haut: .12 }],
   freux: [(q) => { q.arbre(400, 610, 560, -.1); q.oiseaux(5); }, 'attack', .3, .5, { P: [[120, 190, .62, .6], [330, 250, .7, -.5], [130, 420, .95, .35], [330, 570, 1.2, -.3]], l: 330, haut: .1 }],

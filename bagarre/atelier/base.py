@@ -110,6 +110,7 @@ def anims(c, base, walk=.8, stride=.5, lean=6, swing=(.11,.11), lift=.13, bob=.0
     def idle(u):
         s, k = sin(2*pi*u), cos(2*pi*u); p = {**base, 'hipsp':ad(hz,(.012*sway*s,0,-.010*(1-k))), 'hips':ad(hr,(0,1.2*s,0)), 'chest':ad(ch,(1.8*k,-1.2*s,1.5*s)), 'head':ad(hd,(-1.5*cos(2*pi*u-.7),1.5*s,5*sin(2*pi*u-.4))),
              'hL':ad(hL,(0,0,.012*cos(2*pi*u-.6))), 'hR':ad(hR,(0,0,.012*cos(2*pi*u-.9))), 'blink':blinkf(u)}
+        if 'sw' in base: p['sw'] = ad(base['sw'],(1.6*sin(2*pi*u-.6),0,1.2*s))+tuple(base['sw'][3:])
         return {**p, **(idle_f(u, p) if idle_f else {})}
     c.bake('idle', idledur, idle, True)
     st = .46 if run else .56
@@ -125,6 +126,7 @@ def anims(c, base, walk=.8, stride=.5, lean=6, swing=(.11,.11), lift=.13, bob=.0
         a = 2*pi*(u-st*.12); p['hipsp'] = ad(hz,(.02*sin(2*pi*u)*sway, 0, -.02-bob*cos(4*pi*(u-.06)))); p['hips'] = ad(hr,(lean*.4, -3*sin(2*pi*u)*sway, -9*cos(a))); p['chest'] = ad(ch,(lean*.6+1.5*cos(4*pi*u),3*sin(2*pi*u)*sway,15*cos(a)))
         p['head'] = ad(hd,(-lean*.6-2*cos(4*pi*u-.6),0,-6*cos(a))); sl, sr = swing
         p['hL'] = ad(hL,(0, sl*cos(a), armz*abs(cos(a)))); p['hR'] = ad(hR,(0,-sr*cos(a), armz*abs(cos(a)))); p['blink'] = blinkf(u,(.5,)) if walk > .9 else 0
+        if 'sw' in base: p['sw'] = ad(base['sw'],(4*cos(a-.5)+2*cos(2*a),0,3*sin(a)))+tuple(base['sw'][3:])
         return p
     c.bake('walk', walk, walkf, True, stride=stride/(st*walk)*(1.0))
     c.walkf, c.idlef = walkf, idle
@@ -140,7 +142,7 @@ def anims(c, base, walk=.8, stride=.5, lean=6, swing=(.11,.11), lift=.13, bob=.0
         w.update({'rootp':(0,0,.16*j), 'hipsp':ad(hz,(0,0,-.07*max(0,-sin(a)))), 'chest':(-6*j,0,10*sin(2*pi*u)), 'head':(-12*j,8*sin(2*pi*u),0), 'hL':(.42,-.10,.05+.27*up), 'hR':(-.42,-.10,.05+.27*up), 'fL':(hw*1.3,-.03,0,24*j,14), 'fR':(-hw*1.3,.03,0,24*j,-14), 'blink':.55*j}); return w
     c.bake('win', 1.3, win or joy, True)
 def attack(c, dur, hit, tr, base=None, name='attack', drop=()):
-    b = {k:v for k,v in c.pose0.items() if k not in drop}; b.update(base or {})
+    b = {k:v for k,v in c.pose0.items() if k not in drop}; b.update(base or {}); [b.setdefault(k,((1 if k == 'eL' else -1)*.55,.8,-.35)) for k in ('eL','eR') if k in tr]
     for k in tr:
         if k in b:
             if tr[k][0][0] > 0: tr[k] = [(0, b[k])]+tr[k]
@@ -149,4 +151,22 @@ def attack(c, dur, hit, tr, base=None, name='attack', drop=()):
             z = np.zeros_like(np.atleast_1d(tr[k][0][1]), float)
             if tr[k][0][0] > 0: tr[k] = [(0, z)]+tr[k]
             if tr[k][-1][0] < 1: tr[k] = tr[k]+[(1, z)]
-    c.bake(name, dur, blend(b, keys(tr)), False, hit=hit)
+    A = {k: arc(tr.pop(k), (1 if k == 'hL' else -1)*c.d['shw0' if c.k else 'shw']) for k in ('hL','hR') if k in tr and 'hip' in c.d and not b.get('w_'+k)}
+    for S in 'LR':
+        if 'hip' in c.d and 'e'+S not in tr: tr['coude'+S] = [(0,0.),(.18,1.),(max(.6,hit+.12),1.),(1,0.)]
+    f = keys(tr); c.bake(name, dur, blend(b, lambda u: {**f(u), **{k: a(u) for k, a in A.items()}}), False, hit=hit, fps=60 if 'hip' in c.d else 30)
+def gestes(c, tr, hit):
+    """comme keys(), avec les mains qui tournent autour de l'épaule et les coudes qui suivent"""
+    A = {k: arc(tr.pop(k), (1 if k == 'hL' else -1)*c.d['shw0' if c.k else 'shw']) for k in ('hL','hR') if k in tr}; tr.update({'coude'+S: [(0,0.),(.18,1.),(max(.6,hit+.12),1.),(1,0.)] for S in 'LR'}); f = keys(tr); return lambda u: {**f(u), **{k: a(u) for k, a in A.items()}}
+def cognee(c, dur, hit, k=1., two=-.36, extra=None):
+    """coup de haut en bas à deux mains (hache, pelle) : l'outil monte derrière l'épaule, la main droite glisse vers le fer, puis redescend le long du manche pendant le coup"""
+    h = hit; p = lambda *v: tuple(x*k for x in v); hw = c.d['hipw']; T = {'hR':[(h*.54,p(-.20,-.06,.40)),(h*.73,p(-.18,.0,.42)),(h*1.02,p(-.10,-.52,-.16)),(h*1.38,p(-.10,-.50,-.22))],'sw':[(h*.54,(126,-14,-4)),(h*.73,(142,-14,-4)),(h*1.02,(-6,-6,0)),(h*1.15,(-20,-6,0)),(h*1.38,(-18,-6,0))],'gl':[(h*.58,-.20),(h*.73,-.20),(h,.04),(h*1.38,.04)],'two':[(h*.58,two),(h*1.38,two)],
+        'eR':[(h*.54,(-.9,-.35,-.25)),(h*.77,(-.9,-.40,-.20)),(h*1.04,(-.8,.35,-.5)),(h*1.38,(-.8,.35,-.5))],'eL':[(h*.54,(.9,-.35,-.35)),(h*.77,(.9,-.40,-.30)),(h*1.04,(.8,.35,-.5)),(h*1.38,(.8,.35,-.5))],
+        'chest':[(h*.54,(-14,0,-12)),(h*.73,(-20,0,-14)),(h*1.04,(34,0,6)),(h*1.38,(31,0,5))],'head':[(h*.73,(12,0,10)),(h*1.04,(-18,0,-2)),(h*1.38,(-16,0,-2))],'hipsp':[(h*.73,(0,.06,.02)),(h*1.04,(0,-.10,-.14)),(h*1.38,(0,-.10,-.13))],'fL':[(h*.65,(hw*1.2,-.14,.10,-10,10)),(h*.96,(hw*1.2,-.24,0,0,10)),(h*1.5,(hw*1.2,-.24,0,0,10))]}
+    T.update(extra or {}); attack(c, dur, hit, T)
+def fauche(c, dur, hit, th, ti, gl, two, extra=None, z=0.):
+    """balayage à plat, de l'arrière droit vers la gauche ; th = angles de l'outil (armé, plus armé, coup, suite)"""
+    h = hit; T = {'hR':[(h*.56,(-.30,-.40,z-.10)),(h*.74,(-.32,-.39,z-.08)),(h*1.04,(-.06,-.56,z-.06)),(h*1.36,(.10,-.50,z-.08))],'sw':[(h*(.56,.74,1.04,1.36)[i],(a,ti,0)) for i,a in enumerate(th)],'gl':[(h*.58,gl),(h*1.42,gl)],'two':[(h*.58,two),(h*1.42,two)],
+        'eR':[(h*.6,(-.6,.6,-.3)),(h*1.04,(-.8,.1,-.5)),(h*1.38,(-.7,-.1,-.6))],'eL':[(h*.6,(.6,-.3,-.7)),(h*1.04,(.9,.2,-.4)),(h*1.38,(.9,.4,-.3))],
+        'chest':[(h*.72,(2,0,-40)),(h*1.04,(12,0,12)),(h*1.38,(9,0,46))],'head':[(h*.72,(0,0,32)),(h*1.04,(-6,0,-8)),(h*1.38,(-4,0,-34))],'hips':[(h*.72,(0,0,-12)),(h*1.2,(0,0,14))],'hipsp':[(h*.72,(0,.05,-.05)),(h*1.08,(0,-.06,-.10))]}
+    T.update(extra or {}); attack(c, dur, hit, T)

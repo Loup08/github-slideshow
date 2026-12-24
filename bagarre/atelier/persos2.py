@@ -1,10 +1,14 @@
 from base import *
 
 def tr(**k): return k
-def ow(c, dur, hit, hi=(-.34,.10,.24), lo=(-.08,-.46,.0), cock=(-45,0,0), rel=(45,0,0), tw=30, name='attack', drop=(), extra=None, step=True):
+ARME1 = (-.18,.02,148,30,2)
+def ow(c, dur, hit, hi=(-.34,.10,.24), lo=(-.08,-.46,.0), cock=(-45,0,0), rel=(45,0,0), tw=30, name='attack', drop=(), extra=None, step=True, pente=-16):
     """geste ample d'un bras : armé, frappe/lancer, retour"""
-    h = hit; T = {'hR':[(h*.62,hi),(h*.78,hi),(h*1.03,lo),(min(.9,h*1.32),(lo[0]+.04,lo[1]+.05,lo[2]-.12))], 'wR':[(h*.62,cock),(h*.78,cock),(h*1.06,rel),(min(.9,h*1.32),rel)],
-        'chest':[(h*.62,(-9,0,-tw)),(h*.78,(-10,0,-tw-1)),(h*1.05,(17,0,tw*.8)),(min(.9,h*1.35),(14,0,tw*.75))], 'head':[(h*.62,(2,0,tw*.8)),(h*1.05,(-8,0,-tw*.65)),(min(.9,h*1.35),(-6,0,-tw*.6))], 'hipsp':[(h*.62,(0,.04,-.03)),(h*1.05,(0,-.08,-.07)),(min(.9,h*1.35),(0,-.07,-.05))]}
+    h = hit; T = {'hR':[(h*.54,hi),(h*.68,hi),(h*1.03,lo),(min(.9,h*1.32),(lo[0]+.04,lo[1]+.05,lo[2]-.12))], 'wR':[(h*.54,cock),(h*.70,cock),(h*1.07,rel),(min(.9,h*1.32),rel)],
+        'chest':[(h*.54,(-9,0,-tw)),(h*.68,(-10,0,-tw-1)),(h*1.05,(17,0,tw*.8)),(min(.9,h*1.35),(14,0,tw*.75))], 'head':[(h*.62,(2,0,tw*.8)),(h*1.05,(-8,0,-tw*.65)),(min(.9,h*1.35),(-6,0,-tw*.6))], 'hipsp':[(h*.62,(0,.04,-.03)),(h*1.05,(0,-.08,-.07)),(min(.9,h*1.35),(0,-.07,-.05))]}
+    if 'sw' in c.pose0:   # lame ou bâton d'une main : c'est l'arme qui mène, et la main reste devant l'épaule (derrière, le poignet casse)
+        y_, z_, a_, b_, e_ = ARME1; T.pop('wR'); T['hR'][:2] = [(h*.54,(hi[0],y_+.03,hi[2]+z_)),(h*.70,(hi[0],y_,hi[2]+z_))]
+        T['sw'] = [(h*.54,(a_-12,pente,0)),(h*.70,(a_,pente,0)),(h*1.03,(b_,pente*.5,0)),(h*1.16,(e_,pente*.5,0)),(min(.9,h*1.38),(e_,pente*.5,0))]
     if step: x = c.d['hipw']*1.1; T['fL'] = [(h*.65,(x,-.10,.06,-8,10)),(h*.98,(x,-.21,0,0,10)),(min(.9,h*1.5),(x,-.20,0,0,10))]
     T.update(extra or {}); attack(c, dur, hit, T, name=name, drop=drop)
 

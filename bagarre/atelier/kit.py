@@ -242,7 +242,7 @@ class Char:
     def hand(s, S, col, size=1., grip=.03, open_=False, cuff=None, glove=None, spread=1, **k):
         """main fermée exactement autour d'un manche de rayon grip, ou main ouverte"""
         M, p, sg = s.hframe(S); z = size; col = glove or col; b = 'hand'+S; rf = .026*z; parts = []
-        def put(g, c=col, **kk): s.add((g if sg > 0 else g.mx()).m(M).at(p), c, b, **{**k, **kk})
+        def put(g, c=col, **kk): s.add((g if sg > 0 else g.mx()).m(M).at(p), c, b, **{**k, **kk}).main = True
         gx, gz = s.gc(grip, z)
         if open_:
             parts.append(sph(.048*z, .068*z, .07*z, 10, 7).at(0, 0, -.055*z))
@@ -359,7 +359,7 @@ class Char:
             elif b in ('hips', 'chest'): S[b] = bu
             elif b == 'head': S[b] = I*k['t']
             elif b[:-1] in ('arm', 'fore') and b[-1] in 'LR': M = R('y', -(1 if b[-1] == 'L' else -1)*A0); S[b] = M@np.diag([k['f'], k['f'], k['b']])@M.T
-            elif b in ('handL', 'handR'): S[b] = I*k['m']
+            elif b in ('handL', 'handR', 'arme'): S[b] = I*k['m']
             elif b[:-1] in ('leg', 'shin') and b[-1] in 'LR': S[b] = ja
             elif b in ('footL', 'footR'): S[b] = I*k['p']
             else: S[b] = S[par]
@@ -423,20 +423,38 @@ class Char:
                 shX = X['chest']+W['chest']@(s.P('arm'+S)-s.P('chest')); M, _, _ = s.hframe(S)
                 dr = M@v3(0,0,-1); pole = W['chest']@v3(*g('e'+S,(sg*.55,.8,-.35)))
                 w = clampv(g('w'+S,(0,0,0)), (58,34,85)); two = g('two') if S == 'L' else None
-                Rh = np.diag([1.,1,1])
+                def coude(tgt, p0=pole, S=S, sg=sg, shX=shX):
+                    """en plein geste, le coude suit la main : vers le bas quand elle est devant, vers l'avant quand elle est en l'air. Un axe fixe le ferait se retourner d'un coup"""
+                    m = g('coude'+S, 0)
+                    if not m: return p0
+                    f = nrm(v3(sg*.55,-.65,-.55)); e = v3(sg*.45,.45,-.75); e = nrm(e-f*(e@f)); return nrm(p0)*(1-m)+W['chest']@(Rbetween(f, W['chest'].T@nrm(tgt-shX))@e)*m
                 def arm(tgt):
-                    up, lo = s._ik(shX, tgt, d['arm'][0], d['arm'][1], pole, dr, v3(0,1,0))
+                    up, lo = s._ik(shX, tgt, d['arm'][0], d['arm'][1], coude(tgt), dr, v3(0,1,0))
                     lo = lo@Raxis(dr, sg*w[2]); return up, lo
+                def prise(but, ax, la, lg):
+                    """pose le milieu du poing sur le point 'but' du manche d'axe ax : l'avant-bras se tourne d'abord, le poignet ne fait que le reste"""
+                    t = but.copy()
+                    for _ in range(12):
+                        up, lo = s._ik(shX, t, d['arm'][0], d['arm'][1], coude(t), dr, v3(0,1,0)); f_ = lo@dr; u_ = lo@la; u_ = u_-f_*(u_@f_); p_ = ax-f_*(ax@f_); w_ = min(1, np.linalg.norm(p_)/.5); w_ = w_*w_*(3-2*w_)
+                        if w_ > 1e-3: a_ = math.degrees(math.atan2(np.cross(u_, p_)@f_, u_@p_)); a_ = a_ if abs(a_) < 105 else math.copysign(105*(180-abs(a_))/75, a_); lo = Raxis(f_, w_*a_)@lo   # au-delà de ce qu'un avant-bras sait faire, il revient sans à-coup
+                        Rr = Rbetween(lo@la, ax)@lo; t = but - Rr@lg
+                    return up, lo, Rr
                 if two is not None:
                     hr = s.held('R', *s.meta['gripR']); gl = s.held('L', *s.meta['gripL'])
                     RW, RX = W['handR'], X['handR']; mh = s.k['m'] if s.k else 1; f = lambda v: RX+RW@(np.asarray(v)-s.P('handR'))*mh
                     ax = nrm(f(hr.pt((0,0,1)))-f(hr.pt((0,0,0)))); gp = f(hr.pt((0,0,two)))
+                    if 'arme' in W: ax = W['arme']@nrm(hr.pt((0,0,1))-hr.pt((0,0,0))); gp = X['arme']+ax*two*mh
                     lg = (gl.pt((0,0,0))-s.P('handL'))*mh; la = nrm(gl.pt((0,0,1))-gl.pt((0,0,0))); t = gp.copy()
-                    for _ in range(8):
-                        up, lo = arm(t); Rr = Rbetween(lo@la, ax*g('twodir',1))@lo; t = gp - Rr@lg
+                    if 'arme' in W: up, lo, Rr = prise(gp, ax*g('twodir',1), la, lg)
+                    else:
+                        for _ in range(8):
+                            up, lo = arm(t); Rr = Rbetween(lo@la, ax*g('twodir',1))@lo; t = gp - Rr@lg
                     put('armL', up); put('foreL', lo); put('handL', Rr); continue
                 t = g('h'+S, (sg*(d['shw']+.05),-.1,-.32*(s.k or {'b':1})['b'])); tg = X['chest']+W['chest']@(v3(*t)+v3(0,0,d['sh'])-s.P('chest'))
                 if g('w_h'+S): tg = X['root']+W['root']@v3(*t)
+                if S == 'R' and g('sw') is not None:   # c'est l'arme qui mène : la main vient se poser sur le manche, le poignet suit
+                    A = s.balance(g('sw'), W['root']); hr = s.held('R', *s.meta['gripR']); mh = s.k['m'] if s.k else 1; o0 = hr.pt((0,0,0)); la = nrm(hr.pt((0,0,1))-o0); lg = (o0-s.P('handR'))*mh; ax = A[:,2]; up, lo, Rr = prise(tg, ax, la, lg)
+                    put('armR', up); put('foreR', lo); put('handR', Rr); G_ = X['handR']+Rr@lg; RA = A@s.balance0().T; put('arme', RA, G_+ax*g('gl',0)*mh); continue
                 up, lo = arm(tg); put('arm'+S, up); put('fore'+S, lo)
                 put('hand'+S, lo@M@E3((w[0], 0, 0))@R('y', w[1])@M.T)
         for n in s.order:
@@ -451,6 +469,22 @@ class Char:
                 if n == 'lids': e = (g('blink',0)*s.meta['lid'],0,0)
                 put(n, W[par]@E3(e), X[par]+W[par]@(p-s.P(par)+v3(*o)))
         return W, X, L, Pp
+    def arme(s, S='R'):
+        """l'os de l'outil : enfant de la main, pivot au milieu du poing, il peut tourner et glisser dans la main"""
+        h = 'hand'+S; s.bone('arme', h, tuple(s.held(S, *s.meta['grip'+S]).pt((0,0,0)))); s.order.remove('arme'); s.order.insert(s.order.index(h)+1, 'arme')
+        for p in s.parts:   # tout ce que la main tient passe sur cet os, sauf la main elle-même
+            if not getattr(p[0], 'main', False): p[3][:] = [[('arme', a) if b == h else (b, a) for b, a in w] for w in p[3]]
+        for b, (par, x) in list(s.bones.items()):
+            if par == h and b != 'arme': s.bones[b] = ('arme', x)
+        if s.meta.get('muzzle', [''])[0] == h: s.meta['muzzle'][0] = 'arme'
+        return 'arme'
+    def balance0(s):
+        hr = s.held('R', *s.meta['gripR']); o = hr.pt((0,0,0)); z = nrm(hr.pt((0,0,1))-o); x = nrm(hr.pt((-1,0,0))-o); return np.array([np.cross(x, z), x, z]).T
+    def balance(s, sw, Rw=None):
+        """sw = (angle, inclinaison, cap[, roulis]) : l'arme tourne dans un plan. angle 0 = devant, 90 = en l'air, 130 = derrière ; inclinaison du plan : 0 = coup vertical, 90 = coup à plat. Colonnes : côté, tranchant, manche"""
+        th, ti, ca, ro = (tuple(sw)+(0.,))[:4]; P = R('z', ca)@R('y', ti); z = P@v3(0,-cos(rad(th)),sin(rad(th))); x = P@v3(0,-sin(rad(th)),-cos(rad(th))); M = np.array([np.cross(x, z), x, z]).T
+        if ro: M = Raxis(z, ro)@M
+        return M if Rw is None else Rw@M
     def _ik(s, a, t, l1, l2, pole, rest, restpole):
         dv = t-a; L = np.linalg.norm(dv); L2 = min(max(L, abs(l1-l2)+.03), (l1+l2)*.995); dn = nrm(dv)
         pp = pole - dn*(pole@dn); pp = nrm(pp); c = (l1*l1+L2*L2-l2*l2)/(2*l1*L2); c = max(-1,min(1,c)); si = math.sqrt(1-c*c)
@@ -587,6 +621,25 @@ def keys(tracks, loop=False):
     def f(u): return {k: (tuple(i(u)) if len(i(u)) > 1 else float(i(u)[0])) for k, i in I.items()}
     return f
 def blend(base, f): return lambda u: {**base, **f(u)}
+def arc(ks, sg):
+    """trajet de la main autour de l'épaule (l'origine) : elle tourne au lieu de couper tout droit à travers le corps. Une main qui repart en arrière s'arrête, une main qui continue garde son élan"""
+    t = [a for a, _ in ks]; P = [v3(*b[:3]) for _, b in ks]; o = v3(sg, 0, 0); seg = []
+    for a, b in zip(P, P[1:]):
+        a, b = a-o, b-o; ra, rb = np.linalg.norm(a), np.linalg.norm(b); da, db = nrm(a), nrm(b); th = math.degrees(math.acos(max(-1, min(1, float(da@db))))); pts = [da, db]
+        if th > 75: pts = [da, nrm(da+db+v3(sg*.9, -1.3, .15)*((th-75)/105)**1.2), db]   # presque à l'opposé : on passe par devant, du côté du bras
+        an = [math.acos(max(-1, min(1, float(x@y)))) for x, y in zip(pts, pts[1:])]; L = max(sum(an)*(ra+rb)/2, abs(ra-rb), 1e-4)
+        def f(s, pts=pts, an=an, ra=ra, rb=rb):
+            q_ = s*sum(an); i = 0
+            while i < len(an)-1 and q_ > an[i]: q_ -= an[i]; i += 1
+            w = an[i]; k = q_/w if w > 1e-5 else 0; d = pts[i] if w < 1e-5 else (pts[i]*sin((1-k)*w)+pts[i+1]*sin(k*w))/sin(w); return o+nrm(d)*(ra+(rb-ra)*s)
+        seg.append((f, L))
+    tg = [(nrm(f(.02)-f(0)) if L > 1e-3 else v3(0,0,0), nrm(f(1)-f(.98)) if L > 1e-3 else v3(0,0,0)) for f, L in seg]; vit = [0.]
+    for i in range(1, len(seg)): h0, h1 = t[i]-t[i-1], t[i+1]-t[i]; v0, v1 = seg[i-1][1]/h0, seg[i][1]/h1; vit.append(max(0, float(tg[i-1][1]@tg[i][0]))*2*v0*v1/(v0+v1+1e-9))
+    vit.append(0.)
+    def g(u):
+        u = min(t[-1], max(t[0], u)); i = max(0, min(len(seg)-1, next((j for j in range(len(seg)) if u <= t[j+1]), len(seg)-1))); h = t[i+1]-t[i]; x = (u-t[i])/h; f, L = seg[i]; m0, m1 = min(3, vit[i]*h/L), min(3, vit[i+1]*h/L)
+        s = x*x*(3-2*x)+m0*(x-2*x*x+x**3)+m1*(x**3-x*x); return tuple(f(min(1, max(0, s))))
+    return g
 
 # ------------------------------------------------------------------ studio
 def reset():

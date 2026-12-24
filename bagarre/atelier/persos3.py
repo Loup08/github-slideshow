@@ -88,7 +88,7 @@ def concierge():
     for i in range(9): a=rad(-22-i*17); c.add(cyl(.052,.12,.014,10).rot('y',90).rot('z',math.degrees(a)+90).at(.225*cos(a)*.95,-.06-.10*abs(sin(a))*.6,1.43+.10*abs(sin(a))),['#ff8fae','#ffd76a','#8fd0ff'][i%3],'head',.6)
     [c.add(cyl(.05,.12,.014,10).rot('y',90).at(x,.02+y,1.545-y*.4),k_,'head',.6) for x,y,k_ in ((-.09,0,'#ffd76a'),(.05,0,'#ff8fae'),(-.05,.12,'#8fd0ff'),(.09,.12,'#ffd76a'))]
     c.add(sph(.262,.258,.23,20,8,0,62).rot('x',-30).at(0,.055,1.375),'#ff8fae','head',.9) if False else c.add(torus(.248,.018,22,5).rot('x',-20).at(0,.03,1.42),'#d8322c','head')
-    P=dict(hR=(-.24,-.28,-.22),wR=(-10,0,0),two=-.30,eL=(.9,.2,-.4),chest=(6,0,-10)); 
+    c.arme(); P=dict(hR=(-.24,-.30,-.20),sw=(78,-26,-4),gl=0.,two=-.30,eR=(-.8,.4,-.5),eL=(.9,.2,-.4),chest=(6,0,-10))
     anims(c,P,walk=1.1,stride=.3,lean=10,swing=(.02,.02),idle_f=lambda u,p:{'rootp':(0,0,.10+.045*sin(2*pi*u))})
     f0=c.idlef; c.bake('walk',1.4,lambda u:{**f0(u),'chest':(16,2*sin(2*pi*u),-8),'root':(0,3*sin(2*pi*u),0)},True,stride=1.0)
     ow(c,.9,.46,hi=(-.30,.06,.28),lo=(-.10,-.44,-.08),cock=(-50,0,0),rel=(56,0,0),drop=('two',),step=False,extra=dict(rootp=[(0,(0,0,.10)),(.3,(0,.08,.14)),(.48,(0,-.10,.08)),(1,(0,0,.10))],hL=[(0,(.2,-.3,-.3)),(.3,(.3,-.24,.0)),(.48,(.42,.0,-.1)),(1,(.2,-.3,-.3))])); return c
