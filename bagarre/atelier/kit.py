@@ -164,17 +164,19 @@ def star(r1, r2, n=5): return [((r1 if i%2==0 else r2)*sin(pi*i/n), (r1 if i%2==
 def circ(r, n=12, rz=None): return [(r*sin(2*pi*i/n), (rz or r)*cos(2*pi*i/n)) for i in range(n)]
 
 # ------------------------------------------------------------------ personnage
+NOTES = {}   # traits relevés au premier passage (position des yeux et du nez)
 A0 = 38   # écart des bras au repos (degrés)
 class Char:
     def __init__(s, name):
-        s.name = name; s.parts = []; s.bones = {}; s.order = []; s.jig = {}; s.clips = {}; s.meta = {}; s.d = {}
+        s.name = name; s.parts = []; s.bones = {}; s.order = []; s.jig = {}; s.clips = {}; s.meta = {}; s.d = {}; s.notes = []; s.rep = None; s.skin = None; s.k = None
         s.bone('root', None, (0,0,0))
     def bone(s, n, parent, pos): s.bones[n] = (parent, v3(*pos)); s.order.append(n); return n
     def jiggle(s, n, parent, pos, tip, k=90, damp=7, lim=35):
         """os à inertie : la pointe suit avec retard et rebondit"""
         s.bone(n, parent, pos); s.jig[n] = (v3(*tip), k, damp, lim); return n
-    def add(s, g, col, bone='root', rough=.75, metal=0, emit=0, team=False, grad=.12, noise=.02, col2=None, colf=None):
-        """bone: nom, ou fonction (p)->[(os,poids),...]"""
+    def add(s, g, col, bone='root', rough=.75, metal=0, emit=0, team=False, grad=.12, noise=.02, col2=None, colf=None, sans=False):
+        """bone: nom, ou fonction (p)->[(os,poids),...] ; sans=True : pas de trait d'encre autour (c'est déjà un trait)"""
+        if sans: g.sans = True
         n = len(g.V); C = np.tile(lin(col), (n, 1))
         if colf: C = np.array([lin(colf(*p)) for p in g.V])
         if team: C = np.tile((C.mean(1)*.35+.33)[:,None], (1,3))
@@ -212,14 +214,24 @@ class Char:
             s.bone('leg'+S,'hips',(sg*hipw,0,hip)); s.bone('shin'+S,'leg'+S,(sg*hipw,0,hip-d['L'])); s.bone('foot'+S,'shin'+S,(sg*hipw,0,foot))
         return d
     def P(s, n): return s.bones[n][1]
-    def limb(s, S, kind, r, col, n=11, seg=10, t0=0, t1=1, **k):
+    def limb(s, S, kind, r, col, n=11, seg=10, t0=0, t1=1, plis=True, **k):
         """manche / jambe : r = rayons le long du membre, poids doux au coude ou au genou"""
         a, b, c = [s.P(x+S) for x in (('arm','fore','hand') if kind == 'arm' else ('leg','shin','foot'))]
         l1, l2 = np.linalg.norm(b-a), np.linalg.norm(c-b); L = l1+l2; ts = np.linspace(t0, t1, q(n)); pts = [a+(c-a)*t for t in ts]
         n1, n2 = ('arm'+S,'fore'+S) if kind == 'arm' else ('leg'+S,'shin'+S); wd = .30*min(l1, l2)*1.6; dr = nrm(c-a)
         def w(p):
             x = ((p-a)@dr - l1)/wd; f = min(1, max(0, .5+x*.5)); f = f*f*(3-2*f); return [(n1,1-f),(n2,f)]
-        return s.add(tube(pts, r, seg), col, w, **k)
+        g = s.add(tube(pts, r, seg), col, w, **k)
+        if plis and not k.get('team') and k.get('metal', 0) < .3 and not (isinstance(col, str) and col == s.meta.get('skin')) and t1 > .8: s.plis(a, dr, l1, L, r, w, col, kind, S)
+        return g
+    def plis(s, a, dr, l1, L, r, w, col, kind, S):
+        """plis de tissu tracés au pinceau au coude ou au genou, et près du poignet ou de la cheville"""
+        rng = np.random.default_rng(len(s.parts)); u = nrm(np.cross(dr, [0, 1, 0])); v = np.cross(dr, u); r = r if hasattr(r, '__len__') else (r, r); R_ = lambda t: float(np.interp(t, np.linspace(0, 1, len(r)), r)); av = -1 if kind == 'arm' else 1
+        enc = mix(col, '#120c14', .62) if lin(col).mean() > .05 else mix(col, '#ffffff', .22)
+        for t, da, l in ((.44, -30, 95), (.52, 10, 110), (.60, 50, 80), (.90, -60, 100)):
+            t += rng.uniform(-.02, .02); a0 = (90 if av > 0 else -90)+da+rng.uniform(-15, 15); P = []
+            for i in range(7): f = i/6; an = rad(a0+(f-.5)*l); tt = t+.045*(f-.5)*(1 if da > 0 else -1)+.03*sin(pi*f)*(1 if t < .5 else -1); P.append(a+dr*L*tt+(u*cos(an)+v*sin(an))*R_(tt)*1.0)
+            e = R_(t)*.075; s.add(tube(P, [e*.2, e, e*.8, e*.1], 4), enc, w, .95, grad=0, noise=0, sans=True)
     def hframe(s, S):
         """(M, p) : repère canonique de la main (doigts -Z, pouce -Y, paume vers le corps) -> repos"""
         sg = 1 if S == 'L' else -1; return R('y', -sg*A0), s.P('hand'+S), sg
@@ -250,26 +262,74 @@ class Char:
         def f(g): h = g.m(B).at(gx, 0, gz); return (h if sg > 0 else h.mx()).m(M).at(p)
         def pt(v): o = B@np.asarray(v, float)+[gx, 0, gz]; o[0] *= sg; return M@o+p
         f.pt = pt; return f
-    def eyes(s, x, y, z, r=.085, iris='#5a3a1c', lid='#e8b48c', open_=38, look=(0,0), pr=1., white='#fbfaf5', bone='head', squash=1.):
-        """yeux : globe, iris, pupille et reflet sont des calottes concentriques ; paupières sur un seul axe"""
-        lb = s.bone('lids', bone, (0, y, z))
+    def trace(s, pts, r, col, bone='head', off=0., n=9, seg=5, g=None, side=-1, **k):
+        """coup de pinceau posé sur une surface : pts = [(x,z)], r = rayons ; à moitié enfoncé, il suit la forme"""
+        b = s.bvh(g or s.skin); P = spl([(x, 0, z) for x, z in pts], q(n)) if len(pts) > 2 else np.linspace((pts[0][0],0,pts[0][1]), (pts[1][0],0,pts[1][1]), q(n)); V = []
+        for x, _, z in P:
+            h = b.ray_cast(Vector((x, 5*side, z)), Vector((0, -side, 0)))
+            if h[0] is None: h = b.find_nearest(Vector((x, side*.3, z)))
+            V.append(np.array(h[0])+np.array(h[1])*off)
+        return s.add(tube(V, r, seg), col, bone, k.pop('rough', .95), grad=0, noise=0, sans=True, **k)
+    def eyes(s, x, y, z, r=.085, iris='#5a3a1c', lid='#e8b48c', open_=38, look=(0,0), pr=1., white='#efe7d8', bone='head', squash=1.):
+        """yeux en amande : un globe enfoncé dans l'orbite, vu entre deux paupières qui se rejoignent aux coins"""
+        s.notes[-1].setdefault('oeil', (x, z, r)) if s.notes else None
+        rep = s.rep if s.rep and s.rep['bone'] == bone else None; inc = 0; brillant = white not in ('#efe7d8', '#fbfaf5')
+        if rep:
+            t = rep['t']; r = min(max(r*.86, .215*rep['w']), .262*rep['w'])*t['y']; z = rep['ez']; x = rep['ex']; inc = t['i']; up, lo = (9+.44*open_)*t['o'], 15*t['o']
+        else: r = r*.92; up, lo = 10+.62*open_, 24
+        lb = s.bone('lids', bone, (0, y, z)); fm = 66.; bv = s.bvh(s.skin) if rep else None
+        def dirc(f, t): return np.array([sin(rad(f)), -cos(rad(f))*cos(rad(t)), cos(rad(f))*sin(rad(t))])
         for sg in (1, -1):
-            c = (sg*x, y, z); o = lambda g, a=0, b=0: g.rot('x', 90+a).rot('z', b).at(c)
-            s.add(sph(r, seg=16, ring=11).at(c), white, bone, .25, grad=.05, noise=0)
-            s.add(o(sph(r*1.018, seg=14, ring=4, a1=36*pr), look[1], look[0]-sg*5), iris, bone, .2, grad=.35, noise=0)
-            s.add(o(sph(r*1.034, seg=12, ring=3, a1=20*pr), look[1], look[0]-sg*5), '#0b0a10', bone, .1, grad=0, noise=0)
-            s.add(o(sph(r*1.052, seg=8, ring=2, a1=8.5), look[1]-15, look[0]-sg*5+13), '#ffffff', bone, .1, emit=.6, grad=0, noise=0)
-            s.add(sph(r*1.10, seg=16, ring=7, a1=92).rot('x', -open_).at(c), lid, lb, .7, grad=0)
-            lash = [(r*1.115*cos(rad(t)), r*1.115*sin(rad(t)), -.02*r) for t in np.linspace(200, 340, 9)]
-            s.add(G(tube(lash, [r*.03,r*.085,r*.03], 5).V @ R('x', -open_).T, tube(lash, [r*.03,r*.085,r*.03], 5).F).at(c), '#3a2018', lb, .9, grad=0)
-        s.meta['lid'] = 62+open_
+            c = v3(sg*x, y, z)
+            if rep:
+                h = bv.ray_cast(Vector((c[0], -5, z)), Vector((0, 1, 0))); c[1] = h[0].y+r*.60
+            M = R('y', -sg*inc*57); fin = lambda g: g.m(M).at(c); lat = 0 if rep else sg*0
+            o = lambda g, a=0, b=0: g.rot('x', 90+a).rot('z', b).at(c)
+            s.add(sph(r, seg=14, ring=9).at(c), white, bone, .3, emit=.3, grad=.05, noise=0, sans=True)
+            s.add(o(sph(r*1.02, seg=12, ring=3, a1=33*pr), look[1]-2, look[0]-sg*4), iris if brillant else mix(iris, '#1a1010', .30), bone, .3, grad=.3, noise=0, sans=True)
+            s.add(o(sph(r*1.036, seg=10, ring=2, a1=18*pr), look[1]-2, look[0]-sg*4), '#0b0a10', bone, .2, grad=0, noise=0, sans=True)
+            s.add(o(sph(r*1.052, seg=6, ring=2, a1=7), look[1]-14, look[0]-sg*4+12), '#ffffff', bone, .1, emit=.6, grad=0, noise=0, sans=True)
+            fo = lambda f: max(0., 1-(abs(f)/fm)**2.2)**.8
+            def paup(rr, sens, e, m=q(11), k=q(4)):
+                rows = [np.array([dirc(f, sens*(e*fo(f)+(104-e*fo(f))*v))*rr for f in np.linspace(-84, 84, m)]) for v in np.linspace(0, 1, k)]
+                g = grid(rows, False, False); g.F = [x_[::-1] for x_ in g.F] if sens > 0 else g.F; return g
+            s.add(fin(paup(r*1.10, 1, up)), lid, lb, .8, grad=0, noise=0, sans=True); s.add(fin(paup(r*1.065, -1, lo)), lid, bone, .8, grad=0, noise=0, sans=True)
+            cils = [dirc(sg*f, up*fo(f))*r*1.115 for f in np.linspace(-56, 70, 10)]; s.add(fin(G(*(lambda g: (g.V, g.F))(tube(cils, [r*.03, r*.085, r*.115, r*.12, r*.03], 5)))), '#1a1013', lb, .95, grad=0, noise=0, sans=True)
+            bas = [dirc(sg*f, -lo*fo(f))*r*1.075 for f in np.linspace(-30, 58, 8)]; s.add(fin(tube(bas, [r*.015, r*.04, r*.045, r*.015], 4)), mix(lid, '#2a1014', .62), bone, .95, grad=0, noise=0, sans=True)
+        s.meta['lid'] = up+lo+3
+        if rep:   # cerne et pli de paupière, plus marqués avec l'âge
+            t = rep['t']; sk = s.meta.get('skin', lid)
+            for sg in (1, -1):
+                if t['a'] > .35: s.trace([(sg*(x-r*.7), z-r*.86), (sg*x, z-r*1.12), (sg*(x+r*.8), z-r*.72)], [.001, .0045*t['a']+.001, .001], mix(sk, '#4a1c20', .55), bone)
+                if t['a'] > .6:
+                    for q_ in (.35, -.25): s.trace([(sg*(x+r*1.25), z+r*q_*.6), (sg*(x+r*1.8), z+r*q_*1.5)], [.004, .001], mix(sk, '#4a1c20', .5), bone, n=4)
     def head(s, w, d, h, z, col, jaw=.86, bone='head', y=0, pw=2.25, chin=0):
-        g = sph(1,1,1,22,16).fn(lambda x,Y,Z: ((lambda k, kk: (w*x*k*kk, d*Y*k*kk+y-(chin*max(0,-Z)**2), h*Z))(1-(1-jaw)*max(0,-Z)**1.3, (abs(x)**pw+abs(Y)**pw+1e-9)**(-1/pw)*math.hypot(x,Y) if math.hypot(x,Y)>1e-6 else 1)))
-        s.d['headz'] = z; s.skin = g.at(0,0,z); return s.add(s.skin, col, bone, .62)
+        k = len(s.notes); s.notes.append(dict(w=w)); s.d['headz'] = z
+        if NOTES.get(s.name) is None:   # premier passage : on relève seulement où sont les yeux et le nez
+            g = sph(1,1,1,16,10).fn(lambda x, Y, Z: (w*x, d*Y+y, h*Z+z)); s.skin = g; return s.add(g, col, bone, .62)
+        import visage; n = NOTES[s.name][k] if k < len(NOTES[s.name]) else {}
+        nom = s.name if k == 0 else s.name+str(k); V, F, rep = visage.sculpte(w, d, h, z, y, jaw, chin, nom, n.get('oeil'), n.get('nez'), tris=2100 if w > .16 else 1100)
+        rep['bone'] = bone; s.rep = rep; g = s.skin = G(V, F); t = rep['t']; sk = lin(col); rouge = mix(col, '#c23a2c', .5); creux = mix(col, '#4a2430', .5); ras = mix(col, '#3c4450', .5); cl = sk.max() < .16
+        def teint(px, py, pz):
+            f = max(0, min(1, (y-py)/d)); c = sk.copy(); g_ = lambda cx, cz, r_: math.exp(-(((abs(px) if cx > 0 else px)-cx)**2+(pz-cz)**2)/(r_*r_))
+            if f > .3:
+                nz_ = g_(rep['dv'], rep['zt'], rep['nr']*1.25)*max(0, min(1, (rep['yt']+rep['nr']*1.7-py)/(rep['nr']*1.7))); c += (rouge-c)*(.30*nz_+.22*g_(w*.60, z-.22*h, w*.27)); c += (creux-c)*(.30*g_(rep['ex'], rep['ez'], w*.23)); c += (mix(col, '#a03a36', .55)-c)*.42*math.exp(-((px/(rep['bw']*.85))**4+((pz-rep['bz']+.012)/.022)**2))
+            if t.get('ras'): c += (ras-c)*t['ras']*max(0, min(1, (rep['zt']-pz)/(h*.35)))*max(0, min(1, (y+.25*d-py)/(d*.4)))*(1-.75*math.exp(-((px/rep['bw'])**4+((pz-rep['bz'])/.03)**2)))
+            return c
+        s.add(g, col, bone, .8, colf=teint, grad=.06, noise=.012)
+        if bone == 'head' and s.d.get('neck'):
+            n0 = s.d['neck']; W0 = lambda p: (lambda f: [('chest', 1-f), ('head', f)])(min(1, max(0, (p[2]-n0+.02)/.10))); s.add(tube([(0, .035, n0-.13), (0, .02, n0), (0, y+.02*1, z-.30*h)], [w*.56, w*.47*(.7+.3*t['j']), w*.46], 14, 6, cap='flat'), mix(col, '#5a2a26', .16), W0, .8)
+        if t['a'] > .4 and not s.meta.get('lisse'):
+            for sg in (1, -1): s.trace([(rep['dv']+sg*rep['nr']*1.35, rep['zt']+.012), (sg*rep['bw']*1.12, (rep['zt']+rep['bz'])/2), (sg*rep['bw']*1.30, rep['bz']-.018)], [.0015, .0055*t['a']+.001, .001], mix(col, '#4a1c20', .5), bone, n=7)
+        return g
     def ear(s, x, z, col, r=.075, y=.01, bone='head'):
-        for sg in (1,-1):
-            s.add(sph(r*.42, r*.8, r, 10, 7).rot('z', -sg*18).at(sg*x, y, z), col, bone)
-            s.add(sph(r*.2, r*.45, r*.6, 8, 5).rot('z', -sg*18).at(sg*(x+r*.24), y-r*.32, z), mix(col, '#8a2a1a', .35), bone)
+        rep = s.rep if s.rep and s.rep['bone'] == bone else None; bv = s.bvh(s.skin) if s.skin else None
+        for sg in (1, -1):
+            if rep: zz = rep['ez']-.10*rep['h']; h = bv.ray_cast(Vector((sg*5, rep['y']+.08*rep['d'], zz)), Vector((-sg, 0, 0))); p0 = v3(h[0].x if h[0] else sg*x, rep['y']+.08*rep['d'], zz)
+            else: p0 = v3(sg*x, y, z)
+            M = R('z', -sg*24); r_ = r*.95; pt = lambda a, k=1.: M@v3(sg*r_*(.20+.10*sin(rad(a))), -r_*.62*k*cos(rad(a)), r_*k*sin(rad(a))*(1.0 if sin(rad(a)) > 0 else 1.05))+p0
+            s.add(sph(r_*.20, r_*.62, r_*.95, 9, 7).m(M).at(p0), col, bone, .8); s.add(tube([pt(a) for a in np.linspace(-20, 265, q(11))], [r_*.10, r_*.17, r_*.18, r_*.15, r_*.20], 6), col, bone, .8)
+            s.add(sph(r_*.10, r_*.30, r_*.44, 7, 5).m(M).at(p0+M@v3(sg*r_*.17, -r_*.12, 0)), mix(col, '#5a2020', .5), bone)
     def shoe(s, S, col, sole='#2a2320', l=.2, w=.085, h=.1, top=None, **k):
         p = s.P('foot'+S); b = 'foot'+S; f = s.d['foot']
         s.add(loft([(-.0,w,l*.62,0,-l*.28),(h*.5,w*.98,l*.6,0,-l*.27),(h*.95,w*.8,l*.42,0,-l*.12),(h*1.35,w*.66,w*.7,0,.0)], 16, 3, 2.3).at(p[0],p[1],p[2]-f+.028), col, b, **k)
@@ -282,9 +342,61 @@ class Char:
         s.legs['u_'+id] = (id, v3(*pole)); L = np.linalg.norm(b-a); dr = nrm(b-a)
         def w(p): x = ((p-m)@dr)/(L*.3); f = min(1,max(0,.5+x*.5)); f = f*f*(3-2*f); return [('u_'+id,1-f),('l_'+id,f)]
         s.add(tube([a+(b-a)*t for t in np.linspace(0,1,q(9))], r, seg), col, w, **k)
+    # ---------------- proportions
+    def proportionne(s):
+        """déforme le corps au repos os par os (jambes, bras, buste, tête) avant d'animer : silhouettes d'adultes, toutes différentes"""
+        import proportions as pp
+        if s.k is not None or 'hip' not in s.d: return
+        k = s.k = {**pp.D0, **pp.PROP.get(s.name, {})}; d = s.d; I = np.eye(3); P0 = {b: s.bones[b][1].copy() for b in s.order}; S = {}
+        bu = np.diag([k['l'], k['l']*k['e'], k['h']]); ja = np.diag([k['g'], k['g'], k['j']])
+        for b in s.order:
+            par = s.bones[b][0]
+            if b == 'root': S[b] = I
+            elif b in ('hips', 'chest'): S[b] = bu
+            elif b == 'head': S[b] = I*k['t']
+            elif b[:-1] in ('arm', 'fore') and b[-1] in 'LR': M = R('y', -(1 if b[-1] == 'L' else -1)*A0); S[b] = M@np.diag([k['f'], k['f'], k['b']])@M.T
+            elif b in ('handL', 'handR'): S[b] = I*k['m']
+            elif b[:-1] in ('leg', 'shin') and b[-1] in 'LR': S[b] = ja
+            elif b in ('footL', 'footR'): S[b] = I*k['p']
+            else: S[b] = S[par]
+        N = {'root': P0['root']}; hip = d['foot']*k['p']+2*d['L']*k['j']
+        for b in s.order[1:]:
+            par = s.bones[b][0]; o = P0[b]-P0[par]; N[b] = N[par]+S[par]@o
+            if b == 'hips': N[b] = v3(0, 0, hip)
+            if b == 'head': N[b] = N[b]+v3(0, -k['v'], k['c'])
+            if b in ('footL', 'footR'): N[b][2] = d['foot']*k['p']
+        bas = np.diag([k['l'], k['l']*k['e'], k['j']])
+        for g, C, m, W, t in s.parts:
+            V = g.V; U = np.zeros_like(V); by = {}
+            for i, w in enumerate(W):
+                tt = sum(a for _, a in w)
+                for b, a in w: by.setdefault(b, []).append((i, a/tt))
+            for b, l in by.items():
+                ix = np.array([i for i, _ in l]); a = np.array([x for _, x in l])[:, None]; o = V[ix]-P0[b]; Y = o@S[b].T
+                if b == 'hips': dn = o[:, 2] < 0; Y[dn] = o[dn]@bas.T
+                np.add.at(U, ix, (N[b]+Y)*a)
+            g.V = U
+        mz = s.meta.get('muzzle')
+        if mz: s.meta['muzzle'] = [mz[0], *map(float, N[mz[0]]+S[mz[0]]@(v3(*mz[1:])-P0[mz[0]]))]
+        for b in s.order: s.bones[b] = (s.bones[b][0], N[b])
+        for b, (tip, *r_) in list(s.jig.items()): s.jig[b] = (S[b]@tip, *r_)
+        d.update(hip=hip, sh=N['armL'][2], shw=N['armL'][0], neck=N['head'][2], arm=(d['arm'][0]*k['b'], d['arm'][1]*k['b']), hipw=N['legL'][0], foot=d['foot']*k['p'], L=d['L']*k['j'], shw0=d['shw'], sh0=d['sh'])
+    def _ech(s, ps):
+        """les poses sont écrites pour le corps d'origine : on les ramène aux nouvelles longueurs"""
+        k, d = s.k, s.d; o = dict(ps)
+        for S, sg in (('L', 1), ('R', -1)):
+            t = ps.get('h'+S)
+            if t is not None:
+                if ps.get('w_h'+S): o['h'+S] = (t[0]*k['b'], t[1]*k['b'], t[2]*d['sh']/d['sh0'])
+                else: o['h'+S] = (sg*d['shw']+(t[0]-sg*d['shw0'])*k['b'], t[1]*k['b'], t[2]*k['b'])
+            f = ps.get('f'+S)
+            if f is not None: o['f'+S] = (f[0]*(k['l']+k['g'])/2, f[1]*k['j'], f[2]*k['j'], *f[3:])
+        if 'hipsp' in ps: a = ps['hipsp']; o['hipsp'] = (a[0]*k['l'], a[1]*k['j'], a[2]*k['j'])
+        a = ps.get('chest', (0, 0, 0)); o['chest'] = (a[0]+k['w'], *a[1:]); a = ps.get('head', (0, 0, 0)); o['head'] = (a[0]-k['w']*.8, *a[1:]); return o
     # ---------------- pose
     def solve(s, ps):
         """pose -> rotations locales + positions locales"""
+        if s.k: ps = s._ech(ps)
         W, X = {}, {}   # rotations monde, positions monde
         L, Pp = {}, {}
         d = s.d; g = ps.get; clampv = lambda e, l: [max(-m, min(m, x)) for x, m in zip(e, l)]
@@ -313,13 +425,13 @@ class Char:
                     lo = lo@Raxis(dr, sg*w[2]); return up, lo
                 if two is not None:
                     hr = s.held('R', *s.meta['gripR']); gl = s.held('L', *s.meta['gripL'])
-                    RW, RX = W['handR'], X['handR']; f = lambda v: RX+RW@(np.asarray(v)-s.P('handR'))
+                    RW, RX = W['handR'], X['handR']; mh = s.k['m'] if s.k else 1; f = lambda v: RX+RW@(np.asarray(v)-s.P('handR'))*mh
                     ax = nrm(f(hr.pt((0,0,1)))-f(hr.pt((0,0,0)))); gp = f(hr.pt((0,0,two)))
-                    lg = gl.pt((0,0,0))-s.P('handL'); la = nrm(gl.pt((0,0,1))-gl.pt((0,0,0))); t = gp.copy()
+                    lg = (gl.pt((0,0,0))-s.P('handL'))*mh; la = nrm(gl.pt((0,0,1))-gl.pt((0,0,0))); t = gp.copy()
                     for _ in range(8):
                         up, lo = arm(t); Rr = Rbetween(lo@la, ax*g('twodir',1))@lo; t = gp - Rr@lg
                     put('armL', up); put('foreL', lo); put('handL', Rr); continue
-                t = g('h'+S, (sg*.36,-.1,-.32)); tg = X['chest']+W['chest']@(v3(*t)+v3(0,0,d['sh'])-s.P('chest'))
+                t = g('h'+S, (sg*(d['shw']+.05),-.1,-.32*(s.k or {'b':1})['b'])); tg = X['chest']+W['chest']@(v3(*t)+v3(0,0,d['sh'])-s.P('chest'))
                 if g('w_h'+S): tg = X['root']+W['root']@v3(*t)
                 up, lo = arm(tg); put('arm'+S, up); put('fore'+S, lo)
                 put('hand'+S, lo@M@E3((w[0], 0, 0))@R('y', w[1])@M.T)
@@ -344,6 +456,9 @@ class Char:
         return fr(el-a), fr(e2-el)
     def bake(s, name, dur, f, loop=False, hit=None, stride=None, fps=30):
         """échantillonne f(t in 0..1)->pose, simule les os à inertie"""
+        if NOTES.get(s.name) is None: s.clips[name] = dict(dur=dur, loop=loop, hit=hit, stride=stride); return s
+        s.proportionne()
+        if stride and s.k: stride *= s.k['j']
         n = max(2, int(round(dur*fps))); N = n+1; res = []; sub = 4
         def sample(u): return s.solve(f(u % 1 if loop else min(1, max(0, u))))
         fr = [sample(i/n if not (loop and i == n) else 0) for i in range(N)]
@@ -371,9 +486,9 @@ class Char:
 
     # ---------------- maillage final
     def mesh(s, ao=True, rays=20, ground=True):
-        V, F, C, M, W, T = [], [], [], [], [], []; o = 0; bi = {b:i for i,b in enumerate(s.order)}
+        V, F, C, M, W, T = [], [], [], [], [], []; Zt = []; o = 0; bi = {b:i for i,b in enumerate(s.order)}
         for g, c, m, w, t in s.parts:
-            V.append(g.V); F += [tuple(i+o for i in f) for f in g.F]; o += len(g.V); C.append(c); M.append(np.tile(m,(len(g.V),1))); T += [t]*len(g.V)
+            V.append(g.V); F += [tuple(i+o for i in f) for f in g.F]; o += len(g.V); C.append(c); M.append(np.tile(m,(len(g.V),1))); T += [t]*len(g.V); Zt += [127 if getattr(g, 'sans', False) else 0]*len(g.V)
             for x in w:
                 x = sorted(x, key=lambda a:-a[1])[:2]; x = x+[(x[0][0],0)]*(2-len(x)); tt = x[0][1]+x[1][1]; W.append((bi[x[0][0]], bi[x[1][0]], x[0][1]/tt))
         V = np.vstack(V); C = np.vstack(C); M = np.vstack(M); W = np.array(W); T = np.array(T)
@@ -390,7 +505,7 @@ class Char:
                     if hit[0] is not None: h += 1-(hit[3]/far)**.6*.9
                 A[i] = 1-h/rays
             A = np.clip(A,0,1)**1.15; C = C*(.30+.70*A)[:,None]*np.where(A[:,None]<.6, [[1.05,.96,.97]], [[1,1,1]]); 
-        s.V, s.C, s.M, s.W, s.T, s.me = V, np.clip(C,0,1), M, W, T, me; return s
+        s.Z = np.array(Zt); s.V, s.C, s.M, s.W, s.T, s.me = V, np.clip(C,0,1), M, W, T, me; return s
     def posed(s, clip=None, u=0, pose=None, team='#1f6fe8'):
         """objet Blender dans une pose donnée"""
         if pose is not None: Wm, X, _, _ = s.solve(pose)
@@ -413,7 +528,7 @@ class Char:
         pos = np.round((V-lo)/sc).astype('<u2'); nor = np.round(tw(N)*127).astype('i1'); C = np.clip(np.sqrt(s.C[vi])*255,0,255).round().astype('u1')
         col = np.c_[C, np.where(s.T[vi],0,255).astype('u1')]; mt = np.round(s.M[vi]*255).astype('u1'); w = s.W[vi]
         sk = np.c_[w[:,0], w[:,1], np.round(w[:,2]*255), np.zeros(len(w))].astype('u1')
-        buf = [pos.tobytes()+b'\0'*((-len(pos)*6)%4), np.c_[nor, np.zeros(len(nor),'i1')].astype('i1').tobytes(), col.tobytes(), mt.tobytes()+b'\0'*((-len(mt)*2)%4), sk.tobytes(), (tri.astype('<u4').tobytes() if len(vi)>65535 else tri.astype('<u2').tobytes()+b'\0'*((-tri.size*2)%4))]
+        buf = [pos.tobytes()+b'\0'*((-len(pos)*6)%4), np.c_[nor, s.Z[vi]].astype('i1').tobytes(), col.tobytes(), mt.tobytes()+b'\0'*((-len(mt)*2)%4), sk.tobytes(), (tri.astype('<u4').tobytes() if len(vi)>65535 else tri.astype('<u2').tobytes()+b'\0'*((-tri.size*2)%4))]
         cl = {}
         for n, c in s.clips.items():
             qs = np.array([[m2q(f[2][b]) for b in s.order] for f in c['fr']]); 

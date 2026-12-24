@@ -1,7 +1,12 @@
 """Pièces communes (vêtements, visages) et animations de base des personnages."""
 from kit import *
+import kit
 REG = {}
-def perso(f): REG[f.__name__] = f; return f
+def perso(f):
+    """deux passages : le premier relève la place des yeux et du nez, le second sculpte et anime"""
+    def deux():
+        n = f.__name__; kit.NOTES[n] = None; c = f(); kit.NOTES[c.name] = c.notes; c = f(); return c
+    REG[f.__name__] = deux; return f
 S2 = (('L',1),('R',-1))
 
 def torso(c, prof, col, seg=20, pw=2.3, **k):
@@ -26,30 +31,56 @@ def buttons(c, g, zs, col, x=0, r=.018, bone='chest', **k):
 def belt(c, z, rx, ry, col, buckle='#e8b93a', h=.07, bone='hips', pw=2.3):
     c.add(loft([(z-h/2,rx,ry),(z-h/4,rx+.012,ry+.012),(z+h/4,rx+.012,ry+.012),(z+h/2,rx,ry)], 20, 1, pw), col, bone, .5)
     if buckle: c.add(box(.1,.03,h*1.15,.012).at(0,-ry-.014,z), buckle, bone, .25, 1); c.add(box(.06,.03,h*.6,.008).at(0,-ry-.02,z), col, bone, .6)
+def _rep(c, bone): return c.rep if c.rep and c.rep['bone'] == bone else None
 def brows(c, x, y, z, col, w=.09, t=.022, tilt=12, arch=.02, bone='head'):
+    r = _rep(c, bone)
+    if not r:
+        for _, s in S2:
+            a = rad(tilt); P = [(s*(x-w*cos(a)*.9), y-.012, z-w*sin(a)), (s*x, y-.028, z+arch), (s*(x+w*cos(a)*.9), y+.02, z+w*sin(a)*.6)]
+            c.add(tube(P, [t*.55, t*1.0, t*.16], 6, 6, flat=.7), col, bone, .95)
+        return
+    # sourcil au pinceau : une touche épaisse côté nez, effilée vers la tempe, et quelques poils qui dépassent
+    rng = np.random.default_rng(len(c.name)*7+len(c.parts)); h = r['h']; tl = tilt*.75; t = min(max(t, .014), .034)*r['w']/.25*.92; z0 = r['ez']+h*(.255+.06*r['t']['b'])
     for _, s in S2:
-        a = rad(tilt); P = [(s*(x-w*cos(a)*.9), y-.012, z-w*sin(a)), (s*x, y-.028, z+arch), (s*(x+w*cos(a)*.9), y+.02, z+w*sin(a)*.6)]
-        c.add(tube(P, [t*.75, t*1.15, t*.5], 7, 6), col, bone, .9)
+        dz = s*r['ass']+(.022 if r['t']['bouche'] == 'ruse' and s > 0 else 0); x0, x1 = r['w']*.15, r['w']*.74; k = sin(rad(tl))*(x1-x0)
+        f = lambda u, o=0: (s*(x0+(x1-x0)*u), z0+dz-k*.62+k*1.0*min(1, u*1.35)+arch*1.2*sin(pi*min(1, u*1.1))-max(0, u-.7)*.10*(1 if tl > -4 else 1.6)+o)
+        c.trace([f(0), f(.35), f(.7), f(1)], [t*.62, t*1.05, t*.72, t*.10], col, bone, off=t*.18, n=8, seg=6)
+        for i in range(3): u = .02+.15*i+rng.uniform(0, .06); c.trace([f(u, -t*.5), f(u+.12, t*(1.0+rng.uniform(0, .5)))], [t*.26, t*.05], col, bone, off=t*.35, n=4, seg=4)
 def nose(c, y, z, r, col, l=1., bone='head'):
-    c.add(sph(r, r*l, r*.92, 12, 8).at(0, y, z), col, bone, .55)
-    for _, s in S2: c.add(sph(r*.5, r*.6, r*.48, 8, 6).at(s*r*.72, y+r*.35, z-r*.22), col, bone, .6)
+    if c.notes: c.notes[-1].setdefault('nez', (y, z, r, l))
+    p = _rep(c, bone)
+    if not p:   # sans visage sculpté : un petit nez en coin, de la couleur de la peau
+        c.add(tube([(0, y+r*1.5, z+r*2.0), (0, y+r*.7, z+r*.9), (0, y+r*.1, z)], [r*.35, r*.5, r*.72], 9, 6), c.meta.get('skin', col), bone, .8)
+        for _, s in S2: c.add(sph(r*.4, r*.6, r*.38, 8, 6).at(s*r*.6, y+r*.65, z-r*.12), c.meta.get('skin', col), bone, .8)
+        return
+    e = mix(c.meta.get('skin', '#e8b090'), '#3c1216', .62); s = 1 if len(c.name) % 2 else -1; n, zt, dv = p['nr'], p['zt'], p['dv']
+    c.trace([(dv-n*1.1, zt-n*.30), (dv-n*.55, zt-n*.72), (dv, zt-n*.62), (dv+n*.55, zt-n*.72), (dv+n*1.1, zt-n*.30)], [.0015, .005, .003, .005, .0015], e, bone, n=11)
+    c.trace([(dv*.4+s*n*.40, p['ez']+.02*p['h']), (dv*.7+s*n*.52, (p['ez']+zt)/2), (dv+s*n*.95, zt+n*.45)], [.001, .0042, .0012], e, bone, n=9)
+def _bouche(c, x, col, bone):
+    r = _rep(c, bone)
+    if not r or r.get('b'): return
+    r['b'] = 1; w, z, b, ti = r['bw'], r['bz'], r['bc'], r['bt']; e = mix(c.meta.get('skin', '#e8b090'), '#2e0c12', .80); u = [-1, -.55, -.12, .12, .55, 1]
+    c.trace([(x+w*a, z+b*abs(a)**1.7+ti*a-(.004 if abs(a) < .2 else 0)) for a in u], [.0025, .0065, .0055, .0055, .0065, .0025], e, bone, n=13)
+    for _, s in S2: c.trace([(x+s*w*1.02, z+b+ti*s+.008), (x+s*w*1.10, z+b+ti*s-.004), (x+s*w*1.04, z+b+ti*s-.016)], [.001, .0035, .001], e, bone, n=5)
+    c.trace([(x-w*.42, z-.030*r['h']/.25), (x, z-.038*r['h']/.25), (x+w*.42, z-.030*r['h']/.25)], [.001, .0045, .001], mix(e, c.meta.get('skin', '#e8b090'), .45), bone, n=6)
 def smile(c, x, z, w, h, teeth=True, bone='head', open_=1., tilt=0):
-    """bouche ouverte plaquée sur le visage"""
-    top = [(w*t, h*.18*(abs(t)**2)*2+tilt*t) for t in np.linspace(-1,1,9)]; bot = [(w*t, -h*open_*(1-abs(t)**2.2)+h*.36*abs(t)**2+tilt*t) for t in np.linspace(1,-1,9)[1:-1]]
-    c.decal(c.skin, (top+bot)[::-1], x, z, '#4a1216', bone, .004)
-    if teeth: c.decal(c.skin, ([(a*.86, b-h*.06) for a, b in top]+[(a*.84, b-h*.36) for a, b in top[::-1]])[::-1], x, z, '#fffaf0', bone, .011, 1, rough=.25)
-    c.decal(c.skin, [(w*.45*sin(a), -h*open_*.72+h*.22*cos(a)) for a in np.linspace(0,2*pi,10)[:-1]], x, z, '#d9565c', bone, .011, 2)
+    if _rep(c, bone) or (c.rep is None and c.notes): return _bouche(c, x*.4, None, bone)
+    b = c.bvh(c.skin)   # gueules des bêtes : un simple trait
+    c.trace([(x+w*t, z-h*.45+h*.9*abs(t)**1.8+tilt*t) for t in (-1, -.5, 0, .5, 1)], [w*.02, w*.09, w*.07, w*.09, w*.02], '#2a1014', bone, n=9)
 def lipline(c, x, z, w, bend, col='#7a3028', t=.011, bone='head'):
+    if _rep(c, bone) or (c.rep is None and c.notes): return _bouche(c, x*.4, col, bone)
     b = c.bvh(c.skin); P = []
     for u in np.linspace(-1,1,7): h = b.ray_cast(Vector((x+w*u,-5,z+bend*u*u)), Vector((0,1,0))); P.append(h[0][:])
     c.add(tube(P, [t*.5,t,t,t*.5], 6), col, bone, .8)
 def mustache(c, y, z, col, w=.15, t=.04, curl=.05, bone='head', droop=.03):
+    r = _rep(c, bone)
+    if r:   # mèches au pinceau, du nez vers les pointes
+        z = r['zt']-r['nr']*.95; b = c.bvh(c.skin); hh = b.ray_cast(Vector((r['dv'], -5, z)), Vector((0, 1, 0))); y = (hh[0].y if hh[0] else y)-t*.10; w = w*.86; t = t*.80
     for _, s in S2:
-        P = [(s*.008,y,z), (s*w*.5,y-.012,z-droop), (s*w*.95,y+.03,z-droop*.4), (s*w*1.12,y+.05,z+curl)]
-        c.add(tube(P, [t*.85,t,t*.6,t*.16], 8, 9), col, bone, .85)
-        for k in (.35,.62): c.add(tube([(s*.02,y-t*.86,z-.004),(s*w*.5,y-.012-t*k*1.2,z-droop-t*(k-.55)*1.4),(s*w*.9,y+.03-t*.45,z-droop*.4)], [t*.08,t*.16,t*.05], 5, 6), mix(col,'#ffffff',.18), bone, .9)
-def cheeks(c, x, z, r, col='#ff6b5a', bone='head'):
-    for _, s in S2: c.decal(c.skin, circ(r,12,r*.75), s*x, z, mix(c.meta.get('skin','#f0b893'), col, .38), bone, .003, 2)
+        for i, (a, e) in enumerate(((0, 1.), (.55, .86), (-.55, .92), (1.05, .62), (-1.0, .66))):
+            zz = z+t*.42*a; P = [(s*.006+(r['dv'] if r else 0), y-t*.25*(1-abs(a)*.5), zz), (s*w*.45*e, y-t*.42*(1-abs(a)*.4)+.006, zz-droop*(1-.25*a)), (s*w*.92*e, y+.045*e, zz-droop*.35+curl*.25*(1+.4*a)), (s*w*1.12*e, y+.075*e, zz+curl*(.95+.35*a))]
+            c.add(tube(P, [t*.42, t*.50, t*.30, t*.05], 6, 8), col if i % 2 == 0 else mix(col, '#ffffff' if lin(col).max() < .5 else '#000000', .10), bone, .9)
+def cheeks(c, x, z, r, col='#ff6b5a', bone='head'): return   # le rose est peint dans la peau
 def blob(c, pts, r, col, bone, **k):
     for p in pts: c.add(sph(r*(p[3] if len(p) > 3 else 1), seg=9, ring=6).at(p[0],p[1],p[2]), col, bone, .9, **k)
 def pants(c, col, r=(.115,.1,.085,.085), hiprx=.2, hipry=.155, cuffs=None, seg=10, top=.09, **k):

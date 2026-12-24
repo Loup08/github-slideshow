@@ -106,13 +106,13 @@ def scaphandrier():
     # fusil-harpon : poignée pistolet, canon vers l'avant (-Y local)
     c.add(f(tube([(0,0,-.09),(0,0,.08)],g_,8)),'#4a3020','handR',.6); c.add(f(tube([(0,.22,.11),(0,-.50,.11)],.042,10)),'#6d7482','handR',.3,.9); c.add(f(tube([(0,.24,.11),(0,.44,.05)],[.04,.065],9)),'#7a4a2a','handR',.6); [c.add(f(torus(.05,.013,12,5).rot('x',90).at(0,y,.11)),la,'handR',.25,.95) for y in (-.48,-.25,0,.2)]; c.add(f(cyl(.055,.18,.02,12).at(0,-.10,.03)),'#ffffff','handR',.3,team=True)
     c.add(f(tube([(0,-.45,.11),(0,-.72,.11)],.014,6)),'#cfd6e0','handR',.2,.95); c.add(f(cone(.045,.14,8).rot('x',90).at(0,-.78,.11)),'#cfd6e0','handR',.15,.95); [c.add(f(tube([(0,-.76,.11),(s*.05,-.69,.11)],[.012,.003],5)),'#cfd6e0','handR',.15,.95) for s in (1,-1)]; c.meta['muzzle']=['handR',*map(float,f.pt((0,-.6,.11)))]
-    z=1.42; c.add(sph(.30,.30,.30,26,17).at(0,0,z),cu,'head',.26,.95); c.d['headz']=z
+    z=1.42; c.add(sph(.30,.30,.30,26,17).fn(lambda x,y,w_:(x,max(y,-.215),w_)).at(0,0,z),cu,'head',.26,.95); c.add(cyl(.168,.02,.004,20).rot('x',90).at(0,-.216,z+.01),'#2a1a16','head',.9); c.d['headz']=z
     def port(ax,ang,r,d_): 
         g=lambda x:x.rot('x',90).at(0,-d_,0).rot('z',ang).at(0,0,z+.01); c.add(g(torus(r,.032,22,8)),la,'head',.25,.95); [c.add(g(cyl(.014,.03,.004,7).at((r+.002)*cos(a),(r+.002)*sin(a),.026)),cu,'head',.3,.9) for a in np.linspace(0,2*pi,9)[:-1]]
         if ang: c.add(g(sph(r,r,.03,16,5,0,90)),'#7fc4d8','head',.06,.2); [c.add(g(tube([(x,-r,.035),(x,r,.035)],.009,5)),la,'head',.25,.95) for x in (-.03,.03)]
     port(0,0,.165,.255); port(0,92,.095,.29); port(0,-92,.095,.29)
     # visage au fond du hublot
-    c.skin=sph(.168,.09,.168,18,12).at(0,-.205,z+.01); c.meta['skin']='#eab08c'; c.add(c.skin,'#eab08c','head'); c.eyes(.062,-.262,z+.04,.045,'#3a7ab0','#eab08c',34); nose(c,-.31,z-.015,.032,'#e07a5c'); mustache(c,-.292,z-.055,'#e0a030',.09,.024,.03); brows(c,.062,-.285,z+.10,'#e0a030',.04,.013,8)
+    c.meta['skin']='#e2a27c'; c.head(.128,.105,.135,z+.005,'#e2a27c',.95,y=-.185); c.eyes(.05,-.262,z+.03,.036,'#3a7ab0','#e2a27c',34); nose(c,-.31,z-.02,.028,'#e07a5c'); mustache(c,-.292,z-.055,'#e0a030',.09,.024,.03); brows(c,.05,-.285,z+.08,'#c98a20',.04,.02,8)
     c.add(torus(.245,.034,26,8).at(0,0,1.175),la,'head',.25,.95); c.add(cyl(.05,.10,.02,12).at(0,.0,z+.32),la,'head',.25,.95)
     # bouteille et tuyau
     c.add(cyl(.12,.42,.09,16).at(0,.33,.86),'#ffffff','chest',.3,team=True); c.add(torus(.125,.016,18,6).at(0,.33,.95),la,'chest',.25,.95); c.add(torus(.125,.016,18,6).at(0,.33,.75),la,'chest',.25,.95); c.add(tube([(0,.33,1.08),(.06,.42,1.25),(.03,.40,1.45),(0,.27,1.55)],.028,8,12),'#33363f','chest',.7)

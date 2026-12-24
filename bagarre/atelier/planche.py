@@ -2,7 +2,7 @@
 import sys; from kit import *; import kit, glob, importlib; from base import REG
 for m in sorted(glob.glob('persos*.py')): importlib.import_module(m[:-3])
 out, names = sys.argv[1], sys.argv[2:]; reset(); X = 0
-P = [('idle',0,-30),('idle',.22,150),('walk',.1,-60),('walk',.35,-20),('attack',.28,-40),('attack','hit',-40),('attack','hit',35),('dead',.6,-60),('win',.12,0)]
+P = [('idle',0,-25),('idle',.22,150),('walk',.1,-60),('attack',.28,-40),('attack','hit',-30),('dead',1,-60)]
 W = len(P)
 for r, n in enumerate(names):
     c = REG[n](); c.mesh(ao=False); H = max(1.6, np.ptp(c.V[:,2]))
