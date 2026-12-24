@@ -74,7 +74,7 @@ function frame(){root.innerHTML=`
   <header class=cz-top><button class=cz-back id=cz-back data-z=back>‹ <span id=cz-backt>Blackjack</span></button><h2 id=cz-h>Salon privé</h2>
     <div class=cz-bank><small>Capital</small><b id=cz-bank></b><button class=cz-rl id=cz-reload data-z=reload hidden>Recharger</button></div></header>
   <main class=cz-main id=cz-main></main><div class=cz-toast id=cz-toast role=status aria-live=polite></div>`;
-  upd();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1)loadJs('visite.js').then(()=>root&&window.Visite.portes(root)).catch(()=>{})}
+  upd();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=1){if(!p3veut())loadJs('visite.js').then(()=>root&&window.Visite.portes(root)).catch(()=>{})}}
 
 const SHARED={roulette:'rou',boule:'bou',baccarat:'bac'};
 // ---------- la visite (visite.js, chargée à la demande) ; la liste reste en secours
@@ -86,8 +86,33 @@ const s3able=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&sp()>=
 let s3bad=false;
 function lobby(){root.dataset.g='';if(stop){stop();stop=null}H={};gid='';ctx=null;if(A.mp)A.mp.enter('salon');$('cz-h').textContent='Salon privé';$('cz-backt').textContent='Blackjack';
   const m=$('cz-main');
+  if(p3veut())return lobbyP3(m);
   if(!s3bad&&s3able()&&s3pref()!=='list')return lobby3d(m);
   lobbyList(m)}
+// ---------- la promenade 3D (dossier casino3d) : une page à part, gardée en pause pendant les parties
+const P3D=/\/blackjack\/(index\.html)?$/.test(location.pathname)?'../casino3d/':'casino3d/';
+let p3=null,p3bad=false,p3ou=null;
+function p3able(){if(p3bad||!s3able()||(navigator.connection&&navigator.connection.saveData))return false;if(p3able.gl===undefined){try{const c=document.createElement('canvas').getContext('webgl2');p3able.gl=!!c;const x=c&&c.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){p3able.gl=false}}return p3able.gl}
+const p3veut=()=>p3able()&&s3pref()!=='list';
+const p3dit=(ordre,plus)=>{try{p3&&p3.f.contentWindow.postMessage({ordre,...plus},'*')}catch(e){}};
+function p3fin(){if(!p3)return;clearTimeout(p3.t);removeEventListener('message',p3recoit);p3.f.remove();p3=null}
+function p3echoue(){p3bad=true;const la=gid==='';p3fin();if(root&&la)lobby()}
+function p3recoit(e){if(!p3||e.source!==p3.f.contentWindow||!e.data)return;const m=e.data;
+  if(m.promenade==='vivante')clearTimeout(p3.t);
+  else if(m.promenade==='ecoute'){if(p3ou)p3dit('place',{ou:p3ou})}
+  else if(m.promenade==='prete'){p3.prete=true;p3.vu='';if(gid!==''||s3pref()==='list')p3dit('pause')}
+  else if(m.promenade==='panne')p3echoue();
+  else if(m.promenade==='perdue'){const la=gid==='';p3fin();if(la){p3bad=true;lobby()}}
+  else if(gid!==''||!root)return;
+  else if(m.promenade==='jeu'){if(!GAMES[m.jeu])return;if(Array.isArray(m.ou)&&m.ou.length===4&&m.ou.every(Number.isFinite))p3ou=m.ou;go(m.jeu)}
+  else if(m.promenade==='liste'){s3set('list');lobby()}
+  else if(m.promenade==='retour')close()}
+function p3infos(){const MP=A&&A.mp;if(!p3||!p3.prete)return;const o={};for(const k of Object.keys(GAMES)){o[k]='';if(!MP||k==='bj')continue;if(SHARED[k]){const n=MP.here(SHARED[k]).length;if(n)o[k]=`Avec tes potes · ${n} à la table`}else if(MP.others){const n=MP.others().filter(x=>x.cg===k).map(x=>x.name);if(n.length)o[k]=`${n.join(', ')} ${n.length>1?'y jouent':'y joue'}`}}
+  const s=JSON.stringify(o);if(s!==p3.vu){p3.vu=s;p3dit('infos',{infos:o})}}
+function lobbyP3(m){s3gen++;m.className='cz-main p3mode';m.innerHTML='';m.scrollTop=0;svPut(null);
+  if(!p3){const f=document.createElement('iframe');f.className='p3-f';f.title='Le casino en 3D';f.allow='autoplay';p3={f,prete:false,vu:''};addEventListener('message',p3recoit);p3.t=setTimeout(p3echoue,15000);f.src=P3D+'index.html#salon';root.insertBefore(f,root.firstChild)}
+  root.classList.add('p3on');p3dit('reprend');setTimeout(()=>p3&&gid===''&&p3.f.focus({preventScroll:true}),80);p3infos();const iv=setInterval(p3infos,1000);
+  stop=()=>{clearInterval(iv);if(root)root.classList.remove('p3on');if(p3)p3.prete?p3dit('pause'):p3fin()}}
 function lobbyTag(k){const MP=A.mp;if(!MP||k==='bj')return'';if(k==='billard')return'<i class=lb-mp>En ligne avec tes potes ou sur ce téléphone</i><i class=lb-who data-k=billard></i>';if(PKG[k])return'<i class=lb-solo>Chacun sa machine · tu vois celle des potes</i><i class=lb-who data-k='+k+'></i>';if(!SHARED[k])return'<i class=lb-solo>Chacun de son côté</i>';const n=MP.here(SHARED[k]).length;return`<i class=lb-mp>Avec tes potes${n?` · ${n} à la table`:''}</i>`}
 function lobbyStat(k){const D=A.data(),net=D.net||{},nb=D.n||{};return nb[k]?`<em class="${net[k]>0?'pos':net[k]<0?'neg':''}">${nb[k]} coup${nb[k]>1?'s':''} · ${net[k]>0?'+':''}${eur(net[k])}</em>`:''}
 function lobbyWho(m){const MP=A.mp;if(!MP||!MP.others)return null;const who=()=>{const L=MP.others();m.querySelectorAll('.lb-who').forEach(el=>{const n=L.filter(o=>o.cg===el.dataset.k).map(o=>o.name);el.textContent=n.length?`${n.join(', ')} ${n.length>1?'y jouent':'y joue'}`:''})};who();const iv=setInterval(who,1000);return{who,stop:()=>clearInterval(iv)}}
@@ -149,7 +174,7 @@ function open(api){if(root)return;A=api;css();root=document.createElement('div')
   root.addEventListener('click',onClick);root.addEventListener('contextmenu',onCtx);addEventListener('keydown',onKey,true);
   frame();lobby();setTimeout(()=>$('cz-back')&&$('cz-back').focus({preventScroll:true}),50)}
 function forceClose(){if(!root)return;busy=false;close()}
-function close(){if(!root||busy)return;if(stop){stop();stop=null}root.remove();root=null;H={};gid='';document.documentElement.classList.remove('cz-lock');removeEventListener('keydown',onKey,true);A.close()}
+function close(){if(!root||busy)return;if(stop){stop();stop=null}p3fin();root.remove();root=null;H={};gid='';document.documentElement.classList.remove('cz-lock');removeEventListener('keydown',onKey,true);A.close()}
 
 // =====================================================================
 // ROULETTE FRANÇAISE
@@ -940,6 +965,7 @@ ${[1,2,3,4,5,6,7,8,9].map((n,i)=>`.art-bo .b${n}{transform:rotate(${i*40}deg) tr
 .pk-cards{--cw:34px;display:flex;gap:3px;justify-content:center}.pk-cards .cz-cd.held{transform:translateY(-4px)}.pk-cards .cz-cd.held .cz-f{box-shadow:0 0 0 2px #ffd84a}
 .pk-hand{display:grid;justify-items:center;gap:2px}.pk-hand small{font-size:11px;color:var(--mut)}
 .pk-bi{width:100%;max-width:260px;height:auto;border-radius:8px}
+.cz>.p3-f{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:1;visibility:hidden;background:#07090f}.cz.p3on>.p3-f{visibility:visible}.cz.p3on>.cz-main{pointer-events:none}
 .cz-main.s3mode{padding:0;overflow:hidden;display:block;touch-action:none}
 .s3-cv{position:absolute;inset:0}.s3-cv canvas{display:block;width:100%;height:100%}
 .s3-load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--mut);font-size:14px;letter-spacing:.08em}

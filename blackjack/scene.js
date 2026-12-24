@@ -27,9 +27,12 @@ const bmp=b=>window.createImageBitmap?createImageBitmap(b):new Promise((ok,ko)=>
 async function charge(n){const c=G.clips[n],r=await fetch(D+n+'.bin');if(!r.ok)throw Error(n);const b=await r.blob();
   clips[n]={n:c.n,f:c.f.map(f=>({b:b.slice(f.o,f.o+f.l,'image/webp'),x:f.x,y:f.y,w:f.w,h:f.h,m:f.ml?b.slice(f.mo,f.mo+f.ml,'image/webp'):null,mb:f.m}))}}
 const cache=new Map();
+// une image fermée ne doit plus jamais être dessinée ; celle qui est à l'écran reste ouverte
+function ferme(q){if(q===(vu&&vu.e)||q===(prev&&prev.e))return;const{a,m}=q;q.a=null;q.m=null;q.f0=1;a&&a.close&&a.close();m&&m.close&&m.close()}
+const couvert=()=>document.documentElement.classList.contains('cz-lock');
 function img(n,i){const k=n+i,c=clips[n];let e=cache.get(k);if(!e){const f=c.f[i];e={f,a:null,m:null};cache.set(k,e);
-    bmp(f.b).then(x=>e.a=x);if(f.m)bmp(f.m).then(x=>e.m=x);else e.m=false;
-    if(cache.size>40){const o=cache.keys().next().value,q=cache.get(o);cache.delete(o);q.a&&q.a.close&&q.a.close();q.m&&q.m.close&&q.m.close()}}
+    bmp(f.b).then(x=>{e.f0?x.close&&x.close():e.a=x});if(f.m)bmp(f.m).then(x=>{e.f0?x.close&&x.close():e.m=x});else e.m=false;
+    if(cache.size>40){const o=cache.keys().next().value,q=cache.get(o);cache.delete(o);ferme(q)}}
   else{cache.delete(k);cache.set(k,e)}return e}
 let cur={n:'repos',t:0},prev=null,prevK=0,vu=null;
 function avance(n,i,boucle){const c=clips[n];if(!c)return;for(let j=0;j<7;j++){const q=i+j;if(q<c.n)img(n,q);else if(boucle)img(n,q%c.n)}}
@@ -128,6 +131,7 @@ function boucle(t){raf=requestAnimationFrame(boucle);const dt=Math.min(100,t-las
     if(o&&o.lache&&!c.fait&&c.t>=k.n*(o.a??G.t_l)){c.fait=1;o.lache()}
     if(c.t>=k.n){if(c.n==='repos')c.t%=k.n;else{c.t=k.n-.01;if(c.ok){const f=c.ok;c.ok=null;f()}else if(c.libre&&!pomp){prev=vu;prevK=1;cur={n:'repos',t:0}}}}
     if(Math.floor(cur.t)!==i0||cur!==c)sale=true}
+  if(couvert()){if(cache.size){for(const q of cache.values())ferme(q);cache.clear()}sale=true;return}   // le salon est par-dessus : rien à dessiner, mémoire rendue
   if(sale||vu===null||(k&&vu.k!==cur.n+Math.floor(cur.t))){sale=false;dessine()}}
 
 /* ---------- bruits (synthétisés) */
