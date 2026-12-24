@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { graine, matiere, U, serre, mel, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B, OMBREURS as OMB } from './commun.js';
 import { hauteur, dens, sol0, etatSol, NX, X0, VX } from './terrain.js';
 import OCC from './occlusion.js';
+import { PORTE } from './murs.js';
 import ARBRES from './arbres.js';
 import MONDE from './monde.js';
 
@@ -87,21 +88,22 @@ function bazar(M, w, d, y) { // vie de quartier : tonneaux, caisses, rideau d'en
   for (const s of [-1, 1]) for (let i = -1; i < 2; i++) M.quad([i * 1.02 - .48, y + 2.0, s * (d / 2 + .46)], [i * 1.02 + .48, y + 2.0, s * (d / 2 + .46)], [i * 1.02 + .48, y + 3.05, s * (d / 2 + .40)], [i * 1.02 - .48, y + 3.05, s * (d / 2 + .40)], LAQUE, 1);
   for (const s of [-1, 1]) M.boite(0, y + 3.05, s * (d / 2 + .42), 3.5, .1, .1, BOIS);
 }
-function balustrade(M, w, d, y, c = LAQUE) {
-  for (const s of [-1, 1]) { M.boite(0, y + .95, s * d / 2, w, .13, .16, c); M.boite(0, y + .5, s * d / 2, w, .09, .1, c); M.boite(s * w / 2, y + .95, 0, .16, .13, d, c); M.boite(s * w / 2, y + .5, 0, .1, .09, d, c);
-    for (let i = 0, n = Math.round(w / 2.2); i <= n; i++) M.boite(-w / 2 + i * w / n, y, s * d / 2, .15, 1.15, .15, c, 'xXzZ'); }
+function balustrade(M, w, d, y, c = LAQUE, porte = 0) { // porte : passage au milieu de la façade, sans changer le nombre de sommets
+  const g = porte ? PORTE(w) : 0, l = w / 2 - g;
+  for (const s of [-1, 1]) { if (porte && s > 0) { M.boite(-g - l / 2, y + .95, d / 2, l, .13, .16, c); M.boite(g + l / 2, y + .95, d / 2, l, .13, .16, c); } else { M.boite(0, y + .95, s * d / 2, w, .13, .16, c); M.boite(0, y + .5, s * d / 2, w, .09, .1, c); } M.boite(s * w / 2, y + .95, 0, .16, .13, d, c); M.boite(s * w / 2, y + .5, 0, .1, .09, d, c);
+    for (let i = 0, n = Math.round(w / 2.2); i <= n; i++) { let x = -w / 2 + i * w / n; if (porte && s > 0 && Math.abs(x) < g - .01) x = x < -.01 ? -g : g; M.boite(x, y, s * d / 2, .15, 1.15, .15, c, 'xXzZ'); } }
 }
 function socle(M, w, d, y) { // ponton sur pilotis
   M.boite(0, y - .4, 0, w, .4, d, BOIS); for (let i = 0, n = Math.max(1, Math.round(w / 5)); i <= n; i++) for (const s of [-1, 1]) M.boite(-w / 2 + .5 + i * (w - 1) / n, -6, s * (d / 2 - .5), .5, y + 5.7, .5, BOIS, 'xXzZ');
 }
 export const PIECES = {
-  maison(fin) { const M = new Modele(fin); socle(M, 14, 12, 2.4); balustrade(M, 13.4, 11.4, 2.4, BOIS); corps(M, 10, 8, 2.4, 4); bazar(M, 10, 8, 2.4); M.toit(0, 6.1, 0, 14, 12, 7, 0, 4.4, 1); return M; },
-  auberge(fin) { const M = new Modele(fin); socle(M, 18, 14, 2.4); balustrade(M, 17.4, 13.4, 2.4); corps(M, 14, 10, 2.4, 4.2); bazar(M, 14, 10, 2.4); M.toit(0, 6.3, 0, 18.5, 14.5, 12.4, 8.4, 2, 1.1); balustrade(M, 13, 9, 8.1); corps(M, 11, 7, 8, 3.8); M.toit(0, 11.5, 0, 15.5, 11.5, 7.5, 0, 4.4, 1.2); return M; },
+  maison(fin) { const M = new Modele(fin); socle(M, 14, 12, 2.4); balustrade(M, 13.4, 11.4, 2.4, BOIS, 1); corps(M, 10, 8, 2.4, 4); bazar(M, 10, 8, 2.4); M.toit(0, 6.1, 0, 14, 12, 7, 0, 4.4, 1); return M; },
+  auberge(fin) { const M = new Modele(fin); socle(M, 18, 14, 2.4); balustrade(M, 17.4, 13.4, 2.4, LAQUE, 1); corps(M, 14, 10, 2.4, 4.2); bazar(M, 14, 10, 2.4); M.toit(0, 6.3, 0, 18.5, 14.5, 12.4, 8.4, 2, 1.1); balustrade(M, 13, 9, 8.1); corps(M, 11, 7, 8, 3.8); M.toit(0, 11.5, 0, 15.5, 11.5, 7.5, 0, 4.4, 1.2); return M; },
   tourelle(fin) { const M = new Modele(fin); socle(M, 11, 11, 2.4); corps(M, 8, 8, 2.4, 4); bazar(M, 8, 8, 2.4); M.toit(0, 6.1, 0, 12, 12, 7, 7, 1.8, 1); corps(M, 6.6, 6.6, 7.6, 3.8); M.toit(0, 11.1, 0, 10.6, 10.6, 5.6, 5.6, 1.8, 1); corps(M, 5.2, 5.2, 12.6, 3.6); M.toit(0, 15.9, 0, 9.4, 9.4, .4, .4, 4.2, 1.1); M.tour(0, 20, 0, [[.3, 0], [.5, .5], [.12, 1.1], [.05, 2.6]], LAITON, 6); return M; },
-  pagode(fin) { const M = new Modele(fin); M.boite(0, -5, 0, 27, 7, 27, PIERRE); M.boite(0, 2, 0, 23, 1.2, 23, PIERRE); balustrade(M, 22, 22, 3.2); let y = 3.2, w = 15;
+  pagode(fin) { const M = new Modele(fin); M.boite(0, -5, 0, 27, 7, 27, PIERRE); M.boite(0, 2, 0, 23, 1.2, 23, PIERRE); balustrade(M, 22, 22, 3.2, LAQUE, 1); let y = 3.2, w = 15;
     for (let i = 0; i < 5; i++) { corps(M, w, w, y, 5.2, 2); M.toit(0, y + 4.9, 0, w + 8.5, w + 8.5, i < 4 ? w - 1.5 : .5, i < 4 ? w - 1.5 : .5, i < 4 ? 2.7 : 6, 1.7); if (i < 4) balustrade(M, w - .3, w - .3, y + 7.4); y += 7.4; w -= 1.7; }
     M.tour(0, y + 3, 0, [[.55, 0], [.45, 2], [1.1, 2.3], [.3, 2.7], [.95, 3.2], [.28, 3.6], [.8, 4.2], [.25, 4.6], [.65, 5.2], [.2, 5.6], [.5, 6.2], [.15, 6.6], [.08, 10]], LAITON, 10); return M; },
-  temple(fin) { const M = new Modele(fin); M.boite(0, -9, 0, 30, 11, 22, PIERRE); for (let i = 0; i < 5; i++) M.boite(0, -3 + i, 13.4 - i * 1.1, 9, 1, 2.2, PIERRE); balustrade(M, 28, 20, 2); corps(M, 21, 13, 2, 6, 2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) M.tour(-11.5 + i * 4.6, 2, s * 8, [[.42, 0], [.42, 6]], LAQUE, 8); M.toit(0, 7.8, 0, 31, 23, 19, 10, 3.2, 1.9); M.boite(0, 10.4, 0, 17, 2.2, 8, CREPI, 'xXzZ'); M.toit(0, 12, 0, 23.5, 15, 13, 0, 6.2, 1.7); return M; },
+  temple(fin) { const M = new Modele(fin); M.boite(0, -9, 0, 30, 11, 22, PIERRE); for (let i = 0; i < 5; i++) M.boite(0, -3 + i, 13.4 - i * 1.1, 9, 1, 2.2, PIERRE); balustrade(M, 28, 20, 2, LAQUE, 1); corps(M, 21, 13, 2, 6, 2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) M.tour(-11.5 + i * 4.6, 2, s * 8, [[.42, 0], [.42, 6]], LAQUE, 8); M.toit(0, 7.8, 0, 31, 23, 19, 10, 3.2, 1.9); M.boite(0, 10.4, 0, 17, 2.2, 8, CREPI, 'xXzZ'); M.toit(0, 12, 0, 23.5, 15, 13, 0, 6.2, 1.7); return M; },
   torii(fin) { const M = new Modele(fin); for (const s of [-1, 1]) { M.tour(s * 13, -8, 0, [[2.1, 0], [2.1, 9.5]], PIERRE, 14); M.tour(s * 13, 1.5, 0, [[1.55, 0], [1.25, 25]], LAQUE, 16); M.tour(s * 13, 1.5, 0, [[1.75, 0], [1.75, 1.6], [1.5, 1.8]], TUILE, 16); }
     M.boite(0, 18.5, 0, 33, 2, 1.3, LAQUE); M.boite(0, 20.5, 0, 2.6, 4.6, .9, LAITON); const c = i => [i * 21, 25.2 + Math.pow(Math.abs(i), 3) * 2.6, 0];
     for (let i = -6; i < 6; i++) { const a = c(i / 6), b = c((i + 1) / 6); M.poutre(a, b, 2.3, LAQUE); a[1] += 1.7; b[1] += 1.7; M.poutre(a, b, 2.9, TUILE); }
@@ -226,7 +228,7 @@ class Lot { // une pièce : version détaillée de près, simple au loin
   maj(cam) { const n = [0, 0], loin = this.t === 'toro' ? 260 : 620; for (const b of batis) { if (b.t !== this.t || b.mort) continue; const e = Math.hypot(b.x - cam.x, b.y - cam.y, b.z - cam.z), f = e < 62 ? 0 : 1; if (e > loin) continue; if (n[f] >= this.cap) continue; O.position.set(b.x, b.y, b.z); O.rotation.set(0, b.ry, 0); O.scale.setScalar(b.s); O.updateMatrix(); this.m[f].setMatrixAt(n[f], O.matrix); this.m[f].userData.v.setXYZW(n[f]++, b.a, b.b, b.pousse, b.brule || 0); }
     this.m.forEach((m, f) => { m.count = n[f]; m.visible = n[f] > 0; m.instanceMatrix.needsUpdate = m.userData.v.needsUpdate = true; }); }
 }
-export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.length >= 900) return null; const b = { t, x, y, z, ry, s, a: Math.random(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'pagode' || t === 'temple' ? 400 : 120, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
+export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.length >= 900) return null; const b = { t, x, y, z, ry, s, a: Math.random(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'pagode' || t === 'temple' ? 520 : 300, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
 const eclats = {}; // la pièce brisée en morceaux, poutre par poutre
 function briser(t) { if (eclats[t]) return eclats[t]; const g = lots[t].g0, P = g.attributes.position.array, I = g.index.array, n = P.length / 3, p = Int32Array.from({ length: n }, (_, i) => i), rac = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const a = rac(I[i]); p[rac(I[i + 1])] = a; p[rac(I[i + 2])] = a; }
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[i * 3 + c]); hi[c] = Math.max(hi[c], P[i * 3 + c]); } lo[1] = Math.max(lo[1], -1);

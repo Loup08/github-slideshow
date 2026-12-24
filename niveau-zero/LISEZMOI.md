@@ -14,7 +14,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 ## Fichiers
 - `js/terrain.js` : le monde en voxels, creusé, coupé, arraché et retriangulé en direct. `js/ciel.js` : ciel, nuages, mer, lave.
-- `js/decor.js` : maisons, arbres, herbe, gravats. `js/troupe.js` + `js/creatures.js` : créatures et animations.
+- `js/decor.js` : maisons, arbres, herbe, gravats. `js/murs.js` : murs, planchers et toits solides. `js/troupe.js` + `js/creatures.js` : créatures et animations.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
 - `js/pouvoirs.js` : les 200 pouvoirs. `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.
 - `js/recits.js` : textes. `js/missions.js` : moteur des missions. `js/journal.js` : dialogues, suivi, carte.
