@@ -11,6 +11,6 @@ v1, v2 = veine(11, .035, 1.), veine(12, .012, .8); n = bruit(3, 6, 20) * .5 + .5
 Image.fromarray((np.clip(im, 0, 1) ** (1 / 2.2) * 255).astype('u1')).save(os.path.join(B, 'marbre.webp'), quality=88)
 if os.path.exists(os.path.join(A, 'sol.npy')):
     E = np.load(os.path.join(A, 'sol.npy')); ex = float(np.percentile(E, 99.9)); E = cv2.GaussianBlur(E, (0, 0), .8); Image.fromarray((np.sqrt(np.clip(E / ex, 0, 1)) * 255).astype('u1')).save(os.path.join(B, 'sol.png')); open(os.path.join(B, 'sol.json'), 'w').write('{"ex":%.4f}' % ex); print('sol', E.shape, ex)
-for k in ('salle', 'fond', 'entree'):   # reflets : 8 bits, racine carrée, plafond 24
+for k in ('salle',):   # reflets : 8 bits, racine carrée, plafond 24
     p = os.path.join(A, f'env_{k}.hdr')
     if os.path.exists(p): e = cv2.imread(p, -1)[..., ::-1]; e = cv2.resize(e, (1024, 512), interpolation=cv2.INTER_AREA); Image.fromarray((np.sqrt(np.clip(e / 24, 0, 1)) * 255 + .5).astype('u1')).save(os.path.join(B, f'env_{k}.webp'), quality=96); print(k, e.mean((0, 1)), e.max())

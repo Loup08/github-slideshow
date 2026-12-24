@@ -4,6 +4,8 @@ const D = 'd/', b8 = 255;
 export const U = { temps: { value: 0 }, brume: { value: new T.Vector4(.030, .075, .105, .62) }, reflet: { value: 0 } };
 export const suivi = { fait: 0, total: 1, dit: () => {} };
 async function octets(nom) { const r = await fetch(D + nom); if (!r.ok) throw Error(nom); if (!r.body?.getReader) { const b = await r.arrayBuffer(); suivi.fait += b.byteLength; suivi.dit(); return b } const l = r.body.getReader(), P = []; let n = 0; for (;;) { const { done, value } = await l.read(); if (done) break; P.push(value); n += value.length; suivi.fait += value.length; suivi.dit() } const u = new Uint8Array(n); n = 0; for (const p of P) { u.set(p, n); n += p.length } return u.buffer; }
+// image lue par fetch puis relue depuis la mémoire : marche aussi dans un cadre isolé, et la barre compte les vrais octets
+export const img = async n => { const u = URL.createObjectURL(new Blob([await octets(n)], { type: n.endsWith('png') ? 'image/png' : 'image/webp' })); try { const t = await new T.TextureLoader().loadAsync(u); t.colorSpace = T.NoColorSpace; return t } finally { URL.revokeObjectURL(u) } };
 export const fiche = async n => (await fetch(D + n + '.json')).json();
 export async function forme(nom) { // -> géométrie prête, unités du monde de Blender
   const [i, b] = await Promise.all([fiche(nom), octets(nom + '.bin')]); const n = i.n, g = new T.BufferGeometry(); let o = 0; const pr = (C, k) => { const a = new C(b, o, k); o += Math.ceil(a.byteLength / 4) * 4; return a };

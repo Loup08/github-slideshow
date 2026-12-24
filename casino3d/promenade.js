@@ -1,11 +1,10 @@
 // La promenade : on charge la salle, on marche au pouce, on s'arrête aux tables.
-import { T, U, suivi, forme, fiche, matiere, Miroir, sol, faisceau, poussiere, Final } from './moteur.js';
+import { T, U, suivi, img, forme, fiche, matiere, Miroir, sol, faisceau, poussiere, Final } from './moteur.js';
 import { pose } from './lieux.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), mobile = matchMedia('(pointer:coarse)').matches, doux = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R = new T.WebGLRenderer({ canvas: $('#vue'), antialias: false, powerPreference: 'high-performance' }); R.toneMapping = T.NoToneMapping; R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = true;
 const S = new T.Scene(); S.background = new T.Color(.012, .02, .032); const M = new T.Group(); M.rotation.x = -Math.PI / 2; S.add(M); // M : le monde de Blender, z en haut
 const cam = new T.PerspectiveCamera(62, 1, .08, 130); cam.rotation.order = 'YXZ'; const mir = new Miroir(512), fin = new Final(R); const HAUT = 1, BAS = 2; // couches : 1 = vue, 2 = reflet seulement
-const img = (n, srgb) => new Promise((ok, non) => new T.TextureLoader().load('d/' + n, t => { suivi.fait += 2e5; suivi.dit(); t.colorSpace = T.NoColorSpace; ok(t) }, undefined, non));
 async function reflets(nom) { // image à 360 degrés de Blender -> environnement filtré
   const t = await img(`env_${nom}.webp`), i = t.image, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const p = x.getImageData(0, 0, c.width, c.height).data, f = new Uint16Array(c.width * c.height * 4), W = c.width, H = c.height;
   for (let a = 0; a < H; a++) for (let b = 0; b < W; b++) { const k = ((H - 1 - a) * W + b) * 4, o = (a * W + b) * 4; for (let j = 0; j < 3; j++) f[o + j] = T.DataUtils.toHalfFloat(((p[k + j] / 255) ** 2 * 24) ** 2.1 * .5); f[o + 3] = 15360 }

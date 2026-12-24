@@ -1,8 +1,8 @@
 // Les jeux, les gens et la géante : où ils sont, ce qu'ils font.
-import { T, U, forme, matiere, corps, peau, geste, image, mobile, faisceau } from './moteur.js';
+import { T, U, img, forme, matiere, corps, peau, geste, image, mobile, faisceau } from './moteur.js';
 const JEUX = { roulette: 'La roulette', machines: 'Les machines à sous', cartes: 'Le blackjack', billard: 'Le billard', fumoir: 'Le fumoir', donne: 'La géante' };
 export async function pose(J) {
-  const { M, met, MOI } = J, img = n => new Promise((ok, non) => new T.TextureLoader().load('d/' + n, t => { t.colorSpace = T.NoColorSpace; ok(t) }, undefined, non)), la = await (await fetch('lieux.json')).json(), P = {}, G = {}, C = {};
+  const { M, met, MOI } = J, la = await (await fetch('lieux.json')).json(), P = {}, G = {}, C = {};
   await Promise.all([...la.plans.map(async p => { const [g, f] = await Promise.all([geste(p), forme(p + '_fixe')]); G[p] = g; g.f = f; if (g.mob) g.m = await forme(p + '_mob') }), ...la.pers.map(async q => { C[q] = await corps(q, img) })]);
   const V = new T.Vector3(), fr = new T.Frustum(), mm = new T.Matrix4(), sph = new T.Sphere(); J.anime.push(() => { mm.multiplyMatrices(J.cam.projectionMatrix, J.cam.matrixWorldInverse); fr.setFromProjectionMatrix(mm) }); const vis = (x, y, z, r) => fr.intersectsSphere(sph.set(V.set(x, z, -y), r));
   const base = W => { const m = new T.Matrix4(); m.set(...W.flat()); return m };
