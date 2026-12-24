@@ -44,7 +44,7 @@ export function finition(tex, prof) {
       vec3 lu_(vec2 p){ vec4 t=texture2D(tx,p); return t.rgb*t.a; }
       void main(){ vec2 px=gl_FragCoord.xy/uE; float k=floor(uT*8.); vec2 ds=vec2(fract(k*.371),fract(k*.713)), e=uE/uR;                              // la planche est regravée huit fois par seconde
         vec2 o=(vec2(texture2D(uGrain,px/240.+ds).g,texture2D(uGrain,px/240.+ds.yx+.4).g)-.5)*1.7; vec2 p=v+o*e; vec3 c=texture2D(tx,p).rgb;
-        vec3 h=vec3(0.); for(int i=0;i<5;i++){ float a=float(i)*1.2566+.3; vec2 d=vec2(cos(a),sin(a)); h+=lu_(v+d*3.6*e)*.5+lu_(v-d*10.5*e)*.36; } h*=.5;                 // les yeux et les flammes bavent un peu dans le noir
+        float gi=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233))+k)*43758.5453), gj=fract(gi*57.31); vec3 h=vec3(0.); for(int i=0;i<5;i++){ float a=float(i)*1.2566+gi*6.283; vec2 d=vec2(cos(a),sin(a)); h+=lu_(v+d*(2.+3.4*gj)*e)*.5+lu_(v-d*(6.+9.*gj)*e)*.36; } h*=.5;                 // les yeux et les flammes bavent un peu dans le noir
         vec4 g=texture2D(uGrain,px/256.), g2=texture2D(uGrain,px/610.+.3); float l=dot(c,G); c*=mix(1.,.70+.55*g.r,.75-.45*smoothstep(.45,.9,l)); c+=h*(.75+.5*g.r);
         c+=(1.-smoothstep(.0,.3,l))*(vec3(.030,.027,.026)+.05*smoothstep(.80,.98,g.r)*step(.45,g2.g)+.028*smoothstep(.72,.95,g.a));                                                                 // le noir n'est pas pur : poussière et rayures de la carte
         float vi=length((v-.5)*vec2(.95,1.))+(g2.g-.5)*.10; c*=1.-.90*smoothstep(.36,.76,vi); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`
