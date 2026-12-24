@@ -30,7 +30,7 @@ export const ETAPES = HABIT ? [] : [
 const QUETES = [['victoires', 2, 'Gagne 2 parties'], ['parties', 3, 'Joue 3 parties'], ['tours', 3, 'Fais tomber 3 tours'], ['troupe', 25, 'Pose 25 troupes'], ['sort', 8, 'Lance 8 sorts'], ['bat', 6, 'Construis 6 bâtiments'], ['pouvoir', 4, 'Appelle ton patron 4 fois'], ['etoiles', 2, 'Gagne 2 étoiles sur le Tour'], ['jus', 150, 'Dépense 150 grenadines'], ['potes', 1, 'Joue une partie avec un pote'], ['modes', 2, 'Joue 2 parties dans un mode spécial']];
 const jour = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
-const NEUF = () => ({ nom: '', deck: DECKS[0].c.slice(), decks: [null, null, null], slot: 0, patron: PATRON1, mus: true, bruit: true, secousse: true, parties: 0, victoires: 0, vu: 0, tuto: 0, troph: 0, record: 0, pieces: 100, paniers: 1, etoiles: {}, cos: [], pose: '', titre: '', emo: [0, 1, 2, 3, 4], quetes: { j: 0, l: [], tout: 0 }, serie: 0, serieMax: 0, tours: 0, cartes: {} });
+const NEUF = () => ({ nom: '', deck: DECKS[0].c.slice(), decks: [null, null, null], slot: 0, patron: PATRON1, mus: true, bruit: true, secousse: true, sursaut: true, parties: 0, victoires: 0, vu: 0, tuto: 0, troph: 0, record: 0, pieces: 100, paniers: 1, etoiles: {}, cos: [], pose: '', titre: '', emo: [0, 1, 2, 3, 4], quetes: { j: 0, l: [], tout: 0 }, serie: 0, serieMax: 0, tours: 0, cartes: {} });
 export const P = NEUF();
 export const deckOk = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((k) => LISTE.includes(k));
 export const sauve = () => { P.decks[P.slot] = P.deck.slice(); try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) {} };
