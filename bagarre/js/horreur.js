@@ -62,7 +62,7 @@ export const monde = (U, B, S) => ({
     boite: B({ nom: 'La Boîte à Musique', c: 3, rar: 2, pv: 1250, vie: 32, danse: 3.8, zone: 3.4, r: .8,
       d: "Une petite valse, et les ennemis autour se mettent à danser. Ils n'ont pas choisi." }),
     mains: S({ nom: 'Les Mains', c: 3, rar: 0, rayon: 2.5, objet: 'mainmort', d: "Des mains sortent de terre et tiennent tout le monde par les chevilles. Les volants s'en moquent." }),
-    sang: S({ nom: 'Pluie de Sang', air: 1, c: 4, rar: 1, rayon: 2.9, objet: 'nuee', d: "Cinq secondes d'averse : elle brûle les ennemis et soigne les tiens." }),
+    sang: S({ nom: 'Pluie de Sang', air: 1, c: 4, rar: 1, rayon: 3.2, objet: 'nuee', d: "Cinq secondes d'averse : elle brûle les ennemis et soigne les tiens." }),
     pieges: S({ nom: 'Pièges à loup', c: 2, rar: 0, rayon: 1.9, objet: 'piege', d: "Trois mâchoires dans l'herbe. Celui qui marche dessus reste coincé." }),
     reflet: S({ nom: 'Le Reflet', air: 1, c: 4, rar: 3, rayon: 2.4, objet: 'miroir', d: "Le plus gros monstre ennemi de la zone se voit dans la glace. Son reflet en sort, et il est à toi." }),
     heure: S({ nom: "L'Heure morte", air: 1, c: 3, rar: 2, rayon: 2.8, objet: 'horloge', d: "Les aiguilles tournent à l'envers. Les ennemis repartent à reculons, et les tours s'arrêtent." }),
