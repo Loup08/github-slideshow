@@ -184,12 +184,16 @@ class Char:
         if col2: C = C*h[:,None] + lin(col2)*(1-h[:,None])
         C = C*(1-grad+grad*h)[:,None]; rng = np.random.default_rng(len(s.parts)+7); C = C*(1+rng.normal(0, noise, n))[:,None]
         W = [[(bone, 1.)] if isinstance(bone, str) else [(b, w) for b, w in bone(p) if w > .004] for p in g.V]
-        s.parts.append((g, np.clip(C, 0, 1), (rough, .5+emit/2 if emit else metal/2), W, team)); return g
+        g.wf = bone; s.parts.append((g, np.clip(C, 0, 1), (rough, .5+emit/2 if emit else metal/2), W, team)); return g
     # -- surfaces
     def bvh(s, idx=-1): g = s.parts[idx][0] if isinstance(idx, int) else idx; return BVHTree.FromPolygons([tuple(p) for p in g.V], g.F)
     def decal(s, g, poly, x, z, col, bone, off=.012, rings=5, side=-1, **k):
         """motif plaqué sur la surface d'une pièce (projeté de face ; side=1 : de dos)"""
-        b = s.bvh(g); P = np.array(poly, float); rings = q(rings, 2); V = []; n = len(P); ok = True
+        b = s.bvh(g); P = np.array(poly, float); rings = q(rings, 2)
+        if len(P) < 9:   # longs bords : points ajoutés pour épouser la rondeur
+            P = np.array([P[i]+(P[(i+1)%len(P)]-P[i])*t for i in range(len(P)) for t in np.linspace(0, 1, max(1, int(np.linalg.norm(P[(i+1)%len(P)]-P[i])/.05))+1)[:-1]])
+        if bone in ('chest', 'hips') and callable(getattr(g, 'wf', None)): bone = g.wf   # le motif se plie comme le tissu qu'il recouvre
+        V = []; n = len(P); ok = True
         def hit(px, pz, o):
             h = b.ray_cast(Vector((px, 5*side, pz)), Vector((0, -side, 0)))
             if h[0] is None: h = b.find_nearest(Vector((px, side*.3, pz)))
@@ -318,7 +322,7 @@ class Char:
             return c
         s.add(g, col, bone, .8, colf=teint, grad=.06, noise=.012)
         if bone == 'head' and s.d.get('neck'):
-            n0 = s.d['neck']; W0 = lambda p: (lambda f: [('chest', 1-f), ('head', f)])(min(1, max(0, (p[2]-n0+.02)/.10))); s.add(tube([(0, .035, n0-.13), (0, .02, n0), (0, y+.02*1, z-.30*h)], [w*.56, w*.47*(.7+.3*t['j']), w*.46], 14, 6, cap='flat'), mix(col, '#5a2a26', .16), W0, .8)
+            n0 = s.d['neck']; W0 = lambda p: (lambda f: [('chest', 1-f), ('head', f)])(min(1, max(0, (p[2]-n0+.02)/.10))); s.add(tube([(0, 0, n0-.13), (0, .012, n0), (0, y+.02*1, z-.30*h)], [w*.50, w*.45*(.7+.3*t['j']), w*.46], 14, 6, cap='flat').fn(lambda a_, b_, c_: (a_, b_*(.58+.42*min(1, max(0, (c_-n0+.13)/.19))), c_)), mix(col, '#5a2a26', .16), W0, .8)
         if t['a'] > .4 and not s.meta.get('lisse'):
             for sg in (1, -1): s.trace([(rep['dv']+sg*rep['nr']*1.35, rep['zt']+.012), (sg*rep['bw']*1.12, (rep['zt']+rep['bz'])/2), (sg*rep['bw']*1.30, rep['bz']-.018)], [.0015, .0055*t['a']+.001, .001], mix(col, '#4a1c20', .5), bone, n=7)
         return g
@@ -456,7 +460,7 @@ class Char:
         return fr(el-a), fr(e2-el)
     def bake(s, name, dur, f, loop=False, hit=None, stride=None, fps=30):
         """échantillonne f(t in 0..1)->pose, simule les os à inertie"""
-        if NOTES.get(s.name) is None: s.clips[name] = dict(dur=dur, loop=loop, hit=hit, stride=stride); return s
+        if NOTES.get(s.name, 0) is None: s.clips[name] = dict(dur=dur, loop=loop, hit=hit, stride=stride); return s
         s.proportionne()
         if stride and s.k: stride *= s.k['j']
         n = max(2, int(round(dur*fps))); N = n+1; res = []; sub = 4
@@ -537,8 +541,8 @@ class Char:
             pp = np.array([[f[3][b] for b in s.order] for f in c['fr']]); pp = np.stack([pp[...,0], pp[...,2], -pp[...,1]], -1)
             rest = np.array([s.P(b)-(s.P(s.bones[b][0]) if s.bones[b][0] else 0) for b in s.order]); rest = np.c_[rest[:,0],rest[:,2],-rest[:,1]]
             mv = [i for i in range(len(s.order)) if np.abs(pp[:,i]-rest[i]).max() > 1e-3]
-            a = np.round(qs*32767).astype('<i2').tobytes(); b = np.round(pp[:,mv]*3000).astype('<i2').tobytes(); b += b'\0'*((-len(b))%4)
-            cl[n] = dict(n=len(qs), dur=c['dur'], loop=c['loop'], hit=c['hit'], stride=c['stride'], mv=mv); buf += [a, b]
+            kp = round(min(3000., 32000/max(1e-6, float(np.abs(pp[:,mv]).max()) if mv else 1.)), 3); a = np.round(qs*32767).astype('<i2').tobytes(); b = np.round(pp[:,mv]*kp).astype('<i2').tobytes(); b += b'\0'*((-len(b))%4)
+            cl[n] = dict(n=len(qs), dur=c['dur'], loop=c['loop'], hit=c['hit'], stride=c['stride'], mv=mv, **({'kp':round(kp,3)} if kp<3000 else {})); buf += [a, b]
         bn = [dict(p=s.order.index(s.bones[b][0]) if s.bones[b][0] else -1, x=[round(float(t),4) for t in (s.P(b)[0], s.P(b)[2], -s.P(b)[1])], n=b) for b in s.order]
         hd = json.dumps(dict(g32=int(len(vi)>65535), nv=len(vi), nt=len(tri), lo=[float(x) for x in lo], sc=sc, bones=bn, clips=cl, h=float(hi[1]), meta={k:v for k,v in s.meta.items() if k not in ('gripR','gripL')}), separators=(',',':')).encode(); hd += b' '*((-len(hd))%4)
         with open(path,'wb') as f: f.write(gzip.compress(struct.pack('<I',len(hd))+hd+b''.join(buf), 9, mtime=0))

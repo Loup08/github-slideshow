@@ -89,8 +89,15 @@ def pants(c, col, r=(.115,.1,.085,.085), hiprx=.2, hipry=.155, cuffs=None, seg=1
     for S, s in S2:
         c.limb(S, 'leg', r, col, seg=seg, t1=.98, **k)
         if cuffs: p = c.P('foot'+S); c.add(torus(r[-1]*1.0, .022, 14, 6).sc(1,1,1.3).at(p[0],p[1],p[2]+.05), cuffs, 'shin'+S)
+def epaule(c, S, R, col, *a, **k):
+    """épaule d'une seule pièce avec le buste : part de sous le col, tourne sur l'épaule et descend dans la manche"""
+    p = c.P('arm'+S); sg = 1 if p[0] > 0 else -1; d = nrm(c.P('fore'+S)-p); i = np.array([-sg, 0, .42]); i = i/np.linalg.norm(i)
+    P = [p+i*R*1.75, p+i*R*1.05+np.array([0,0,R*.06]), p+i*R*.35+np.array([0,0,R*.05]), p+d*R*.45, p+d*R*1.35]
+    def w(q):
+        f = min(1, max(0, .5+((q-p)@i)/(R*1.5))); f = f*f*(3-2*f); return [('arm'+S, 1-f), ('chest', f)]
+    return c.add(tube(P, [R*.42, R*.74, R*.93, R*.97, R*.86], 14, 11), col, w, *a, **k)
 def sleeves(c, col, r=(.088,.08,.072,.068), t1=.93, **k):
-    for S, s in S2: c.limb(S, 'arm', r, col, t1=t1, **k); c.add(sph(r[0]*1.12, seg=12, ring=8).at(c.P('arm'+S)), col, 'arm'+S, **k)
+    for S, s in S2: c.limb(S, 'arm', r, col, t1=t1, **k); epaule(c, S, r[0]*1.12, col, **k)
 
 # ------------------------------------------------------------------ animations de base
 def anims(c, base, walk=.8, stride=.5, lean=6, swing=(.11,.11), lift=.13, bob=.03, run=False, idle_f=None, dead='back', win=None, wide=1., idledur=2.4, armz=.03, sway=1.):

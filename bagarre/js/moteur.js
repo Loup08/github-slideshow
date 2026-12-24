@@ -61,7 +61,7 @@ uniform vec3 uEq; uniform vec3 uEcr;
 void main(){ vec3 p,n; peau_(p,n); p*=uEcr; n/=uEcr; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vL=position*uSc+uLo; vN=normalize(mat3(modelMatrix)*n); vec3 c=col.rgb*col.rgb; vC=mix(c*uEq/.5,c,col.a); vM=vec3(mt.x, mt.y<=.503?mt.y*2.:0., mt.y>.503?(mt.y-.5)*2.:0.); gl_Position=projectionMatrix*viewMatrix*w; }`;
 /* lumière à deux tons ; jour_ = couleur au soleil, nuit_ = couleur à l'ombre (tirée du ciel de l'arène) */
 export const GLSL_TON = `
-vec3 jour_(){ return mix(vec3(1.),uSolC/max(uSolC.r,max(uSolC.g,uSolC.b)),.8)*uJour; }
+vec3 jour_(){ return mix(vec3(1.),uSolC/max(uSolC.r,max(uSolC.g,uSolC.b)),${PIXEL ? '.62' : '.8'})*uJour; }
 vec3 nuit_(){ vec3 a=mix(uTerre,uCiel,.72); return a/max(dot(a,vec3(.3,.58,.12)),.05)*uJour*${PIXEL ? '.34' : '.47'}; }`;
 const FS = `precision highp float; varying vec3 vN,vW,vC,vM,vL; uniform vec3 uSol,uSolC,uCiel,uTerre; uniform vec4 uTeinte; uniform float uVis,uGel,uT,uJour,uPlie,uBout;
 ${GLSL_FIN}
@@ -154,7 +154,7 @@ export class Anim {
     if (c) {
       const x = c.t1 = Math.min(c.n - 1.0001, this.t / c.dur * (c.n - 1)), i = x | 0, f = x - i, A = i * nb * 4, B = A + nb * 4, k = 1 / 32767; const Q = c.q; for (let j = 0; j < nb * 4; j++) q[j] = (Q[A + j] * (1 - f) + Q[B + j] * f) * k;
       for (let b = 0; b < nb; b++) { const r = h.rel[b]; p[b * 3] = r[0]; p[b * 3 + 1] = r[1]; p[b * 3 + 2] = r[2]; }
-      const mv = c.mv, P = c.p, a = i * mv.length * 3, z = a + mv.length * 3; for (let j = 0; j < mv.length; j++) { const b = mv[j]; for (let e = 0; e < 3; e++) p[b * 3 + e] = (P[a + j * 3 + e] * (1 - f) + P[z + j * 3 + e] * f) / 3000; }
+      const mv = c.mv, P = c.p, kp = c.kp || 3000, a = i * mv.length * 3, z = a + mv.length * 3; for (let j = 0; j < mv.length; j++) { const b = mv[j]; for (let e = 0; e < 3; e++) p[b * 3 + e] = (P[a + j * 3 + e] * (1 - f) + P[z + j * 3 + e] * f) / kp; }
     } else for (let b = 0; b < nb; b++) { q[b * 4] = q[b * 4 + 1] = q[b * 4 + 2] = 0; q[b * 4 + 3] = 1; const r = h.rel[b]; p[b * 3] = r[0]; p[b * 3 + 1] = r[1]; p[b * 3 + 2] = r[2]; }
     if (this.f < 1) { const w = this.f * this.f * (3 - 2 * this.f), q0 = this.q0, p0 = this.p0; for (let b = 0; b < nb; b++) { const j = b * 4; const d = q0[j] * q[j] + q0[j + 1] * q[j + 1] + q0[j + 2] * q[j + 2] + q0[j + 3] * q[j + 3], s = d < 0 ? -1 : 1; for (let e = 0; e < 4; e++) q[j + e] = q0[j + e] * (1 - w) * s + q[j + e] * w; for (let e = 0; e < 3; e++) p[b * 3 + e] = p0[b * 3 + e] * (1 - w) + p[b * 3 + e] * w; } }
     for (let b = 0; b < nb; b++) { const j = b * 4, l = 1 / Math.hypot(q[j], q[j + 1], q[j + 2], q[j + 3]); q[j] *= l; q[j + 1] *= l; q[j + 2] *= l; q[j + 3] *= l; }

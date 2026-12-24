@@ -33,7 +33,7 @@ def magicienne():
     v=loft([(.68,.166,.136),(.75,.158,.128),(.86,.176,.152,0,-.012),(.95,.196,.162,0,-.016),(1.03,.172,.132)],26,3); c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.08 and abs(np.mean([v.V[i][0] for i in f]))<.06)]),'#ffffff','chest',.35,team=True)
     tl=c.jiggle('queue','hips',(0,.13,.72),(0,.12,-.42),60,6,40); wf=lambda p:(lambda f:[('hips',1-f),(tl,f)])(min(1,max(0,(.74-p[2])/.2)))
     for _,s in S2: rg=[np.array([(s*(.015+.17*(1-t_*.45)*u),.10+.13*t_+.06*(1-u)*(1-t_*.5)-.05*u*(1-t_),.74-.50*t_-.05*(1-u)) for u in np.linspace(0,1,6)]) for t_ in np.linspace(0,1,8)]; g=grid(rg,False,False); g2=G(g.V+[0,.014,0],[f[::-1] for f in g.F]); c.add(g,'#ffffff',wf,.35,team=True); c.add(g2,'#ffffff',wf,.35,team=True)
-    for S,s in S2: c.limb(S,'arm',(.058,.052,.045,.042),sk); c.add(sph(.066,seg=10,ring=7).at(c.P('arm'+S)),sk,'arm'+S); c.limb(S,'arm',(.056,.05,.05),'#f8f2ec',t0=.5,t1=.99,rough=.35)
+    for S,s in S2: c.limb(S,'arm',(.058,.052,.045,.042),sk); epaule(c,S,.066,sk); c.limb(S,'arm',(.056,.05,.05),'#f8f2ec',t0=.5,t1=.99,rough=.35)
     c.hand('L','#f8f2ec',.95,.014); c.hand('R','#f8f2ec',.95,open_=True); f=c.held('L',.014,.95)
     for i in range(5): a=(i-2)*17; g=box(.006,.12,.17,.004,1).at(0,0,.17).rot('x',a).at(0,-.0,-.02); c.add(f(g.at(i*.007-.014,0,0)),'#fffaf0','handL',.4); d_=extr(star(.032,.014,4) if i%2 else circ(.022,8),.009,.001).rot('z',90).at(0,0,.18).rot('x',a).at(i*.007-.014,0,-.02); c.add(f(d_),'#d8322c' if i%2 else bk_,'handL',.4)
     c.meta['muzzle']=['handR',*map(float,c.P('handR')+c.hframe('R')[0]@v3(0,0,-.1))]
@@ -58,7 +58,7 @@ def petanqueur():
     t=torso(c,[(.42,.262,.235),(.52,.285,.28,0,-.03),(.66,.30,.30,0,-.045),(.82,.285,.24,0,-.015),(.95,.22,.155),(1.02,.11,.1)],'#ffffff',22,team=True)
     for i in range(16): a=i*2.4; z=.5+.38*((i*.618)%1); c.decal(t,[(.026*(1+.45*cos(5*b))*cos(b),.026*(1+.45*cos(5*b))*sin(b)) for b in np.linspace(0,2*pi,16)[:-1]][::-1 if i%2==0 else 1],.22*cos(a),z,'#fff3c8' if i%3 else '#ffb03a','chest' if z>.6 else 'hips',.010,1,side=-1 if i%2==0 else 1)
     c.decal(t,[(-.06,.10),(.06,.10),(0,-.10)][::-1],0,.93,sk,'chest',.016,3); [c.add(tube([(s*.10,.02,1.03),(s*.09,-.12,1.0),(s*.02,-.2,.90)],[.03,.04,.02],7,6,flat=.4),'#ffffff','chest',team=True) for _,s in S2]
-    for S,s in S2: c.limb(S,'arm',(.1,.1,.105),'#ffffff',t1=.42,team=True); c.add(sph(.108,seg=12,ring=8).at(c.P('arm'+S)),'#ffffff','arm'+S,team=True); c.limb(S,'arm',(.068,.066,.055),sk,t0=.34)
+    for S,s in S2: c.limb(S,'arm',(.1,.1,.105),'#ffffff',t1=.42,team=True); epaule(c,S,.108,'#ffffff',team=True); c.limb(S,'arm',(.068,.066,.055),sk,t0=.34)
     c.add(torus(.052,.014,12,5).m(c.hframe('L')[0]).at(c.hframe('L')[1]+c.hframe('L')[0]@v3(0,0,.05)),'#e8b93a','foreL',.25,.95)
     M,p,s=c.hframe('R'); c.hand('R',sk,1.12,.062); gx,gz=c.gc(.062,1.12); o=p+M@v3(-gx,0,gz); b=c.bone('boule','handR',o); c.add(sph(.078,seg=16,ring=11).at(o),'#c4ccd8',b,.18,.95); [c.add(torus(.0785,.004,18,4).rot('x',a).at(o),'#7d8798',b,.3,.9) for a in (0,60,120)]; c.meta['muzzle']=['handR',*map(float,o)]
     c.hand('L',sk,1.12,.026); f=c.held('L',.026,1.12); c.add(f(lathe([(.001,-.06),(.03,-.06),(.034,.10),(.031,.10),(.027,-.045),(.001,-.045)],14)),'#cfe8ee','handL',.08); c.add(f(cyl(.029,.10,.004,14).at(0,0,.01)),'#f4e08a','handL',.2)

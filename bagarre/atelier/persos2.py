@@ -19,7 +19,7 @@ def boucher():
     ap = loft([(.24,.325,.31),(.4,.318,.31,0,-.02),(.56,.325,.32,0,-.035)],24,4); c.add(G(ap.V,[f for f in ap.F if len(f)==4 and np.mean([ap.V[i][1] for i in f])<-.05]),'#f7f3ea',lambda p:[('legL' if p[0]>0 else 'legR',min(1,abs(p[0])/.2)*max(0,min(1,(.5-p[2])/.26))*.7),('hips',1-min(1,abs(p[0])/.2)*max(0,min(1,(.5-p[2])/.26))*.7)])
     for x,z,r in ((-.06,.72,.04),(.08,.64,.028),(.1,.82,.02),(-.11,.6,.022),(-.02,.6,.016)): c.decal(t,[(r*(1+.35*sin(a*3+x*40))*cos(a),r*(1+.35*sin(a*3+x*40))*sin(a)) for a in np.linspace(0,2*pi,13)[:-1]][::-1],x,z,'#b8202a','chest',.044,1,rough=.25)
     c.add(torus(.325,.022,24,6).sc(1,.95,1).at(0,-.035,.60),'#6b3f22','hips')
-    for S,s in S2: c.limb(S,'arm',(.115,.108,.1),'#ffffff',t1=.45,team=True); c.add(sph(.13,seg=13,ring=9).at(c.P('arm'+S)),'#ffffff','arm'+S,team=True); c.limb(S,'arm',(.085,.095,.07),sk,t0=.36)
+    for S,s in S2: c.limb(S,'arm',(.115,.108,.1),'#ffffff',t1=.45,team=True); epaule(c,S,.13,'#ffffff',team=True); c.limb(S,'arm',(.085,.095,.07),sk,t0=.36)
     g_=.028
     for S,s in S2:
         c.hand(S,sk,1.25,g_); f=c.held(S,g_,1.25); c.meta['grip'+S]=(g_,1.25); h='hand'+S
@@ -75,7 +75,7 @@ def mime():
     for _,s in S2:
         c.add(tube([(s*.10,-.165,.62),(s*.115,-.165,.83),(s*.12,-.06,1.03),(s*.105,.10,1.0),(s*.06,.165,.7)],.018,6,14,flat=.5),'#ffffff','chest',team=True); c.add(sph(.02,.012,.02,8,5).at(s*.10,-.158,.6),'#e8b93a','chest',.25,.9)
     for S,s in S2:
-        c.limb(S,'arm',(.068,.062,.055,.05),'#fbf4ee',t1=.93); c.add(sph(.077,seg=11,ring=7).at(c.P('arm'+S)),'#fbf4ee','arm'+S); M,p,_=c.hframe(S); a=c.P('arm'+S)
+        c.limb(S,'arm',(.068,.062,.055,.05),'#fbf4ee',t1=.93); epaule(c,S,.077,'#fbf4ee'); M,p,_=c.hframe(S); a=c.P('arm'+S)
         for i in range(5): d_=.07+i*.085; rr=np.interp(d_,[0,.49],[.069,.053]); c.add(tube([(0,0,.0),(0,0,-.028)],rr+.004,10,cap='flat').m(M).at(a+M@v3(0,0,-d_)),bk,('arm' if d_<.24 else 'fore')+S)
         c.hand(S,'#ffffff',1.15,open_=True,cuff=bk)
     c.add(tube([(0,.05,1.05),(.12,-.02,1.055),(.08,-.115,1.05),(-.08,-.115,1.05),(-.12,-.02,1.055),(0,.05,1.05)],.035,7,14),'#d8322c','chest'); sb=c.jiggle('foulard','chest',(.05,-.13,1.03),(.03,-.06,-.22),70,6,40); c.add(tube([(.05,-.13,1.03),(.08,-.165,.95),(.10,-.175,.84)],[.02,.045,.05],7,6,flat=.35),'#d8322c',sb)
@@ -146,7 +146,7 @@ def _sanglier(c, z=0):
     c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.12 and abs(np.mean([v.V[i][0] for i in f]))<.10)]),le,lambda p:[('hips',max(0,min(1,(.68+o-p[2])/.16))),('chest',1-max(0,min(1,(.68+o-p[2])/.16)))],.35)
     c.decal(t,[(.1*sin(a),.15*cos(a)) for a in np.linspace(0,2*pi,12)[:-1]],0,.78+o,mix(fu,'#e0b080',.5),'chest',.006,4); c.decal(v,star(.09,.045,5)[::-1],0,.82+o,'#ffffff','chest',.02,3,side=1,team=True) if False else None
     c.add(extr(star(.13,.06),.03,.006).at(0,.262,.80+o),'#ffffff','chest',.5,team=True)
-    for S,s in S2: c.limb(S,'arm',(.105,.095,.09,.075),fu,t1=1); c.add(sph(.128,seg=12,ring=8).at(c.P('arm'+S)),le,'arm'+S,.35); [c.add(cone(.022,.06,7).rot('y',s*(20+i*28)).at(c.P('arm'+S)+v3(s*.13*sin(rad(20+i*28)),0,.13*cos(rad(20+i*28)))),'#cfd6e0','arm'+S,.2,.95) for i in range(3)]
+    for S,s in S2: c.limb(S,'arm',(.105,.095,.09,.075),fu,t1=1); epaule(c,S,.128,le,.35); [c.add(cone(.022,.06,7).rot('y',s*(20+i*28)).at(c.P('arm'+S)+v3(s*.13*sin(rad(20+i*28)),0,.13*cos(rad(20+i*28)))),'#cfd6e0','arm'+S,.2,.95) for i in range(3)]
     H=1.34+o; c.meta['skin']=fu; c.head(.27,.27,.26,H,fu,.92)
     c.add(tube([(0,-.2,H-.06),(0,-.34,H-.085),(0,-.43,H-.08)],[.15,.115,.10],14,5),mix(fu,'#d09a70',.35),'head'); c.add(cyl(.105,.05,.02,18).rot('x',90).at(0,-.455,H-.075),'#e79a86','head',.4); [c.add(sph(.024,.012,.034,8,6).at(s*.04,-.482,H-.07),'#5a2a22','head') for _,s in S2]
     for _,s in S2:
