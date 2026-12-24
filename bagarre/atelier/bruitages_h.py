@@ -42,6 +42,32 @@ S['clic']=add((0,.7*clac(700)),(0,.4*bump(.06,240,120,40))); S['refus']=add((0,.
 S['bonus']=salle(add(*[(i*.09,box(x)) for i,x in enumerate((880,1047,1319,1661))]),.6,6,.35); S['bip']=add((0,.8*bump(.16,75,42,16)),(.17,.6*bump(.16,68,38,18)))
 S['gong']=salle(cloche(131,2.2,1.5),.8,5,.3); S['couronne']=salle(add((0,.9*cloche(147,1.8,1.6)),(0,.8*bump(.7,90,30,5)),*[(.1+i*.12,box(x)*.7) for i,x in enumerate((1175,1109,880,698))]),.7,5,.3)
 S['charge']=grogne(.5,70,130,30); S['toupie']=S['faux']
+# --- les nouveaux
+S['couine']=add(*[(o,.8*np.tanh(voix(d,[1900+q,2600+q,1500+q],[(2400,1.5),(4100,1)],br_=.35,vib=40)*2.4)) for o,d,q in ((0,.09,0),(.11,.07,300),(.2,.12,-200))])
+S['comptine']=salle(add(*[(i*.21,box(x)*(1 if i%3==0 else .75)) for i,x in enumerate((1175,1397,1319,1047,1175,880,932,784))]),.9,4,.4)
+S['ver']=add((0,.9*env(f(br(1.0),30,260),.08,2.6)),(.05,np.tanh(voix(.8,[70,96,60,48],[(210,2),(480,1.6),(1100,.5)],br_=.7,vib=26)*3)*.8),*[(R.uniform(.1,.7),.5*env(f(br(.09),300,2200),k=30)) for _ in range(9)])
+S['bistouri']=add((0,.7*env(f(br(.09),4000,12000),.01,26)),(.02,.5*env(fm(.5,3900,1.41,1.2),k=9)),(.1,.5*env(f(br(.12),300,1500),k=28)))
+S['couture']=salle(add(*[(i*.19,add((0,.6*env(f(br(.06),2500,9000),.01,34)),(.05,.4*env(gl(.09,700,1500),.01,30)))) for i in range(6)]),.4,8,.25)
+S['hache']=add((0,.6*f(br(.24),500,3600)*np.sin(np.pi*t(.24)/.24)**2),(.18,1.2*bump(.35,150,38,9)),(.18,.9*env(f(br(.14),250,2600),k=22)),(.19,.35*env(fm(.7,1650,1.41,1.8),k=8)),(.24,.6*env(f(br(.2),180,900),k=14)))
+S['aile']=add(*[(i*.13,.6*f(br(.16),160,1100)*np.sin(np.pi*t(.16)/.16)**2) for i in range(4)],(.0,.25*env(f(br(.7),5000,12000),.15,5)))
+S['rame']=add((0,.8*env(f(br(.45),250,2600)*np.linspace(.3,1.2,int(.45*SR)),.06,7)),(.12,.8*env(gl(.2,260,90,.7),.02,12)),*[(R.uniform(.2,.6),.35*env(gl(.05,R.uniform(500,1100),R.uniform(900,1700)),k=40)) for _ in range(7)])
+def archet(d,fs,g=1): # corde frottée, un peu fausse
+    u=t(d); fr=np.interp(u,np.linspace(0,d,len(fs)),fs)*(1+.007*np.sin(2*np.pi*5.6*u)); ph=np.cumsum(fr)/SR; x=sum(np.sin(2*np.pi*ph*k+k*k)/k**.9*(1 if k%5 else .3) for k in range(1,14)); return g*(f(x,280,4200)+.35*f(br(d),1500,5000)*np.abs(np.sin(2*np.pi*31*u)))*np.minimum(1,u/.05)*np.minimum(1,(d-u)/.1)
+S['violon']=salle(add((0,archet(.42,[659,698,698])),(.38,archet(.30,[622,622])),(.64,archet(.75,[587,554,466,440]))),.9,4.5,.4)
+S['gresille']=(lambda d:env(f(np.sign(np.sin(2*np.pi*100*t(d)))*(R.random(int(d*SR))>.55)*br(d)+.4*np.sin(2*np.pi*100*t(d)),90,7000)*(.4+.6*(np.interp(t(d),np.linspace(0,d,22),R.random(22))>.4)),.01,1.6))(1.1)
+S['croc']=add((0,.8*env(f(np.sign(np.sin(2*np.pi*np.interp(t(.18),[0,.18],[60,140])*t(.18))),200,1800),.02,8)),(.15,1.*bump(.16,210,60,18)),(.15,.9*clac(700)),(.17,.8*clac(1100)),(.2,.7*grogne(.35,140,80,33)))
+S['coeur']=add((0,1.*bump(.2,78,40,14)),(.19,.75*bump(.2,66,36,14)),(0,.18*env(f(br(.12),60,400),k=20)),(.19,.14*env(f(br(.12),60,400),k=20)))
+S['miroir']=salle(add((0,.5*env(f(br(.07),2500,11000),k=50)),*[(R.uniform(0,.45),R.uniform(.2,.6)*env(fm(.3,R.uniform(2300,5600),1.41,.8),k=16)) for _ in range(17)]),.7,5,.35)
+S['tictac']=salle(add((0,clac(1500)),(.0,.3*env(fm(.12,2100,1.5,1),k=36)),(.27,.8*clac(1050)),(.27,.25*env(fm(.12,1600,1.5,1),k=36))),.5,6,.3)
+S['train']=(lambda d:add((0,.75*salle(np.tanh(sum(np.sin(2*np.pi*x*(1+.012*np.sin(2*np.pi*4*t(1.5)))*t(1.5)) for x in (311,370,466))*1.2)*np.minimum(1,t(1.5)/.09)*np.minimum(1,(1.5-t(1.5))/.35)*.6,1.0,3.5,.45)),*[(.5+i*.155*(1-i*.012),(1 if i%4<1 else .6)*env(f(br(.13),120,1900),.01,18)) for i in range(17)],(.4,.6*env(f(br(2.8),28,130),.8,.5))))(3.2)
+S['piege']=add((0,.4*env(fm(.1,900,1.41,2),k=26)),(.07,1.1*bump(.16,260,70,20)),(.07,.9*env(fm(.6,1240,1.41,3),k=11)),(.07,.7*env(fm(.5,1730,1.33,2),k=13)),(.075,.8*env(f(br(.06),1200,9000),k=46)))
+S['grille']=salle(add((0,.45*S['grince'][:int(.5*SR)]),(.42,1.*bump(.5,120,36,8)),(.42,.8*env(fm(1.1,420,1.41,4),k=5)),(.43,.5*env(fm(.9,977,1.33,3),k=6)),(.5,.4*env(fm(.6,611,1.7,2),k=8))),.8,5,.35)
+S['cles']=salle(add(*[(i*.075+R.uniform(0,.03),R.uniform(.35,.8)*env(fm(.16,R.uniform(2600,4800),1.41,1.5),k=26)) for i in range(11)],(1.0,.9*bump(.3,140,48,10)),(1.0,.8*clac(500))),.6,6,.3)
+S['rirepetit']=salle(add(*[(i*.135,np.tanh(voix(.11,[520-i*16,430-i*14],[(900,1.6),(1700,1.4),(3200,.7)],br_=.4,vib=16)*2.2)) for i in range(7)]),.9,4.5,.45)
+S['trappe']=add((0,.7*clac(420)),(.05,.55*S['grince'][:int(.22*SR)]),(.25,1.1*bump(.4,130,42,9)),(.25,.7*env(f(br(.2),180,1500),k=16)),(.42,.4*bump(.25,100,40,12)))
+S['controle']=salle(add((0,np.tanh(voix(.28,[330,290],[(500,2),(1500,1.5),(2600,.8)],br_=.2,vib=22)*3)),(.3,np.tanh(voix(.22,[360,410],[(700,2),(1300,1.5),(2700,.8)],br_=.2,vib=22)*3)),(.56,.7*clac(1300)),(.64,.6*clac(1000))),.6,6,.35)
+S['splat']=add((0,.9*env(f(br(.22),150,1300),k=17)),(.02,.8*env(gl(.16,300,80,.7),k=16)),(.09,.5*env(f(br(.14),300,2300),k=24)))
+S['bravo']=salle(add(*[(R.uniform(0,1.5),R.uniform(.25,.8)*env(f(br(.05),R.uniform(500,900),R.uniform(1500,2600)),.003,60)) for _ in range(85)]),.9,5,.4)
 out=[np.zeros(int(.1*SR))]; pos={}; p=.1; vu={}
 for k,x in S.items():
     if id(x) in vu: pos[k]=pos[vu[id(x)]]; continue
