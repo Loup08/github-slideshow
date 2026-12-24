@@ -1,10 +1,14 @@
 /* BAGARRE GÉNÉRALE — les deux habillages du jeu : « encre » (encre de Chine sur papier de riz) et « pixel » (pixel sombre).
    Le choix se fait par l'adresse (?style=encre ou ?style=pixel) ou par le bouton de l'accueil ; il est gardé en mémoire. */
-const lu = () => { try { return localStorage.getItem('bagarre-style'); } catch { return null; } };
-const demande = new URLSearchParams(location.search).get('style'), ok = (s) => s === 'encre' || s === 'pixel';
-export const STYLE = ok(demande) ? demande : ok(lu()) ? lu() : 'encre', ENCRE = STYLE === 'encre', PIXEL = STYLE === 'pixel';
+const EXT = !!globalThis.EXT, garde = (o, v) => { try { if (v) globalThis[o].setItem('bagarre-style', v); return globalThis[o].getItem('bagarre-style'); } catch { return null; } };
+const ok = (s) => s === 'encre' || s === 'pixel', demande = [new URLSearchParams(location.search).get('style'), location.hash.slice(1), garde('localStorage'), garde('sessionStorage'), String(globalThis.name || '').replace('style-', '')].find(ok);
+export const STYLE = demande || 'encre', ENCRE = STYLE === 'encre', PIXEL = STYLE === 'pixel';
 document.documentElement.dataset.style = STYLE;
-export function change(s) { try { localStorage.setItem('bagarre-style', s); } catch { /* navigation privée : l'adresse suffit */ } const u = new URL(location.href); u.searchParams.set('style', s); location.replace(u); }
+export function change(s) {
+  garde('localStorage', s); garde('sessionStorage', s); globalThis.name = 'style-' + s;   // si la mémoire du navigateur est coupée, le nom de la fenêtre suffit
+  if (EXT) { if (ok(location.hash.slice(1))) location.hash = s; location.reload(); return; }
+  const u = new URL(location.href); u.hash = ''; u.searchParams.set('style', s); location.replace(u);
+}
 
 /* bruits partagés par toutes les matières : R grain fin, G lavis (grandes taches), B poils du pinceau (étirés en hauteur), A fibres du papier */
 export function bruits(T) {
