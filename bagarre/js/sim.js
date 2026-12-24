@@ -15,7 +15,7 @@ export function creer({ graine = 1, joueurs, duree = 180, prolong = 120, arene =
   const S = { t: 0, g: (graine | 0) || 7, id: 1, duree: T(duree), prolong: T(prolong), e: [], p: [], z: [], sorts: [], j: [], cour: [0, 0], fin: null, phase: 0, cagette: null, prochaine: T(32), cote: 0, m: jus, sub, ar: arene, sur: null, ps: T(38), lots: [], ape: 0 };
   joueurs.forEach((q, i) => {
     const pioche = q.deck.slice(); for (let a = pioche.length - 1; a > 0; a--) { const b = Math.floor(alea(S) * (a + 1)); [pioche[a], pioche[b]] = [pioche[b], pioche[a]]; }
-    S.j.push({ i, eq: q.eq, nom: q.nom, main: pioche.slice(0, 4), file: pioche.slice(4), jus: jus0, bot: q.bot || 0, pat: PATRONS[q.pat] ? q.pat : 'germaine', pr: T(30) });
+    S.j.push({ i, eq: q.eq, nom: q.nom, main: pioche.slice(0, 4), file: pioche.slice(4), jus: jus0, bot: q.bot || 0, pat: PATRONS[q.pat] ? q.pat : 'germaine', pr: T(45) });
   });
   for (const eq of [0, 1]) {
     const c = camp(eq); tour(S, 'bistrot', eq, 0, 13.2 * c); tour(S, 'colonne', eq, -PONT, 9.6 * c); tour(S, 'colonne', eq, PONT, 9.6 * c);
@@ -40,7 +40,7 @@ const dist = (a, b) => { const x = a.x - b.x, z = a.z - b.z; return sqrt(x * x +
 const ecart = (a, b) => max(0, dist(a, b) - D(a).r - D(b).r);
 function visable(a, b) {
   if (b.pv <= 0 || b.eq === a.eq || b.inv || b.lT || b.cou > S0.t || sousEau(b)) return false;
-  const c = D(a).cible; if (c === 'b') return bat(b); return c === 'sa' || !vol(b);
+  const c = D(a).cible; if (c === 'b') return bat(b); if (c === 'a') return !!vol(b); return c === 'sa' || !vol(b);
 }
 
 /* ---------- zones de pose */
@@ -63,10 +63,10 @@ export function jouable(S, ij, slot) { const j = S.j[ij], k = j && j.main[slot];
 export const pouvoirPret = (S, ij) => S.j[ij] && !S.fin && S.t >= S.j[ij].pr;
 function pouvoir(S, o) { // le patron du bistrot s'en mêle
   const j = S.j[o.j]; if (!pouvoirPret(S, o.j)) return; j.pr = S.t + T(PATRONS[j.pat].att); const c = camp(j.eq); S.ev.push({ k: 'patron', j: o.j, eq: j.eq, p: j.pat });
-  if (j.pat === 'germaine') { j.jus = min(10, j.jus + 3); for (const e of S.e) if (e.tour && e.eq === j.eq && e.pv > 0 && e.pv < e.pm) { const v = min(220, Math.round(e.pm - e.pv)); e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } }
+  if (j.pat === 'germaine') { j.jus = min(10, j.jus + 2); for (const e of S.e) if (e.tour && e.eq === j.eq && e.pv > 0 && e.pv < e.pm) { const v = min(130, Math.round(e.pm - e.pv)); e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } }
   else if (j.pat === 'raymond') S.sorts.push({ k: '_balai', eq: j.eq, j: o.j, x: 0, z: 13 * c, t: 0, vus: [] });
-  else if (j.pat === 'lulu') { for (const e of S.e) if (e.eq === j.eq && !bat(e) && e.pv > 0) { e.hs = max(e.hs, S.t + T(5)); const v = min(260, Math.round(min(e.pm * .2, e.pm - e.pv))); if (v > 0) { e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } } }
-  else for (const e of S.e) if (e.eq !== j.eq && !bat(e) && e.pv > 0 && e.z * c > -.5) { sonner(S, e, 2.5); e.sil = S.t + T(2.5); }
+  else if (j.pat === 'lulu') { for (const e of S.e) if (e.eq === j.eq && !bat(e) && e.pv > 0) { e.hs = max(e.hs, S.t + T(4)); const v = min(140, Math.round(min(e.pm * .1, e.pm - e.pv))); if (v > 0) { e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } } }
+  else for (const e of S.e) if (e.eq !== j.eq && !bat(e) && e.pv > 0 && e.z * c > -.5) { sonner(S, e, 1.5); e.sil = S.t + T(1.5); }
 }
 function jouer(S, o) {
   if (o.p) { pouvoir(S, o); return; }
@@ -116,7 +116,7 @@ function planer(S, e) {
 }
 function mourir(S, e, src) {
   if (e.mort) return; e.mort = 1; e.pv = 0; const d = D(e), eq = e.ct ? e.eo : e.eq; S.ev.push({ k: 'mort', id: e.id, c: e.k, eq: e.eq, x: e.x, z: e.z });
-  if (d.boum) zoneDeg(S, e, e.x, e.z, 2, d.boum, { pousse: 1 });
+  if (d.boum) zoneDeg(S, e, e.x, e.z, 2, d.boum, { pousse: 1, sol: 1 });
   if (d.enclume) S.p.push({ id: S.id++, k: 'enclume', eq: e.eq, x: e.x, z: e.z, X: e.x, Z: e.z, t: 0, T: T(.55), m: 'lob', d: 260, zone: 1.6, s: e.id, h: 3 });
   if (d.mort) poserGroupe(S, d.mort, eq, e.j, e.x, e.z, d.mortN || 1);
   if (e.k === 'metro') poserGroupe(S, 'rat', eq, e.j, e.x, e.z, 2);
@@ -129,7 +129,7 @@ function finir(S, v) { if (!S.fin) { S.fin = { v, t: S.t }; S.ev.push({ k: 'fin'
 function zoneDeg(S, src, x, z, r, dg, o = {}) {
   let n = 0;
   for (const e of S.e.slice()) {
-    if (e.pv <= 0 || e.eq === src.eq || e.lT || sousEau(e) || (o.sol && vol(e))) continue; const dd = sqrt((e.x - x) * (e.x - x) + (e.z - z) * (e.z - z));
+    if (e.pv <= 0 || e.eq === src.eq || e.lT || sousEau(e) || (o.sol && vol(e)) || (o.air && !vol(e))) continue; const dd = sqrt((e.x - x) * (e.x - x) + (e.z - z) * (e.z - z));
     if (dd > r + D(e).r) continue; n++; blesser(S, e, dg, src, o); if (o.stun) sonner(S, e, o.stun);
     if (o.lent) e.sl = max(e.sl, S.t + T(o.lent)); if (o.marque) e.mq = S.t + T(o.marque);
     if (o.pousse && dd > .01) pousser(e, (e.x - x) / dd, (e.z - z) / dd, o.pousse);
@@ -146,7 +146,7 @@ function toucher(S, a, b) {
       if (a.k === 'chevalier' && a.spec) { zoneDeg(S, a, a.x, a.z, 1.9, d.deg * 1.35, { stun: .6, sol: 1 }); S.ev.push({ k: 'onde', x: a.x, z: a.z, r: 1.9, c: 'pain' }); break; }
       if (ecart(a, b) > d.portee + 1.1) break;
       if (d.zone) { zoneDeg(S, a, b.x * .6 + a.x * .4, b.z * .6 + a.z * .4, d.zone, dg, { sol: 1 }); S.ev.push({ k: 'onde', x: a.x + a.dx * 1.3, z: a.z + a.dz * 1.3, r: d.zone, c: 'roc' }); }
-      else { const charge = a.crs >= 1 && d.charge; blesser(S, b, dg, a); S.ev.push({ k: 'coup', id: b.id, s: a.id, f: charge ? 2 : 1 }); if (charge) { pousser(b, a.dx, a.dz, 2); sonner(S, b, .3); S.ev.push({ k: 'secousse', f: .5 }); } }
+      else { const charge = a.crs >= 1 && d.charge; blesser(S, b, dg, a); if (d.drain && a.pv > 0 && a.pv < a.pm) { a.pv = min(a.pm, a.pv + Math.round(dg * d.drain)); S.ev.push({ k: 'drain', id: a.id, s: b.id }); } S.ev.push({ k: 'coup', id: b.id, s: a.id, f: charge ? 2 : 1 }); if (charge) { pousser(b, a.dx, a.dz, 2); sonner(S, b, .3); S.ev.push({ k: 'secousse', f: .5 }); } }
       if (d.vole && b.tour | 1) { const vic = S.j.filter((q) => q.eq !== a.eq); const q = vic[S.t % vic.length], m = S.j[a.j]; if (q && m) { const v = min(d.vole, q.jus); q.jus -= v; m.jus = min(10, m.jus + d.vole); S.ev.push({ k: 'vol', id: a.id, j: a.j }); } }
       a.crs = 0; a.pas = 0; break;
     }
@@ -178,9 +178,9 @@ function toucher(S, a, b) {
     case 'pince': { if (!b || b.pv <= 0 || bat(b) || b.lT) break; blesser(S, b, dg, a); if (b.pv > 0 && D(b).masse < 20) { sonner(S, b, 1.8); const c = camp(b.ct ? b.eo : b.eq); lancer(S, b, b.x, c * 14.4 * (abs(b.x) < 2.4 ? .8 : 1), 1.5, 5, { c: 'pince' }); } S.ev.push({ k: 'pince', s: a.id, id: b.id }); break; }
     case 'tornade': zoneDeg(S, a, a.x, a.z, d.zone, d.deg, { sol: 1 }); break;
     case 'langue': if (b && b.pv > 0 && ecart(a, b) < d.portee + 1) { blesser(S, b, dg, a); S.ev.push({ k: 'langue', s: a.id, id: b.id }); } break;
-    case 'bombe': if (b) S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, X: a.x, Z: a.z, t: 0, T: T(d.proj === 'enclume' ? .5 : .32), m: 'lob', d: d.deg, zone: d.zone, s: a.id, h: 2.2, c: 1 }); break;
+    case 'bombe': if (b) S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, X: a.x, Z: a.z, t: 0, T: T(d.proj === 'enclume' ? .5 : .32), m: 'lob', d: d.deg, zone: d.zone, s: a.id, h: 2.2, c: a.k, n: a.n }); break;
     case 'tir': if (b && b.pv > 0) S.p.push({ id: S.id++, k: a.soin ? 'seringue' : d.proj, eq: a.eq, x: a.x, z: a.z, b: b.id, v: d.pv_ / HZ, m: 'suit', d: dg, s: a.id, c: a.k, soin: a.soin ? d.soin : 0, rb: d.rebond || 0, vus: [] }); break;
-    case 'lob': if (b) { const l = dist(a, b); S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, X: b.x, Z: b.z, t: 0, T: max(4, T(l / d.pv_)), m: 'lob', d: dg, zone: d.zone, s: a.id, c: a.k, h: min(5, 1 + l * .45) }); } break;
+    case 'lob': if (b) { const l = dist(a, b); S.p.push({ id: S.id++, k: a.k === 'sorciere' ? ['potionr', 'potionb', 'potionv'][a.n % 3] : d.proj, eq: a.eq, x: a.x, z: a.z, X: b.x, Z: b.z, t: 0, T: max(4, T(l / d.pv_)), m: 'lob', d: dg, zone: d.zone, s: a.id, c: a.k, h: min(5, 1 + l * .45) }); } break;
     case 'ligne': { if (!b) break; const l = max(.01, dist(a, b)); S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, vx: (b.x - a.x) / l * d.pv_ / HZ, vz: (b.z - a.z) / l * d.pv_ / HZ, t: 0, T: T(d.ligne / d.pv_), m: 'ligne', d: dg, s: a.id, c: a.k, vus: [], larg: d.larg, sol: d.cible === 's' ? 1 : 0, pousse: d.pousse || 0, gro: d.grossit || 0 }); break; }
     case 'cone': {
       for (const e of S.e.slice()) { if (!(e.eq !== a.eq && e.pv > 0) || sousEau(e)) continue; const l = max(.01, dist(a, e)); if (l - D(e).r > d.portee + .9) continue; const c = ((e.x - a.x) * a.dx + (e.z - a.z) * a.dz) / l; if (c < d.cone && l > D(e).r + D(a).r + .2) continue; blesser(S, e, dg, a); if (d.pousse) pousser(e, (e.x - a.x) / l, (e.z - a.z) / l, d.pousse); }
@@ -190,6 +190,11 @@ function toucher(S, a, b) {
       let cur = b; const vus = [], ch = [a.id]; let dgx = d.deg;
       for (let i = 0; i < d.chaine && cur; i++) { vus.push(cur.id); ch.push(cur.id); blesser(S, cur, dgx, a); sonner(S, cur, .35); dgx *= .85; let best = null, bd = 3.2; for (const e of S.e) { if (vus.includes(e.id) || !visable(a, e)) continue; const l = dist(cur, e) - D(e).r; if (l < bd) { bd = l; best = e; } } cur = best; }
       S.ev.push({ k: 'eclair', ch }); break;
+    }
+    case 'averse': { zoneDeg(S, a, a.x, a.z, d.zone, dg, { lent: .8 }); S.ev.push({ k: 'averse', s: a.id }); if (a.n % 5 === 0 && b && b.pv > 0 && ecart(a, b) < d.zone) { blesser(S, b, 130, a); if (!bat(b)) sonner(S, b, .5); S.ev.push({ k: 'foudre1', s: a.id, id: b.id }); } break; }
+    case 'enleve': { // le rayon soulève une troupe au sol ; un volant ou un bâtiment prend la décharge
+      if (!b || b.pv <= 0) break; const leve = !bat(b) && !vol(b) && D(b).masse < 15; S.ev.push({ k: 'enleve', s: a.id, id: b.id, l: leve ? 1 : 0 }); blesser(S, b, leve ? dg * .5 : dg * 1.15, a);
+      if (leve && b.pv > 0) { sonner(S, b, 2); lancer(S, b, a.x + a.dx * .4, a.z + a.dz * .4, 1.4, 3.6, { d: dg, r: d.zone, eq: a.eq, s: a.id, c: 'ovni' }); } break;
     }
     case 'rayon': { if (!b || b.pv <= 0) break; if (a.rc !== b.id) { a.rc = b.id; a.rt = 0; } a.rt = min(40, (a.rt || 0) + 1); blesser(S, b, 14 + a.rt * a.rt * .075, a); break; }
     case 'flash': { if (!b || b.pv <= 0) break; const v = D(b).vit || 0; blesser(S, b, d.deg * (.6 + v * .75), a); sonner(S, b, .6); S.ev.push({ k: 'flash', s: a.id, id: b.id, v }); break; }
@@ -202,7 +207,8 @@ function impact(S, p, b) {
   S.ev.push({ k: 'impact', c: p.k, x: b.x, z: b.z, id: b.id });
   if (p.c === 'dragon') { zoneDeg(S, src, b.x, b.z, CARTES.dragon.zone, p.d, { lent: 1.8 }); return; }
   if (p.c === 'peintre') { zoneDeg(S, src, b.x, b.z, CARTES.peintre.zone, p.d, { marque: 3 }); return; }
-  blesser(S, b, p.d, src);
+  if (p.c === 'champagne') { zoneDeg(S, src, b.x, b.z, CARTES.champagne.zone, p.d, { air: 1 }); S.ev.push({ k: 'mousse', id: b.id, x: b.x, z: b.z }); return; }
+  blesser(S, b, p.d, src); if (p.c === 'hibou' && b.pv > 0 && !bat(b)) sonner(S, b, CARTES.hibou.puni);
   if (p.k === 'pelote') { b.sl = max(b.sl, S.t + T(1.6)); b.la = (b.la || 0) + 1; if (b.la >= 3 && !bat(b)) { b.la = 0; b.lig = S.t + T(1.4); sonner(S, b, 1.4); S.ev.push({ k: 'ligote', id: b.id }); } }
   if (p.k === 'abeille') S.z.push({ k: 'essaim', eq: p.eq, b: b.id, x: b.x, z: b.z, r: .6, t: T(5), s: p.s });
   if (p.rb > 1) { p.vus.push(b.id); let best = null, bd = 4.2; for (const e of S.e) { if (p.vus.includes(e.id) || e.eq === p.eq || e.pv <= 0 || e.inv || sousEau(e)) continue; const l = dist(b, e); if (l < bd) { bd = l; best = e; } } if (best) S.p.push({ ...p, id: S.id++, x: b.x, z: b.z, b: best.id, rb: p.rb - 1, d: p.d * .8, vus: p.vus.slice() }); }
@@ -268,6 +274,7 @@ function agir(S, e) {
   if (d.sirop && --e.sp <= 0) { e.sp = T(d.sirop); const j = S.j[e.j]; if (j) { j.jus = min(10, j.jus + 1); S.ev.push({ k: 'sirop', id: e.id, j: e.j }); } }
   if (d.danse && --e.sp <= 0) { e.sp = T(d.danse); let n = 0; for (const o of S.e) if (o.eq !== e.eq && o.pv > 0 && !bat(o) && ecart(e, o) < d.zone && !sousEau(o)) { sonner(S, o, 1.3); o.da = S.t + T(1.3); n++; } S.ev.push({ k: 'danse', id: e.id, r: d.zone, n }); }
   if (d.moulin && S.t % 10 === 0) for (const o of S.e) { if (o === e || o.pv <= 0 || dist(o, e) > d.moulin + D(o).r) continue; if (o.eq === e.eq) { if (!o.tour && o.pv < o.pm && !(bat(o))) { o.pv = min(o.pm, o.pv + 26); if (S.t % 30 === 0) S.ev.push({ k: 'soin', id: o.id, d: 78 }); } } else if (!bat(o)) o.sl = max(o.sl, S.t + 13); }
+  if (d.largue && (e.lg = (e.lg === undefined ? T(2.2) : e.lg) - 1) <= 0) { e.lg = T(d.largue); const n0 = S.e.length; poserGroupe(S, d.jette, e.eq, e.j, e.x, e.z, 2); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 18; S.ev.push({ k: 'largue', s: e.id }); }
   if (!d.att) return;
   if (d.mur && e.mur < d.mur && S.t - (e.mt || 0) > T(2.2)) { e.mur++; e.mt = S.t; }
   if (d.aura && S.t % 8 === 0) for (const o of S.e) if (o.eq === e.eq && o !== e && !bat(o) && dist(o, e) < d.aura) o.au = S.t + 12;
@@ -322,9 +329,12 @@ function sort(S, s) {
     case 'feu14': if (t > 12 && (t - 13) % 5 === 0 && t < 58) { let x, z; do { x = alea(S) * 2 - 1; z = alea(S) * 2 - 1; } while (x * x + z * z > 1); x = s.x + x * d.rayon * .85; z = s.z + z * d.rayon * .85; zoneDeg(S, src, x, z, 1.5, 188, { sort: 1, pousse: .4 }); S.ev.push({ k: 'fusee', x, z, n: (t - 13) / 5 }); } return t < 60;
     case 'greve': if (t === 12) { for (const e of S.e) if (e.eq !== s.eq && bat(e) && dans(e, d.rayon)) { e.st = max(e.st, S.t + T(5)); e.grv = S.t + T(5); e.w = -1; } S.ev.push({ k: 'greve', x: s.x, z: s.z }); } return t < 13;
     case 'banane': if (t === 12) { const P = [[0, 0], [1.4, .9], [-1.4, .9], [.9, -1.4], [-.9, -1.4]]; for (const p of P) { const x = max(-8.7, min(8.7, s.x + p[0])), z = s.z + p[1]; if (abs(z) < 1.2 && abs(abs(x) - PONT) > LARG_PONT) continue; S.z.push({ k: 'banane', eq: s.eq, x, z, r: .5, t: T(16), s: 0, a: 6 }); } } return t < 13;
-    case 'camion': { if (t === 1) { s.dir = s.x >= 0 ? -1 : 1; s.vus = []; } if (t < 16) return true; const x = s.dir * (-12 + (t - 16) * .5); s.cx = x; for (const e of S.e.slice()) if (e.eq !== s.eq && e.pv > 0 && !vol(e) && !e.lT && !sousEau(e) && !s.vus.includes(e.id) && abs(e.x - x) < 1.4 + D(e).r * .5 && abs(e.z - s.z) < 1.15 + D(e).r) { s.vus.push(e.id); blesser(S, e, 390, src, { sort: 1 }); S.ev.push({ k: 'coup', id: e.id, s: 0, f: 2 }); if (e.pv > 0 && !bat(e)) { if (D(e).masse <= 8) { sonner(S, e, 1); lancer(S, e, e.x + s.dir * 2, e.z - camp(s.eq) * 2, .6, 1.8, { c: 'camion' }); } else pousser(e, s.dir, 0, 1); } } return t < 66; }
+    case 'camion': { if (t === 1) { s.dir = s.x >= 0 ? -1 : 1; s.vus = []; } if (t < 16) return true; const x = s.dir * (-12 + (t - 16) * .5); s.cx = x; for (const e of S.e.slice()) if (e.eq !== s.eq && e.pv > 0 && !vol(e) && !e.lT && !sousEau(e) && !s.vus.includes(e.id) && abs(e.x - x) < 1.4 + D(e).r * .5 && abs(e.z - s.z) < 1.15 + D(e).r) { s.vus.push(e.id); blesser(S, e, 470, src, { sort: 1 }); S.ev.push({ k: 'coup', id: e.id, s: 0, f: 2 }); if (e.pv > 0 && !bat(e)) { if (D(e).masse <= 8) { sonner(S, e, 1); lancer(S, e, e.x + s.dir * 2, e.z - camp(s.eq) * 2, .6, 1.8, { c: 'camion' }); } else pousser(e, s.dir, 0, 1); } } return t < 66; }
     case 'trampoline': if (t >= 12) for (const e of S.e) if (e.eq === s.eq && !bat(e) && !vol(e) && e.dep <= 0 && !e.lT && !(e.trp > S.t) && dans(e, d.rayon - .5)) { e.trp = S.t + T(4); lancer(S, e, e.x + (s.x - e.x) * -.3, e.z - camp(s.eq) * 6.5, 1, 3.6, { d: 95, r: 1.4, eq: s.eq, s: e.id, c: 'trampo' }); } return t < 72;
-    case '_balai': { const c = camp(s.eq), F = 16 - t * .5; s.F = F; for (const e of S.e.slice()) if (e.eq !== s.eq && !bat(e) && e.pv > 0 && !e.lT && e.z * c > F) { const m = D(e).masse > 15 ? .3 : .75; e.z -= c * min(m, e.z * c - F); e.crs = 0; e.pas = 0; e.vent = S.t + 3; e.trc = S.t + 3; if (!s.vus.includes(e.id)) { s.vus.push(e.id); blesser(S, e, 70, src); e.w = -1; } } return F > -1.6; }
+    case '_balai': { // un coup de balai recule les troupes au sol de trois cases et demie, jamais les volants
+      const c = camp(s.eq), F = 16 - t * .5; s.F = F; s.o ||= []; for (const e of S.e.slice()) { if (e.eq === s.eq || bat(e) || vol(e) || e.pv <= 0 || e.lT || e.z * c <= F) continue;
+        let i = s.vus.indexOf(e.id); if (i < 0) { i = s.vus.push(e.id) - 1; s.o[i] = e.z; blesser(S, e, 50, src); e.w = -1; if (e.pv <= 0) continue; } const m = D(e).masse, R = (m > 15 ? 1.2 : m > 8 ? 2.4 : 3.5) - (s.o[i] - e.z) * c; if (R <= 0) continue;
+        e.z -= c * min(.7, R, e.z * c - F); e.crs = 0; e.pas = 0; e.vent = S.t + 3; e.trc = S.t + 3; } return F > -1.6; }
     case 'cafe': if (t === 10) { for (const e of S.e) if (e.eq === s.eq && !bat(e) && dans(e, d.rayon)) e.hs = S.t + T(6); S.ev.push({ k: 'onde', x: s.x, z: s.z, r: d.rayon, c: 'cafe' }); } return t < 11;
   }
   return false;
@@ -343,7 +353,7 @@ function zone(S, z) {
     return z.t > 0;
   }
   if (z.t % 5 === 0) for (const e of S.e.slice()) {
-    if (e.eq === z.eq || e.pv <= 0 || vol(e) && z.k !== 'nuage' && z.k !== 'fondue' || sousEau(e)) continue; if (sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)) > z.r + D(e).r * .5) continue;
+    if (e.eq === z.eq || e.pv <= 0 || vol(e) || sousEau(e)) continue; if (sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)) > z.r + D(e).r * .5) continue;
     if (z.k === 'bave') e.sl = max(e.sl, S.t + 9); else if (z.k === 'feu' || z.k === 'lave') { if (z.t % 10 === 0) blesser(S, e, 22, src); } else if (z.k === 'nuage') { if (z.t % 10 === 0) blesser(S, e, 26, src); } else if (z.k === 'fondue') { e.sl = max(e.sl, S.t + 9); if (z.t % 10 === 0) blesser(S, e, 50, src, { sort: 1 }); }
   }
   return z.t > 0;
@@ -390,7 +400,7 @@ export function pas(S, ordres) {
     // projectiles
     for (const p of S.p.slice()) {
       if (p.m === 'suit') { const b = parId(S, p.b); if (!b || b.pv <= 0) { p.fin = 1; continue; } const l = sqrt((b.x - p.x) * (b.x - p.x) + (b.z - p.z) * (b.z - p.z)); if (l <= p.v + D(b).r * .55) { p.fin = 1; impact(S, p, b); } else { p.x += (b.x - p.x) / l * p.v; p.z += (b.z - p.z) / l * p.v; } }
-      else if (p.m === 'lob') { if (++p.t >= p.T) { p.fin = 1; const src = { id: p.s, eq: p.eq, x: p.X, z: p.Z }; zoneDeg(S, src, p.X, p.Z, p.zone, p.d, { sol: p.k === 'fiente' || p.k === 'enclume' ? 1 : 0, pousse: p.k === 'enclume' ? .5 : 0 }); S.ev.push({ k: 'boum', c: p.k, x: p.X, z: p.Z, r: p.zone }); if (p.k === 'volaille') { const n0 = S.e.length, o = parId(S, p.s); poserGroupe(S, 'poule', p.eq, o ? o.j : -1, p.X, p.Z, 1); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 6; } if (p.k === 'camembert') S.z.push({ k: 'nuage', eq: p.eq, x: p.X, z: p.Z, r: 1.9, t: T(3.2), s: p.s }); } }
+      else if (p.m === 'lob') { if (++p.t >= p.T) { p.fin = 1; const src = { id: p.s, eq: p.eq, x: p.X, z: p.Z }; const co = CARTES[p.c]; zoneDeg(S, src, p.X, p.Z, p.zone, p.k === 'potionr' ? p.d * 1.35 : p.k === 'potionb' || p.k === 'potionv' ? p.d * .75 : p.d, { sol: co && co.cible === 'sa' ? 0 : 1, pousse: p.k === 'enclume' ? .5 : 0, stun: p.k === 'potionb' ? .5 : 0, lent: p.k === 'potionb' ? 3 : 0 }); if (p.k === 'potionv') for (const e of S.e) if (e.eq === p.eq && !e.tour && !bat(e) && e.pv > 0 && e.pv < e.pm && dist(e, src) < p.zone + .8) { e.pv = min(e.pm, e.pv + 130); S.ev.push({ k: 'soin', id: e.id, d: 130 }); } if (p.k === 'baluchon' && p.n % 2 === 0) { const n0 = S.e.length, o = parId(S, p.s); poserGroupe(S, 'cornichon', p.eq, o ? o.j : -1, p.X, p.Z, 1); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 6; } S.ev.push({ k: 'boum', c: p.k, x: p.X, z: p.Z, r: p.zone }); if (p.k === 'volaille') { const n0 = S.e.length, o = parId(S, p.s); poserGroupe(S, 'poule', p.eq, o ? o.j : -1, p.X, p.Z, 1); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 6; } if (p.k === 'camembert') S.z.push({ k: 'nuage', eq: p.eq, x: p.X, z: p.Z, r: 1.9, t: T(3.2), s: p.s }); } }
       else { p.t++; if (p.ret === 2) { const o = parId(S, p.s), l = o ? max(.01, dist(o, p)) : 0; if (!o || o.pv <= 0 || l < .8) { p.fin = 1; continue; } const v = CARTES[p.c].pv_ / HZ; p.vx = (o.x - p.x) / l * v; p.vz = (o.z - p.z) / l * v; } if (p.gro) p.larg = .5 + p.t / p.T * .7; p.x += p.vx; p.z += p.vz; const src = { id: p.s, eq: p.eq, x: p.x, z: p.z }; for (const e of S.e.slice()) if (e.pv > 0 && e.eq !== p.eq && !p.vus.includes(e.id) && !(p.sol && vol(e)) && !sousEau(e) && !e.inv && !e.lT && sqrt((e.x - p.x) * (e.x - p.x) + (e.z - p.z) * (e.z - p.z)) < D(e).r + p.larg) { p.vus.push(e.id); blesser(S, e, p.gro ? p.d * (1 + p.t / p.T * p.gro) : p.d, src); S.ev.push({ k: 'impact', c: p.k, x: e.x, z: e.z, id: e.id }); if (p.pousse) { const l = p.pv_ || sqrt(p.vx * p.vx + p.vz * p.vz); pousser(e, p.vx / l, p.vz / l, p.pousse); } } if (p.ret === 1 && p.t >= p.T) { p.ret = 2; p.vus = []; p.t = 0; } else if (p.ret === 2 ? p.t > 60 : p.t >= p.T || abs(p.x) > 10 || abs(p.z) > 17) p.fin = 1; }
     }
     S.p = S.p.filter((p) => !p.fin); S.z = S.z.filter((z) => zone(S, z)); S.e = S.e.filter((e) => !e.mort);

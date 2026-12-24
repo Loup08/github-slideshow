@@ -1,6 +1,6 @@
 # Bagarre Générale
 
-Duel de cartes en temps réel, solo ou en ligne (2 à 4 joueurs). 62 cartes, 4 patrons à pouvoir, 10 arènes à surprise, 5 modes, une campagne de 30 duels, des quêtes et une boutique (pièces gagnées en jouant, rien ne rend plus fort). Aucune étape de compilation : servir le dossier et ouvrir `index.html`.
+Duel de cartes en temps réel, solo ou en ligne (2 à 4 joueurs). 70 cartes, 4 patrons à pouvoir, 10 arènes à surprise, 5 modes, une campagne de 30 duels, des quêtes et une boutique (pièces gagnées en jouant, rien ne rend plus fort). Aucune étape de compilation : servir le dossier et ouvrir `index.html`.
 
 - `js/cartes.js` : toutes les cartes et leurs réglages. `js/sim.js` : règles, déterministes (20 pas par seconde, sans fonction trigonométrique). `js/bot.js` : les bots.
 - `js/moteur.js`, `scene.js`, `vue.js` : modèles, éclairage, caméras, effets. `js/partie.js`, `reseau.js` : tempo et échanges en ligne. `js/main.js` : écrans et commandes. `js/profil.js` : progression, gardée dans le navigateur.

@@ -152,4 +152,4 @@ function planche() {
   ];
   D.forEach((f, i) => { x.save(); x.beginPath(); x.rect(i % 4 * S, (i / 4 | 0) * S, S, S); x.clip(); x.translate(i % 4 * S + S / 2, (i / 4 | 0) * S + S / 2); f(); x.restore(); }); const t = new T.CanvasTexture(cv); t.colorSpace = T.NoColorSpace; t.premultiplyAlpha = false; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t;
 }
-let obj = null; export async function objets() { if (!obj) { const [a, b] = await Promise.all([charger('modeles/objets.bin'), charger('modeles/objets2.bin')]); obj = { ...decouper(a), ...decouper(b) }; } return obj; }
+let obj = null; export async function objets() { if (!obj) { const L = await Promise.all(['', 2, 3].map((n) => charger(`modeles/objets${n}.bin`))); obj = Object.assign({}, ...L.map(decouper)); } return obj; }

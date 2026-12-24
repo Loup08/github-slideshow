@@ -2,7 +2,7 @@
    PeerJS (WebRTC direct entre téléphones) ou le salon « room » quand la page tourne dans Claude.
    L'hôte donne le tempo : il annonce « avancez jusqu'au pas T, voici les ordres récents ». Les ordres des
    deux dernières secondes sont répétés à chaque envoi : un message perdu se rattrape tout seul. */
-const PFX = 'bagarre-generale-v2-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
+const PFX = 'bagarre-generale-v3-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
 export const nettoieCode = (c) => c.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 let salon; const salonClaude = () => (salon ||= (async () => { try { return window.claude && claude.use ? await Promise.race([claude.use('room'), new Promise((r) => setTimeout(() => r(null), 9000))]) : null; } catch (e) { return null; } })());
 export const dansClaude = () => !!(window.claude && window.claude.use);
@@ -16,7 +16,7 @@ export class Reseau {
   }
   ouvrir(id) { return new Promise((ok, ko) => { const p = id ? new Peer(id) : new Peer(); const t = setTimeout(() => { p.destroy(); ko({ type: 'timeout' }); }, 12000); p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', (e) => { clearTimeout(t); ko(e); }); }); }
   brancher(c, nom) { const id = nom || c.peer; c.on('data', (d) => this.recu(id, d)); c.on('close', () => this.parti(id)); c.on('error', () => this.parti(id)); }
-  async entrer(r, c) { const n = (this.r = await r.join('bg2-' + c.toLowerCase())); n.on('m', (e) => { if (e.sameTab) return; const d = e.data; if (!d || !!d.h === this.hote) return; if (d.a && d.a !== this.cle) return; const id = this.hote ? String(d.c) : 'hote'; if (d.mq) { const f = this.env.get(d.mq); if (f && Array.isArray(d.q)) for (const p of d.q.slice(0, 40)) if (f[p]) n.emit('m', f[p]).catch(() => {}); return; } if (d.n !== undefined) { this.morceau(n, id, d); return; } this.recu(id, d.d); }); this.cle = Math.random().toString(36).slice(2, 10); if (!this.hote) this.vu.set('hote', Date.now()); }
+  async entrer(r, c) { const n = (this.r = await r.join('bg3-' + c.toLowerCase())); n.on('m', (e) => { if (e.sameTab) return; const d = e.data; if (!d || !!d.h === this.hote) return; if (d.a && d.a !== this.cle) return; const id = this.hote ? String(d.c) : 'hote'; if (d.mq) { const f = this.env.get(d.mq); if (f && Array.isArray(d.q)) for (const p of d.q.slice(0, 40)) if (f[p]) n.emit('m', f[p]).catch(() => {}); return; } if (d.n !== undefined) { this.morceau(n, id, d); return; } this.recu(id, d.d); }); this.cle = Math.random().toString(36).slice(2, 10); if (!this.hote) this.vu.set('hote', Date.now()); }
   /* gros message en morceaux : ceux qui manquent sont redemandés jusqu'à ce que tout soit là */
   morceau(r, id, d) {
     if (!(d.n > 0 && d.n < 200) || !(d.p >= 0 && d.p < d.n) || typeof d.d !== 'string') return; const k = id + d.i; let m = this.mor[k]; if (m === 1) return;

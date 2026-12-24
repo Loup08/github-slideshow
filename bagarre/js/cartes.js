@@ -1,5 +1,6 @@
-/* BAGARRE GÉNÉRALE — les 62 cartes. Durées en secondes, distances en cases.
-   t: troupe | bat | sort ; cible: 's' sol, 'sa' sol+air, 'b' bâtiments seulement */
+/* BAGARRE GÉNÉRALE — les 70 cartes. Durées en secondes, distances en cases.
+   t: troupe | bat | sort ; cible: 's' sol, 'sa' sol+air, 'b' bâtiments seulement, 'a' air seulement.
+   Un volant (vol) n'est touché que par une carte 'sa' ou 'a', ou par un sort marqué air. */
 const U = (o) => ({ t: 'troupe', n: 1, cible: 's', portee: .6, vue: 5.5, r: .5, masse: 4, ech: 1, ...o });
 const B = (o) => ({ t: 'bat', n: 1, cible: 's', portee: 6, vue: 6, r: .95, masse: 999, vit: 0, ech: 1, ...o });
 const S = (o) => ({ t: 'sort', ...o });
@@ -12,7 +13,7 @@ export const CARTES = {
     d: "Tire sa ventouse de loin, attrape un ennemi et le ramène à lui pour le finir au corps à corps." }),
   boucher: U({ nom: 'Boucher Tornade', c: 5, rar: 1, pv: 1750, deg: 125, cad: .55, arme: .12, vit: 1.25, masse: 8, r: .6, portee: 1.1, att: 'tornade', zone: 1.75,
     d: "Une fois au contact, il tourne sans s'arrêter, hachoirs tendus. Parfait contre les nuées." }),
-  pigeon: U({ nom: 'Pigeons Racailles', c: 3, rar: 0, n: 3, vol: 1, pv: 220, deg: 80, cad: 1.0, arme: .36, vit: 1.7, masse: 1, r: .35, portee: .9, att: 'bombe', proj: 'fiente', zone: .9, ech: 1.15,
+  pigeon: U({ nom: 'Pigeons Racailles', c: 3, rar: 0, n: 3, vol: 1, pv: 220, deg: 80, cad: 1.0, arme: .36, vit: 1.7, masse: 1, r: .35, portee: .9, cible: 'sa', att: 'bombe', proj: 'fiente', zone: .9, ech: 1.15,
     d: "Trois pigeons en survêt' qui survolent la rivière et bombardent ce qu'il y a dessous." }),
   taureau: U({ nom: 'Taureau de Camargue', c: 5, rar: 1, pv: 1950, deg: 215, cad: 1.4, arme: .4, vit: 1.2, masse: 10, r: .7, portee: .9, att: 'melee', charge: 2.4,
     d: "Après quelques pas il se met à charger : vitesse doublée, dégâts doublés, et l'ennemi valse." }),
@@ -37,7 +38,7 @@ export const CARTES = {
     d: "Prend les fils d'une troupe ennemie toutes les 8 secondes : elle se bat pour toi pendant 4 secondes." }),
   magicienne: U({ nom: 'Magicienne du Cabaret', c: 4, rar: 2, pv: 640, deg: 105, cad: 1.3, arme: .4, vit: 1.15, masse: 2, r: .4, portee: 5, cible: 'sa', att: 'tir', proj: 'carte', pv_: 13, rebond: 3, blink: 6,
     d: "Sa carte rebondit sur trois ennemis. Si on la touche, elle disparaît et réapparaît plus loin." }),
-  coq: U({ nom: 'Coq Électrique', c: 4, rar: 1, pv: 720, deg: 92, cad: 1.75, arme: .53, vit: 1.3, masse: 3, r: .42, portee: 4.4, cible: 'sa', att: 'eclair', chaine: 4, ech: 1.35,
+  coq: U({ nom: 'Coq Électrique', c: 4, rar: 1, pv: 700, deg: 86, cad: 1.8, arme: .53, vit: 1.3, masse: 3, r: .42, portee: 4.4, cible: 'sa', att: 'eclair', chaine: 4, ech: 1.35,
     d: "Son cocorico envoie un éclair qui saute d'ennemi en ennemi et les paralyse un instant." }),
   petanqueur: U({ nom: 'Pétanqueur du Sud', c: 3, rar: 0, pv: 820, deg: 126, cad: 1.9, arme: .6, vit: 1.0, masse: 5, portee: 6, att: 'ligne', proj: 'boule', ligne: 8, larg: .7, pv_: 8, pousse: .5,
     d: "Tu tires ou tu pointes ? Sa boule roule et bouscule tout le monde sur huit cases." }),
@@ -91,8 +92,26 @@ export const CARTES = {
     d: "Aspire les ennemis, avale les petits tout ronds et gobe même les projectiles." }),
   yeti: U({ nom: 'Yéti des Alpages', c: 6, rar: 2, pv: 2000, deg: 120, cad: 3.2, arme: .75, vit: .85, masse: 14, r: .8, portee: 6.2, att: 'ligne', proj: 'yetiboule', ligne: 9, larg: .5, pv_: 5.8, pousse: .9, grossit: 1.7,
     d: "Sa boule de neige grossit en roulant. De près ça mouille, de loin c'est une avalanche." }),
-  aviatrice: U({ nom: "L'Aviatrice", c: 5, rar: 2, vol: 1, pv: 980, deg: 82, cad: 2.4, arme: 0, vit: 2.6, masse: 5, r: .6, portee: 4.2, vue: 6.5, att: 'rase', zone: 1, ech: 1.05,
+  aviatrice: U({ nom: "L'Aviatrice", c: 5, rar: 2, vol: 1, pv: 980, deg: 82, cad: 2.4, arme: 0, vit: 2.6, masse: 5, r: .6, portee: 4.2, vue: 6.5, cible: 'sa', att: 'rase', zone: 1, ech: 1.05,
     d: "Passe en rase-mottes en mitraillant, fait demi-tour, recommence. Impossible de la tenir en place." }),
+  /* ---- la force aérienne */
+  chauvesouris: U({ neuf: 1, nom: 'Chauves-Souris Punk', c: 3, rar: 0, n: 4, vol: 1, pv: 175, deg: 62, cad: .95, arme: .32, vit: 1.95, masse: 1, r: .32, portee: .6, cible: 'sa', att: 'melee', drain: .6, ech: .9,
+    d: "Quatre crêtes, quatre paires de crocs. Chaque morsure leur rend un peu de vie." }),
+  nuage: U({ neuf: 1, nom: 'Nuage Grincheux', c: 3, rar: 0, vol: 1, pv: 700, deg: 42, cad: .6, arme: .22, vit: 1.35, masse: 3, r: .5, portee: .5, cible: 'sa', att: 'averse', zone: 1.7, ech: 1.05,
+    d: "Il pleut sur tout ce qui l'entoure, et ça ralentit. Toutes les cinq averses, un éclair." }),
+  cigogne: U({ neuf: 1, nom: 'Cigogne Livreuse', c: 4, rar: 1, vol: 1, pv: 860, deg: 145, cad: 2.1, arme: .5, vit: 1.5, masse: 3, r: .5, portee: .9, cible: 'sa', att: 'bombe', proj: 'baluchon', zone: 1.2, jette: 'cornichon', ech: 1.05,
+    d: "Lâche des baluchons. Un sur deux contient un cornichon très en colère." }),
+  hibou: U({ neuf: 1, nom: "Hibou Maître d'École", c: 4, rar: 1, vol: 1, pv: 560, deg: 114, cad: 1.95, arme: .5, vit: 1.1, masse: 3, r: .45, portee: 5.6, vue: 6, cible: 'sa', att: 'tir', proj: 'livre', pv_: 12, puni: .7, ech: 1,
+    d: "Lance des dictionnaires en plein vol. Celui qui en prend un reste au coin un moment." }),
+  sorciere: U({ neuf: 1, nom: 'Sorcière du Balai-Brosse', c: 5, rar: 2, vol: 1, pv: 860, deg: 125, cad: 1.9, arme: .52, vit: 1.35, masse: 4, r: .5, portee: 4.4, cible: 'sa', att: 'lob', proj: 'potionr', zone: 1.5, pv_: 9, ech: 1.02,
+    d: "Trois potions à tour de rôle : la rouge explose, la bleue glace, la verte soigne aussi les tiens." }),
+  soucoupe: U({ neuf: 1, nom: 'Soucoupe du Terroir', c: 5, rar: 3, vol: 1, pv: 1080, deg: 165, cad: 3.1, arme: .5, vit: 1.25, masse: 7, r: .65, portee: 2.6, cible: 'sa', att: 'enleve', zone: 1.7, ech: 1.02,
+    d: "Son rayon soulève une troupe, puis la lâche. Ça fait mal à elle, et à ceux d'en dessous." }),
+  dirigeable: U({ neuf: 1, nom: 'Dirigeable Saucisson', c: 7, rar: 2, vol: 1, pv: 2100, deg: 82, cad: 1.6, arme: .5, vit: .75, masse: 16, r: .9, portee: 4.6, cible: 'sa', att: 'tir', proj: 'moutarde', pv_: 10, largue: 6.2, jette: 'cornichon', ech: 1.05,
+    d: "Canon à moutarde à l'avant, et deux cornichons parachutés toutes les six secondes." }),
+  cornichon: U({ jeton: 1, nom: 'Cornichon', c: 0, pv: 260, deg: 66, cad: .95, arme: .33, vit: 1.6, masse: 1.5, r: .32, att: 'melee', ech: 1.05 }),
+  champagne: B({ neuf: 1, nom: 'Batterie de Champagne', c: 3, rar: 1, pv: 1050, vie: 34, deg: 135, cad: .95, arme: .3, portee: 7.5, vue: 7.5, cible: 'a', att: 'tir', proj: 'bouchon', pv_: 17, zone: 1.2, r: .8,
+    d: "Ne tire que vers le ciel, mais là-haut c'est la fête : ses bouchons éclatent en plein vol." }),
   baffes: B({ nom: 'Machine à Baffes', c: 4, rar: 1, pv: 1300, vie: 34, deg: 185, cad: 2.1, arme: .42, portee: 1.7, vue: 1.7, att: 'baffe', r: .8,
     d: "Une main géante montée sur ressort. Les petits s'envolent, les gros reculent." }),
   moulin: B({ nom: 'Moulin à Galettes', c: 4, rar: 1, pv: 1050, vie: 30, moulin: 4, r: .9,
@@ -111,11 +130,11 @@ export const CARTES = {
     d: "Produit de la grenadine tant qu'elle coule : 8 au total si personne ne la casse." }),
   radar: B({ nom: 'Radar Automatique', c: 3, rar: 0, pv: 900, vie: 30, deg: 120, cad: 2.3, arme: .38, portee: 7, att: 'flash', r: .6, ech: .95,
     d: "Souriez ! Plus la cible roule vite, plus l'amende est salée. Le flash sonne aussi." }),
-  baguettes: S({ nom: 'Pluie de Baguettes', c: 4, rar: 0, rayon: 2.6, deg: 146, objet: 'baguette', d: "Trois fournées de baguettes bien cuites tombent du ciel." }),
-  mistral: S({ nom: 'Coup de Mistral', c: 3, rar: 1, rayon: 3.4, objet: 'ventilo', d: "Une rafale qui repousse les ennemis vers chez eux. Les volants partent encore plus loin." }),
+  baguettes: S({ nom: 'Pluie de Baguettes', air: 1, c: 4, rar: 0, rayon: 2.6, deg: 146, objet: 'baguette', d: "Trois fournées de baguettes bien cuites tombent du ciel." }),
+  mistral: S({ nom: 'Coup de Mistral', air: 1, c: 3, rar: 1, rayon: 3.4, objet: 'ventilo', d: "Une rafale qui repousse les ennemis vers chez eux. Les volants partent encore plus loin." }),
   fondue: S({ nom: 'Fondue Savoyarde', c: 4, rar: 1, rayon: 2.8, objet: 'marmite', d: "Une flaque de fromage brûlant pendant 6 secondes : ça colle et ça cuit." }),
-  neige: S({ nom: 'Boule à Neige', c: 4, rar: 2, rayon: 2.6, objet: 'neige', d: "Gèle troupes et bâtiments pendant 3 secondes et demie, tours comprises." }),
-  feu14: S({ nom: 'Quatorze Juillet', c: 6, rar: 2, rayon: 3.5, objet: 'fusee', d: "Neuf fusées explosent au hasard dans la zone. Oh la belle bleue !" }),
+  neige: S({ nom: 'Boule à Neige', air: 1, c: 4, rar: 2, rayon: 2.6, objet: 'neige', d: "Gèle troupes et bâtiments pendant 3 secondes et demie, tours comprises." }),
+  feu14: S({ nom: 'Quatorze Juillet', air: 1, c: 6, rar: 2, rayon: 3.5, objet: 'fusee', d: "Neuf fusées explosent au hasard dans la zone. Oh la belle bleue !" }),
   greve: S({ nom: 'Grève Générale', c: 3, rar: 3, rayon: 5, objet: 'pancarte', d: "Bâtiments et tours ennemis de la zone cessent le travail pendant 5 secondes." }),
   banane: S({ nom: 'Peaux de Banane', c: 2, rar: 0, rayon: 2.3, objet: 'banane', d: "Cinq peaux de banane au sol. Un classique. Celui qui marche dessus s'étale de tout son long." }),
   camion: S({ nom: 'Camion Poubelle', c: 5, rar: 2, rayon: 1.5, bande: 1, objet: 'camion', d: "Traverse tout le terrain de gauche à droite. Il est cinq heures, et il ne freine pas." }),
@@ -141,10 +160,10 @@ export const ARENES = {
   lune: { nom: 'Lune en Fromage', d: 'Un petit pas pour la souris.', s: 'Apesanteur', sd: 'Tout le monde flotte par-dessus le cratère.' },
 };
 export const PATRONS = {
-  germaine: { nom: 'Germaine', titre: 'La patronne', p: 'Tournée générale', att: 45, d: '+3 grenadines pour toi, et tes tours reprennent des couleurs.' },
-  raymond: { nom: 'Raymond', titre: 'Le videur', p: 'Coup de balai', att: 55, d: "Un grand coup de balai repousse tous les ennemis hors de ta moitié de terrain." },
-  lulu: { nom: 'Lulu', titre: 'La rockeuse', p: 'Solo de guitare', att: 50, d: 'Toutes tes troupes accélèrent pendant 5 secondes et récupèrent un peu de vie.' },
-  maestro: { nom: 'Le Maestro', titre: "Chef d'orchestre", p: 'Silence !', att: 55, d: 'Les ennemis présents dans ta moitié de terrain se figent pendant 2 secondes et demie.' },
+  germaine: { nom: 'Germaine', titre: 'La patronne', p: 'Tournée générale', att: 70, d: '+2 grenadines pour toi, et tes tours reprennent un peu de vie.' },
+  raymond: { nom: 'Raymond', titre: 'Le videur', p: 'Coup de balai', att: 75, d: "Un coup de balai recule de quelques cases les troupes au sol entrées chez toi. Les volants passent au-dessus." },
+  lulu: { nom: 'Lulu', titre: 'La rockeuse', p: 'Solo de guitare', att: 70, d: 'Tes troupes accélèrent pendant 4 secondes et récupèrent un petit peu de vie.' },
+  maestro: { nom: 'Le Maestro', titre: "Chef d'orchestre", p: 'Silence !', att: 75, d: 'Les ennemis présents dans ta moitié de terrain se figent une seconde et demie.' },
 };
 export const MODES = {
   classique: { nom: 'Classique', d: 'Trois minutes, grenadine double à la fin.' },
@@ -156,7 +175,7 @@ export const MODES = {
 export const DECKS = [
   { nom: 'Le Classique', c: ['chevalier', 'mamie', 'pigeon', 'mobylette', 'chef', 'baguettes', 'crepiere', 'cafe'] },
   { nom: 'Mur de pavés', c: ['golem', 'docteur', 'dragon', 'rat', 'peintre', 'fontaine', 'neige', 'grenouille'] },
-  { nom: 'Vol au vent', c: ['montgolfiere', 'gargouille', 'pigeon', 'mamie', 'taureau', 'mistral', 'jukebox', 'aviatrice'] },
+  { nom: 'Vol au vent', c: ['montgolfiere', 'gargouille', 'pigeon', 'mamie', 'taureau', 'mistral', 'nuage', 'aviatrice'] },
   { nom: 'Coups tordus', c: ['marionnettiste', 'pickpocket', 'concierge', 'magicienne', 'boucher', 'greve', 'voyante', 'banane'] },
   { nom: 'Siège à la française', c: ['catapulte', 'plombier', 'mime', 'apiculteur', 'eiffel', 'rat', 'fondue', 'petanqueur'] },
   { nom: 'Bal musette', c: ['escargot', 'accordeon', 'coq', 'scaphandrier', 'metro', 'feu14', 'grenouille', 'cafe'] },
@@ -164,4 +183,8 @@ export const DECKS = [
   { nom: 'La ferme en folie', c: ['fermiere', 'jardinier', 'coq', 'taureau', 'moulin', 'banane', 'rat', 'camion'] },
   { nom: 'Soirée de gala', c: ['diva', 'sirene', 'mousquetaire', 'momie', 'pinces', 'dragon', 'mistral', 'grenouille'] },
   { nom: 'Grand ménage', c: ['yeti', 'aspirateur', 'docteur', 'pigeon', 'mousquetaire', 'neige', 'radar', 'momie'] },
+  { nom: 'Escadrille', c: ['dirigeable', 'chauvesouris', 'hibou', 'cigogne', 'taureau', 'baguettes', 'cafe', 'mamie'] },
+  { nom: 'Nuit de sabbat', c: ['sorciere', 'chauvesouris', 'soucoupe', 'nuage', 'momie', 'champagne', 'fondue', 'boucher'] },
 ];
+/* le ciel : qui vole, qui peut toucher un volant */
+export const vole = (d) => !!d.vol; export const viseCiel = (d) => d.t === 'sort' ? !!d.air : d.cible === 'sa' || d.cible === 'a';
