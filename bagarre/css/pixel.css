@@ -1,0 +1,85 @@
+/* habillage « pixel » : la rue la nuit, murs sales, rouge sang, gros pixels */
+@font-face{font-family:Gothique;src:url(pixel-logo.woff2);font-display:swap}
+@font-face{font-family:Pave;src:url(pixel-titre.woff2);font-display:swap}
+@font-face{font-family:Trame;src:url(pixel-texte.woff2);font-display:swap}
+html[data-style=pixel]{--encre:#0a090e;--papier:#e6dcc0;--rouge:#96141f;--bleu:#1a4460;--ciel:#17141d;--jaune:#dba62c;--vert:#2f4c31;--menthe:#2f4c31;--rose:#612d6c;--nuit:#17141d;--gren:#96141f;--ft:Pave,"Courier New",monospace;--fx:Trame,"Courier New",monospace;--mur:url(../img/pixel/mur.webp) 0 0/288px;--fond:url(../img/pixel/fond.webp);--pan:#1c1822;--bd:#473f4c;
+--c1:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));--c2:var(--c1);--c3:var(--c1)}
+[data-style=pixel] body{background:#0a090e;color:var(--papier);font-size:17px;line-height:1.25;-webkit-font-smoothing:none}
+[data-style=pixel] :is(img,#c,.page,.corps){image-rendering:pixelated}
+[data-style=pixel] svg{shape-rendering:crispEdges}
+[data-style=pixel] :is(.btn,.tuile,.puce[aria-pressed=true]){box-shadow:inset 0 3px 0 #ffffff38,inset 3px 0 0 #ffffff1c,inset -3px 0 0 #0000004d,inset 0 -6px 0 #00000059;text-shadow:0 2px 0 #0000008c;transition:none}
+[data-style=pixel] :is(.btn,.tuile,.puce):active{transform:translateY(3px);filter:brightness(.8)}
+[data-style=pixel] .btn{background:#302a37;color:var(--papier);font-size:28px}
+[data-style=pixel] .btn.gros{background:#96141f;font-size:52px;min-height:78px}
+[data-style=pixel] .btn.jaune{background:#9c6e18;color:#fbf6e4}
+[data-style=pixel] .btn.clair{background:#302a37;color:var(--papier)}
+[data-style=pixel] .btn.petit{font-size:23px}
+[data-style=pixel] .tuile{font-size:26px;color:var(--papier)}
+[data-style=pixel] .tuile.jaune{background:#6b2b1f}[data-style=pixel] .tuile.vert{background:#2f4c31}[data-style=pixel] .tuile.bleu{background:#1a4460}
+[data-style=pixel] .lien{font-size:23px}
+[data-style=pixel] .coins button{font-size:32px;text-shadow:3px 0 0 #0a090e,-3px 0 0 #0a090e,0 3px 0 #0a090e,0 -3px 0 #0a090e}
+[data-style=pixel] #accueil h1{width:min(92vw,480px);transform:none;margin-top:4px}
+[data-style=pixel] .cadeau{font:400 16px/1 var(--fx);animation-timing-function:steps(3)}
+[data-style=pixel] :is(.cadeau span,.tiroir,.aide,.gains,.lots div,#fin .menu .note,.code span,.bande,.bulle,.ville figcaption){background:var(--pan);color:var(--papier);box-shadow:inset 0 0 0 3px var(--bd);clip-path:var(--c1)}
+[data-style=pixel] .page{background:linear-gradient(#0a090e66,#0a090e00 30%,#0a090eb0),var(--mur);color:var(--papier)}
+[data-style=pixel] .tete h2{font:400 45px/1 Gothique,Pave,monospace;transform:none;text-shadow:0 3px 0 #96141f}
+[data-style=pixel] .corps{scrollbar-color:#473f4c #0000}
+[data-style=pixel] .corps h3{font-size:31px;color:#efca92}[data-style=pixel] .corps h3.grand{font-size:46px;color:var(--papier)}
+[data-style=pixel] .note{font-size:17px}
+[data-style=pixel] .puce{font-size:23px;background:#0a090e8c}[data-style=pixel] .page .puce:not([aria-pressed=true]){background:#0a090e8c;color:#bdb29e}[data-style=pixel] .puce[aria-pressed=true]{background:#96141f}
+[data-style=pixel] .grille{gap:12px 8px}
+[data-style=pixel] .carte img{border:3px solid #473f4c;border-radius:0;background:#17141d;clip-path:var(--c1)}[data-style=pixel] .carte:nth-child(n) img{transform:none}
+[data-style=pixel] .huit img{border-radius:0;clip-path:var(--c1)}
+[data-style=pixel] .carte b{font-size:25px;padding:1px 7px 2px;background:#96141f;box-shadow:inset 0 2px 0 #ffffff38}[data-style=pixel] .carte i{font:400 15.5px/1 var(--fx)}
+[data-style=pixel] .vide{border-color:#675c64;border-radius:0}
+[data-style=pixel] .remplace,[data-style=pixel] .trois-decks [aria-pressed=true]{background:#96141f}
+[data-style=pixel] .patrons [aria-pressed=true]{transform:scale(1.06)}
+[data-style=pixel] .filtres button{font-size:clamp(20px,5.6vw,26px)}[data-style=pixel] .filtres [aria-pressed=true]{text-decoration-color:#c92a26}
+[data-style=pixel] #fiche .panneau{background:var(--pan);clip-path:none;box-shadow:inset 0 3px 0 #675c64,inset 0 6px 0 #0a090e}
+[data-style=pixel] #fiche h2{font-size:40px}[data-style=pixel] #fiche h2 b{font-size:32px;padding:1px 10px 3px;background:#96141f}[data-style=pixel] #fiche .btn.clair{background:#302a37}
+[data-style=pixel] .dit,[data-style=pixel] .joueur,[data-style=pixel] .article em,[data-style=pixel] .arene,[data-style=pixel] .article.porte{font-weight:400}
+[data-style=pixel] .dit{color:#dba62c}[data-style=pixel] .stats strong{font-size:33px;color:#fbf6e4}[data-style=pixel] .stats div{font-size:16px;color:#bdb29e}
+[data-style=pixel] :is(.quetes>div,.article){border-bottom:3px solid #302a37;font-size:18px}
+[data-style=pixel] .quete b{font-size:25px}[data-style=pixel] .page.bleu .quete .btn{background:#9c6e18;color:#fbf6e4}
+[data-style=pixel] .article em{font-size:17px}[data-style=pixel] .article.porte em{background:#96141f}
+[data-style=pixel] .ligues li{font-size:24px}[data-style=pixel] .ligues .ici{background:#96141f;color:#fbf6e4;font-size:28px}
+[data-style=pixel] .regles li::before{color:#c92a26;font-size:40px}
+[data-style=pixel] .carteroute .corps{background-color:#0b1522}
+[data-style=pixel] .r1{stroke:#0a090e;stroke-width:16px}[data-style=pixel] .r2{stroke:#473f4c;stroke-width:10px}[data-style=pixel] .r3{stroke:#c92a26;stroke-width:10px}[data-style=pixel] .route path{stroke-dasharray:9 3;stroke-linecap:butt}[data-style=pixel] .r1{stroke-dasharray:none!important}
+[data-style=pixel] .ville{transform:translateY(-50%)}[data-style=pixel] .ville.d{transform:translateY(-50%)}
+[data-style=pixel] .ville img{border:4px solid #473f4c;background:#0a090e}[data-style=pixel] .ville figcaption{font-size:28px;padding:5px 14px 7px}[data-style=pixel] .ville figcaption small{color:#dba62c;font-size:21px}
+[data-style=pixel] .ville.loin img{filter:grayscale(1) brightness(.5)}
+[data-style=pixel] .pas .buste{border-radius:0;clip-path:var(--c1);border-color:#675c64}[data-style=pixel] .pas.ici .buste{border-color:#c92a26}[data-style=pixel] .pas:disabled .buste{filter:grayscale(1) brightness(.5)}
+[data-style=pixel] .pas i{font-size:24px}
+[data-style=pixel] .pas.ici{animation-timing-function:steps(4)}
+[data-style=pixel] .etoiles .la::before,[data-style=pixel] .etg .la{color:#dba62c}[data-style=pixel] .etg i{color:#ffffff30}
+[data-style=pixel] .saisie{background:#0a090ea6;box-shadow:inset 0 0 0 3px var(--bd)}
+[data-style=pixel] .equipe{background:#13283e;box-shadow:inset 0 0 0 3px #1a4460}[data-style=pixel] .equipe+.equipe{background:#2f0812;box-shadow:inset 0 0 0 3px #5c0c18}
+[data-style=pixel] .arene{font-size:17px}[data-style=pixel] .arene[aria-pressed=true] img{outline-color:#c92a26;outline-width:4px;outline-offset:-4px}
+/* combat */
+[data-style=pixel] .camp{font-size:29px}[data-style=pixel] .chrono{font-size:33px;box-shadow:inset 0 0 0 3px #302a37}[data-style=pixel] .chrono small{font-size:24px;color:#ec5b3a}
+[data-style=pixel] .camp.nous{background:#1a4460}[data-style=pixel] .camp.eux{background:#96141f}
+[data-style=pixel] .cote .rond{color:var(--papier);filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000)}
+[data-style=pixel] .tiroir button{font-size:26px}
+[data-style=pixel] .main{clip-path:none;background:linear-gradient(#0a090e8c,#0a090e8c),var(--mur);box-shadow:0 -3px 0 #0a090e,inset 0 3px 0 #473f4c;image-rendering:pixelated}
+[data-style=pixel] .main .carte{transition:none}[data-style=pixel] .main .carte .ch{border-radius:0;background:#0a090ec4;clip-path:var(--c1)}
+[data-style=pixel] .main .carte.choisie{transform:translateY(-14px) scale(1.06)}[data-style=pixel] .main .carte.choisie img{border-color:#dba62c}
+[data-style=pixel] .main .carte b{font-size:27px}
+[data-style=pixel] .jus{clip-path:var(--c1);background:#302a37;height:24px}[data-style=pixel] .jus div{background:linear-gradient(#ec5b3a 0 4px,#c92a26 4px 16px,#5c0c18 16px)}[data-style=pixel] .jus.plein div{background:linear-gradient(#f7de7c 0 4px,#dba62c 4px 16px,#9c6e18 16px)}
+[data-style=pixel] .niveau{color:#ec5b3a;font-size:34px}
+[data-style=pixel] .pouvoir .buste,[data-style=pixel] .bande .buste{border-radius:0}[data-style=pixel] .pouvoir::before{border-radius:0;-webkit-mask:none;mask:none;inset:-4px;z-index:-1}[data-style=pixel] .pouvoir{z-index:0}[data-style=pixel] .pouvoir span{font-size:31px;text-shadow:0 3px 0 #000}
+[data-style=pixel] .annonce span{font-family:Gothique,Pave,monospace;font-size:clamp(50px,15vw,92px);color:#fbf6e4;text-shadow:0 5px 0 #96141f}
+[data-style=pixel] .bande{font-size:27px}[data-style=pixel] .bande.nous{background:#13283e;box-shadow:inset 0 0 0 3px #2a6f90}[data-style=pixel] .bande.eux{background:#2f0812;box-shadow:inset 0 0 0 3px #96141f}
+[data-style=pixel] .bulle{font-size:26px;padding:10px 17px 13px}
+[data-style=pixel] .aide{font-weight:400}
+[data-style=pixel] #etq span{font-size:24px;color:#fbf6e4}[data-style=pixel] #etq .plus{color:#ec5b3a;font-size:36px}
+[data-style=pixel] #charge{background:linear-gradient(175deg,#5c0c18 50%,#13283e 50.1%)}
+[data-style=pixel] .face strong{font-family:Gothique,Pave,monospace;font-size:clamp(34px,11vw,56px)}
+[data-style=pixel] .barre div{background:#c92a26;transition-timing-function:steps(6)}
+[data-style=pixel] #fin h2{font-family:Gothique,Pave,monospace;color:#dba62c;transform:none;font-size:clamp(84px,27vw,160px)}[data-style=pixel] #fin.perdu h2{color:#c92a26;transform:none}
+[data-style=pixel] .score{font-size:42px}[data-style=pixel] .gains .sous{font-size:33px}
+[data-style=pixel] .lots .sous{font-size:38px}[data-style=pixel] .lots strong{font-size:27px}
+[data-style=pixel] #toast{background:#96141f;font-weight:400;font-size:18px;transition-timing-function:steps(5)}
+[data-style=pixel] .chiffres strong{font-size:48px}[data-style=pixel] .chiffres{color:#bdb29e}[data-style=pixel] .chiffres strong{color:#fbf6e4}
+[data-style=pixel] .qui input,[data-style=pixel] .nom input{font-size:36px}
+[data-style=pixel] #accueil .lien{display:block;margin:6px auto -10px;font-size:22px;color:#bdb29e;text-shadow:2px 0 0 #0a090e,-2px 0 0 #0a090e,0 2px 0 #0a090e,0 -2px 0 #0a090e}

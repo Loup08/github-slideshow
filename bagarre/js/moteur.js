@@ -89,7 +89,11 @@ ${ENCRE ? `
  float o=e1*(.40+.35*noir)+e2*.34+.20*exp(-pow((t-.12)/.05,2.))*(1.-noir)+(lav-.5)*.5;                       // ombre en deux jus, bord du lavis plus chargé
  float poil=mix(texture2D(uGrain,vL.xy*vec2(.9,.55)*ec).b,texture2D(uGrain,vL.zy*vec2(.9,.55)*ec).b,cote); float sec=smoothstep(.50,.66,poil+.22*nl)*noir; o-=sec*1.25*(1.-.5*e1);      // pinceau sec dans les noirs
  float f=.86+.30*(lav-.5); vec3 L=lavis_(s,max(o,-.9),f);
- float blanc=smoothstep(.42,.20,dv)*smoothstep(.0,.3,nl)*(1.-noir)*.75; blanc=max(blanc,smoothstep(.62,.80,nl+(lav-.5)*.6)*(1.-noir)*.42); L=mix(L,vec3(1.),blanc);                  // réserves de papier côté lumière
+ float blanc=smoothstep(.42,.20,dv)*smoothstep(.0,.3,nl)*(1.-noir)*.75; blanc=max(blanc,smoothstep(.62,.80,nl+(lav-.5)*.6)*(1.-noir)*.42); 
+ #ifndef REC
+ f+=.34*uPlie; L=mix(L,lavis_(s,max(o,-.9),f),uPlie); blanc*=1.-.55*uPlie;      // en combat, vu de loin : couleurs plus franches
+ #endif
+ L=mix(L,vec3(1.),blanc);                  // réserves de papier côté lumière
  if(m>.05){ vec3 R=reflect(-V,N); float k=smoothstep(.02,.10,R.y+.16*sin(R.x*3.)); L=mix(L,lavis_(s,.75,f),(1.-k)*m*.8); L=mix(L,vec3(1.),smoothstep(.55,.62,R.y)*step(R.y,.90)*m*.85); }
  L=mix(L,s,clamp(vM.z*1.6,0.,1.));
  #ifdef REC
@@ -113,6 +117,9 @@ ${ENCRE ? `
 const VT = VS_OS + `
 varying vec3 vC,vL; varying float vB; uniform vec3 uEcr,uEq; uniform vec3 uTrait; uniform vec2 uBrumeD; uniform float uPlie;
 void main(){ vec3 p,n; peau_(p,n); vec3 q=position*uSc+uLo; p*=uEcr; n/=uEcr; vec4 w=modelMatrix*vec4(p,1.); vec3 N=normalize(mat3(modelMatrix)*n); vec4 v=viewMatrix*w; vec3 nv=mat3(viewMatrix)*N; vL=q; float pl=.70+.78*sin(q.x*5.3+q.y*3.1+1.)*sin(q.y*4.7-q.z*3.9)+.35*sin(q.y*11.+q.x*7.)*sin(q.z*9.)+.55*max(-N.y,0.); pl=max(pl,.12); float px=clamp(uTrait.x*projectionMatrix[1][1]/-v.z,uTrait.y*.6,uTrait.y*2.6)*pl*(1.-nor.w);
+ #ifndef REC
+ px*=1.+.42*uPlie;
+ #endif
  vec4 c=projectionMatrix*v; vec2 d=vec2(projectionMatrix[0][0],projectionMatrix[1][1])*nv.xy; vec2 R=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.); d=normalize(d*R+1e-5)/R; c.xy+=d*px*c.w; c.z+=(.00004+nor.w*.002)*c.w; gl_Position=c; vec3 k=col.rgb*col.rgb; vC=mix(k*uEq/.5,k,col.a); vB=smoothstep(uBrumeD.x,uBrumeD.y,length(v.xyz)); }`;
 const FT = `precision highp float; varying vec3 vC,vL; varying float vB; uniform float uVis; uniform vec4 uTeinte; ${GLSL_FIN.replace(/uniform vec2 uBrumeD;/, '')} void main(){ if(uVis<.7) discard; vec4 g=texture2D(uGrain,vL.xy*.7+vL.zz*.33); if(g.g<.27) discard; float d=.90-.5*smoothstep(.52,.72,g.b)-.35*smoothstep(.40,.27,g.g); vec3 k=mix(vec3(1.),vec3(.07,.065,.085)+.10*vC,clamp(d,.2,1.)); gl_FragColor=vec4(mix(k,vec3(1.),vB),1.); }`;
 const VO = VS_OS + `uniform vec3 uSol; uniform vec3 uEcr; varying float vH; void main(){ vec3 p,n; peau_(p,n); p*=uEcr; vec4 w=modelMatrix*vec4(p,1.); float y=max(w.y,0.); vH=w.y; vec2 q=w.xz-uSol.xz/uSol.y*y; gl_Position=vec4(q.x/${OMBRE_ZONE[0].toFixed(1)},-q.y/${OMBRE_ZONE[1].toFixed(1)},0.,1.); }`;
@@ -121,7 +128,7 @@ export function materiau(h, { recoit = false, equipe = [.05, .22, .9] } = {}) {
   const u = { uOs: { value: Array.from({ length: MAXOS * 3 }, (_, i) => new T.Vector4(i % 3 === 0 ? 1 : 0, i % 3 === 1 ? 1 : 0, i % 3 === 2 ? 1 : 0, 0)) }, uLo: { value: new T.Vector3(...h.lo) }, uSc: { value: h.sc }, uEq: { value: new T.Vector3(...equipe) }, uEcr: { value: new T.Vector3(1, 1, 1) }, uTeinte: { value: new T.Vector4(1, 1, 1, 0) }, uVis: { value: 1 }, uGel: { value: 0 }, ...LUM };
   const m = new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, defines: recoit ? { REC: 1 } : {}, side: T.DoubleSide });
   m.ombre = new T.ShaderMaterial({ uniforms: u, vertexShader: VO, fragmentShader: FO, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, side: T.DoubleSide });
-  m.trait = new T.ShaderMaterial({ uniforms: u, vertexShader: VT, fragmentShader: FT, side: T.BackSide });
+  m.trait = new T.ShaderMaterial({ uniforms: u, vertexShader: VT, fragmentShader: FT, defines: recoit ? { REC: 1 } : {}, side: T.BackSide });
   return m;
 }
 
