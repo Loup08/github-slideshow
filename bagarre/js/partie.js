@@ -1,11 +1,11 @@
 /* BAGARRE GÉNÉRALE — déroulé d'une partie : maître du tempo (solo ou hôte) ou suiveur. */
 import { creer, pas, resume, copie, HZ } from './sim.js'; import { creerBot } from './bot.js';
 export class Partie {
-  constructor({ joueurs, graine, maitre, net, monJ, niveau = 2, surPas, duree, prolong }) {
-    this.S = creer({ joueurs, graine, duree, prolong }); this.maitre = maitre; this.net = net; this.monJ = monJ; this.surPas = surPas; this.joueurs = joueurs; this.niv = niveau; this.acc = 0; this.a = 0; this.attente = []; this.hist = []; this.par = new Map(); this.Tmax = 0; this.Tr = 0; this.emp = new Map(); this.bots = new Map(); this.dem = 0; this.vit = 1;
+  constructor({ joueurs, graine, maitre, net, monJ, niveau = 2, surPas, regles = {} }) {
+    this.S = creer({ joueurs, graine, ...regles }); this.maitre = maitre; this.net = net; this.monJ = monJ; this.surPas = surPas; this.joueurs = joueurs; this.niv = niveau; this.acc = 0; this.a = 0; this.attente = []; this.hist = []; this.par = new Map(); this.Tmax = 0; this.Tr = 0; this.emp = new Map(); this.bots = new Map(); this.dem = 0; this.vit = 1;
     if (maitre) joueurs.forEach((j, i) => j.bot && this.bots.set(i, creerBot(i, niveau)));
   }
-  ordre(o) { if (this.maitre) this.attente.push(o); else this.net.dire({ t: 'ordre', o }); }
+  ordre(o) { if (this.maitre) this.attente.push(o); else if (this.net) { const N = this.net, m = { t: 'ordre', o, n: Math.random().toString(36).slice(2, 9) }; N.dire(m); if (N.r) for (const d of [200, 550]) setTimeout(() => this.net === N && !N.clos && N.dire(m), d); } }
   devientBot(i) { if (this.maitre && !this.bots.has(i)) this.bots.set(i, creerBot(i, this.niv)); }
   devientMaitre() { if (this.maitre) return; this.maitre = true; this.net = null; this.joueurs.forEach((_, i) => i !== this.monJ && this.bots.set(i, creerBot(i, 2))); }
   un(o) { pas(this.S, o); if (this.S.t % 100 === 0) this.emp.set(this.S.t, resume(this.S)); this.surPas(this.S); }
