@@ -4,7 +4,10 @@ import { GLSL, graine, matiere, U } from './commun.js';
 
 // ---------- ciel ----------
 // Les nuages sont calculés en volume dans un panorama, une bande par image, pendant que l'on fond le précédent dans le nouveau.
-const PANO = { uPanA: { value: null }, uPanB: { value: null }, uFondu: { value: 0 } };
+const PANO = { uPanA: { value: null }, uPanB: { value: null }, uFondu: { value: 0 }, uTonA: { value: new THREE.Vector3(1, 1, 1) }, uTonB: { value: new THREE.Vector3(1, 1, 1) } };
+// La couleur du ciel change plus vite que le panorama : on retient la lumière du moment où il a été peint, et on corrige.
+const ton = v => { const a = U.uPal.value[4], b = U.uPal.value[5]; return v.set(a.x * .35 + b.x, a.y * .35 + b.y, a.z * .35 + b.z); };
+const rapport = (o, t) => { const n = ton(NT), q = (a, b) => Math.min(3, Math.max(.15, a / Math.max(b, .01))); return o.set(q(n.x, t.x), q(n.y, t.y), q(n.z, t.z)); }, NT = new THREE.Vector3;
 export function faireCiel(scene, L = 1536) {
   const H = L / 3 | 0, BANDES = 80, t = [0, 1, 2].map(() => { const r = new THREE.WebGLRenderTarget(L, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); r.texture.wrapS = THREE.RepeatWrapping; return r; });
   const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uPas: { value: 0 } }, vertexShader: `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: GLSL + /* glsl */`
@@ -27,20 +30,21 @@ export function faireCiel(scene, L = 1536) {
       c+=vec3(.9,1.1,1.8)*uEclair*0.; float al=1.-T; if(pd>.001){ float f=1.-exp(-dist/pd*.000085); c=mix(c,ciel(vec3(d.x,max(d.y,.03),d.z))*al,f); }
       gl_FragColor=vec4(c,al); }` });
   const q = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), mat), qc = new THREE.Camera(); q.frustumCulled = false; let n = -1;
-  const peindre = (r, cible, i, nb) => { cible.scissorTest = true; const w = Math.ceil(L / nb); cible.scissor.set(i * w, 0, w, H); r.setRenderTarget(cible); r.render(q, qc); };
+  const peindre = (r, cible, i, nb) => { cible.scissorTest = true; if (!i) ton(cible.ton ||= new THREE.Vector3); const w = Math.ceil(L / nb); cible.scissor.set(i * w, 0, w, H); r.setRenderTarget(cible); r.render(q, qc); };
   const maj = r => { if (n < 0) { mat.uniforms.uPas.value = U.uTemps.value; for (const c of [t[0], t[1]]) peindre(r, c, 0, 1); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; n = 0; }
-    if (n === 0) mat.uniforms.uPas.value = U.uTemps.value + 1.6; peindre(r, t[2], n, BANDES); PANO.uFondu.value = ++n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } };
+    if (n === 0) mat.uniforms.uPas.value = U.uTemps.value + 1.6; peindre(r, t[2], n, BANDES); PANO.uFondu.value = ++n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } rapport(PANO.uTonA.value, t[0].ton); rapport(PANO.uTonB.value, t[1].ton); };
   const m = new THREE.Mesh(new THREE.SphereGeometry(6000, 40, 24), matiere({
     side: THREE.BackSide, depthWrite: false, uniforms: PANO,
     vert: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-    frag: /* glsl */`varying vec3 vD; uniform sampler2D uPanA,uPanB; uniform float uFondu;
+    frag: /* glsl */`varying vec3 vD; uniform sampler2D uPanA,uPanB; uniform float uFondu; uniform vec3 uTonA,uTonB;
+      vec4 pano(sampler2D t,vec2 u){ vec2 e=vec2(.62/1536.,.62/512.); return (textureLod(t,u+e*vec2(1.,.4),0.)+textureLod(t,u+e*vec2(-.4,1.),0.)+textureLod(t,u+e*vec2(-1.,-.4),0.)+textureLod(t,u+e*vec2(.4,-1.),0.))*.25; }
       float hs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       void main(){
         vec3 d=normalize(vD); float s=max(dot(d,uSoleil),0.); vec3 c=ciel(d);
         vec3 q=d*170.; vec3 iq=floor(q); float st=step(.9925,hs(iq))*smoothstep(.42,.0,length(fract(q)-.5));
         c+=vec3(.9,.95,1.1)*st*smoothstep(.12,.5,d.y)*(.6+.4*sin(uTemps*2.+hs(iq+3.)*60.))*uEtoiles;
         vec3 disque=uPal[4]*5.; c+=disque*smoothstep(.99945,.99972,s)+disque*.05*pow(s,420.);
-        vec2 u=vec2(atan(d.x,d.z)/6.28318+.5,sqrt(clamp(d.y,.0,1.))); vec4 n=mix(textureLod(uPanA,u,0.),textureLod(uPanB,u,0.),uFondu); float bas=smoothstep(.0,.055,d.y); n*=bas;
+        vec2 u=vec2(atan(d.x,d.z)/6.28318+.5,sqrt(clamp(d.y,.0,1.))); vec4 n=mix(pano(uPanA,u)*vec4(uTonA,1.),pano(uPanB,u)*vec4(uTonB,1.),uFondu); float bas=smoothstep(.0,.055,d.y); n*=bas;
         n.rgb+=vec3(1.1,1.3,2.)*uEclair*n.a*smoothstep(.45,.8,texture(uBruit,d.xz/(d.y+.2)*.12).r)*1.3;
         c=c*(1.-n.a*.985)+n.rgb; c=mix(c,ciel(vec3(d.x,.03,d.z)),1.-smoothstep(-.01,.075,d.y));
         gl_FragColor=vec4(c,1.);

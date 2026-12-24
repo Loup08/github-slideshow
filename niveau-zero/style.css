@@ -24,7 +24,7 @@ body.joue #hud,body.joue #mains,body.joue #outils,body.joue #recus{opacity:1}
 #rang{display:block;font-weight:700;font-size:14px;line-height:1;margin-bottom:6px}
 .jauge{height:9px;border-radius:5px;background:rgba(10,15,28,.65);overflow:hidden;margin-bottom:5px}
 .jauge i{display:block;height:100%;border-radius:5px;transform-origin:0 0;background:var(--vie)}.jauge.mana{height:6px;width:82%}.jauge.mana i{background:var(--mana)}
-#chef{position:absolute;left:50%;top:calc(14px + var(--h));transform:translateX(-50%);width:300px;text-align:center;text-shadow:0 1px 6px #000}
+#chef{position:absolute;left:50%;top:calc(14px + var(--h));transform:translateX(-50%);width:clamp(170px,calc(100% - 500px),300px);text-align:center;text-shadow:0 1px 6px #000}
 #chef span{font-size:17px}#chef div{height:8px;margin-top:7px;border-radius:4px;background:rgba(10,15,28,.7);overflow:hidden}#chef i{display:block;height:100%;background:linear-gradient(90deg,#a11a30,#ff5a4a);transform-origin:0 0}
 #menace{position:absolute;left:50%;top:calc(14px + var(--h));transform:translateX(-50%);font-weight:700;font-size:14px;text-shadow:0 1px 5px #000;white-space:nowrap}
 #cap,#cible,#bulle{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .25s}
