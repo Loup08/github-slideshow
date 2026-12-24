@@ -1,7 +1,8 @@
 // Îles, pics karstiques, arches, cascades. Et la grille de hauteurs qui sert à tout :
 // collisions, ombres portées, écume des rivages, mini-carte.
 import * as THREE from '../lib/three.module.min.js';
-import { TAILLE, SOLEIL, bruit, fbm, graine, serre, lisse, mel, matiere, U } from './commun.js';
+import { TAILLE, SOLEIL, bruit, fbm, graine, serre, lisse, mel, matiere, U, oct, couches, ombreur, VUE, REFL, OMB_A, OMB_B } from './commun.js';
+import FALAISES from './falaises.js';
 
 export const NG = 1024;
 export const grille = new Float32Array(NG * NG).fill(-14);
@@ -90,37 +91,34 @@ function listePics() {
   return L;
 }
 
-function maillePic(p, seg, nr, sortie) {
-  const base = sortie.pos.length / 3, fond = -14, anneaux = [];
-  const profil = t => .66 * Math.pow(Math.max(0, 1 - Math.pow(t, 3.4)), .5) + .5 * Math.exp(-t * 7) + .10 * Math.exp(-Math.pow((t - .72) * 5, 2));
-  for (let j = 0; j <= nr; j++) {
-    const t = j / nr, y0 = fond + (p.h - fond) * Math.pow(t, .92), pr = profil(t), an = [];
-    for (let i = 0; i < seg; i++) {
-      const a = i / seg * 6.2832, dx = Math.cos(a), dz = Math.sin(a), yy = y0 / p.R;
-      const n1 = fbm(dx * 1.35 + p.s, yy * .6, dz * 1.35 + p.s, 4);
-      const cr = Math.abs(bruit(dx * 3.6 + p.s, yy * .42 + 5, dz * 3.6)) , n3 = bruit(dx * 9 + p.s, yy * 2.6, dz * 9);
-      const r = p.R * pr * (1 + n1 * 1.05 + (cr - .22) * .62 + n3 * .10);
-      const tt = Math.pow(t, 1.5) * p.R, y = y0 + (n1 * .30 + n3 * .05) * p.R * lisse(.55, .95, t);
-      const X = p.x + dx * r + p.lx * tt, Z = p.z + dz * r + p.lz * tt;
-      sortie.pos.push(X, y, Z); sortie.ao.push(serre(.42 + cr * 1.5 + n1 * .5 + t * .15, .25, 1)); an.push([X, y, Z]);
-    }
-    anneaux.push(an);
-  }
-  for (let j = 0; j < nr; j++) for (let i = 0; i < seg; i++) {
-    const a = base + j * seg + i, b = base + j * seg + (i + 1) % seg, c = a + seg, d = b + seg;
-    sortie.idx.push(a, c, b, b, c, d);
-  }
-  return anneaux;
+// Cinq falaises sculptées puis cuites dans Blender, trois niveaux de détail chacune.
+let MODELES;
+function preparerFalaises() {
+  return FALAISES.map((f, q) => ({ asp: f.asp, n: f.n.map(({ a, b, p }) => {
+    const v = Float32Array.from(new Int16Array(oct(p)), x => x / 32767 * 3), w = a + 1, uv = new Float32Array((b + 1) * w * 3), idx = [];
+    let y = 0; for (let i = 0; i < w; i++) y += v[((b - 1) * w + i) * 3 + 1] / w; for (let i = 0; i < w; i++) v[(b * w + i) * 3 + 1] = y; // sommet arasé
+    for (let j = 0; j <= b; j++) for (let i = 0; i < w; i++) uv.set([i / a, (Math.round(j * 1023 / b) + .5) / 1024, q], (j * w + i) * 3);
+    for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const k = j * w + i; idx.push(k, k + w, k + 1, k + 1, k + w, k + w + 1); }
+    const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 3)); g.setIndex(idx); g.computeBoundingSphere(); return { g, a, b, v, idx };
+  }) }));
+}
+function dresser(p, r) { // choisit la falaise la plus proche en proportions et la pose
+  const as = (p.h + 14) / p.R * (.9 + r() * .2); let q = 0; MODELES.forEach((m, i) => { if (Math.abs(Math.log(m.asp / as)) < Math.abs(Math.log(MODELES[q].asp / as))) q = i; });
+  if (r() < .3) q = (q + 1 + (r() * 4 | 0)) % 5; p.q = q; p.a = r() * 6.283;
+  p.m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, -14, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.a), new THREE.Vector3(p.R, p.h + 14, p.R));
+  const e = p.m.elements, monde = v => { const o = new Float32Array(v.length); for (let i = 0; i < v.length; i += 3) { o[i] = e[0] * v[i] + e[8] * v[i + 2] + e[12]; o[i + 1] = e[5] * v[i + 1] + e[13]; o[i + 2] = e[2] * v[i] + e[10] * v[i + 2] + e[14]; } return o; };
+  const n0 = MODELES[q].n[0], w = monde(n0.v); p.an = [...Array(n0.b + 1)].map((_, j) => [...Array(n0.a)].map((_, i) => { const k = (j * (n0.a + 1) + i) * 3; return [w[k], w[k + 1], w[k + 2]]; }));
+  p.haut = p.an[n0.b][0][1]; rasteriser(monde(MODELES[q].n[1].v), MODELES[q].n[1].idx);
 }
 function mailleArche(x, z, ang, L, H, R, s, sortie, capsules) {
-  const base = sortie.pos.length / 3, nl = 40, nc = 18, ca = Math.cos(ang), sa = Math.sin(ang);
+  const base = sortie.pos.length / 3, nl = 72, nc = 32, ca = Math.cos(ang), sa = Math.sin(ang);
   for (let j = 0; j <= nl; j++) {
     const t = j / nl * Math.PI, cx = -Math.cos(t) * L, cy = Math.sin(t) * H - 12, tx = Math.sin(t) * L, ty = Math.cos(t) * H, m = Math.hypot(tx, ty);
     const px = -ty / m, py = tx / m, rr = R * (1 + .7 * Math.pow(Math.abs(Math.cos(t)), 2.5));
     if (j % 3 === 0) capsules.push({ x: x + ca * cx, y: cy, z: z + sa * cx, r: rr * .95 });
     for (let i = 0; i < nc; i++) {
       const a = i / nc * 6.2832, u = Math.cos(a), v = Math.sin(a);
-      const n = fbm(cx * .045 + u + s, cy * .045, v + s, 4), cr = Math.abs(bruit(cx * .09 + u * 2, cy * .05, v * 2 + s));
+      const n = fbm(cx * .045 + u + s, cy * .045, v + s, 5), cr = Math.abs(bruit(cx * .09 + u * 2, cy * .05, v * 2 + s));
       const q = rr * (1 + n * 1.1 + (cr - .2) * .6), lx = cx + px * u * q, ly = cy + py * u * q, lz = v * q;
       sortie.pos.push(x + ca * lx - sa * lz, ly, z + sa * lx + ca * lz); sortie.ao.push(serre(.5 + cr * 1.4, .3, 1) * (u < 0 ? .75 : 1));
     }
@@ -131,99 +129,105 @@ function mailleArche(x, z, ang, L, H, R, s, sortie, capsules) {
   }
 }
 
-export function ombre(x, y, z) {
-  let o = 1, d = 12;
-  for (let i = 0; i < 26; i++) {
-    const h = hauteur(x + SOLEIL.x * d, z + SOLEIL.z * d), e = (y + SOLEIL.y * d - h) / (d * .10 + 4);
-    if (e < o) o = e; if (o < -1) return 0; d *= 1.17; d += 2;
-  }
-  return lisse(-.6, 1, o);
-}
+export const ombre = (x, y, z) => { const i = serre(versG(x) | 0, 0, NG - 1), j = serre(versG(z) | 0, 0, NG - 1); return lisse(-9, 1, y - ombreH[j * NG + i]); };
 
-const matRelief = () => matiere({
-  uniforms: { uRose: { value: 0 } },
+const matRelief = pic => matiere({
+  ombre: true, defines: pic ? { PIC: 1 } : {}, uniforms: { uFalN: FAL.n, uFalC: FAL.c },
   vert: /* glsl */`
-    attribute vec2 aLum; varying vec3 vP,vN; varying vec2 vL; varying float vE,vO;
-    void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; vN=normal; vL=aLum; vE=eveil(p.xz); vO=onde(p.xz); gl_Position=projectionMatrix*viewMatrix*p; }`,
+    varying vec3 vP,vN; varying float vE,vO;
+    #ifdef PIC
+      attribute vec3 aUV; varying vec3 vU; flat varying vec4 vR;
+    #endif
+    void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; vE=eveil(p.xz); vO=onde(p.xz);
+      #ifdef PIC
+        vU=aUV; vec3 X=modelMatrix[0].xyz; float R=length(X); vR=vec4(X.x/R,X.z/R,R/modelMatrix[1].y,0.); vN=vec3(0.);
+      #else
+        vN=normal;
+      #endif
+      gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`
-    varying vec3 vP,vN; varying vec2 vL; varying float vE,vO;
+    varying vec3 vP,vN; varying float vE,vO; uniform highp sampler2DArray uFalN,uFalC;
+    #ifdef PIC
+      varying vec3 vU; flat varying vec4 vR;
+    #endif
     void main(){
-      vec3 n=normalize(vN), w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z;
-      vec4 a=texture(uBruit,vP.zy*vec2(.021,.0095)), b=texture(uBruit,vP.xz*.021), c=texture(uBruit,vP.xy*vec2(.021,.0095));
-      vec4 a2=texture(uBruit,vP.zy*.085), b2=texture(uBruit,vP.xz*.085), c2=texture(uBruit,vP.xy*.085);
-      float g=a.r*w.x+b.r*w.y+c.r*w.z, f=a2.r*w.x+b2.r*w.y+c2.r*w.z, ce=a.g*w.x+b.g*w.y+c.g*w.z;
-      vec3 pb=vec3(0.,a.a-.5,a.b-.5)*w.x+vec3(b.b-.5,0.,b.a-.5)*w.y+vec3(c.b-.5,c.a-.5,0.)*w.z;
-      vec3 pf=vec3(0.,a2.a-.5,a2.b-.5)*w.x+vec3(b2.b-.5,0.,b2.a-.5)*w.y+vec3(c2.b-.5,c2.a-.5,0.)*w.z;
-      vec3 m=normalize(n-pb*1.25-pf*.95);
-      float pres=1.-smoothstep(30.,170.,distance(vP,cameraPosition));
-      if(pres>0.){ vec4 q=w.x>w.y&&w.x>w.z?texture(uBruit,vP.zy*.33):w.y>w.z?texture(uBruit,vP.xz*.33):texture(uBruit,vP.xy*.33); f=mix(f,f*.45+q.r*.55,pres*.75); vec3 qn=w.x>w.y&&w.x>w.z?vec3(0.,q.a-.5,q.b-.5):w.y>w.z?vec3(q.b-.5,0.,q.a-.5):vec3(q.b-.5,q.a-.5,0.); m=normalize(m-qn*.8*pres); }
-      float strate=sin(vP.y*.34+g*9.)*.5+.5;
-      vec3 roche=mix(vec3(.105,.110,.130),vec3(.330,.300,.285),smoothstep(.25,.78,g*.62+strate*.18+f*.22));
-      roche*=.62+.55*smoothstep(.1,.55,ce);
-      float mousse=smoothstep(.16,.46,m.y+(g-.5)*.75-.10);
-      vec3 vert=mix(vec3(.030,.075,.052),vec3(.125,.180,.070),f*.75+m.y*.25);
-      float rose=smoothstep(420.,250.,distance(vP.xz,vec2(-800.,-130.)));
-      vert=mix(vert,vec3(.52,.23,.29),rose*smoothstep(.46,.66,f*.6+b.r*.45)*.8);
-      vec3 alb=mix(roche,vert,mousse*step(1.5,vP.y+g*4.)*1.);
-      alb*=mix(.38,1.,smoothstep(.2,3.8,vP.y+f*3.));
-      float ao=vL.y*(.6+.4*smoothstep(.2,.6,f));
-      float nl=max(dot(m,uSoleil),0.);
-      vec3 V=normalize(cameraPosition-vP);
-      float fr=pow(1.-max(dot(m,V),0.),4.);
-      vec3 col=alb*(jourSoleil()*nl*vL.x*1.5+ambiance(m)*ao*1.35+lampes(vP,vE)*(.6+.4*ao)+feu(vP,m));
-      col+=jourSoleil()*fr*max(dot(-V,uSoleil)*.5+.5,0.)*.22*vL.x*ao;
-      col+=vec3(1.4,.55,.16)*vO*(.25+f)*alb*6.;
+      float dist=distance(vP,cameraPosition), ao=1., banc=.5, plat; vec3 V=(cameraPosition-vP)/dist, N;
+      #ifdef PIC
+        const float ASP[5]=float[5](${FALAISES.map(f => f.asp.toFixed(1)).join(',')});
+        vec3 o=texture(uFalN,vU).xyz*2.-1.; o=normalize(vec3(o.x,o.y*vR.z*ASP[int(vU.z+.5)],o.z)); N=vec3(o.x*vR.x-o.z*vR.y,o.y,o.x*vR.y+o.z*vR.x);
+        vec3 k=texture(uFalC,vU).rgb; ao=k.r; banc=k.g; plat=max(k.b*.9,smoothstep(.45,.8,N.y));
+      #else
+        N=normalize(vN); plat=smoothstep(.52,.80,N.y);
+      #endif
+      vec4 big=texture(uBruit,vP.xz*.0061), moy=texture(uBruit,vP.xz*.031);
+      vec3 dx=dFdx(vP),dy=dFdy(vP),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(90.,520.,dist))*(1.-uSimple); if(pres>.01) biplan(vP*.085,dx*.085,dy*.085,N,8.,c,d,a); a=mix(.8,a,min(pres*4.,1.)); c=mix(vec3(.47),c,.22+.40*pres); c*=c;
+      if(dist<70.&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vP*.37,dx*.37,dy*.37,N,8.,c2,d2,a2); float k2=1.-smoothstep(30.,70.,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62);
+      vec3 m=normalize(N+d*mix(.25,.95,pres));
+      // calcaire : bancs chauds et bancs gris, coulures sombres, pied mouillé
+      vec3 roche=c*mix(vec3(.80,.86,1.0),vec3(1.32,1.10,.86),smoothstep(.25,.8,banc+(big.r-.5)*.5))*1.05;
+      float cou=texture(uBruit,vec2(vP.x+vP.z,vP.y*.07)*.043).r; roche*=mix(1.,.42,smoothstep(.52,.74,cou)*(1.-plat));
+      // végétation : elle s'accroche aux replats
+      float haut=smoothstep(2.2,6.,vP.y+moy.r*4.), v=smoothstep(.30,.62,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.35)*haut;
+      vec3 g1=vec3(.32,.40,.22), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85); if(v>.01&&dist<270.&&uSimple<.5){ g1=textureGrad(uMatC,vec3(vP.xz*.17,9.),dx.xz*.17,dy.xz*.17).rgb; g2=textureGrad(uMatC,vec3(vP.xz*.075,10.),dx.xz*.075,dy.xz*.075).rgb; gn=textureGrad(uMatN,vec3(vP.xz*.17,9.),dx.xz*.17,dy.xz*.17).xyz; } float ter=smoothstep(.50,.68,moy.r*.6+big.g*.45);
+      vec3 herbe=mix(g1*g1*vec3(1.05,1.25,.8)*1.5,g2*g2*1.1,ter*.75); herbe=mix(vec3(.050,.078,.026)*(.6+moy.r*.9),herbe,1.-smoothstep(60.,260.,dist)); herbe*=.65+.75*big.r;
+      float rose=smoothstep(430.,260.,distance(vP.xz,vec2(-800.,-130.))); herbe=mix(herbe,vec3(.50,.20,.26)*(.5+g1.g),rose*smoothstep(.44,.62,moy.r*.65+g1.g*.35)*.72);
+      vec3 alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.8*(1.-smoothstep(40.,140.,dist))),v)); a=mix(a,gn.z,v);
+      #ifndef PIC
+        float gr=(1.-smoothstep(1.2,4.2,vP.y+(moy.r-.5)*3.))*plat; if(gr>.01){ vec3 q=textureGrad(uMatC,vec3(vP.xz*.21,11.),dx.xz*.21,dy.xz*.21).rgb,qn=textureGrad(uMatN,vec3(vP.xz*.21,11.),dx.xz*.21,dy.xz*.21).xyz; alb=mix(alb,q*q*.8,gr); m=normalize(mix(m,normalize(N+vec3(qn.x*2.-1.,0.,qn.y*2.-1.)*.9),gr)); a=mix(a,qn.z,gr); }
+      #endif
+      float eau=1.-smoothstep(.3,3.2,vP.y+moy.r*2.6), hum=max(eau,uOrage*.55*(1.-v*.6)); alb*=mix(1.,.42,eau)*mix(1.,.78,uOrage);
+      ao*=mix(1.,a,.35+.5*pres);
+      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., mi=max(dot(m,normalize(V+uSoleil)),0.), fr=pow(1.-max(dot(m,V),0.),4.);
+      vec3 col=alb*(jourSoleil()*nl*so*1.7+ambiance(m)*ao*1.5+lampes(vP,vE)*(.35+.65*a)+feu(vP,m)*1.2);
+      col+=alb*jourSoleil()*(1.-so)*.05*ao; // rebond
+      col+=(jourSoleil()*pow(mi,mix(14.,70.,hum))*so*mix(.06,.42,hum)*step(.001,nl)+ciel(reflect(-V,m))*fr*ao*mix(.05,.34,hum))*a;
+      col+=v*alb*jourSoleil()*pow(max(dot(-V,uSoleil),0.),3.)*so*.8;
+      col+=vec3(1.4,.55,.16)*vO*(.25+a)*alb*6.;
       gl_FragColor=vec4(brume(col,vP),1.);
     }`,
 });
+const FAL = { n: { value: null }, c: { value: null } };
 
 export async function batirRelief(scene, souffle) {
   const pics = listePics(), sect = new Map(), capsules = [], arbres = [], chutes = [];
   const secteur = (x, z) => { const k = Math.round(x / 700) + ',' + Math.round(z / 700); if (!sect.has(k)) sect.set(k, { pos: [], ao: [], idx: [] }); return sect.get(k); };
   const rnd = graine(91);
-  let n = 0;
-  for (const p of pics) {
-    const loin = Math.hypot(p.x, p.z) > 1380, seg = loin ? 30 : serre(p.R * .95 | 0, 24, 62), nr = loin ? 24 : serre(p.h / 6.5 | 0, 16, 46);
-    p.an = maillePic(p, seg, nr, secteur(p.x, p.z));
-    p.haut = Math.max(...p.an[nr].map(v => v[1]));
-    if (!(++n % 14)) await souffle();
-  }
+  [FAL.n.value, FAL.c.value] = await Promise.all([couches('img/fal-n.webp', 1024, 2, 5), couches('img/fal-c.webp', 1024, 2, 5)]); MODELES = preparerFalaises(); await souffle();
+  let n = 0; const rp = graine(17); for (const p of pics) { dresser(p, rp); if (!(++n % 14)) await souffle(); }
   // îles : une grille chacune
   for (const i of ILES) {
-    const m = 110, e = i.r * 1.35, S = { pos: [], ao: [], idx: [] };
+    const m = 170, e = i.r * 1.35, S = { pos: [], ao: [], idx: [] };
     for (let z = 0; z <= m; z++) for (let x = 0; x <= m; x++) {
       const X = i.x + (x / m * 2 - 1) * e, Z = i.z + (z / m * 2 - 1) * e; S.pos.push(X, iles(X, Z), Z); S.ao.push(1);
     }
-    for (let z = 0; z < m; z++) for (let x = 0; x < m; x++) {
+    S.tuiles = new Map; for (let z = 0; z < m; z++) for (let x = 0; x < m; x++) {
       const a = z * (m + 1) + x, b = a + 1, c = a + m + 1, d = c + 1;
       if (Math.max(S.pos[a * 3 + 1], S.pos[b * 3 + 1], S.pos[c * 3 + 1], S.pos[d * 3 + 1]) < -9) continue;
-      S.idx.push(a, c, b, b, c, d);
+      S.idx.push(a, c, b, b, c, d); const k = (z / 34 | 0) * 5 + (x / 34 | 0); (S.tuiles.get(k) || S.tuiles.set(k, []).get(k)).push(a, c, b, b, c, d);
     }
     sect.set('ile' + i.s, S); await souffle();
   }
   const ARCHES = [[495, -275, 1.9, 44, 74, 13, 3], [648, -492, 1.65, 46, 92, 15, 8], [845, -690, 1.35, 42, 66, 12, 21], [30, -480, .1, 62, 88, 17, 33]];
   for (const a of ARCHES) mailleArche(...a.slice(0, 7), secteur(a[0], a[1]), capsules);
   for (const [k, S] of sect) if (k.startsWith('ile')) rasteriser(S.pos, S.idx);
-  for (const p of pics) { // les pics seulement : une arche n'est pas un champ de hauteurs
-    const pos = p.an.flat(2), seg = p.an[0].length, idx = [];
-    for (let j = 0; j < p.an.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg; idx.push(a, a + seg, b, b, a + seg, b + seg); }
-    rasteriser(pos, idx);
+  await souffle();
+  const mat = matRelief(false), matP = matRelief(true), noms = [];
+  for (const [, S] of sect) {
+    if (!S.idx.length) continue;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setIndex(S.idx); g.computeVertexNormals();
+    for (const idx of S.tuiles?.values() || [S.idx]) { // les îles vont par dalles : seules celles qu'on voit sont dessinées
+      const h = new THREE.BufferGeometry, vu = new Map, ix = [], P = [], N = []; for (const i of idx) { let k = vu.get(i); if (k === undefined) { k = P.length / 3; vu.set(i, k); for (let c = 0; c < 3; c++) { P.push(S.pos[i * 3 + c]); N.push(g.attributes.normal.array[i * 3 + c]); } } ix.push(k); }
+      h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); h.setIndex(ix); const m = ombreur(new THREE.Mesh(h, mat)); m.name = 'relief'; m.matrixAutoUpdate = false; scene.add(m); noms.push(m); }
+    await souffle();
+  }
+  for (const p of pics) { // trois maillages par pic, un seul montré à la fois
+    p.lod = MODELES[p.q].n.map(({ g }) => { const m = ombreur(new THREE.Mesh(g, matP), 0); m.name = 'pic'; m.matrixAutoUpdate = false; m.matrix.copy(p.m); m.matrixWorld.copy(p.m); scene.add(m); return m; });
+    const an = p.an, nr = an.length - 1, seg = an[0].length; if (Math.hypot(p.x, p.z) > 1500) continue;
+    for (let k = 0, e = 0, N = p.R * .34 | 0; k < N && e < 160; e++) { const j = 4 + (nr - 6) * Math.sqrt(rnd()) | 0, i = rnd() * seg | 0, a = an[j][i], b = an[j + 2][i], c = an[j][(i + 3) % seg]; // replats où un arbre peut tenir
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], y = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+      if (a[1] < 10 || y < .5) continue; arbres.push([a[0], a[1], a[2], y]); k++; }
   }
   await souffle();
-  const mat = matRelief(), noms = [];
-  for (const [k, S] of sect) {
-    if (!S.idx.length) continue;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setIndex(S.idx); g.computeVertexNormals();
-    const N = g.attributes.normal.array, lum = new Float32Array(S.pos.length / 3 * 2);
-    for (let i = 0; i < lum.length / 2; i++) {
-      const x = S.pos[i * 3], y = S.pos[i * 3 + 1], z = S.pos[i * 3 + 2];
-      lum[i * 2] = ombre(x + N[i * 3] * 6, y + N[i * 3 + 1] * 6 + 1, z + N[i * 3 + 2] * 6); lum[i * 2 + 1] = S.ao[i];
-      if (y > 9 && N[i * 3 + 1] > .5 && !k.startsWith('ile') && Math.hypot(x, z) < 1500 && rnd() < .26) arbres.push([x, y, z, N[i * 3 + 1]]);
-    }
-    g.setAttribute('aLum', new THREE.BufferAttribute(lum, 2));
-    const m = new THREE.Mesh(g, mat); m.name = 'relief'; m.matrixAutoUpdate = false; scene.add(m); noms.push(m); await souffle();
-  }
   // cascades : elles suivent la paroi, anneau par anneau
   const grands = pics.filter(p => Math.hypot(p.x - 640, p.z + 430) < 620 && p.h > 170 && p.R > 38).slice(0, 7);
   const extra = pics.filter(p => p.x === -235 || p.x === -330);
@@ -235,7 +239,8 @@ export async function batirRelief(scene, souffle) {
   }
   scene.add(mailleCascades(chutes));
   finirGrille();
-  return { pics, arbres, capsules, chutes, reliefs: noms };
+  const maj = cam => { for (const p of pics) { const d = Math.hypot(p.x - cam.x, p.z - cam.z) - p.R, k = d < 230 ? 0 : d < 760 ? 1 : 2; if (p.k === k) continue; p.k = k; p.lod.forEach((m, i) => { m.layers.mask = (i === k ? VUE | OMB_A : 0) | (i === (k ? 2 : 1) ? REFL : 0) | (i === 1 ? OMB_B : 0); }); } };
+  return { pics, arbres, capsules, chutes, reliefs: noms, maj };
 }
 
 function cascade(p, mi, seg, nr) {
@@ -245,41 +250,47 @@ function cascade(p, mi, seg, nr) {
     rmax = Math.max(rmax, r); const q = Math.max(r, rmax * .985) + 2.2;
     pts.push([p.x + dx * q, v[1], p.z + dz * q, dx, dz]); if (v[1] < -1) break;
   }
-  const b = pts[pts.length - 1]; return { pts, larg, pied: [b[0] + b[3] * 3, 0, b[2] + b[4] * 3] };
+  const b = pts[pts.length - 1], X = b[0] + b[3] * 5, Z = b[2] + b[4] * 5; return { pts, larg, pied: [X, Math.max(0, hauteur(X, Z)), Z] };
 }
 function mailleCascades(L) {
-  const pos = [], uv = [], idx = [];
+  const fo = [], pos = [], uv = [], idx = [];
   for (const c of L) {
     let s = 0, prev;
     for (const q of c.pts) {
       if (prev) s += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
       for (let k = 0; k <= 4; k++) {
         const u = k / 4 * 2 - 1, W = c.larg * (1 + s * .0035), b = (1 - u * u) * 1.6;
-        pos.push(q[0] - q[4] * u * W + q[3] * b, q[1], q[2] + q[3] * u * W + q[4] * b); uv.push(u, s);
+        pos.push(q[0] - q[4] * u * W + q[3] * b, q[1], q[2] + q[3] * u * W + q[4] * b); uv.push(u, s); fo.push(c.pied[1]);
       }
       if (prev) { const o = pos.length / 3 - 10; for (let k = 0; k < 4; k++) idx.push(o + k, o + k + 5, o + k + 1, o + k + 1, o + k + 5, o + k + 6); }
       prev = q;
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFond', new THREE.Float32BufferAttribute(fo, 1)); g.setIndex(idx);
   const m = new THREE.Mesh(g, matiere({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vert: `varying vec2 vU; varying vec3 vP; void main(){ vU=uv; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    frag: /* glsl */`varying vec2 vU; varying vec3 vP;
+    vert: `attribute float aFond; varying float vF; varying vec2 vU; varying vec3 vP; void main(){ vF=aFond; vU=uv; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    frag: /* glsl */`varying float vF; varying vec2 vU; varying vec3 vP;
       void main(){
-        float v=vU.y+ (vU.y*vU.y)*.0; float t=uTemps;
-        float a=texture(uBruit,vec2(vU.x*.16+.3,v*.0062-t*.21)).r, b=texture(uBruit,vec2(vU.x*.42,v*.013-t*.36)).r, c=texture(uBruit,vec2(vU.x*.9,v*.03-t*.6)).r;
-        float bord=1.-smoothstep(.35,1.,abs(vU.x)+ (a-.5)*.9);
-        float d=smoothstep(.30,.72,a*.45+b*.4+c*.25)*bord;
-        vec3 col=mix(vec3(.28,.40,.48),vec3(.95,1.05,1.12),smoothstep(.35,.75,b*.6+c*.4))*(ambiance(vec3(0.,.6,.6))*2.3+jourSoleil()*.10)+feu(vP,vec3(0.,1.,0.))*.4;
-        gl_FragColor=vec4(brume(col,vP),clamp(d*1.25,0.,.94)*smoothstep(0.,14.,vU.y));
+        // filets étirés par la chute : fins et rapides, brisés en paquets d'écume
+        float t=uTemps, v=vU.y, x=vU.x; float o=(texture(uBruit,vec2(x*.11,v*.004-t*.10)).r-.5)*.35;
+        float a=texture(uBruit,vec2(x*.95+o+.3,v*.0040-t*.17)).r, b=texture(uBruit,vec2(x*2.3+o*2.,v*.0085-t*.33)).r, c=texture(uBruit,vec2(x*.42-o,v*.016-t*.46)).r;
+        float bord=1.-smoothstep(.30,1.,abs(x)+(a-.5)*.75), d=smoothstep(.24,.62,a*.42+b*.33+c*.25)*bord, cl=smoothstep(.36,.68,b*.5+a*.25+c*.25), pied=smoothstep(26.,0.,vP.y-vF);
+        d=max(d,pied*bord*.8); float so=soleilVu(vP,vec3(0.,.5,.5)); vec3 am=ambiance(vec3(0.,.6,.6));
+        vec3 col=mix(vec3(.16,.25,.31),vec3(.92,1.0,1.06),max(cl,pied*.7))*(am*2.0+jourSoleil()*so*(.35+.5*pow(max(dot(normalize(vP-cameraPosition),uSoleil),0.),3.)))+feu(vP,vec3(0.,1.,0.))*.4;
+        gl_FragColor=vec4(brume(col,vP),clamp(d*1.15,0.,.93)*smoothstep(0.,14.,v)*smoothstep(-.5,3.5,vP.y-vF+a*3.-1.));
       }` }));
   m.name = 'cascades'; m.renderOrder = 2; return m;
 }
 
-// Textures dérivées : relief (pour l'eau) et rien d'autre à faire en jeu.
+// Textures dérivées : relief (pour l'eau), et hauteur d'ombre — l'altitude au-dessus de laquelle on voit le soleil.
+let ombreH;
 export function finirGrille() {
   const d = new Uint8Array(NG * NG);
   for (let i = 0; i < d.length; i++) d[i] = serre((grille[i] + 14) / 28 * 255, 0, 255);
   const t = new THREE.DataTexture(d, NG, NG, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uRelief.value = t;
+  const H = ombreH = new Float32Array(NG * NG).fill(-40), dx = SOLEIL.x / -SOLEIL.z, chute = SOLEIL.y / -SOLEIL.z * TAILLE / NG; // balayage rangée par rangée, dos au soleil
+  for (let z = 1; z < NG; z++) for (let x = 0; x < NG; x++) { const X = serre(x + dx, 0, NG - 1.001), i = X | 0, u = X - i, k = (z - 1) * NG + i; H[z * NG + x] = Math.max(mel(H[k], H[k + 1], u), mel(grille[k], grille[k + 1], u)) - chute; }
+  const h = new Uint16Array(NG * NG); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(H[i]);
+  const o = new THREE.DataTexture(h, NG, NG, THREE.RedFormat, THREE.HalfFloatType); o.minFilter = o.magFilter = THREE.LinearFilter; o.needsUpdate = true; U.uOmbL.value = o;
 }

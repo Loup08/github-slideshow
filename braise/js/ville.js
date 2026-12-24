@@ -1,37 +1,15 @@
 // Architecture : une dizaine de pièces construites en code, répétées par instances.
 import * as THREE from '../lib/three.module.min.js';
-import { TAILLE, graine, matiere, U, serre, mel } from './commun.js';
-import { hauteur, poserHauteur, ombre } from './relief.js';
+import { TAILLE, graine, matiere, U, serre, mel, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B } from './commun.js';
+import { hauteur, poserHauteur } from './relief.js';
+import OCC from './occlusion.js';
 
-// ---------- textures (une couche par matière) ----------
-const TUILE = 0, BOIS = 1, SHOJI = 2, CREPI = 3, PIERRE = 4, LAQUE = 5, LAITON = 6, PAPIER = 7, NC = 8, NT = 256;
-function textures() {
-  const out = new Uint8Array(NT * NT * 4 * NC), r = graine(12);
-  const c = document.createElement('canvas'); c.width = c.height = NT; const g = c.getContext('2d', { willReadFrequently: true });
-  const grain = (n, a, col) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${col},${r() * a})`; g.fillRect(r() * NT, r() * NT, 1 + r() * 3, 1 + r() * 3); } };
-  const dessins = [
-    () => { // tuiles : ondes verticales et recouvrements
-      for (let x = 0; x < NT; x++) { const k = Math.pow(Math.abs(Math.sin(x / NT * Math.PI * 8)), .7); const v = 22 + k * 88; g.fillStyle = `rgb(${v * .86},${v * .98},${v * 1.12})`; g.fillRect(x, 0, 1, NT); }
-      for (let y = 0; y < 8; y++) { const h = g.createLinearGradient(0, y * 32, 0, y * 32 + 32); h.addColorStop(0, 'rgba(0,0,0,.65)'); h.addColorStop(.22, 'rgba(0,0,0,.08)'); h.addColorStop(1, 'rgba(255,255,255,.10)'); g.fillStyle = h; g.fillRect(0, y * 32, NT, 32);
-        for (let x = 0; x < 8; x++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '150,175,190'},${r() * .22})`; g.fillRect(x * 32, y * 32, 32, 32); } }
-    },
-    () => { for (let y = 0; y < 8; y++) { const v = 50 + r() * 30; g.fillStyle = `rgb(${v * 1.22},${v * .84},${v * .62})`; g.fillRect(0, y * 32, NT, 32); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, y * 32, NT, 2.5); for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(0,0,0,${r() * .28})`; g.fillRect(r() * NT, y * 32 + r() * 30, 40 + r() * 120, 1); } } },
-    () => { // papier et croisillons ; l'éclat vient du nuancier
-      const h = g.createRadialGradient(128, 150, 20, 128, 128, 190); h.addColorStop(0, '#fff3cf'); h.addColorStop(1, '#f0a548'); g.fillStyle = h; g.fillRect(0, 0, NT, NT); g.fillStyle = '#1b0f0a';
-      for (let x = 0; x <= 4; x++) g.fillRect(x * 64 - 5, 0, 10, NT); for (let x = 0; x < 8; x++) g.fillRect(x * 32 - 1.5, 0, 3, NT); for (let y = 0; y <= 6; y++) g.fillRect(0, y * 42.6 - 2, NT, 4); g.fillRect(0, 0, NT, 12); g.fillRect(0, 206, NT, 50); },
-    () => { g.fillStyle = '#b9a88c'; g.fillRect(0, 0, NT, NT); grain(1800, .12, '60,40,20'); g.fillStyle = '#3a2418'; g.fillRect(0, 0, 14, NT); g.fillRect(122, 0, 12, NT); g.fillRect(0, 0, NT, 14); g.fillRect(0, 130, NT, 10); },
-    () => { for (let y = 0; y < 5; y++) for (let x = -1; x < 4; x++) { const v = 78 + r() * 38; g.fillStyle = `rgb(${v},${v * 1.02},${v * 1.05})`; g.fillRect(x * 64 + (y % 2) * 32 + 2, y * 51.2 + 2, 60, 47.5); } g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#1e2022'; g.fillRect(0, 0, NT, NT); g.globalCompositeOperation = 'source-over'; grain(2600, .18, '30,45,30'); },
-    () => { g.fillStyle = '#c1311c'; g.fillRect(0, 0, NT, NT); grain(1300, .16, '60,5,0'); grain(400, .14, '255,170,110'); },
-    () => { g.fillStyle = '#d98a30'; g.fillRect(0, 0, NT, NT); grain(900, .2, '70,40,0'); },
-    () => { const h = g.createLinearGradient(0, 0, 0, NT); h.addColorStop(0, '#d8762a'); h.addColorStop(.5, '#fff0c4'); h.addColorStop(1, '#e2832f'); g.fillStyle = h; g.fillRect(0, 0, NT, NT); g.fillStyle = 'rgba(90,30,5,.55)'; for (let y = 0; y < 10; y++) g.fillRect(0, y * 25.6, NT, 2.5); },
-  ];
-  dessins.forEach((f, i) => { g.clearRect(0, 0, NT, NT); f(); out.set(g.getImageData(0, 0, NT, NT).data, i * NT * NT * 4); });
-  const t = new THREE.DataArrayTexture(out, NT, NT, NC); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
-}
+// Matières : les huit premières couches de img/mat-*.webp.
+const TUILE = 0, BOIS = 1, SHOJI = 2, CREPI = 3, PIERRE = 4, LAQUE = 5, LAITON = 6, PAPIER = 7;
 
 // ---------- petit modeleur ----------
 class Modele {
-  constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }
+  constructor(fin = 1) { this.fin = fin; this.p = []; this.n = []; this.u = []; this.i = []; }
   som(p, n, u, v, c) { this.p.push(...p); this.n.push(...n); this.u.push(u, v, c); return this.p.length / 3 - 1; }
   quad(a, b, c, d, couche, ech = 4, lum) { // a b c d dans le sens direct
     const e1 = b.map((v, i) => v - a[i]), e2 = d.map((v, i) => v - a[i]);
@@ -81,18 +59,31 @@ class Modele {
         for (let j = 0; j < nv; j++) this.poutre(pt(k, 0, j / nv, -.12), pt(k, 0, (j + 1) / nv, -.12), .42, TUILE);
       }
     }
+    if (this.fin && w > 5) for (let k = 0; k < 4; k++) { const L = k % 2 ? d : w, n = Math.round(L / 1.05); for (let i = 1; i < n; i++) { const u = i / n, q = Math.abs(u - .5) > .42 ? .16 : .40; this.poutre(pt(k, u, .015, .43), pt(k, u, q, .43), .19, BOIS); }
+      for (let i = 0; i < nu; i++) this.poutre(pt(k, i / nu, .03, .30), pt(k, (i + 1) / nu, .03, .30), .26, BOIS); // sablière
+      const c0 = pt(k, 0, 0, .1), c1 = pt(k, 0, .05, .1); this.poutre([c0[0] + (c0[0] - c1[0]) * .5, c0[1] + .28, c0[2] + (c0[2] - c1[2]) * .5], c1, .5, LAITON); }
     if (tw > .5 && td < .5) { this.boite(x, y + h - .15, z, tw + .9, .75, .6, TUILE); for (const s of [-1, 1]) this.boite(x + s * (tw / 2 + .5), y + h + .1, z, .35, 1.25, .8, LAITON); }
   }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(this.u, 3)); g.setIndex(this.i); return g; }
 }
 
 // ---------- les pièces ----------
-function corps(M, w, d, y, h, ouvert = 1) { // murs : crépi, fenêtres de papier, poteaux
+function corps(M, w, d, y, h, ouvert = 1) { // murs : crépi, fenêtres de papier, poteaux, lisses et consoles
   M.boite(0, y, 0, w, h, d, CREPI, 'xXzZ');
-  const f = (axe, L, D) => { const n = Math.max(1, Math.round(L / 3.4)), p = L / n; for (let i = 0; i < n; i++) { if ((i * 7 + (axe ? 1 : 0) + Math.round(w)) % 4 === 3 && ouvert < 2) continue; const c = -L / 2 + (i + .5) * p;
-    for (const s of [-1, 1]) axe ? M.boite(s * (D / 2 + .06), y + h * .14, c, .14, h * .66, p * .78, SHOJI, s > 0 ? 'X' : 'x', 3) : M.boite(c, y + h * .14, s * (D / 2 + .06), p * .78, h * .66, .14, SHOJI, s > 0 ? 'Z' : 'z', 3); } };
+  const f = (axe, L, D) => { const n = Math.max(1, Math.round(L / 3.4)), p = L / n; for (let i = 0; i <= n; i++) { const c = -L / 2 + (i + .5) * p, e = -L / 2 + i * p;
+    if (M.fin) for (const s of [-1, 1]) { const pose = (o, Y, w1, h1, d1, m) => axe ? M.boite(s * (D / 2 + d1 / 2 - .02), Y, o, d1, h1, w1, m) : M.boite(o, Y, s * (D / 2 + d1 / 2 - .02), w1, h1, d1, m); pose(e, y, .26, h, .16, BOIS); pose(e, y + h - .62, .55, .24, .62, ouvert > 1 ? LAQUE : BOIS); pose(e, y + h - .36, .95, .26, .95, ouvert > 1 ? LAQUE : BOIS); }
+    if (i === n || (i * 7 + (axe ? 1 : 0) + Math.round(w)) % 4 === 3 && ouvert < 2) continue;
+    for (const s of [-1, 1]) { axe ? M.boite(s * (D / 2 + .06), y + h * .14, c, .14, h * .66, p * .78, SHOJI, s > 0 ? 'X' : 'x', 3) : M.boite(c, y + h * .14, s * (D / 2 + .06), p * .78, h * .66, .14, SHOJI, s > 0 ? 'Z' : 'z', 3);
+      if (M.fin) for (const [Y, H] of [[.10, .18], [.80, .16]]) axe ? M.boite(s * (D / 2 + .13), y + h * Y, c, .30, H, p * .86, BOIS) : M.boite(c, y + h * Y, s * (D / 2 + .13), p * .86, H, .30, BOIS); } } };
   f(0, w, d); f(1, d, w);
+  if (M.fin) for (const [Y, H] of [[0, .22], [h * .90, .2]]) for (const s of [-1, 1]) { M.boite(0, y + Y, s * (d / 2 + .09), w + .3, H, .2, BOIS); M.boite(s * (w / 2 + .09), y + Y, 0, .2, H, d + .3, BOIS); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.boite(sx * w / 2, y, sz * d / 2, .42, h, .42, BOIS, 'xXzZ');
+}
+function bazar(M, w, d, y) { // vie de quartier : tonneaux, caisses, rideau d'entrée, auvent
+  if (!M.fin) return; const to = (x, z, r, h) => M.tour(x, y, z, [[r * .82, 0], [r, h * .3], [r, h * .7], [r * .84, h], [.02, h]], BOIS, 9, 2);
+  to(w / 2 + 1, d / 2 - .4, .52, 1.2); to(w / 2 + 1.1, d / 2 - 1.6, .46, 1.05); M.boite(-w / 2 - .9, y, d / 2 - .8, 1, .9, 1.1, BOIS); M.boite(-w / 2 - .9, y + .9, d / 2 - .9, .7, .6, .7, BOIS); M.boite(-w / 2 - 1, y, d / 2 - 2.2, .8, .7, .9, BOIS);
+  for (const s of [-1, 1]) for (let i = -1; i < 2; i++) M.quad([i * 1.02 - .48, y + 2.0, s * (d / 2 + .46)], [i * 1.02 + .48, y + 2.0, s * (d / 2 + .46)], [i * 1.02 + .48, y + 3.05, s * (d / 2 + .40)], [i * 1.02 - .48, y + 3.05, s * (d / 2 + .40)], LAQUE, 1);
+  for (const s of [-1, 1]) M.boite(0, y + 3.05, s * (d / 2 + .42), 3.5, .1, .1, BOIS);
 }
 function balustrade(M, w, d, y, c = LAQUE) {
   for (const s of [-1, 1]) { M.boite(0, y + .95, s * d / 2, w, .13, .16, c); M.boite(0, y + .5, s * d / 2, w, .09, .1, c); M.boite(s * w / 2, y + .95, 0, .16, .13, d, c); M.boite(s * w / 2, y + .5, 0, .1, .09, d, c);
@@ -101,36 +92,35 @@ function balustrade(M, w, d, y, c = LAQUE) {
 function socle(M, w, d, y) { // ponton sur pilotis
   M.boite(0, y - .4, 0, w, .4, d, BOIS); for (let i = 0, n = Math.max(1, Math.round(w / 5)); i <= n; i++) for (const s of [-1, 1]) M.boite(-w / 2 + .5 + i * (w - 1) / n, -6, s * (d / 2 - .5), .5, y + 5.7, .5, BOIS, 'xXzZ');
 }
-const PIECES = {
-  maison() { const M = new Modele; socle(M, 14, 12, 2.4); balustrade(M, 13.4, 11.4, 2.4, BOIS); corps(M, 10, 8, 2.4, 4); M.toit(0, 6.1, 0, 14, 12, 7, 0, 4.4, 1); return M; },
-  auberge() { const M = new Modele; socle(M, 18, 14, 2.4); balustrade(M, 17.4, 13.4, 2.4); corps(M, 14, 10, 2.4, 4.2); M.toit(0, 6.3, 0, 18.5, 14.5, 12.4, 8.4, 2, 1.1); balustrade(M, 13, 9, 8.1); corps(M, 11, 7, 8, 3.8); M.toit(0, 11.5, 0, 15.5, 11.5, 7.5, 0, 4.4, 1.2); return M; },
-  tourelle() { const M = new Modele; socle(M, 11, 11, 2.4); corps(M, 8, 8, 2.4, 4); M.toit(0, 6.1, 0, 12, 12, 7, 7, 1.8, 1); corps(M, 6.6, 6.6, 7.6, 3.8); M.toit(0, 11.1, 0, 10.6, 10.6, 5.6, 5.6, 1.8, 1); corps(M, 5.2, 5.2, 12.6, 3.6); M.toit(0, 15.9, 0, 9.4, 9.4, .4, .4, 4.2, 1.1); M.tour(0, 20, 0, [[.3, 0], [.5, .5], [.12, 1.1], [.05, 2.6]], LAITON, 6); return M; },
-  pagode() { const M = new Modele; M.boite(0, -5, 0, 27, 7, 27, PIERRE); M.boite(0, 2, 0, 23, 1.2, 23, PIERRE); balustrade(M, 22, 22, 3.2); let y = 3.2, w = 15;
+export const PIECES = {
+  maison(fin) { const M = new Modele(fin); socle(M, 14, 12, 2.4); balustrade(M, 13.4, 11.4, 2.4, BOIS); corps(M, 10, 8, 2.4, 4); bazar(M, 10, 8, 2.4); M.toit(0, 6.1, 0, 14, 12, 7, 0, 4.4, 1); return M; },
+  auberge(fin) { const M = new Modele(fin); socle(M, 18, 14, 2.4); balustrade(M, 17.4, 13.4, 2.4); corps(M, 14, 10, 2.4, 4.2); bazar(M, 14, 10, 2.4); M.toit(0, 6.3, 0, 18.5, 14.5, 12.4, 8.4, 2, 1.1); balustrade(M, 13, 9, 8.1); corps(M, 11, 7, 8, 3.8); M.toit(0, 11.5, 0, 15.5, 11.5, 7.5, 0, 4.4, 1.2); return M; },
+  tourelle(fin) { const M = new Modele(fin); socle(M, 11, 11, 2.4); corps(M, 8, 8, 2.4, 4); bazar(M, 8, 8, 2.4); M.toit(0, 6.1, 0, 12, 12, 7, 7, 1.8, 1); corps(M, 6.6, 6.6, 7.6, 3.8); M.toit(0, 11.1, 0, 10.6, 10.6, 5.6, 5.6, 1.8, 1); corps(M, 5.2, 5.2, 12.6, 3.6); M.toit(0, 15.9, 0, 9.4, 9.4, .4, .4, 4.2, 1.1); M.tour(0, 20, 0, [[.3, 0], [.5, .5], [.12, 1.1], [.05, 2.6]], LAITON, 6); return M; },
+  pagode(fin) { const M = new Modele(fin); M.boite(0, -5, 0, 27, 7, 27, PIERRE); M.boite(0, 2, 0, 23, 1.2, 23, PIERRE); balustrade(M, 22, 22, 3.2); let y = 3.2, w = 15;
     for (let i = 0; i < 5; i++) { corps(M, w, w, y, 5.2, 2); M.toit(0, y + 4.9, 0, w + 8.5, w + 8.5, i < 4 ? w - 1.5 : .5, i < 4 ? w - 1.5 : .5, i < 4 ? 2.7 : 6, 1.7); if (i < 4) balustrade(M, w - .3, w - .3, y + 7.4); y += 7.4; w -= 1.7; }
     M.tour(0, y + 3, 0, [[.55, 0], [.45, 2], [1.1, 2.3], [.3, 2.7], [.95, 3.2], [.28, 3.6], [.8, 4.2], [.25, 4.6], [.65, 5.2], [.2, 5.6], [.5, 6.2], [.15, 6.6], [.08, 10]], LAITON, 10); return M; },
-  temple() { const M = new Modele; M.boite(0, -9, 0, 30, 11, 22, PIERRE); for (let i = 0; i < 5; i++) M.boite(0, -3 + i, 13.4 - i * 1.1, 9, 1, 2.2, PIERRE); balustrade(M, 28, 20, 2); corps(M, 21, 13, 2, 6, 2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) M.tour(-11.5 + i * 4.6, 2, s * 8, [[.42, 0], [.42, 6]], LAQUE, 8); M.toit(0, 7.8, 0, 31, 23, 19, 10, 3.2, 1.9); M.boite(0, 10.4, 0, 17, 2.2, 8, CREPI, 'xXzZ'); M.toit(0, 12, 0, 23.5, 15, 13, 0, 6.2, 1.7); return M; },
-  torii() { const M = new Modele; for (const s of [-1, 1]) { M.tour(s * 13, -8, 0, [[2.1, 0], [2.1, 9.5]], PIERRE, 14); M.tour(s * 13, 1.5, 0, [[1.55, 0], [1.25, 25]], LAQUE, 16); M.tour(s * 13, 1.5, 0, [[1.75, 0], [1.75, 1.6], [1.5, 1.8]], TUILE, 16); }
+  temple(fin) { const M = new Modele(fin); M.boite(0, -9, 0, 30, 11, 22, PIERRE); for (let i = 0; i < 5; i++) M.boite(0, -3 + i, 13.4 - i * 1.1, 9, 1, 2.2, PIERRE); balustrade(M, 28, 20, 2); corps(M, 21, 13, 2, 6, 2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) M.tour(-11.5 + i * 4.6, 2, s * 8, [[.42, 0], [.42, 6]], LAQUE, 8); M.toit(0, 7.8, 0, 31, 23, 19, 10, 3.2, 1.9); M.boite(0, 10.4, 0, 17, 2.2, 8, CREPI, 'xXzZ'); M.toit(0, 12, 0, 23.5, 15, 13, 0, 6.2, 1.7); return M; },
+  torii(fin) { const M = new Modele(fin); for (const s of [-1, 1]) { M.tour(s * 13, -8, 0, [[2.1, 0], [2.1, 9.5]], PIERRE, 14); M.tour(s * 13, 1.5, 0, [[1.55, 0], [1.25, 25]], LAQUE, 16); M.tour(s * 13, 1.5, 0, [[1.75, 0], [1.75, 1.6], [1.5, 1.8]], TUILE, 16); }
     M.boite(0, 18.5, 0, 33, 2, 1.3, LAQUE); M.boite(0, 20.5, 0, 2.6, 4.6, .9, LAITON); const c = i => [i * 21, 25.2 + Math.pow(Math.abs(i), 3) * 2.6, 0];
     for (let i = -6; i < 6; i++) { const a = c(i / 6), b = c((i + 1) / 6); M.poutre(a, b, 2.3, LAQUE); a[1] += 1.7; b[1] += 1.7; M.poutre(a, b, 2.9, TUILE); }
     for (let i = -5; i <= 5; i++) if (i) M.poutre([i * 2, 18.4, .9], [i * 2 + .3, 16.6 - (i & 1) * .6, .9], .34, CREPI); return M; },
-  brasier() { const M = new Modele; M.boite(0, -10, 0, 13, 11, 13, PIERRE); M.boite(0, 1, 0, 9.5, 1.3, 9.5, PIERRE); M.boite(0, 2.3, 0, 6.5, 1.2, 6.5, PIERRE); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) M.poutre([x * 2.6, 3.4, z * 2.6], [x * 1.5, 8.4, z * 1.5], .55, LAITON);
+  brasier(fin) { const M = new Modele(fin); M.boite(0, -10, 0, 13, 11, 13, PIERRE); M.boite(0, 1, 0, 9.5, 1.3, 9.5, PIERRE); M.boite(0, 2.3, 0, 6.5, 1.2, 6.5, PIERRE); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) M.poutre([x * 2.6, 3.4, z * 2.6], [x * 1.5, 8.4, z * 1.5], .55, LAITON);
     M.tour(0, 7.4, 0, [[.6, 0], [2.6, .8], [3.7, 2.2], [4, 3.4], [4.3, 3.5], [4.25, 3.9], [3.7, 3.7], [2.9, 2.6], [.1, 2.2]], LAITON, 20); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { M.boite(x * 5.4, 1, z * 5.4, 1, 3.2, 1, PIERRE); M.boite(x * 5.4, 4.2, z * 5.4, 1.7, .4, 1.7, PIERRE); } return M; },
-  toro() { const M = new Modele; M.boite(0, -1, 0, 1.6, 1.5, 1.6, PIERRE); M.tour(0, .5, 0, [[.38, 0], [.32, 1.8]], PIERRE, 8); M.boite(0, 2.3, 0, 1.3, .3, 1.3, PIERRE); M.boite(0, 2.6, 0, .86, .9, .86, SHOJI, 'xXzZ', 1); M.toit(0, 3.5, 0, 2.1, 2.1, .2, .2, .8, .22, PIERRE); return M; },
-  barque() { const M = new Modele, n = 9, S = i => { const t = i / n * 2 - 1; return { z: t * 5.2, w: 1.25 * Math.pow(1 - Math.pow(Math.abs(t), 2.6), .6) + .08, y: .15 + Math.pow(Math.abs(t), 3) * 1.25 }; };
+  toro(fin) { const M = new Modele(fin); M.boite(0, -1, 0, 1.6, 1.5, 1.6, PIERRE); M.tour(0, .5, 0, [[.38, 0], [.32, 1.8]], PIERRE, 8); M.boite(0, 2.3, 0, 1.3, .3, 1.3, PIERRE); M.boite(0, 2.6, 0, .86, .9, .86, SHOJI, 'xXzZ', 1); M.toit(0, 3.5, 0, 2.1, 2.1, .2, .2, .8, .22, PIERRE); return M; },
+  barque(fin) { const M = new Modele(fin), n = 9, S = i => { const t = i / n * 2 - 1; return { z: t * 5.2, w: 1.25 * Math.pow(1 - Math.pow(Math.abs(t), 2.6), .6) + .08, y: .15 + Math.pow(Math.abs(t), 3) * 1.25 }; };
     for (let i = 0; i < n; i++) { const a = S(i), b = S(i + 1); for (const s of [-1, 1]) { const A = [s * a.w, a.y + .6, a.z], B = [s * b.w, b.y + .6, b.z], C = [s * b.w * .55, b.y - .5, b.z], D = [s * a.w * .55, a.y - .5, a.z]; s > 0 ? (M.quad(B, A, D, C, BOIS), M.quad(A, B, C, D, BOIS)) : (M.quad(A, B, C, D, BOIS), M.quad(B, A, D, C, BOIS)); } M.quad([-a.w * .8, a.y - .05, a.z], [a.w * .8, a.y - .05, a.z].map(v => v), [b.w * .8, b.y - .05, b.z], [-b.w * .8, b.y - .05, b.z], BOIS); M.quad([-b.w * .8, b.y - .05, b.z], [b.w * .8, b.y - .05, b.z], [a.w * .8, a.y - .05, a.z], [-a.w * .8, a.y - .05, a.z], BOIS); }
     M.toit(0, 2.2, -.6, 3.2, 4.4, 2.4, 0, .9, .15, BOIS); for (const x of [-1, 1]) for (const z of [-2.2, 1]) M.boite(x, .5, z, .12, 1.9, .12, BOIS, 'xXzZ'); M.poutre([0, 1.6, 4.3], [0, 4, 5], .12, BOIS); M.tour(0, 2.7, 5, [[.14, 0], [.42, .2], [.5, .55], [.42, .9], [.14, 1.1]], PAPIER, 10); return M; },
-  pont() { const M = new Modele, n = 16, L = 27, f = i => { const t = i / n * 2 - 1; return [t * L, 3 + (1 - t * t) * 9, 0]; };
+  pont(fin) { const M = new Modele(fin), n = 16, L = 27, f = i => { const t = i / n * 2 - 1; return [t * L, 3 + (1 - t * t) * 9, 0]; };
     for (let i = 0; i < n; i++) { const a = f(i), b = f(i + 1); for (const [h, q, inv] of [[0, 3, 0], [-.6, 3, 1]]) { const A = [a[0], a[1] + h, q], B = [b[0], b[1] + h, q], C = [b[0], b[1] + h, -q], D = [a[0], a[1] + h, -q]; inv ? M.quad(D, C, B, A, BOIS) : M.quad(A, B, C, D, BOIS); }
       for (const s of [-1, 1]) { const u = p => [p[0], p[1] - .25, s * 3.05], v = p => [p[0], p[1] + 1.35, s * 3.05]; M.poutre(u(a), u(b), .7, LAQUE); M.poutre(v(a), v(b), .26, LAQUE); M.poutre([a[0], a[1], s * 3.05], v(a), .22, LAQUE); if (i % 4 === 0) { M.boite(a[0], a[1] + 1.3, s * 3.05, .5, .5, .5, LAITON); if (i) M.boite(a[0], -7, s * 2.4, .7, a[1] + 6.6, .7, LAQUE, 'xXzZ'); } } } return M; },
-  lampion() { const M = new Modele; M.tour(0, -1.45, 0, [[.30, 0], [.62, .2], [.82, .65], [.62, 1.1], [.30, 1.3]], PAPIER, 10); M.tour(0, -.17, 0, [[.34, 0], [.34, .14], [.05, .17]], LAQUE, 8); M.tour(0, -1.6, 0, [[.05, 0], [.32, .04], [.32, .16]], LAQUE, 8); M.boite(0, -2.35, 0, .12, .8, .12, LAITON, 'xXzZ'); return M; },
-  ciel() { const M = new Modele; M.tour(0, 0, 0, [[.75, 0], [1.05, .9], [1.1, 1.9], [.8, 2.5], [.05, 2.7]], PAPIER, 10); return M; },
+  lampion(fin) { const M = new Modele(fin); M.tour(0, -1.45, 0, [[.30, 0], [.62, .2], [.82, .65], [.62, 1.1], [.30, 1.3]], PAPIER, 10); M.tour(0, -.17, 0, [[.34, 0], [.34, .14], [.05, .17]], LAQUE, 8); M.tour(0, -1.6, 0, [[.05, 0], [.32, .04], [.32, .16]], LAQUE, 8); M.boite(0, -2.35, 0, .12, .8, .12, LAITON, 'xXzZ'); return M; },
+  ciel(fin) { const M = new Modele(fin); M.tour(0, 0, 0, [[.75, 0], [1.05, .9], [1.1, 1.9], [.8, 2.5], [.05, 2.7]], PAPIER, 10); return M; },
 };
 
-let TEX;
 const matVille = (mode = 0) => matiere({
-  uniforms: { uTex: { value: TEX } }, defines: { MODE: mode },
+  defines: { MODE: mode }, ombre: mode < 2,
   vert: /* glsl */`
-    attribute vec3 aUV; attribute vec4 aVar; varying vec3 vP,vN,vU; varying float vE,vO,vS; varying vec4 vV;
+    attribute vec3 aUV; attribute float aAO; attribute vec4 aVar; varying vec3 vP,vN,vU; varying float vE,vO,vS; varying vec4 vV;
     void main(){
       vec4 q=vec4(position,1.);
       vec3 org=vec3(instanceMatrix[3]);
@@ -147,42 +137,45 @@ const matVille = (mode = 0) => matiere({
       #else
         vec4 p=instanceMatrix*q;
       #endif
-      vP=p.xyz; vN=mat3(instanceMatrix)*normal; vU=aUV; vV=aVar; vO=onde(org.xz);
+      vP=p.xyz; vN=mat3(instanceMatrix)*normal; vU=aUV; vV=aVar; vS=aAO; vO=onde(org.xz);
       gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`
-    uniform sampler2DArray uTex;
     varying vec3 vP,vN,vU; varying float vE,vO,vS; varying vec4 vV;
+    float hz(float x){ return fract(sin(x*91.17)*43758.5453); }
     void main(){
+      float dc=distance(vP,cameraPosition);
       #if MODE==0
-        float dc=distance(vP,cameraPosition); if(dc<23.){ float tr=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(tr>smoothstep(11.,23.,dc)) discard; } // rien ne bouche la vue
+        if(dc<23.&&grain(gl_FragCoord.xy)>smoothstep(11.,23.,dc)) discard; // rien ne bouche la vue
       #endif
-      float L=floor(vU.z+.5); vec3 t=texture(uTex,vec3(vU.xy,L)).rgb; float lu=dot(t,vec3(.33)); t*=t;
-      vec3 n=normalize(vN);
-      vec3 dx=dFdx(vP),dy=dFdy(vP); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1);
-      float prof=L<.5?.42:L==4.?.30:.12;
-      vec3 gr=sign(det)*(dFdx(lu)*r1+dFdy(lu)*r2)*prof;
-      float pres=1.-smoothstep(120.,420.,distance(vP,cameraPosition));
-      vec3 m=normalize(mix(n,normalize(abs(det)*n-gr),pres));
-      if(L<.5) t*=mix(vec3(.85,1.,1.15),mix(vec3(.62,1.25,1.12),vec3(1.7,.95,.72),step(.72,vV.y)),step(.45,vV.y));
-      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil);
-      float mouille=.25+.75*uOrage;
-      float bas=smoothstep(-1.,2.5,vP.y);
-      vec3 am=ambiance(m);
-      vec3 col=t*(jourSoleil()*max(dot(m,uSoleil),0.)*vV.z*1.35+am*1.5*(.55+.45*bas)+lampes(vP,vE)*1.25+feu(vP,m));
-      float fr=pow(1.-max(dot(m,V),0.),4.);
-      col+=(jourSoleil()*pow(max(dot(m,H),0.),50.)*1.3*vV.z+ciel(reflect(-V,m))*fr*.55)*mouille*(L<.5||L==5.||L==6.?1.:.25);
+      float L=floor(vU.z+.5); vec2 u=vU.xy; if(L==2.||L==3.) u.y=1.-u.y; vec3 t=texture(uMatC,vec3(u,L)).rgb; float lu=dot(t,vec3(.33)); t*=t; vec3 q=texture(uMatN,vec3(u,L)).xyz;
+      vec3 n=normalize(vN),T,B; repere(vP,u,n,T,B); float pres=(1.-smoothstep(140.,460.,dc))*(1.-uSimple); vec3 m=normalize(n+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*pres*1.05); float ao=vS*mix(1.,q.z,.75*pres);
+      if(L<.5) t*=mix(vec3(.85,1.,1.15),mix(vec3(.60,1.30,1.15),vec3(1.9,.92,.66),step(.72,vV.y)),step(.45,vV.y))*1.25;
+      vec4 sa=texture(uBruit,vP.xz*.045+vP.y*.03); float us=smoothstep(.45,.75,sa.r); if(L!=2.&&L!=7.) t*=mix(1.12,.62,us); // patine, coulures, mousse
+      if(L==4.||L<.5) t=mix(t,vec3(.045,.075,.026),smoothstep(.55,.78,sa.r+n.y*.12)*(L<.5?.45:.7));
+      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.22+.78*uOrage, bas=smoothstep(-1.,2.5,vP.y); t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,1.4,vP.y));
+      float so=soleilVu(vP,n), nl=max(dot(m,uSoleil),0.); vec3 am=ambiance(m), la=lampes(vP,vE)*mix(1.,.10,smoothstep(.15,.65,n.y)*step(L,.5)); // les lanternes sont sous les toits
+      vec3 col=t*(jourSoleil()*nl*so*1.6+am*1.65*ao*(.55+.45*bas)+la*.85*(.25+.75*ao)+feu(vP,m)*1.2);
+      float nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), li=(L<.5||L==5.||L==6.)?1.:L==4.?.4:.22; vec3 R=reflect(-V,m); vec3 en=ciel(vec3(R.x,abs(R.y),R.z)); if(L==6.) en*=vec3(1.5,1.0,.5);
+      col+=(jourSoleil()*pow(max(dot(m,H),0.),mix(24.,90.,mou))*1.7*so*step(.001,nl)+en*(fr*.62+(L==6.?.22:.035))*ao+la*(fr*.55+.05))*mou*li;
       if(L==2.||L==7.){
-        float vac=.88+.12*sin(uTemps*(5.+vV.x*4.)+vV.x*90.);
-        float al=vE*smoothstep(0.,.35,vE-vV.w*.55)*vac;
-        vec3 ch=mix(vec3(1.,.50,.17),vec3(1.,.66,.33),vV.y);
+        float vac=.88+.12*sin(uTemps*(5.+vV.x*4.)+vV.x*90.), al=vE*smoothstep(0.,.35,vE-vV.w*.55)*vac; vec3 ch=mix(vec3(1.,.47,.15),vec3(1.,.66,.33),vV.y);
+        float pa=smoothstep(.30,.62,lu);
         #if MODE==0
-          ch*=mix(.35,1.,step(.22,fract(vV.x*7.+floor(vP.y/4.4)*.37)));
+          float id=floor(vU.x)+floor(vP.y/4.4)*7.+vV.x*53.+floor(dot(n.xz,vec2(3.,7.))); ch*=mix(.30,1.,step(.20,hz(id)));
+          if(L==2.&&dc<260.&&uSimple<.5){ vec2 w=vec2(fract(vU.x),u.y); float px=.5+.26*sin(uTemps*.23*(hz(id+2.)+.4)+hz(id+4.)*40.), po=.012*sin(uTemps*1.7+id); vec2 e=w-vec2(px,.46+po); // quelqu'un derrière le papier
+            float s=min(length(e*vec2(1.,1.15))-.075,max(length((e-vec2(0.,.36))*vec2(1.5,.72))-.20,-(e.y-.06))); ch*=mix(1.,mix(.30,1.,smoothstep(-.012,.05,s)),step(.62,hz(id+9.))); ch*=.72+.5*exp(-dot(w-vec2(.5,.4),w-vec2(.5,.4))*5.); }
         #endif
-        col=mix(col,ch*lu*lu*(L==7.?4.6:3.1),al*smoothstep(.10,.5,lu)); }
+        col=mix(col,ch*mix(.05,1.,pa)*lu*lu*(L==7.?3.6:3.1),al*mix(.35,1.,pa)); }
       col+=vec3(1.5,.55,.16)*vO*(.2+lu)*1.4;
       gl_FragColor=vec4(brume(col,vP),1.);
     }`,
 });
+// Enseignes : caissons de papier peint à l'entrée des maisons du canal.
+const matEnseigne = tex => matiere({ uniforms: { uEns: { value: tex } }, ombre: true,
+  vert: `attribute vec4 aVar; varying vec3 vP,vN; varying vec2 vU; varying vec4 vV; varying float vE; void main(){ vec4 q=vec4(position,1.); float b=sin(uTemps*1.1+aVar.x*40.)*.035*(1.+uOrage); q.xy=mat2(cos(b),sin(b),-sin(b),cos(b))*(q.xy-vec2(0.,2.6))+vec2(0.,2.6); vec4 p=instanceMatrix*q; vP=p.xyz; vN=normalize(mat3(instanceMatrix)*normal); vU=uv; vV=aVar; vE=eveil(p.xz); gl_Position=projectionMatrix*viewMatrix*p; }`,
+  frag: /* glsl */`uniform sampler2D uEns; varying vec3 vP,vN; varying vec2 vU; varying vec4 vV; varying float vE;
+    void main(){ float i=floor(vV.x*7.999), lat=step(.5,abs(vU.x-.5)); vec2 u=vec2((clamp(vU.x,.02,.98)+i)/8.,clamp(vU.y,.005,.995)); vec4 t=texture(uEns,u); vec3 n=normalize(vN); vec3 b=t.rgb*t.rgb; if(lat>.5) b=vec3(.02,.012,.01);
+      float v=vE*(.93+.07*sin(uTemps*9.+vV.y*50.)*step(.6,vV.y)); vec3 c=b*(jourSoleil()*max(dot(n,uSoleil),0.)*soleilVu(vP,n)+ambiance(n)*1.6+lampes(vP,vE))+b*(1.-lat)*v*2.3; gl_FragColor=vec4(brume(c,vP),1.); }` });
 
 // ---------- plan d'urbanisme ----------
 export const BRASIERS = [
@@ -191,8 +184,8 @@ export const BRASIERS = [
   { nom: 'La plage des crocs', x: 650, z: -372 }, { nom: 'Le grand croc', x: 730, z: -330, pic: 1 }, { nom: 'La dernière arche', x: 930, z: -706 },
 ];
 export async function batirVille(scene, monde, souffle) {
-  TEX = textures(); await souffle();
-  const r = graine(2024), L = {}, lampions = [], cordes = [], lum = [], obstacles = [], toriis = [];
+  const ens = await texImage('img/ens.webp', 8); await souffle();
+  const r = graine(2024), L = {}, lampions = [], cordes = [], lum = [], obstacles = [], toriis = [], enseignes = [];
   const ajout = (t, x, y, z, ry = 0, s = 1) => { (L[t] ||= []).push({ x, y, z, ry, s }); };
   const lampe = (x, y, z, f = 1, ray = 15, c = [1, .52, .2]) => lum.push([x, y, z, f, ray, c]);
   const bati = (t, x, y, z, ry, s, ray, h) => { ajout(t, x, y, z, ry, s); poserHauteur(x, z, ray * s, y + h * s); obstacles.push([x, z, ray * s]); };
@@ -204,7 +197,7 @@ export async function batirVille(scene, monde, souffle) {
   const file = (x0, z0, x1, z1, cote, dec) => { const D = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / D, uz = (z1 - z0) / D; let d = 0, prec; const bords = [];
     while (d < D) { const [t, ray, h] = types[r() * 4 | 0], s = .95 + r() * .35, lg = (t === 'auberge' ? 19 : t === 'maison' ? 15 : 12) * s; d += lg / 2; const e = dec + r() * 3 + (t === 'auberge' ? 2 : 0), x = x0 + ux * d - uz * cote * e, z = z0 + uz * d + ux * cote * e;
       if (hauteur(x, z) < 5) { const y = Math.max(0, hauteur(x, z) - 1); bati(t, x, y, z, Math.atan2(-ux, -uz) + Math.PI / 2 * 1 + (cote > 0 ? 0 : Math.PI), s, ray, h); const av = e - 7.5 * s; bords.push([x0 + ux * d - uz * cote * av, y + (t === 'tourelle' ? 9 : 7.4) * s, z0 + uz * d + ux * cote * av]);
-        for (const q of [-1, 1]) { const X = x0 + ux * (d + q * lg * .33) - uz * cote * (av - .4), Z = z0 + uz * (d + q * lg * .33) + ux * cote * (av - .4); lampions.push([X, y + 5.9 * s, Z, 1]); lampe(X, y + 4, Z, .75, 15); } lampe(x, y + 5, z, .55, 17); }
+        for (const q of [-1, 1]) { const X = x0 + ux * (d + q * lg * .33) - uz * cote * (av - .4), Z = z0 + uz * (d + q * lg * .33) + ux * cote * (av - .4); lampions.push([X, y + 5.9 * s, Z, 1]); lampe(X, y + 4, Z, .75, 15); } lampe(x, y + 5, z, .55, 17); const X = x0 + ux * (d + lg * .46) - uz * cote * (av - .9), Z = z0 + uz * (d + lg * .46) + ux * cote * (av - .9); enseignes.push([X, y + 4.6 * s, Z, Math.atan2(-ux, -uz) + (r() - .5) * .12, .95 + r() * .5]); lampe(X, y + 5, Z, .55, 13, [[1, .30, .16], [.25, .85, .75], [1, .62, .22]][r() * 3 | 0]); }
       d += lg / 2 + 1.5 + r() * 5; prec = x; } return bords; };
   const g1 = file(0, 830, 0, 530, 1, 31), d1 = file(0, 830, 0, 530, -1, 31);
   for (let i = 0; i < Math.min(g1.length, d1.length); i++) guirlande(g1[i], d1[i], 3.4, 9);
@@ -241,23 +234,29 @@ export async function batirVille(scene, monde, souffle) {
 
   const mats = [matVille(0), matVille(1), matVille(2), matVille(3)], o = new THREE.Object3D, inst = {};
   L.lampion = lampions.map(([x, y, z, s]) => ({ x, y, z, ry: 0, s }));
+  const FINES = ['maison', 'auberge', 'tourelle', 'pagode', 'temple'];
   for (const [t, l] of Object.entries(L)) {
-    const g0 = PIECES[t]().geo(), mode = t === 'barque' ? 1 : t === 'lampion' ? 2 : t === 'ciel' ? 3 : 0, cases = new Map;
-    for (const q of l) { const k = t === 'ciel' ? 0 : Math.floor(q.x / 420) * 100 + Math.floor(q.z / 420); (cases.get(k) || cases.set(k, []).get(k)).push(q); } // par quartiers, pour ne dessiner que le visible
+    const deux = FINES.includes(t), mode = t === 'barque' ? 1 : t === 'lampion' ? 2 : t === 'ciel' ? 3 : 0, cases = new Map, cote = deux ? 170 : 420;
+    const G = (deux ? [1, 0] : [1]).map(f => { const g = PIECES[t](f).geo(), n = g.attributes.position.count, k = OCC[t + f] && new Uint8Array(oct(OCC[t + f])), a = k && k.length === n ? k : new Uint8Array(n).fill(255); g.setAttribute('aAO', new THREE.BufferAttribute(a, 1, true)); return g; });
+    for (const q of l) { const k = t === 'ciel' ? 0 : Math.floor(q.x / cote) * 100 + Math.floor(q.z / cote); (cases.get(k) || cases.set(k, []).get(k)).push(q); } // par quartiers, pour ne dessiner que le visible
     for (const lot of cases.values()) {
-      const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]);
-      const m = new THREE.InstancedMesh(g, mats[mode], lot.length), v = new Float32Array(lot.length * 4);
-      lot.forEach((q, i) => { o.position.set(q.x, q.y, q.z); o.rotation.y = q.ry; o.scale.setScalar(q.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); v.set([r(), r(), ombre(q.x, q.y + 6, q.z), r()], i * 4); });
-      g.setAttribute('aVar', new THREE.InstancedBufferAttribute(v, 4)); m.name = t; m.computeBoundingSphere(); m.boundingSphere.radius += 6; m.frustumCulled = t !== 'ciel'; if (t === 'toro' || t === 'ciel' || t === 'barque') m.layers.set(1); scene.add(m); (inst[t] ||= []).push(m);
-      if (t === 'toro' || t === 'lampion' || t === 'barque') inst.petits = [...(inst.petits || []), { m, c: m.boundingSphere, d: t === 'toro' ? 380 : t === 'barque' ? 800 : 1000, k: m.layers.mask }];
+      const v = new Float32Array(lot.length * 4), M = []; lot.forEach((q, i) => { o.position.set(q.x, q.y, q.z); o.rotation.y = q.ry; o.scale.setScalar(q.s); o.updateMatrix(); M.push(o.matrix.clone()); v.set([r(), r(), 1, r()], i * 4); });
+      const ms = G.map((g0, f) => { const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); g.setAttribute('aVar', new THREE.InstancedBufferAttribute(v, 4));
+        const m = new THREE.InstancedMesh(g, mats[mode], lot.length); M.forEach((x, i) => m.setMatrixAt(i, x)); m.name = t; m.matrixAutoUpdate = false; m.computeBoundingSphere(); m.boundingSphere.radius += 6; m.frustumCulled = t !== 'ciel'; scene.add(m); (inst[t] ||= []).push(m);
+        if (mode < 2) ombreur(m, t === 'toro' || t === 'barque' ? VUE | OMB_A : 1 | OMB_A | OMB_B); else if (t === 'ciel') m.layers.set(1); return m; });
+      if (deux) (inst.doubles ||= []).push({ fin: ms[0], gros: ms[1], c: ms[0].boundingSphere }); // de près, la version détaillée ; ailleurs et dans le reflet, la simple
+      if (t === 'toro' || t === 'lampion' || t === 'barque') (inst.petits ||= []).push({ m: ms[0], c: ms[0].boundingSphere, d: t === 'toro' ? 380 : t === 'barque' ? 800 : 1000, k: ms[0].layers.mask });
     }
     await souffle();
   }
+  { const g = new THREE.BoxGeometry(1.25, 5, .3), u = g.attributes.uv.array; for (let i = 0; i < 24; i++) { const f = i / 4 | 0; if (f < 4) u[i * 2] = 2; else if (f === 5) {} u[i * 2 + 1] = 1 - u[i * 2 + 1]; }
+    const m = new THREE.InstancedMesh(g, matEnseigne(ens), enseignes.length), v = new Float32Array(enseignes.length * 4); enseignes.forEach(([x, y, z, a, s], i) => { o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); v.set([r(), r(), 0, 0], i * 4); }); g.setAttribute('aVar', new THREE.InstancedBufferAttribute(v, 4)); m.name = 'enseignes'; m.matrixAutoUpdate = false; m.computeBoundingSphere(); scene.add(ombreur(m, 1 | OMB_A)); }
   // cordes des guirlandes : deux rubans croisés
   { const p = [], ix = []; for (let i = 0; i < cordes.length; i += 2) { const a = cordes[i], b = cordes[i + 1]; for (const [x, y] of [[0, .05], [.05, 0]]) { const k = p.length / 3; p.push(a[0], a[1] - y, a[2] - x, a[0], a[1] + y, a[2] + x, b[0], b[1] - y, b[2] - x, b[0], b[1] + y, b[2] + x); ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
     const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, matiere({ side: THREE.DoubleSide, vert: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, frag: `varying vec3 vP; void main(){ gl_FragColor=vec4(brume(vec3(.03,.025,.025),vP),1.); }` })); m.layers.set(1); scene.add(m); }
   nappeLumiere(lum);
-  return { inst, toriis, obstacles, lum };
+  const maj = c => { for (const q of inst.doubles) { const d = q.c.center.distanceTo(c) - q.c.radius, p = d < 150; if (q.p === p) continue; q.p = p; q.fin.layers.mask = p ? VUE | OMB_A : 0; q.gros.layers.mask = p ? REFL | OMB_B : 1 | OMB_A | OMB_B; } };
+  return { inst, toriis, obstacles, lum, maj };
 }
 
 // Des centaines de lanternes, une seule texture : l'éclairage du sol est peint une fois pour toutes.

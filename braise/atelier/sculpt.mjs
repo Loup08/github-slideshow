@@ -26,6 +26,9 @@ function tete(X, y, z) {
   for (const [a, b, r] of [[[.95, .3, -.7], [1.95, .62, -2.0], .26], [[.9, -.12, -.7], [1.75, -.28, -1.95], .24], [[.85, .8, -.9], [1.62, 1.28, -2.1], .22], [[.7, -.45, -.8], [1.25, -.95, -1.8], .18]]) f.plus(cone(x, y, z, a, b, r, .02), .16, OR, 0);
   f.moins(ell(x, y, z, [.36, .66, 3.27], [.12, .10, .24]), .05, [20, 4, 4]);
   f.moins(ell(x, y, z, [0, -.42, 1.45], [.52, .42, 1.75]), .08, GUEULE);
+  // muscles des mâchoires, arcade, sillon nasal, rides du mufle
+  f.plus(ell(x, y, z, [.86, .10, -.25], [.34, .42, .62]), .16, ROUGE, .9); f.plus(cone(x, y, z, [.30, .92, .5], [.42, .74, 2.2], .13, .09), .12, ROUGE, .7);
+  f.plus(cone(x, y, z, [.62, .62, 1.05], [1.02, .66, .30], .09, .10), .06, ROUGE, .3); f.plus(cone(x, y, z, [.64, 1.06, 1.08], [1.08, 1.02, .28], .10, .11), .06, ROUGE, .3);
   f.d += sin(z * 9.5 + x * 2.5) * .018 * cl((y - .3) * 2) * cl((z - .6) * 2) * cl((2.8 - z) * 3);
   return f;
 }
@@ -70,16 +73,18 @@ function mailler(fn, mn, mx, h) {
     const f = fn(...p); pos.push(...p); nor.push(...n, cl(f.m)); col.push(...f.c.map(v => cl(v / 255)), cl(ao, .12)); }
   return { pos, nor, col, ix };
 }
+const HDseg = true;
 function tube(S, pts, rs, col, seg = 8, anneau = 0) { // cornes, crocs
   const n = pts.length, o = S.pos.length / 3; let prev = [1, 0, 0];
-  for (let i = 0; i < n; i++) { const a = pts[max(i - 1, 0)], b = pts[min(i + 1, n - 1)], t = b.map((v, k) => v - a[k]), l = hypot(...t); t.forEach((v, k) => t[k] /= l); const dp = prev[0] * t[0] + prev[1] * t[1] + prev[2] * t[2]; let u = prev.map((v, k) => v - t[k] * dp); const m = hypot(...u); u = u.map(v => v / m); prev = u; const w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], r = rs[i] * (1 + anneau * sin(i * 2.6)), c = col(i / (n - 1));
+  for (let i = 0; i < n; i++) { const a = pts[max(i - 1, 0)], b = pts[min(i + 1, n - 1)], t = b.map((v, k) => v - a[k]), l = hypot(...t); t.forEach((v, k) => t[k] /= l); const dp = prev[0] * t[0] + prev[1] * t[1] + prev[2] * t[2]; let u = prev.map((v, k) => v - t[k] * dp); const m = hypot(...u); u = u.map(v => v / m); prev = u; const w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], r = rs[i] * (1 + anneau * sin(i * (HDseg ? 1.3 : 2.6))), c = col(i / (n - 1));
     for (let j = 0; j < seg; j++) { const q = j / seg * 6.2832, N = u.map((v, k) => v * cos(q) + w[k] * sin(q)); S.pos.push(...pts[i].map((v, k) => v + N[k] * r)); S.nor.push(...N, 0); S.col.push(...c.map(v => v / 255), .75 + .25 * i / n); } }
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = o + i * seg + j, b = o + i * seg + (j + 1) % seg; S.ix.push(a, b, a + seg, b, b + seg, a + seg); }
 }
 const courbe = (P, n) => [...Array(n)].map((_, i) => { const t = i / (n - 1) * (P.length - 1), k = min(t | 0, P.length - 2), u = t - k, g = j => P[cl(j, 0, P.length - 1)]; return [0, 1, 2].map(c => { const a = g(k - 1)[c], b = g(k)[c], d = g(k + 1)[c], e = g(k + 2)[c]; return .5 * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); }); });
 const corne = t => [0, 1, 2].map(c => mix([120, 62, 30][c], [250, 226, 184][c], Math.pow(t, .6)));
 
-const T = mailler(tete, [-2.05, -1.1, -2.7], [2.05, 2.05, 3.5], .068), J = mailler(machoire, [-1.05, -1.35, -1.3], [1.05, .05, 2.95], .062), L = mailler(patte, [-.8, -2.95, -2.0], [2.9, .85, 1.7], .075);
+const HD = process.argv[2], K = .42; if (!HD) throw 'usage : node sculpt.mjs dossier   (puis blender/dragon.py)';
+const T = mailler(tete, [-2.05, -1.1, -2.7], [2.05, 2.05, 3.5], .068 * K), J = mailler(machoire, [-1.05, -1.35, -1.3], [1.05, .05, 2.95], .062 * K), L = mailler(patte, [-.8, -2.95, -2.0], [2.9, .85, 1.7], .075 * K);
 for (const s of [-1, 1]) {
   const m = P => P.map(p => [p[0] * s, p[1], p[2]]);
   const bois = courbe(m([[.46, 1.05, -.7], [.78, 1.95, -1.5], [1.18, 2.55, -2.7], [1.12, 3.25, -4.0], [.80, 4.05, -4.9]]), 26); tube(T, bois, bois.map((_, i) => .25 * Math.pow(1 - i / 25, .75) + .012), corne, 10, .05);
@@ -90,8 +95,6 @@ for (const s of [-1, 1]) {
   dent(T, .40, .02, 2.78, -.62, .105); dent(T, .17, .0, 2.98, -.28, .06); for (let i = 0; i < 7; i++) dent(T, .50 + i * .035, -.02, 2.42 - i * .26, -.22 - (i % 2) * .05, .065);
   dent(J, .33, -.40, 2.40, .56, .09); for (let i = 0; i < 7; i++) dent(J, .36 + i * .05, -.36, 2.1 - i * .26, .20 + (i % 2) * .05, .06);
 }
-const enc = {}; for (const [n, S] of Object.entries({ tete: T, machoire: J, patte: L })) {
-  const nv = S.pos.length / 3, p = Int16Array.from(S.pos, v => Math.round(v * 5000)), a = Int8Array.from(S.nor, v => Math.round(cl(v, -1, 1) * 127)), c = Uint8Array.from(S.col, v => Math.round(cl(v) * 255)), i = Uint16Array.from(S.ix); if (nv > 65535) throw n + ' trop dense';
-  const b = t => Buffer.from(t.buffer).toString('base64'); enc[n] = { p: b(p), n: b(a), c: b(c), i: b(i) }; console.log(n, nv, 'sommets', S.ix.length / 3, 'triangles');
+if (HD) { // haute définition brute pour Blender
+  for (const [n, S] of Object.entries({ tete: T, machoire: J, patte: L })) { fs.writeFileSync(`${HD}/${n}.bin`, Buffer.concat([Buffer.from(Uint32Array.from([S.pos.length / 3, S.ix.length / 3]).buffer), Buffer.from(Float32Array.from(S.pos).buffer), Buffer.from(Float32Array.from(S.nor).buffer), Buffer.from(Float32Array.from(S.col).buffer), Buffer.from(Uint32Array.from(S.ix).buffer)])); console.log(n, S.pos.length / 3); }
 }
-fs.writeFileSync(new URL('../js/modeles.js', import.meta.url), '// Écrit par atelier/sculpt.mjs — ne pas modifier à la main.\nexport default ' + JSON.stringify(enc) + ';\n');

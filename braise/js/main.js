@@ -1,10 +1,10 @@
 // Assemblage, vol, règles, caméra, interface.
 import * as THREE from '../lib/three.module.min.js';
-import { U, preparerBruit, serre, lisse, mel, graine, TAILLE, NB_BRASIERS } from './commun.js';
+import { U, preparerMatieres, serre, lisse, mel, graine, TAILLE, NB_BRASIERS } from './commun.js';
 import { batirRelief, hauteur, grille, NG, DEFILE } from './relief.js';
 import { batirVille, BRASIERS } from './ville.js';
 import { faireCiel, faireMer, planter, faireAir, REFLET, AIR } from './nature.js';
-import { Dragon, LONG } from './dragon.js';
+import { Dragon, preparerDragon, LONG } from './dragon.js';
 import { Particules, faireBrasiers, faireFollets, faireOmbres } from './effets.js';
 import { Rendu } from './rendu.js';
 import { Son } from './son.js';
@@ -35,13 +35,13 @@ function semerFollets() {
 }
 
 async function construire() {
-  await souffle(); preparerBruit(); await souffle();
+  await souffle(); await preparerMatieres(); await souffle();
   monde = await batirRelief(scene, souffle); ville = await batirVille(scene, monde, souffle);
-  faireCiel(scene); faireMer(scene); foret = await planter(scene, monde, ville, souffle); faireAir(scene); await souffle();
-  dragon = new Dragon(scene); await souffle(); parts = new Particules(scene); brasiers = faireBrasiers(scene, BRASIERS);
+  const cielMaj = faireCiel(scene, essai && !Q.has('msaa') ? 768 : 1536); faireMer(scene); foret = await planter(scene, monde, ville, souffle); faireAir(scene); await souffle();
+  await preparerDragon(); dragon = new Dragon(scene); await souffle(); parts = new Particules(scene); brasiers = faireBrasiers(scene, BRASIERS);
   FOL = semerFollets(); follets = faireFollets(scene, FOL);
   OMB = BRASIERS.slice(1).map((b, i) => ({ b, a: i * 2, p: V(b.x + 30, b.y + 20, b.z), v: V(), vie: 1, mort: 0, c: 0 })); ombres = faireOmbres(scene, OMB.length);
-  rendu = new Rendu($('vue'), { capture: essai, msaa: essai && !Q.has('msaa') ? 0 : 4 }); peindreCarte(); taille(); await souffle();
+  rendu = new Rendu($('vue'), { capture: essai, msaa: essai && !Q.has('msaa') ? 0 : 4 }); rendu.ciel = cielMaj; peindreCarte(); taille(); await souffle();
 }
 
 // ---------- état ----------
@@ -180,7 +180,7 @@ function ambianceMaj(dt, vrai) {
   // sillage et embruns
   const p = dragon.pos; const S = REFLET.uSillage.value; for (const w of S) if (w.w > 0) { w.z += dt * 7.5; w.w -= dt * .42; } silT -= dt;
   if (p.y < 8 && hauteur(p.x, p.z) < 0 && J.mode !== 'pause') { const f = 1 - p.y / 8; if (silT <= 0) { silT = .22; S[sil++ % 12].set(p.x, p.z, 1.2, .55 + f * .6); } for (let i = 0, m = dt * 75 * f; i < m; i++) if (m - i > Math.random()) { const j = Math.random() * 14 | 0, q = dragon.pts[j]; if (q.y > 7) continue; const c = Math.cos(J.cap), s = Math.sin(J.cap), l = Math.random() < .5 ? -1 : 1; parts.jet(1, q.x + c * l * 1.4, .3, q.z - s * l * 1.4, c * l * (7 + Math.random() * 12) + F.x * J.vit * .35, 8 + Math.random() * 13, -s * l * (7 + Math.random() * 12) + F.z * J.vit * .35, .9 + Math.random() * .7, 2 + Math.random() * 2.6); } }
-  for (const c of monde.chutes) if (Math.random() < dt * 9 && Math.hypot(c.pied[0] - cam.position.x, c.pied[2] - cam.position.z) < 460) parts.jet(1, c.pied[0] + (Math.random() - .5) * c.larg * 2, 1, c.pied[2] + (Math.random() - .5) * c.larg * 2, (Math.random() - .5) * 14, 9 + Math.random() * 10, (Math.random() - .5) * 14, 2.2, 9 + Math.random() * 6);
+  for (const c of monde.chutes) if (Math.random() < dt * 9 && Math.hypot(c.pied[0] - cam.position.x, c.pied[2] - cam.position.z) < 460) parts.jet(1, c.pied[0] + (Math.random() - .5) * c.larg * 2, c.pied[1] + 1, c.pied[2] + (Math.random() - .5) * c.larg * 2, (Math.random() - .5) * 14, 9 + Math.random() * 10, (Math.random() - .5) * 14, 2.2, 9 + Math.random() * 6);
   dragon.u.uBraise.value = mel(dragon.u.uBraise.value, .15 + J.flamme / 100 * .95, .05); dragon.u.uCharge.value = J.feu; dragon.u.uTouche.value = J.touche = Math.max(0, J.touche - dt * 2.2); dragon.ouvert = mel(dragon.ouvert, J.feu, 1 - Math.exp(-dt * 14));
   dragon.bouche(bouche); U.uFeu.value.set(bouche.x + F.x * 10, bouche.y + F.y * 10, bouche.z + F.z * 10, J.feu * (1.9 + Math.random() * .7) + .10);
 }
@@ -227,15 +227,15 @@ document.querySelector('.touches').innerHTML = (tactile ? [['Pouce gauche', 'dir
 for (const k of ['image', 'son', 'axe']) { const d = $('r-' + k), m = () => d.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === reglages[k])); d.onclick = e => { const v = e.target.dataset.v; if (!v) return; reglages[k] = v; garde.ecrire('reglages', reglages); m(); if (k === 'son') son.couper(v === 'non'); if (k === 'image') { niveau = v === 'belle' ? 0 : v === 'legere' ? 4 : 1; appliquer(); } }; m(); }
 
 // ---------- image adaptative ----------
-const NIVEAUX = [{ ech: 1, reflet: .5, portee: 300 }, { ech: .85, reflet: .42, portee: 240 }, { ech: .72, reflet: .34, portee: 190 }, { ech: .6, reflet: .28, portee: 140 }, { ech: .5, reflet: .24, portee: 100 }];
+const NIVEAUX = [{ ech: 1, reflet: .5, ombre: 1 }, { ech: .85, reflet: .42, ombre: 1 }, { ech: .74, reflet: .34, ombre: .75 }, { ech: .62, reflet: .28, ombre: .75 }, { ech: .5, reflet: .24, ombre: .5 }];
 let niveau = reglages.image === 'belle' ? 0 : reglages.image === 'legere' ? 4 : 1, cumul = 0, nb = 0, monte = 0;
 function taille() { if (!rendu) return; rendu.taille(innerWidth, innerHeight, devicePixelRatio || 1); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
-function appliquer() { if (!rendu) return; const n = NIVEAUX[niveau]; rendu.q.ech = n.ech; rendu.q.reflet = n.reflet; taille(); }
+function appliquer() { if (!rendu) return; const n = NIVEAUX[niveau]; rendu.q.ech = n.ech; rendu.q.reflet = n.reflet; rendu.q.ombre = n.ombre; taille(); }
 addEventListener('resize', taille); addEventListener('orientationchange', () => setTimeout(taille, 250));
-function mesurer(ms) { if (reglages.image !== 'auto' || essai || ms > 1500) return; cumul += ms; if (++nb < 75) return; const m = cumul / nb; cumul = nb = 0; if (m > 20.5 && niveau < 4) { niveau++; monte = -8; appliquer(); } else if (m < 17.4 && niveau > 0) { if (++monte > 4) { niveau--; monte = -6; appliquer(); } } else monte = Math.min(monte, 0); }
+function mesurer(ms) { if (reglages.image !== 'auto' || essai || ms > 1500) return; cumul += ms; if (++nb < (niveau > 2 ? 75 : 45)) return; const m = cumul / nb; cumul = nb = 0; if (m > 20.5 && niveau < 4) { niveau = Math.min(4, niveau + (m > 34 ? 2 : 1)); monte = -8; appliquer(); } else if (m < 17.4 && niveau > 0) { if (++monte > 4) { niveau--; monte = -6; appliquer(); } } else monte = Math.min(monte, 0); }
 
 // ---------- boucle ----------
-let derniere = 0;
+let derniere = 0, lissee = 16.7;
 function simuler(dt0) {
   J.ralenti = Math.min(1, J.ralenti + dt0 * .42); let reste = Math.min(dt0, .1) * (J.mode === 'vol' ? J.ralenti : 1);
   if (J.mode === 'vol') lireEntrees(); else piloter();
@@ -244,13 +244,19 @@ function simuler(dt0) {
   son.maj({ vitesse: serre((J.vit - 25) / 60, 0, 1), pluie: U.uOrage.value, feu: J.feu, eau: serre(1 - dragon.pos.y / 8, 0, 1) * (hauteur(dragon.pos.x, dragon.pos.z) < 0 ? 1 : 0), proche: J.rase, allumes: J.allumes });
 }
 const fuite = new THREE.Vector2;
-function dessiner() { parts.maj(); foret.maj(cam.position, NIVEAUX[niveau].portee); T1.copy(camPos).addScaledVector(F, 400).project(cam); fuite.set(serre(T1.x * .5 + .5, .2, .8), serre(T1.y * .5 + .5, .2, .8)); rendu.image(scene, cam, { t: U.uTemps.value % 10, vitesse: J.mode === 'vol' ? J.elan : 0, choc: J.choc, fuite }); }
-function boucle(t) { requestAnimationFrame(boucle); if (J.mode === 'pause' || document.hidden) { derniere = 0; return; } const ms = derniere ? t - derniere : 16; derniere = t; mesurer(ms); simuler(Math.min(ms, 100) / 1000); dessiner(); }
+function dessiner() { parts.maj(); foret.maj(cam.position); T1.copy(camPos).addScaledVector(F, 400).project(cam); fuite.set(serre(T1.x * .5 + .5, .2, .8), serre(T1.y * .5 + .5, .2, .8)); rendu.image(scene, cam, { t: U.uTemps.value % 10, vitesse: J.mode === 'vol' ? J.elan : 0, choc: J.choc, fuite }); }
+function boucle(t) { requestAnimationFrame(boucle); if (J.mode === 'pause' || document.hidden) { derniere = 0; return; } const ms = derniere ? t - derniere : 16; derniere = t; mesurer(ms); lissee = Math.abs(ms - lissee) > 12 ? ms : lissee + (ms - lissee) * .18; simuler(Math.min(lissee, 100) / 1000); // le temps du jeu ignore la gigue de l’horloge
+  dessiner(); }
 
+// Avant le premier envol : tout compiler et tout envoyer à la carte graphique, pour qu’aucune image ne trébuche ensuite.
+function chauffer() {
+  const T = [], w = rendu.scene; scene.traverse(m => { if (m.isMesh) { T.push([m, m.frustumCulled, m.layers.mask, m.visible, m.isInstancedMesh ? m.count : 0]); m.frustumCulled = false; m.visible = true; m.layers.mask = m.material.userData.ombre ? 31 : m.layers.mask & 1 ? 7 : 2; if (m.isInstancedMesh && !m.count) m.count = 1; } });
+  const W = innerWidth, H = innerHeight; rendu.taille(64, 64, 1); rendu.image(scene, cam, {}); for (const [m, f, l, v, n] of T) { m.frustumCulled = f; m.layers.mask = l; m.visible = v; if (m.isInstancedMesh) m.count = n; } rendu.neuf = true; appliquer();
+}
 construire().then(() => {
   depart(); trouverEtape(); etapeA = 0; appliquer();
   const demarrer = d => { if (d?.ok) { d.ok.forEach((v, i) => v && embraser(i, true)); Object.assign(J, { score: d.score, chrono: d.chrono, dits: d.dits || {} }); } };
-  simuler(.016); dessiner(); $('barre').style.transform = 'scaleX(1)'; $('jouer').disabled = false; $('jouer').firstChild.textContent = 'Prendre son envol'; $('spectacle').hidden = false; corps.classList.remove('charge');
+  simuler(.016); chauffer(); dessiner(); $('barre').style.transform = 'scaleX(1)'; $('jouer').disabled = false; $('jouer').firstChild.textContent = 'Prendre son envol'; $('spectacle').hidden = false; corps.classList.remove('charge');
   const h = window.claude?.hot; h?.snapshot?.(() => ({ ok: etat.map(e => e.ok), score: J.score, chrono: J.chrono, dits: J.dits })); const reprise = d => { if (d?.ok?.some(Boolean)) { const l = lancer; $('jouer').onclick = () => { l(); demarrer(d); }; } }; h?.ready ? h.ready(reprise) : reprise(h?.data);
   if (essai) window.B = { J, E, U, dragon, cam, etat, BRASIERS, OMB, FOL, scene, rendu, lancer, embraser, simuler, dessiner, depart, touches, camPos, orienter, hauteur, entrerCine, changerVue, son, finir }; else requestAnimationFrame(boucle);
 }).catch(e => { console.error(e); const p = $('panne'); p.hidden = false; p.textContent = 'Le jeu n’a pas pu démarrer : il lui faut un navigateur récent avec WebGL 2.'; });

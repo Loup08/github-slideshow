@@ -71,8 +71,22 @@ export const U = {
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uLampes: { value: null }, uRelief: { value: null },
   uBra: { value: Array.from({ length: NB_BRASIERS }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uFeu: { value: new THREE.Vector4(0, -999, 0, 0) },
+  // ombres : A suit la caméra au plus près, B couvre le quartier, L (hauteur d'ombre des pics) tout le reste
+  uOmbA: { value: null }, uOmbB: { value: null }, uOmbL: { value: null }, uMatA: { value: new THREE.Matrix4 }, uMatB: { value: new THREE.Matrix4 }, uPixA: { value: new THREE.Vector2(1, 1) }, uPixB: { value: new THREE.Vector2(1, 1) },
+  uMatC: { value: null }, uMatN: { value: null },
 };
-export function preparerBruit() { U.uBruit.value = textureBruit(); }
+// ---------- images cuites dans Blender ----------
+const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => ko(Error('image absente : ' + src)); i.src = src; });
+export async function texImage(src, aniso = 4) {
+  const t = new THREE.Texture(await image(src)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
+}
+export async function couches(src, cote, col, nb, aniso = 2) { // planche → tableau de textures raccordables
+  const i = await image(src), c = document.createElement('canvas'); c.width = c.height = cote; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(cote * cote * 4 * nb);
+  for (let k = 0; k < nb; k++) { g.drawImage(i, (k % col) * cote, (k / col | 0) * cote, cote, cote, 0, 0, cote, cote); d.set(g.getImageData(0, 0, cote, cote).data, k * cote * cote * 4); }
+  const t = new THREE.DataArrayTexture(d, cote, cote, nb); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
+}
+export const oct = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.uMatC.value, U.uMatN.value] = await Promise.all([couches('img/mat-c.webp', 512, 4, 16, 4), couches('img/mat-n.webp', 512, 4, 16, 4)]); }
 
 export const GLSL = /* glsl */`
 uniform float uTemps,uAube,uOrage,uEclair;
@@ -81,6 +95,15 @@ uniform sampler2D uBruit,uLampes,uRelief;
 uniform vec4 uBra[${NB_BRASIERS}];
 uniform vec4 uFeu;
 #define MONDE ${TAILLE.toFixed(1)}
+precision highp sampler2DShadow; precision highp sampler2DArray;
+uniform highp sampler2DShadow uOmbA,uOmbB; uniform highp sampler2D uOmbL; uniform mat4 uMatA,uMatB; uniform vec2 uPixA,uPixB;
+#ifdef SIMPLE
+const float uSimple=1.;
+#else
+const float uSimple=0.;
+#endif
+
+uniform highp sampler2DArray uMatC,uMatN;
 
 vec3 ciel(vec3 d){
   float h=max(d.y,0.), s=max(dot(d,uSoleil),0.);
@@ -120,18 +143,60 @@ vec3 ambiance(vec3 n){
   return c+vec3(.5,.6,.85)*uEclair*max(n.y*.6+.4,0.);
 }
 vec3 jourSoleil(){ return mix(vec3(1.35,.60,.34),vec3(2.5,1.55,.92),uAube)*mix(1.,.72,uOrage); }
+float grain(vec2 p){ return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715)))); }
+#ifdef EN_FRAG
+float voir(highp sampler2DShadow s,vec3 q,vec2 px,float r){
+  float a=grain(gl_FragCoord.xy)*6.2832,c=cos(a),d=sin(a); mat2 m=mat2(c,d,-d,c); vec2 k=px*r;
+  return (texture(s,vec3(q.xy+m*vec2(-.33,-.94)*k,q.z))+texture(s,vec3(q.xy+m*vec2(.94,-.20)*k,q.z))+texture(s,vec3(q.xy+m*vec2(-.61,.66)*k,q.z))+texture(s,vec3(q.xy+m*vec2(.25,.35)*k,q.z)))*.25;
+}
+#endif
+float soleilLoin(vec3 p){ return smoothstep(-9.,1.,p.y-texture(uOmbL,p.xz/MONDE+.5).r); }
+#ifdef EN_FRAG
+// Part de soleil reçue par p : ombre fine près de la caméra, large ensuite, puis celle des montagnes.
+float soleilVu(vec3 p,vec3 n){
+  float r=1.; vec3 b=(uMatB*vec4(p+n*1.1,1.)).xyz, eb=abs(b-.5); float kb=smoothstep(.43,.495,max(eb.x,max(eb.y,eb.z)));
+  vec3 a=(uMatA*vec4(p+n*.22,1.)).xyz, ea=abs(a-.5); float ka=smoothstep(.42,.49,max(ea.x,max(ea.y,ea.z)));
+  if(uSimple>.5) return kb<1.?mix(texture(uOmbB,b),soleilLoin(p),kb):soleilLoin(p);
+  if(ka>0.){ r=kb<1.?voir(uOmbB,b,uPixB,1.5):1.; if(kb>0.) r=mix(r,soleilLoin(p),kb); }
+  if(ka<1.) r=mix(voir(uOmbA,a,uPixA,2.1),r,ka);
+  return r;
+}
+// Repère de la surface d'après les dérivées de ses coordonnées de texture.
+void repere(vec3 p,vec2 uv,vec3 n,out vec3 T,out vec3 B){
+  vec3 a=dFdx(p),b=dFdy(p); vec2 u=dFdx(uv),v=dFdy(uv); vec3 r1=cross(b,n),r2=cross(n,a);
+  T=r1*u.x+r2*v.x; B=r1*u.y+r2*v.y; float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); T*=m; B*=m;
+}
+// Matière projetée selon les deux axes dominants : couleur, relief, occlusion.
+void biplan(vec3 p,vec3 dx,vec3 dy,vec3 n,float L,out vec3 c,out vec3 d,out float ao){
+  vec3 a=abs(n);
+  ivec3 ma=(a.x>a.y&&a.x>a.z)?ivec3(0,2,1):(a.y>a.z)?ivec3(1,0,2):ivec3(2,0,1), mi=(a.x<a.y&&a.x<a.z)?ivec3(0,2,1):(a.y<a.z)?ivec3(1,0,2):ivec3(2,0,1);
+  int k=3-ma.x-mi.x; ivec3 me=k==0?ivec3(0,2,1):k==1?ivec3(1,0,2):ivec3(2,0,1);
+  vec2 w=clamp((vec2(a[ma.x],a[me.x])-.5773)/(1.-.5773),0.,1.); w=pow(w,vec2(.35))+vec2(1e-4,0.); w/=w.x+w.y;
+  vec3 u=vec3(p[ma.y],p[ma.z],L), v=vec3(p[me.y],p[me.z],L);
+  vec2 ux=vec2(dx[ma.y],dx[ma.z]),uy=vec2(dy[ma.y],dy[ma.z]),vx=vec2(dx[me.y],dx[me.z]),vy=vec2(dy[me.y],dy[me.z]);
+  vec3 q=textureGrad(uMatN,u,ux,uy).xyz; c=textureGrad(uMatC,u,ux,uy).rgb*w.x; d=vec3(0.); d[ma.y]+=(q.x*2.-1.)*w.x; d[ma.z]+=(q.y*2.-1.)*w.x; ao=q.z*w.x;
+  if(w.y>.02){ q=textureGrad(uMatN,v,vx,vy).xyz; c+=textureGrad(uMatC,v,vx,vy).rgb*w.y; d[me.y]+=(q.x*2.-1.)*w.y; d[me.z]+=(q.y*2.-1.)*w.y; ao+=q.z*w.y; } else { c/=w.x; ao/=w.x; }
+}
+#endif
 vec3 brume(vec3 c,vec3 p){
   vec3 v=p-cameraPosition; float d=length(v); vec3 r=v/d;
   float k=.0085, dy=v.y;
   float e=exp(-k*max(cameraPosition.y,0.)); float t=k*dy; float it=abs(t)>.001?(1.-exp(-t))/t:1.;
-  float dens=mix(.00034,.00062,uOrage);
+  float dens=mix(.00032,.00052,uOrage);
   float f=1.-exp(-d*(dens*.42+dens*1.75*e*it));
   vec3 fc=ciel(normalize(vec3(r.x,max(r.y,0.)*.6+.035,r.z)));
   return mix(c,fc,clamp(f,0.,1.));
 }
 `;
 
+// Une matière ; avec « ombre », elle projette aussi : même géométrie, vue depuis le soleil.
 export function matiere(o) {
-  const { vert, frag, uniforms = {}, ...reste } = o;
-  return new THREE.ShaderMaterial({ uniforms: { ...U, ...uniforms }, vertexShader: GLSL + vert, fragmentShader: GLSL + frag, ...reste });
+  const { vert, frag, uniforms = {}, ombre, simple = !!ombre, ...reste } = o;
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...uniforms }, vertexShader: GLSL + vert, fragmentShader: '#define EN_FRAG\n' + GLSL + frag, ...reste });
+  if (ombre) m.userData.ombre = new THREE.ShaderMaterial({ uniforms: m.uniforms, defines: { ...reste.defines, OMBRE: 1 }, vertexShader: GLSL + vert, fragmentShader: typeof ombre === 'string' ? GLSL + ombre : 'void main(){ gl_FragColor=vec4(1.); }', side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 });
+  if (simple) m.userData.simple = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: GLSL + vert, fragmentShader: '#define EN_FRAG\n' + GLSL + frag, ...reste, defines: { ...reste.defines, SIMPLE: 1 } }); // version courte, pour le reflet
+  return m;
 }
+// Calques : 0 partout, 1 vue seule, 2 reflet seul, 3 ombre proche, 4 ombre large.
+export const VUE = 2, REFL = 4, OMB_A = 8, OMB_B = 16, OMBREURS = [];
+export const ombreur = (m, calques = 1 | OMB_A | OMB_B) => { m.layers.mask = calques; OMBREURS.push({ m, v: m.material, o: m.material.userData.ombre, s: m.material.userData.simple }); return m; };
