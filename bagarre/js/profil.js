@@ -26,6 +26,10 @@ export const ETAPES = HABIT ? [] : [
   E('lune', 'La Lune', 3, [['Souris Une', 'Un petit pas', 'maestro', 2], ['Professeur Gruyère', 'Plein de trous', 'germaine', 9, 'subite'], ['Général Bagarre', 'Le patron final', 'raymond', 5, 'folle', 2]]),
 ];
 
+/* ---------- l'aventure du monde horreur : treize nuits, trois clous par cercueil */
+export const NUITS = HABIT ? HABIT.NUITS : [], clous = (i) => +P.etoiles['n' + i] || 0, nuitOuverte = (i) => i === 0 || clous(i - 1) > 0;
+if (HABIT) { const c = { id: 't_veille', t: 'titre', nom: 'A veillé treize nuits', prix: 1e9 }; COSM.push(c); COSMI[c.id] = c; }
+
 /* ---------- quêtes du jour */
 const QUETES = [['victoires', 2, 'Gagne 2 parties'], ['parties', 3, 'Joue 3 parties'], ['tours', 3, 'Fais tomber 3 tours'], ['troupe', 25, 'Pose 25 troupes'], ['sort', 8, 'Lance 8 sorts'], ['bat', 6, 'Construis 6 bâtiments'], ['pouvoir', 4, 'Appelle ton patron 4 fois'], ['etoiles', 2, 'Gagne 2 étoiles sur le Tour'], ['jus', 150, 'Dépense 150 grenadines'], ['potes', 1, 'Joue une partie avec un pote'], ['modes', 2, 'Joue 2 parties dans un mode spécial']];
 const jour = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
@@ -52,6 +56,7 @@ export function bilan(b) {
   for (const k of b.cartes) { const c = (P.cartes[k] ||= [0, 0]); c[0]++; if (b.gagne) c[1]++; }
   if (b.type === 'rapide' || b.type === 'potes') { const l0 = ligue(P.troph), av = P.troph; if (b.gagne) P.troph += b.type === 'potes' ? 25 : 22 + 4 * b.niv; else if (!b.nul) P.troph = Math.max(LIGUES[l0].m, P.troph - 14); r.troph = P.troph - av; const l1 = ligue(P.troph); if (P.troph > P.record) { if (ligue(P.record) < l1) { r.monte = LIGUES[l1].nom; P.paniers++; r.panier++; } P.record = P.troph; } }
   if (b.type === 'tour') { const e = b.gagne ? 1 + (b.perdues === 0 ? 1 : 0) + (b.bistrot ? 1 : 0) : 0, k = `${b.etape}-${b.match}`, av = P.etoiles[k] || 0; r.etoiles = e; r.neuves = Math.max(0, e - av); if (e > av) P.etoiles[k] = e; r.pieces += r.neuves * 25; if (b.match === 2 && b.gagne && !av) { P.paniers++; r.panier++; } }
+  if (b.type === 'nuit') { const e = b.gagne ? 1 + (b.perdues === 0 ? 1 : 0) + (b.bistrot ? 1 : 0) : 0; r.etoiles = e; if (e > clous(b.nuit)) P.etoiles['n' + b.nuit] = e; if (b.gagne && b.nuit === NUITS.length - 1 && !P.cos.includes('t_veille')) { P.cos.push('t_veille'); P.titre = 't_veille'; } }
   r.pieces += b.gagne ? 20 : b.nul ? 12 : 8; P.pieces += r.pieces; if (b.gagne && P.victoires % 4 === 0) { P.paniers++; r.panier++; }
   const g = { victoires: b.gagne ? 1 : 0, parties: 1, tours: b.tours, troupe: b.troupe, sort: b.sort, bat: b.bat, pouvoir: b.pouvoir, etoiles: r.neuves, jus: b.jus, potes: b.type === 'potes' ? 1 : 0, modes: b.mode !== 'classique' ? 1 : 0 }; for (const x of quetes()) x.q.n = Math.min(x.but, x.q.n + (g[x.k] || 0)); sauve(); return r;
 }

@@ -42,6 +42,7 @@ export const PLUS3 = {
       case 'heure': son.joue('gong', e.x, .8); for (let i = 0; i < 4; i++) this.apres(i * .15, () => sc.marque({ x: e.x, z: e.z, r0: e.r * 1.15, r1: .3, t: .8, c: i % 2 ? C.or : C.pale, k: 0, a: .8 })); break;
       case 'piege': { const o = this.objet('piegef', 1.25, 0); son.joue('piege', e.x, 1); this.sang(e.x, .3, e.z, 9, 2.2); sc.secousse = Math.max(sc.secousse, .15); this.temps(u ? 2.6 : .8, (k, dt) => { const m = u && !u.mort ? u.p.mesh.position : e; o.mesh.position.set(m.x, .04, m.z); o.mesh.rotation.y = Math.sin(this.t * 31) * .06 * (1 - k); o.u.uVis.value = Math.min(1, (1 - k) * 8); if (u && Math.random() < dt * 3) this.sang(m.x, .2, m.z, 1, .8); }, () => o.jeter()); break; }
       case 'trappe': this.trappe3(e.x, e.z); break;
+      case 'gardien': if (u) { son.joue('glas', e.x, 1); son.joue('cri', u.x1, .9); sc.secousse = Math.max(sc.secousse, .7); u.occ = 0; u.p.anim.joue('attack', { force: true, fondu: .15 }); this.poussiere(u.x1, u.z1, 14, 1.5, C.brume); this.surGardien && this.surGardien(e, u.d.nom); } break;
       case 'tombe': if (u) { son.joue('cri', e.x, .4); this.poussiere(e.x, e.z, 7, .7, C.brume); u.y = 6; u.x0 = u.x1; u.z0 = u.z1; this.apres(.25, () => { this.poussiere(e.X, e.Z, 9, .9, C.brume); son.joue('coup2', e.X, .6); }); } break;
       case 'glas': { son.joue('glas', e.x, 1); sc.secousse = Math.max(sc.secousse, .35); for (let i = 0; i < 4; i++) this.apres(i * .12, () => sc.marque({ x: e.x, z: e.z, r0: .4, r1: e.r * 1.15, t: .8, c: i % 2 ? C.or : [.7, .6, .4], k: 0, a: .85 })); break; }
     }
@@ -67,7 +68,7 @@ export const PLUS3 = {
   geste3(u, e, t, dt) {
     const an = u.p.anim;
     if (e.hm > t && !u.bat) { an.joue(u.p.h.clips.walk ? 'walk' : 'idle', { fondu: .15 }); an.v = -1.15; return true; }
-    if (e.som > t && !u.bat) { an.joue('idle', { fondu: .35 }); return true; }
+    if ((e.som > t || e.att > 0) && !u.bat) { an.joue('idle', { fondu: .35 }); return true; }
     if (u.k === 'ver') { if (e.ter === 1) { u.occ = 0; an.joue('walk', { fondu: .28, vit: u.v > .05 ? 1 : .35 }); return true; } if (an.nom === 'walk') { an.joue('idle', { fondu: .2 }); return true; } }
     if (u.k === 'malle' && !(an.nom === 'attack' && !an.fini())) { an.joue(e.inv ? 'idle' : 'walk', { fondu: .16 }); return true; }
     return false;
@@ -91,7 +92,7 @@ export const PLUS3 = {
     const tt = u.p.u.uTeinte.value; if (e.pst > t) { tt.set(.42, .62, .12, .34); if (Math.random() < dt * 7) sc.p({ x: x + R(.5), y: R(u.y + .2, top), z: z + R(.4), vx: R(1.4), vy: R(.6), vz: R(1.4), t: .4, d: 0, r0: .055, r1: .045, c: Math.random() < .5 ? C.peste : [.06, .07, .04] }); }
     if (e.hm > t) { tt.set(.86, .74, .46, .32); if (Math.random() < dt * 4) sc.p({ x: x + R(.4), y: top + .1, z, vy: -.6, t: .7, d: 3, r0: .16, r1: .05, c: C.or, rot: 0 }); }
     if (e.ref) { tt.set(.82, .94, 1, .30 + .08 * Math.sin(H * 5)); if (Math.random() < dt * 5) sc.p({ x: x + R(.5), y: R(u.y + .1, top), z: z + R(.4), vy: .3, t: .5, d: 4, r0: .13, r1: .02, c: C.pale, add: 1 }); }
-    if (e.som > t && Math.random() < dt * 3.2) sc.p({ x: x + .25, y: top + .05, z, vx: .35, vy: .7, t: 1.2, d: 3, r0: .05, r1: .22, c: C.os, a: .7, rot: 0 });
+    if ((e.som > t || e.att > 0) && Math.random() < dt * 3.2) sc.p({ x: x + .25, y: top + .05, z, vx: .35, vy: .7, t: 1.2, d: 3, r0: .05, r1: .22, c: C.os, a: .7, rot: 0 });
     if (e.avg > t && Math.random() < dt * 6) sc.p({ x: x + R(.35), y: top - .1, z: z + R(.35), vx: R(1), vy: R(.3, 1), t: .5, d: 9, r0: .12, r1: .08, c: [.10, .09, .13], vr: R(7) });
     if (e.cch > t && Math.random() < dt * 4) sc.p({ x: x + R(.4), y: R(.1, 1), z: z + R(.4), vy: .4, t: .8, d: 1, r0: .15, r1: .5, c: C.brume, a: .45 });
     if ((e.fl > t || u.k === 'passeur') && Math.random() < dt * (u.k === 'passeur' ? 9 : 3)) sc.marque({ x: x + R(.3), z: z + R(.3), r0: .15, r1: u.k === 'passeur' ? 1.1 : .5, t: .7, c: [.4, .8, .76], k: 0, a: .5 });

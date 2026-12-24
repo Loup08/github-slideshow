@@ -99,7 +99,7 @@ function poserGroupe(S, k, eq, j, x, z, n) {
 }
 
 /* ---------- dégâts et états */
-function blesser(S, e, dg, src, o = {}) {
+function blesser(S, e, dg, src, o = {}) { if (e.att > 1) e.att = 1;
   if (!e || e.pv <= 0) return 0;
   if (e.mq > S.t) dg *= 1.3; if (e.cou > S.t || e.pv <= 0) return 0; if (e.coq > S.t) dg *= .25; if (o.sort && e.tour) dg *= .35;
   dg = Math.round(dg); e.pv -= dg; S.ev.push({ k: 'mal', id: e.id, d: dg, s: src ? src.id : 0 });
@@ -150,8 +150,7 @@ function mourir(S, e, src) {
   if (src && src.k && src.pv > 0 && D(src).fauche && !bat(e) && !d.jeton && !e.ref && src.eq !== e.eq) { poserGroupe(S, D(src).fauche, src.eq, src.j, e.x, e.z, 1); S.ev.push({ k: 'fauche', x: e.x, z: e.z, s: src.id }); }
   if (e.k === 'metro') poserGroupe(S, 'rat', eq, e.j, e.x, e.z, 2);
   if (e.tour) {
-    const v = 1 - e.eq; if (e.k === 'bistrot') { S.cour[v] = 3; finir(S, v); } else { S.cour[v] = min(3, S.cour[v] + 1); const b = S.e.find((q) => q.k === 'bistrot' && q.eq === e.eq); if (b && b.dort) { b.dort = 0; S.ev.push({ k: 'reveil', id: b.id }); } if (S.phase === 2 || S.sub) finir(S, v); }
-    S.ev.push({ k: 'couronne', eq: v, x: e.x, z: e.z, c: e.k });
+    const v = 1 - e.eq; S.ev.push({ k: 'couronne', eq: v, x: e.x, z: e.z, c: e.k }); if (e.k === 'bistrot') { S.cour[v] = 3; finir(S, v); } else { S.cour[v] = min(3, S.cour[v] + 1); const b = S.e.find((q) => q.k === 'bistrot' && q.eq === e.eq); if (b && b.dort) { b.dort = 0; S.ev.push({ k: 'reveil', id: b.id }); } if (S.phase === 2 || S.sub) finir(S, v); }
   }
 }
 /* la peste saute du mort à ses voisins */
@@ -311,7 +310,7 @@ function agir(S, e) {
   if (e.dep > 0) { e.dep--; if (!e.dep && d.impact) { zoneDeg(S, e, e.x, e.z, 2.1, d.impact, { pousse: 1.2, sol: 1, sort: 1 }); S.ev.push({ k: 'onde', x: e.x, z: e.z, r: 2.1, c: 'roc' }); S.ev.push({ k: 'secousse', f: .6 }); } return; }
   if (e.vie !== undefined) { e.vie--; e.pv -= e.pm / e.vm; if (e.vie <= 0 || e.pv <= 0) { mourir(S, e, null); return; } }
   if (e.pst > S.t && S.t % 10 === e.id % 10) { blesser(S, e, 13, { id: 0, eq: e.pso }, { lent0: 1 }); if (e.pv <= 0) return; }
-  if (e.att > 0) { e.att--; e.v = 0; return; } // gardien de l'aventure, pas encore réveillé
+  if (e.att > 0) { e.att--; e.v = 0; if (!e.att && e.chef) S.ev.push({ k: 'gardien', id: e.id }); return; } // gardien de l'aventure, pas encore réveillé
   if (e.hm > S.t) { e.w = -1; if (!bat(e)) { e.dx = -e.dx; e.dz = -e.dz; bouger(S, e, e.x, 15.2 * camp(e.ct ? e.eo : e.eq), min(1.7, (d.vit || 1) * 1.05)); e.dx = -e.dx; e.dz = -e.dz; e.crs = 0; e.pas = 0; } else e.v = 0; return; }
   e.v = 0; if (e.st > S.t || e.dort) return;
   if (e.ft > 0) { // fente de la Mousquetaire
@@ -462,7 +461,7 @@ export function pas(S, ordres) {
   S.ev = []; if (S.fin && S.t > S.fin.t + T(6)) return S; S.t++; S0 = S;
   if (ordres) for (const o of ordres) jouer(S, o);
   if (!S.fin) {
-    const m = S.phase === 0 ? 1 : S.phase === 1 ? 2 : 3; for (const j of S.j) j.jus = min(10, j.jus + S.m * m / (2.8 * HZ) * (S.j.length > 2 ? .82 : 1));
+    const m = S.phase === 0 ? 1 : S.phase === 1 ? 2 : 3; for (const j of S.j) j.jus = min(10, j.jus + S.m * m / (2.8 * HZ) * (S.j.length > 2 ? .82 : 1) * (S.reg && S.reg.sang && j.eq === 1 ? S.reg.sang : 1));
     if (S.phase === 0 && S.t >= S.duree - T(60)) { S.phase = 1; S.ev.push({ k: 'phase', n: 1 }); }
     if (S.phase === 1 && S.t >= S.duree) { if (S.cour[0] !== S.cour[1]) finir(S, S.cour[0] > S.cour[1] ? 0 : 1); else { S.phase = 2; S.ev.push({ k: 'phase', n: 2 }); } }
     if (S.phase === 2 && !S.fin && S.t >= S.duree + S.prolong) { const f = [1, 1]; for (const e of S.e) if (e.tour) f[e.eq] = min(f[e.eq], e.pv / e.pm); finir(S, f[0] === f[1] ? 2 : f[0] > f[1] ? 0 : 1); }

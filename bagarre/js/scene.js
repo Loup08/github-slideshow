@@ -26,7 +26,7 @@ const NUIT = {
   volcan: { solC: '#f0b496', ciel: '#5c4660', terre: '#3a2028', haut: '#140508', brume: '#240c0e', jour: .84, lampe: '#ff5020' }, metro: { solC: '#dbe6b0', ciel: '#5a6a52', terre: '#2a2e22', haut: '#0a0d0a', brume: '#12160f', jour: .66, lampe: '#d8ff80' },
   versailles: { solC: '#a8c0d8', ciel: '#3a6260', terre: '#2a3420', haut: '#06100f', brume: '#0d1b18', jour: .72, lampe: '#ffc060' }, lune: { solC: '#c4a8ff', ciel: '#4a3c96', terre: '#3a2a4a', haut: '#0a0618', brume: '#130c26', jour: .74, lampe: '#70ffd0' },
   cimetiere: { solC: '#b4cbe0', ciel: '#3a5262', terre: '#23261f', haut: '#04080a', brume: '#101a1a', jour: .70, lampe: '#86ff9e' },
-  asile: { solC: '#c4dcd0', ciel: '#3f5a52', terre: '#22261f', haut: '#040807', brume: '#101a17', jour: .72, lampe: '#d8ffa8' }, marais: { solC: '#a8cbd4', ciel: '#2f5558', terre: '#1e231c', haut: '#03080a', brume: '#0c1817', jour: .70, lampe: '#7affd0' }, theatre: { solC: '#d8c4b0', ciel: '#584648', terre: '#2a1e1a', haut: '#080304', brume: '#1a0f0f', jour: .74, lampe: '#ffc060' },
+  asile: { solC: '#c4dcd0', ciel: '#3f5a52', terre: '#22261f', haut: '#040807', brume: '#101a17', jour: .72, lampe: '#d8ffa8' }, marais: { solC: '#bcdbe2', ciel: '#3d666a', terre: '#262c23', haut: '#03080a', brume: '#0c1817', jour: .80, lampe: '#7affd0' }, theatre: { solC: '#d8c4b0', ciel: '#584648', terre: '#2a1e1a', haut: '#080304', brume: '#1a0f0f', jour: .74, lampe: '#ffc060' },
 };
 const ambiance = (n) => (!ENCRE ? { ...AMB[n], ...NUIT[n], f: 2, page: NUIT[n].haut } : { ...AMB[n], brume: '#ffffff', page: '#ffffff' });
 const VSOL = `varying vec3 vW; varying vec2 vU; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vU=vec2(w.x/30.+.5,.5-w.z/44.); gl_Position=projectionMatrix*viewMatrix*w; }`;

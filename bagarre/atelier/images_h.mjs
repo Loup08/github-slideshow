@@ -55,6 +55,24 @@ const F = {
   boite: [(q) => { q.rais(240, 330, 60, 520, 190, 4); }, 'idle', .35, .35, { l: 440, h: 520, bas: 580 }],
   mains: [(q) => { q.brume(10, 380, .9); q.terre(380); }, '', 0, 0, { P: [[88, 350, .58, .4], [386, 340, .55, -.6], [240, 390, .6, 1.3], [132, 520, .9, -.3], [380, 560, 1, .5], [248, 610, 1.05, 0]], l: 250 }],
   sang: [(q) => { q.pluie(230, .06, RG, 4.6); q.eau(500, RG); }, '', 0, .2, { l: 470, h: 330, bas: 330 }],
+  pesteux: [(q) => { q.halo(250, 130, 40, 300, 3); q.brume(330, 600, .9); }, 'attack', .3, .5, { P: [[120, 250, .55, .7], [360, 268, .58, -.6], [150, 430, .8, -.35], [366, 452, .85, .75], [238, 594, 1.2, .2]], l: 330 }],
+  jumelle: [(q) => { q.rideau(); }, 'idle', .3, .1, { P: [[142, 592, 1, .22], [344, 592, 1, -.22]], l: 470, haut: .03, sol: BAS }],
+  ver: [(q) => { q.lune(110, 100, 54); q.croix(70, 420, 130, -.16); q.croix(418, 400, 120, .14); q.terre(470); }, 'attack', .55, .5, { l: 470, h: 540, bas: 590 }],
+  chirurgien: [(q) => { q.rais(250, 170, 96, 640, 190, 4.2); }, 'idle', .3, .18, { cadre: (a, b, c, d) => [a, b + (d - b) * .30, c, d], l: 480, h: 560, bas: 604 }],
+  ventriloque: [(q) => { q.rideau(); q.halo(240, 240, 150, 420, 2.6); }, 'idle', .3, .2, { cadre: (a, b, c, d) => [a, b + (d - b) * .34, c, d], l: 480, h: 560, bas: 604, sol: BAS }],
+  bourreau: [(q) => { q.pluie(170, .25); q.terre(520); }, 'attack', .3, .35, { l: 478, h: 560, bas: 596 }],
+  rapiece: [(q) => { q.rais(240, 220, 150, 560, 170, 4); }, 'idle', .3, .22, { cadre: (a, b, c, d) => [a, b + (d - b) * .24, c, d], l: 480, h: 570, bas: 604, haut: -.02 }],
+  phalene: [(q) => { q.lune(240, 210, 150); q.brume(440, 600, .9); }, 'idle', .3, .15, { l: 470, h: 480, bas: 520, pch: 1.05, haut: .12 }],
+  freux: [(q) => { q.arbre(400, 610, 560, -.1); q.oiseaux(5); }, 'attack', .3, .5, { P: [[120, 190, .62, .6], [330, 250, .7, -.5], [130, 420, .95, .35], [330, 570, 1.2, -.3]], l: 330, haut: .1 }],
+  passeur: [(q) => { q.lune(360, 110, 58); q.brume(250, 420, .7); q.eau(440); }, 'idle', .3, .55, { l: 470, h: 520, bas: 566 }],
+  violoneux: [(q) => { for (const r of [0, 1]) q.halo(210, 260, 110 + r * 5, 460, 3.4); }, 'attack', .4, .25, { cadre: (a, b, c, d) => [a, b + (d - b) * .30, c, d], l: 478, h: 566, bas: 604 }],
+  chaise: [(q) => { q.rais(240, 200, 60, 600, 150, 5); q.terre(520); }, 'idle', .3, .35, { l: 460, h: 540, bas: 588 }],
+  malle: [(q) => { q.porte(); }, 'attack', .5, .4, { l: 460, h: 480, bas: 580, haut: .12 }],
+  palpitant: [(q) => { q.halo(240, 300, 90, 520, 4, RG); }, 'idle', .3, .3, { l: 470, h: 540, bas: 586 }],
+  pieges: [(q) => { q.brume(10, 260, .8); q.yeux(2); q.terre(280); }, '', 0, 0, { P: [[130, 350, .6, .3], [370, 372, .66, -.5], [236, 580, 1.25, .12]], l: 380, haut: .42 }],
+  reflet: [(q) => { q.rais(240, 290, 150, 560, 190, 4.2); }, '', 0, .18, { l: 440, h: 550, bas: 584 }],
+  heure: [(q) => { for (const r of [0, 1]) q.halo(240, 210, 120 + r * 4, 470, 3.6); q.terre(540); }, '', 0, .25, { l: 440, h: 560, bas: 588 }],
+  train: [(q) => { q.lune(110, 100, 50); q.brume(150, 460, 1); q.terre(500); }, '', 0, .5, { l: 476, h: 520, bas: 584, haut: .06 }],
   glas: [(q) => { for (const r of [0, 1]) q.halo(240, 300, 130 + r * 4, 440, 4); }, '', 0, .35, { l: 420, h: 480, bas: 530, r: .22 }],
 };
 const graine = (k) => [...k].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7) >>> 1;
@@ -63,7 +81,7 @@ function depose(x, m, px, py) { x.drawImage(m.corps, Math.round(px - m.W / 2), M
 const usure = (x, l, h, g, n = 260) => { const q = pointe(x, g + 5); for (let i = 0; i < n; i++) { const a = q.en(0, l), b = q.en(0, h); q.tr(q.li([a, b], [a + q.en(-16, 16), b + q.en(-5, 5)], .5, 3), q.en(.5, 1.5), OS, q.en(.1, .5)); } const v = x.createRadialGradient(l / 2, h * .46, h * .30, l / 2, h / 2, h * .72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.82)'); x.fillStyle = v; x.fillRect(0, 0, l, h); };
 export async function carte(k) {
   const [fond, clip, u, rot, o] = F[k], d = CARTES[k], cv = toile(L, H), x = cv.getContext('2d'), q = pointe(x, graine(k)); x.fillStyle = '#080707'; x.fillRect(0, 0, L, H); fond(q);
-  const M = d.t === 'sort' ? 'o:' + d.objet : k, base = { clip: clip || 'idle', u, haut: o.haut ?? .08, sol: o.sol, cadre: o.cadre, roulis: o.r || 0 };
+  const M = d.t === 'sort' ? 'o:' + d.objet : k, base = { clip: clip || 'idle', u, haut: o.haut ?? .08, sol: o.sol, cadre: o.cadre, roulis: o.r || 0, pch: o.pch || 0 };
   if (o.P) for (let i = 0; i < o.P.length; i++) { const [px, py, e, r] = o.P[i]; depose(x, await decoupe(M, { ...base, rot: r, u: (u + i * .23) % 1, l: o.l * e, h: o.l * e, pas: 5.6 * Math.max(.7, e ** .5) }), px, py); } else depose(x, await decoupe(M, { ...base, rot, l: o.l, h: o.h, pas: 6.4 }), 240, o.bas);
   usure(x, L, H, graine(k)); return sort(cv);
 }
@@ -100,4 +118,19 @@ export function habits() {
   { const v = toile(W, 14), x = v.getContext('2d'), q = pointe(x, 9); filet(x, q, [10, 7], [W - 10, 7], 4); O.filet = sort(v, .86); }
   return O;
 }
-globalThis.A = { carte, buste, arene, logo, mur, visage, habits, decoupe, LISTES: { cartes: Object.keys(F) } }; globalThis.PRET = 1;
+/* l'aventure : un cercueil fermé, un cercueil ouvert (le mort est glissé dessous par la feuille de style), un clou */
+export function cercueils() {
+  const W = 330, HH = 540, O = {}, S = [[96, 14], [234, 14], [312, 150], [246, 526], [84, 526], [18, 150]], bord = (e) => S.map(([a, b]) => [165 + (a - 165) * e, 270 + (b - 270) * (1 - (1 - e) * .62)]), tracé = (P) => { const p = new Path2D(); P.forEach((q) => p.lineTo(...q)); p.closePath(); return p; };
+  for (const nom of ['ferme', 'ouvert']) {
+    const v = toile(W, HH), x = v.getContext('2d'), q = pointe(x, nom === 'ferme' ? 12 : 27), ext = bord(1), int = bord(.84); q.noir(tracé(ext));
+    const planches = () => { for (let a = 20; a < W - 16; a += 6.2) { const n = Math.round(a / 58), l = Math.abs(a - n * 58) < 3.4; if (l) continue; let b = 8; while (b < HH - 10) { const h = q.en(60, 210); q.tr(Array.from({ length: 12 }, (_, i) => { const t = b + h * i / 11; return [a + Math.sin(t * .021 + n * 2) * 2.6 + Math.sin(t * .06 + n) * .8, t]; }), q.en(1.7, 3.3), OS, q.en(.3, .68)); b += h + q.en(3, 14); } } };
+    x.save(); x.clip(tracé(ext)); planches(); x.restore();
+    if (nom === 'ouvert') { x.save(); x.globalCompositeOperation = 'destination-out'; x.fill(tracé(int)); x.restore(); const g = x.createRadialGradient(165, 250, 60, 165, 270, 300); x.save(); x.clip(tracé(int)); g.addColorStop(0, '#08070700'); g.addColorStop(.62, '#08070722'); g.addColorStop(1, '#080707f0'); x.fillStyle = g; x.fillRect(0, 0, W, HH); x.restore(); }
+    else { x.save(); x.clip(tracé(ext)); x.fillStyle = '#080707'; x.fillRect(143, 196, 44, 258); x.fillRect(96, 252, 138, 44); x.restore(); for (let a = 148; a < 184; a += 5) q.tr(q.li([a, 200], [a + q.en(-1, 1), 450], 1, 14), 3, OS, .95); for (let b = 257; b < 293; b += 5) { q.tr(q.li([100, b], [146, b + q.en(-1, 1)], .8, 6), 3, OS, .95); q.tr(q.li([184, b], [230, b + q.en(-1, 1)], .8, 6), 3, OS, .95); } }
+    for (const [P, w, n] of [[ext, 5.2, 3], [int, 3.6, 2]]) for (let i = 0; i < 6; i++) for (let k = 0; k < n; k++) { const a = P[i], b = P[(i + 1) % 6]; q.tr(q.li([a[0] + q.en(-3, 3), a[1] + q.en(-3, 3)], [b[0] + q.en(-3, 3), b[1] + q.en(-3, 3)], 1.4, 16), w * q.en(.6, 1.05), OS, k ? q.en(.5, .85) : 1); }
+    O[nom] = sort(v, .86);
+  }
+  { const v = toile(64, 96), x = v.getContext('2d'), q = pointe(x, 4); x.fillStyle = '#080707'; x.beginPath(); x.ellipse(32, 17, 25, 13, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(20, 20); x.lineTo(44, 20); x.lineTo(33, 94); x.fill(); for (let i = 0; i < 6; i++) q.tr(q.li([12 + i * 1.5, 11 + i * 3], [52 - i * 1.5, 9 + i * 3], .6, 8), 4, OS); for (let i = 0; i < 5; i++) q.tr(q.li([26 + i * 3.2, 28], [31 + i * .8, 88], .5, 9), 3.2, OS); O.clou = sort(v, .9); }
+  return O;
+}
+globalThis.A = { cercueils, carte, buste, arene, logo, mur, visage, habits, decoupe, LISTES: { cartes: Object.keys(F) } }; globalThis.PRET = 1;
