@@ -510,6 +510,19 @@ class Char:
                 A[i] = 1-h/rays
             A = np.clip(A,0,1)**1.15; C = C*(.30+.70*A)[:,None]*np.where(A[:,None]<.6, [[1.05,.96,.97]], [[1,1,1]]); 
         s.Z = np.array(Zt); s.V, s.C, s.M, s.W, s.T, s.me = V, np.clip(C,0,1), M, W, T, me; return s
+    def caches(s, t, lim=.06):
+        """triangles cachés sous une autre pièce qui bouge pareil (chemise sous la veste…) : inutiles, et ils perceraient une fois le modèle allégé"""
+        nb = len(s.order); D = np.zeros((len(s.V), nb)); r = np.arange(len(s.V)); np.add.at(D, (r, s.W[:,0].astype(int)), s.W[:,2]); np.add.at(D, (r, s.W[:,1].astype(int)), 1-s.W[:,2])
+        P = np.repeat(np.arange(len(s.parts)), [len(g[0].V) for g in s.parts]); bv = BVHTree.FromPolygons([tuple(p) for p in s.V], t.tolist()); nv = np.array([v.normal[:] for v in s.me.vertices])
+        def sous(p, n, i):
+            h = bv.ray_cast(Vector(p+n*2e-4), Vector(n), lim)
+            if h[0] is None or np.dot(h[1], n) < .2: return False
+            j = t[h[2]][0]; return P[j] != P[i] and np.minimum(D[i], D[j]).sum() > .7
+        S_ = np.zeros(len(s.V), bool)
+        for i in np.unique(t): S_[i] = sous(s.V[i], nv[i], i)
+        R_ = S_[t].all(1)
+        for k in np.nonzero(R_)[0]: a, b, c = s.V[t[k]]; n = np.cross(b-a, c-a); R_[k] = np.linalg.norm(n) < 1e-12 or sous((a+b+c)/3, n/np.linalg.norm(n), t[k][0])
+        return R_
     def posed(s, clip=None, u=0, pose=None, team='#1f6fe8'):
         """objet Blender dans une pose donnée"""
         if pose is not None: Wm, X, _, _ = s.solve(pose)
@@ -526,7 +539,9 @@ class Char:
         ln = np.zeros(nl*3); me.corner_normals.foreach_get('vector', ln); ln = ln.reshape(-1,3)
         key = np.c_[lv, np.round(ln*24)].astype(int); _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
         vi = lv[idx]; N = ln[idx]; tl = np.array([t.loops[:] for t in me.loop_triangles]); tri = inv[tl]
-        area = np.array([t.area for t in me.loop_triangles]); tri = tri[area > 1e-9]
+        area = np.array([t.area for t in me.loop_triangles]); garde = area > 1e-9
+        if 'chest' in s.bones: garde &= ~s.caches(lv[tl])
+        tri = tri[garde]; util, tri = np.unique(tri, return_inverse=True); tri = tri.reshape(-1, 3); vi, N = vi[util], N[util]
         tw = lambda a: np.c_[a[:,0], a[:,2], -a[:,1]]
         V = tw(s.V[vi]); lo, hi = V.min(0), V.max(0); sc = float((hi-lo).max()/65535)
         pos = np.round((V-lo)/sc).astype('<u2'); nor = np.round(tw(N)*127).astype('i1'); C = np.clip(np.sqrt(s.C[vi])*255,0,255).round().astype('u1')

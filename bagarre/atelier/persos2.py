@@ -95,7 +95,7 @@ def mime():
 def accordeon():
     c=Char('accordeon'); c.human(.48,.96,.27,1.03,arm=(.25,.24),hipw=.12); sk=c.meta['skin']='#f0b088'
     pants(c,'#7a5a3a',(.105,.09,.085,.095),.24,.20,top=.03); [c.shoe(S,'#5a2a1a','#241410',.2,.085,.09,rough=.3) for S,_ in S2]
-    t=torso(c,[(.47,.19,.15),(.58,.232,.205,0,-.03),(.72,.255,.225,0,-.03),(.88,.25,.19),(1.0,.18,.13),(1.06,.09,.085)],'#f6efe0',22); v=loft([(.50,.238,.21,0,-.015),(.6,.258,.236,0,-.03),(.74,.271,.241,0,-.03),(.88,.264,.205),(.97,.215,.158)],24,3); c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.13 and abs(np.mean([v.V[i][0] for i in f]))<.07)]),'#ffffff',lambda p:[('hips',max(0,min(1,(.66-p[2])/.16))),('chest',1-max(0,min(1,(.66-p[2])/.16)))],team=True)
+    t=torso(c,[(.47,.19,.15),(.58,.232,.205,0,-.03),(.72,.255,.225,0,-.03),(.88,.25,.19),(1.0,.18,.13),(1.06,.09,.085)],'#f6efe0',22); v=loft([(.50,.238,.21,0,-.015),(.6,.258,.236,0,-.03),(.74,.271,.241,0,-.03),(.88,.264,.205),(.97,.215,.158)],24,3); c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.13 and abs(np.mean([v.V[i][0] for i in f]))<.07)]),'#ffffff',t.wf,team=True)
     sleeves(c,'#f6efe0',(.082,.076,.068,.06),.62); [c.limb(S,'arm',(.062,.058,.05),sk,t0=.55) for S,_ in S2]
     c.add(torus(.1,.03,16,6).rot('x',8).at(0,-.005,1.03),'#d8322c','chest'); [c.add(sph(.045,.025,.035,8,6).at(s*.045,-.135,1.0),'#d8322c','chest') for _,s in S2]; c.add(sph(.02,seg=7,ring=5).at(0,-.145,1.0),'#a8231e','chest')
     for S,s in S2: c.hand(S,sk,1.05,.02)
@@ -143,7 +143,7 @@ def _sanglier(c, z=0):
     """tête et corps du sanglier biker (réutilisés à pied et sur la mobylette)"""
     fu='#7a5236'; dk='#4a3020'; le='#26242c'; h=c.d['hip']; o=h-.48
     t=torso(c,[(.45+o,.23,.2),(.58+o,.29,.265,0,-.03),(.74+o,.32,.28,0,-.03),(.9+o,.31,.235),(1.02+o,.22,.17),(1.09+o,.13,.12)],fu,24); v=loft([(.50+o,.28,.24,0,-.012),(.6+o,.312,.285,0,-.03),(.76+o,.338,.296,0,-.03),(.9+o,.327,.25),(1.0+o,.26,.195)],26,3)
-    c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.12 and abs(np.mean([v.V[i][0] for i in f]))<.10)]),le,lambda p:[('hips',max(0,min(1,(.68+o-p[2])/.16))),('chest',1-max(0,min(1,(.68+o-p[2])/.16)))],.35)
+    c.add(G(v.V,[f for f in v.F if len(f)==4 and not (np.mean([v.V[i][1] for i in f])<-.12 and abs(np.mean([v.V[i][0] for i in f]))<.10)]),le,t.wf,.35)
     c.decal(t,[(.1*sin(a),.15*cos(a)) for a in np.linspace(0,2*pi,12)[:-1]],0,.78+o,mix(fu,'#e0b080',.5),'chest',.006,4); c.decal(v,star(.09,.045,5)[::-1],0,.82+o,'#ffffff','chest',.02,3,side=1,team=True) if False else None
     c.add(extr(star(.13,.06),.03,.006).at(0,.262,.80+o),'#ffffff','chest',.5,team=True)
     for S,s in S2: c.limb(S,'arm',(.105,.095,.09,.075),fu,t1=1); epaule(c,S,.128,le,.35); [c.add(cone(.022,.06,7).rot('y',s*(20+i*28)).at(c.P('arm'+S)+v3(s*.13*sin(rad(20+i*28)),0,.13*cos(rad(20+i*28)))),'#cfd6e0','arm'+S,.2,.95) for i in range(3)]

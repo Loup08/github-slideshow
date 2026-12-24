@@ -45,7 +45,7 @@ def chevalier():
     cb = c.jiggle('cape','chest',(0,.18,1.05),(0,.16,-.5),40,5,40)
     def cape(x,y,z): return x, y, z
     rows = [np.array([((.17+.17*t)*cos(a), .10+.13*t*t+(.12+.04*t)*sin(a)*(1+.10*cos(a*7)*t), 1.08-.72*t) for a in np.linspace(.02,pi-.02,q(17))]) for t in np.linspace(0,1,q(8))]
-    inn = [r*[.96,.97,1] for r in rows]; g = grid(rows,False,False); h = grid(inn,False,False); h.F = [x[::-1] for x in h.F]
+    inn = [r*[.95,.87,1] for r in rows]; g = grid(rows,False,False); h = grid(inn,False,False); h.F = [x[::-1] for x in h.F]
     wf = lambda p: (lambda f: [('chest',1-f),(cb,f)])(min(1,max(0,(1.08-p[2])/.3)))
     c.add(g, '#2a64d8', wf, .85, team=True); c.add(h, '#8a2620', wf, .9)
     anims(c, dict(hR=(-.40,-.26,-.20), hL=(.38,-.24,-.24), wR=(8,0,0), wL=(0,0,-10), chest=(0,0,-6)), walk=.82, stride=.46, lean=6, swing=(.06,.07))

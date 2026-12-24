@@ -93,3 +93,6 @@ html[data-style=encre]{--encre:#1b171d;--papier:#f4ebd7;--rouge:#b8321b;--bleu:#
 [data-style=encre] .etoiles .la::before{color:var(--rouge)}
 [data-style=encre] #toast{padding:14px 30px 14px;font-weight:400}
 [data-style=encre] #accueil .lien{display:block;margin:6px auto -8px;font-size:19px;text-decoration-thickness:1.5px}
+@media(max-width:380px){[data-style=encre] .tete h2{font-size:35px;white-space:nowrap}}
+@media(orientation:landscape){[data-style=encre] #accueil h1{width:min(38vw,480px);margin-top:calc(5vh + 24px)}[data-style=encre] #accueil .menu{padding-bottom:calc(4vh + var(--sb))}}
+@media(orientation:landscape) and (max-height:560px){[data-style=encre] #accueil h1{width:min(30vw,250px);margin-top:36px}[data-style=encre] #accueil .menu{padding-bottom:calc(6px + var(--sb))}[data-style=encre] #accueil .lien{margin:2px 0 0;font-size:17px}}

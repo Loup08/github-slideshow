@@ -83,3 +83,6 @@ html[data-style=pixel]{--encre:#0a090e;--papier:#e6dcc0;--rouge:#96141f;--bleu:#
 [data-style=pixel] .chiffres strong{font-size:48px}[data-style=pixel] .chiffres{color:#bdb29e}[data-style=pixel] .chiffres strong{color:#fbf6e4}
 [data-style=pixel] .qui input,[data-style=pixel] .nom input{font-size:36px}
 [data-style=pixel] #accueil .lien{display:block;margin:6px auto -10px;font-size:22px;color:#bdb29e;text-shadow:2px 0 0 #0a090e,-2px 0 0 #0a090e,0 2px 0 #0a090e,0 -2px 0 #0a090e}
+@media(max-width:380px){[data-style=pixel] .tete h2{font-size:38px;white-space:nowrap}}
+@media(orientation:landscape){[data-style=pixel] #accueil h1{width:min(38vw,480px);margin-top:calc(5vh + 24px)}[data-style=pixel] #accueil .menu{padding-bottom:calc(4vh + var(--sb))}}
+@media(orientation:landscape) and (max-height:560px){[data-style=pixel] #accueil h1{width:min(30vw,250px);margin-top:36px}[data-style=pixel] #accueil .menu{padding-bottom:calc(6px + var(--sb))}[data-style=pixel] #accueil .lien{margin:2px 0 0;font-size:19px}}

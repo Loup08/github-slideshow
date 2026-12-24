@@ -68,7 +68,7 @@ export class Scene {
         float ds=length(vec2(x+.21,y-.235)); L=mix(L,vec3(.80,.72,.52),step(ds,.050)); L=mix(L,vec3(.44,.38,.30),step(ds,.050)*step(.56,n_(vec2(x,y)*62.))); L+=vec3(.20,.17,.12)*smoothstep(.17,.05,ds)*.5;
         for(int i=0;i<3;i++){ float f=float(i), k=9.+f*5.; float c=floor(x*k+f*3.); float h=.20-.052*f+.10*h_(vec2(c,f))-.05; float u=fract(x*k+f*3.); h+=step(.62,h_(vec2(c,f+9.)))*.018*step(abs(u-.5),.08+.1*h_(vec2(c,2.))); float in_=step(y,h); vec3 t=mix(uBrume*1.35,vec3(.004,.004,.009),.45+.27*f); vec2 w=vec2(u*5.,(h-y)*(70.+10.*f)); float fe=step(.90,h_(floor(w)+c*7.+f))*step(.25,fract(w.x))*step(.35,fract(w.y))*step(.6,w.y); L=mix(L,t+fe*vec3(.95,.55,.14)*(.35+.25*f)*smoothstep(-.10,.10,y),in_); }
         gl_FragColor=vec4(ton_(L),1.);`} }` });
-    this.mCiel = m; const o = new T.Mesh(new T.SphereGeometry(100, 24, 16), m); o.frustumCulled = false; o.renderOrder = -10; this.s.add(o);
+    this.mCiel = m; const o = new T.Mesh(new T.SphereGeometry(100, 24, 16), m); o.frustumCulled = false; o.renderOrder = 30 /* le ciel en dernier : rien n'est calculé derrière l'arène */; this.s.add(o);
   }
   taille(w, h, dpr) {
     const r = this.r; let W, H; r.setPixelRatio(1);
@@ -97,7 +97,7 @@ export class Scene {
         float ex=max(abs(vW.x)-9.6,(abs(vW.z)-16.2)*.8); L*=mix(1.,.10,uPlie*smoothstep(0.,7.5,ex)); L=mix(L,bord*.05,step(1.,hors)*.6);
         if(pose.w>0.){ float z=vW.z*pose.z; float ok=step(1.5,z); if(pose.x>.5&&vW.x<0.) ok=max(ok,step(-6.5,z)*step(z,-1.4)); if(pose.y>.5&&vW.x>0.) ok=max(ok,step(-6.5,z)*step(z,-1.4)); ok*=step(abs(vW.x),9.)*step(abs(z),16.); float inn=step(abs(vW.x),9.)*step(abs(z),16.); L=mix(L,L*vec3(.8,.18,.16)+vec3(.035,.0,.0),(1.-ok)*inn*.75*pose.w); vec2 gr2=abs(fract(vW.xz)-.5); L+=ok*step(.455,max(gr2.x,gr2.y))*vec3(.035,.07,.09)*pose.w; }
         float b=max(smoothstep(uBrumeD.x,uBrumeD.y,length(cameraPosition-vW)),.75*(1.-uPlie)*smoothstep(15.,48.,abs(vW.x))); gl_FragColor=vec4(ton_(mix(L,uBrume,b)),1.);`} }` });
-    for (const s of [1, -1]) { const o = new T.Mesh(new T.PlaneGeometry(200, 98.9).rotateX(-Math.PI / 2), ms); o.position.set(0, 0, s * (1.1 + 49.45)); g.add(o); }
+    for (const s of [1, -1]) { const o = new T.Mesh(new T.PlaneGeometry(200, 98.9).rotateX(-Math.PI / 2), ms); o.position.set(0, 0, s * (1.1 + 49.45)); o.renderOrder = 20; g.add(o); }
     const me = new T.ShaderMaterial({ uniforms: { a: { value: C(A.eau[0]) }, b: { value: C(A.eau[1]) }, c: { value: C(A.eau[2]) }, ...LUM }, vertexShader: VSOL, fragmentShader: `precision highp float; varying vec3 vW; uniform vec3 a,b,c,uSol,uSolC,uCiel,uTerre; uniform float uT,uJour,uPlie; ${GLSL_FIN} ${GLSL_TON} ${GLSL_OMB} ${BR}
       void main(){ vec2 p=vW.xz; float bz=1.1-abs(p.y); vec3 L; float sh=ombre_(vW+vec3(0,0,.0));
       vec3 E=vec3(.03,.02,.06); float am=n_(p*vec2(1.7,.9)+vec2(3.,0.)); // am : irrégularité du trait
