@@ -5,7 +5,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 ## Jouer
 - Pouce gauche : marcher. Pouce droit : regarder. Étoile : attaquer, ou jeter ce que l'on porte.
 - Six cercles : les pouvoirs équipés. Livre : choisir parmi les 200 (un par niveau).
-- Clavier : ZQSD/WASD, souris, E attaque, 1 à 6 pouvoirs, Espace saut, F vol, G grimoire, R parler, M carte, Échap pause.
+- Clavier : ZQSD/WASD, souris, E attaque, 1 à 6 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
 - Histoire en 8 chapitres, 20 missions annexes, sept boss, voyage rapide depuis la carte.
 - Le relief et les villages détruits reviennent quand on relance le jeu, ou avec « reconstruire » dans la pause.
 
@@ -14,6 +14,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 ## Fichiers
 - `js/terrain.js` : le monde en voxels, creusé, coupé, arraché et retriangulé en direct. `js/ciel.js` : ciel, nuages, mer, lave.
+- `js/deck.js` : page « Mon deck », les six sorts du combat.
 - `js/decor.js` : maisons, arbres, herbe, gravats. `js/murs.js` : murs, planchers et toits solides. `js/troupe.js` + `js/creatures.js` : créatures et animations.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
 - `js/pouvoirs.js` : les 200 pouvoirs. `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.

@@ -64,11 +64,12 @@ body.joue #mains button{pointer-events:auto}
 #cases button.vide{opacity:.45}#cases button.sec svg{opacity:.35}
 #cases button.refus{animation:refus .25s}@keyframes refus{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #cases button.pret::before{animation:pret .5s}@keyframes pret{0%{box-shadow:inset 0 0 0 2px #fff,0 0 22px 6px var(--c)}}
+#cases i{position:absolute;left:-1px;top:-1px;z-index:1;width:17px;height:17px;border-radius:50%;background:rgba(10,15,28,.85);font-style:normal;font-weight:700;font-size:11px;line-height:17px;text-align:center;color:var(--papier)}
 #cases em{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);z-index:1;font-style:normal;font-weight:700;font-size:10px;line-height:1;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 4px #000;color:var(--papier);max-width:62px;overflow:hidden;text-overflow:ellipsis}
 #outils{z-index:2}
 #outils button{position:absolute;top:calc(12px + var(--h));height:44px;width:44px;border-radius:50%;background:rgba(10,15,28,.6);display:grid;place-items:center;pointer-events:none}
 body.joue #outils button{pointer-events:auto}#outils svg{width:24px;stroke-width:2.2}
-#b-pause{right:calc(16px + var(--d))}#b-livre{right:calc(70px + var(--d))}
+#b-pause{right:calc(16px + var(--d))}#outils #b-livre{right:calc(16px + var(--d));top:calc(64px + var(--h));width:auto;height:40px;padding:0 15px 0 11px;border-radius:20px;display:flex;align-items:center;gap:7px;font-size:15px}
 #b-livre span{position:absolute;right:-5px;top:-4px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#e4483c;font-weight:700;font-size:12px;line-height:19px;text-align:center}#b-livre span:empty{display:none}
 
 .ecran{position:absolute;inset:0;z-index:5}
@@ -89,16 +90,28 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 .touches{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:12px;font-size:12.500px}.touches div{display:flex;gap:6px}.touches dt{font-weight:700;color:var(--or)}
 .petit{height:40px;padding:0 20px;border-radius:20px;background:var(--papier);color:#141a2c;font-weight:700}
 
-#livre{display:grid;grid-template:auto auto 1fr/1fr 262px;gap:8px 20px;padding:calc(12px + var(--h)) calc(18px + var(--d)) calc(10px + var(--b)) calc(18px + var(--g))}
-#livre header{grid-column:1/-1;display:flex;align-items:center;gap:16px}#l-compte{flex:1;font-weight:700;color:var(--or)}
+/* deck : les six cases en haut, tous les sorts dessous, le détail à droite */
+#livre{--t:58px;display:grid;grid-template:auto auto auto 1fr/1fr 236px;gap:8px 20px;padding:calc(12px + var(--h)) calc(18px + var(--d)) var(--b) calc(18px + var(--g));background:rgba(8,12,24,.94)}
+#livre header{display:flex;align-items:center;gap:12px}#livre>header{grid-column:1/-1}#l-compte{font-weight:700;color:var(--or);white-space:nowrap}#l-aide{flex:1;font-size:13.500px;line-height:1.25;text-wrap:balance}
+#livre .petit{white-space:nowrap}
+#l-cases{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px 6px 7px;border-radius:16px;background:rgba(243,236,220,.07)}
+#l-cases button{position:relative;display:grid;justify-items:center;align-content:start;gap:5px;font-weight:700;font-size:12.500px;line-height:1.1;text-align:center}#l-cases .ic{width:var(--t);height:var(--t);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent)}
+#l-cases button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#l-cases i,#l-grille i{position:absolute;font-style:normal;font-weight:700;border-radius:50%;text-align:center}#l-cases i{left:calc(50% - var(--t)/2 - 5px);top:-2px;width:20px;height:20px;line-height:20px;font-size:12px;background:var(--papier);color:#141a2c}
+#l-cases .vide{opacity:.6}#l-cases .vise .ic{box-shadow:0 0 0 3px var(--papier)}#l-cases .sous .ic{box-shadow:0 0 0 4px var(--or)}
+.remplace #l-cases{background:rgba(255,207,122,.2)}.remplace #l-cases .ic{box-shadow:0 0 0 2px var(--or)}.remplace #l-aide{color:var(--or);font-weight:700}
 #l-filtres{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:1px}#l-filtres::-webkit-scrollbar{display:none}
-#l-filtres button{flex:none;height:34px;padding:0 13px;border-radius:17px;background:rgba(243,236,220,.1);font-weight:700;font-size:13px;color:var(--c,var(--papier))}#l-filtres button[aria-pressed=true]{background:var(--c,var(--papier));color:#0d1322}
-#l-grille{overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px 4px;align-content:start;padding:4px 2px 20px;overscroll-behavior:contain}
-#l-grille button{display:grid;justify-items:center;gap:5px;padding:7px 2px;border-radius:12px;font-weight:700;font-size:11.500px;line-height:1.15;text-align:center;touch-action:pan-y}#l-grille .ic{width:48px;height:48px}
-#l-grille button[aria-pressed=true]{background:rgba(243,236,220,.16)}#l-grille button.clos{opacity:.38}#l-grille button.neuf .ic{box-shadow:0 0 0 2px var(--or)}
-#livre aside{grid-row:2/4;grid-column:2;display:flex;flex-direction:column;min-height:0}
-#l-fiche{flex:1;min-height:0;overflow:auto}#l-fiche .ic{width:62px;height:62px;margin-bottom:8px}#l-fiche b{display:block;font:800 20px/1.1 "Kaisei Tokumin",serif}#l-fiche em{font-style:normal;font-weight:700;font-size:12.500px;color:var(--c)}#l-fiche p{margin-top:7px;font-size:14px}
-#l-aide{font-size:12.500px;opacity:.8;margin:6px 0}#l-cases{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#l-cases .ic{width:100%;aspect-ratio:1;height:auto}#l-cases button.vise .ic{box-shadow:0 0 0 2px var(--papier)}
+#l-filtres button{flex:none;height:34px;padding:0 13px;border-radius:17px;background:rgba(243,236,220,.1);font-weight:700;font-size:13px;color:var(--c,var(--papier));touch-action:pan-x}#l-filtres button[aria-pressed=true]{background:var(--c,var(--papier));color:#0d1322}
+#l-grille{overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px 4px;align-content:start;padding:4px 2px 24px;overscroll-behavior:contain}
+#l-grille button{position:relative;display:grid;justify-items:center;align-content:start;gap:5px;padding:7px 2px;border-radius:12px;font-weight:700;font-size:11.500px;line-height:1.15;text-align:center;touch-action:pan-y}#l-grille .ic{width:48px;height:48px}
+#l-grille button[aria-pressed=true]{background:rgba(243,236,220,.18)}#l-grille .clos{opacity:.38}#l-grille .neuf .ic{box-shadow:0 0 0 2px var(--or)}#l-grille .pris .ic{box-shadow:0 0 0 2px var(--papier)}
+#l-grille i{right:calc(50% - 30px);top:2px;width:19px;height:19px;line-height:19px;font-size:11.500px;background:var(--papier);color:#141a2c}#l-grille i:empty{display:none}
+#livre aside{grid-row:3/5;grid-column:2;display:flex;flex-direction:column;gap:8px;min-height:0;padding-bottom:12px}
+#l-fiche{flex:1;min-height:0;overflow:auto;touch-action:pan-y}#l-fiche header{gap:10px}#l-fiche .ic{width:50px;height:50px}#l-fiche b{display:block;font:800 18px/1.1 "Kaisei Tokumin",serif}#l-fiche em{display:block;margin-top:3px;font-style:normal;font-weight:700;font-size:12.500px;line-height:1.2;color:var(--c)}#l-fiche p{margin:9px 0 5px;font-size:14px;line-height:1.35}#l-fiche small{font-size:12.500px;opacity:.8}
+#l-agir{flex:none;height:44px;border-radius:22px;padding:0 10px}#l-agir.retire,#l-agir:disabled{background:rgba(243,236,220,.14);color:var(--papier)}#l-agir:disabled{cursor:default}
+#l-fantome{position:absolute;left:0;top:0;z-index:2;pointer-events:none}#l-fantome .ic{width:66px;height:66px;box-shadow:0 0 0 3px var(--or)}
+@media (max-height:380px),(max-width:380px){#livre{--t:46px;gap:6px 18px}#l-cases{padding:6px 6px 5px}#l-filtres button{height:32px}}
+@media (min-width:1100px) and (min-height:620px){#l-filtres{flex-wrap:wrap}#livre{--t:88px;gap:16px 32px;padding:28px max(36px,calc(50vw - 640px)) 0;grid-template-columns:1fr 300px}#l-cases{padding:16px 10px 13px;font-size:14px}#l-cases button{font-size:14.500px}#l-grille{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}#l-grille .ic{width:62px;height:62px}#l-grille i{right:calc(50% - 36px)}#l-grille button{font-size:13px}#l-fiche .ic{width:66px;height:66px}#l-fiche b{font-size:22px}#l-fiche p{font-size:16px}#livre aside{padding-bottom:32px}#l-aide{font-size:15px}}
 #panne{position:absolute;inset:auto 40px 40px;z-index:10;padding:16px;background:#5c1420;border-radius:12px;font-weight:700}
 @media (max-height:360px){h1{font-size:46px}.pied{bottom:calc(20px + var(--b))}.feuille .deux{margin-top:10px}.ligne{height:38px}.choix button{height:34px}}
 @media (prefers-reduced-motion:reduce){#monte.on,#recus button{animation-timing-function:steps(1)}}
@@ -118,7 +131,7 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 #lieu{position:absolute;left:0;right:0;top:31%;text-align:center;font:800 26px/1 "Kaisei Tokumin",serif;letter-spacing:0;opacity:0;text-shadow:0 2px 16px rgba(0,0,0,.8)}#lieu.on{animation:monte 4s both}
 #mains #b-parler{left:50%;bottom:calc(66px + var(--b));transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:46px;padding:0 22px;border-radius:23px;background:var(--papier);color:#141a2c;font-weight:700;font-size:15px;white-space:nowrap}#mains #b-parler.on{transform:translateX(-50%) scale(.95)}
 kbd{font:700 12px/20px inherit;min-width:20px;padding:0 6px;border-radius:5px;background:rgba(20,26,44,.14);text-align:center}@media (pointer:coarse){kbd{display:none}}
-#b-carte{right:calc(124px + var(--d))}
+#b-carte{right:calc(70px + var(--d))}
 #parole{position:absolute;inset:0;z-index:4;background:linear-gradient(0deg,rgba(8,12,24,.72),transparent 58%)}
 #parole>div{position:absolute;left:50%;bottom:calc(16px + var(--b));transform:translateX(-50%);width:min(620px,calc(100% - 60px));min-height:132px;padding:16px 22px 14px;border-radius:16px;background:var(--papier);color:#1b2030}
 #parole b{font:800 19px/1 "Kaisei Tokumin",serif;color:#8a3a1c}#parole p{margin:8px 0 6px;min-height:46px;font-size:16.500px;line-height:1.42;font-weight:500;text-wrap:pretty}#parole em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#6a5a3a}#parole em:empty{display:none}
@@ -148,5 +161,5 @@ body.parle #mains,body.parle #outils,body.parle #gauche{opacity:0}body.parle #ma
 #bac .volet{position:absolute;left:50%;top:calc(64px + var(--h));transform:translateX(-50%);width:min(800px,calc(100% - 32px - var(--g) - var(--d)));max-height:calc(100% - 76px - var(--h));overflow:auto;touch-action:pan-y;padding:12px 18px 8px;border-radius:16px;background:rgba(10,15,28,.93);pointer-events:auto;columns:3;column-gap:22px}#bac section{break-inside:avoid;margin-bottom:10px}
 #bac h4{font-size:14px;color:var(--or);margin-bottom:5px}#bac .volet p{display:flex;flex-wrap:wrap;gap:5px}#bac .volet button{height:36px;padding:0 12px;font-size:13px;background:rgba(243,236,220,.12);touch-action:pan-y}
 #bac textarea{width:100%;margin-top:7px;padding:8px 10px;border-radius:10px;border:0;background:rgba(243,236,220,.1);color:inherit;font:500 13px/1.35 inherit;font-family:inherit;resize:none;-webkit-user-select:text;user-select:text}
-body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.bac #but,body.bac #b-livre{display:none!important}body.bac #b-carte{right:calc(70px + var(--d))}body.bac #jauges{width:104px}
+body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.bac #but{display:none!important}body.bac #jauges{width:104px}
 @media (max-width:860px){#bac .nom{width:150px}#bac .barre>.note{padding:0 10px}}
