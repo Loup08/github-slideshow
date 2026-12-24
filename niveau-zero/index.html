@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Niveau Zéro</title>
-<meta name="claude:search" content="Niveau Zéro, jeu 3D dans le navigateur : on joue un mage qui commence nul au niveau 0 et finit dieu au niveau 100. Deux cents pouvoirs, une île entièrement destructible (falaises qu'on arrache et qu'on jette, montagnes coupées en deux, trous noirs, maisons qu'on fait pousser), des démons à quatre ailes, des anges à roues d'yeux, des archanges et des villages tranquilles. Au doigt en paysage, au clavier ou à la souris.">
+<meta name="claude:search" content="Niveau Zéro, jeu 3D dans le navigateur : on joue un mage qui commence nul au niveau 0 et finit dieu au niveau 200. Un monde ouvert de dix villages et huit régions, vingt-huit missions, sept grands boss, deux cents pouvoirs, un décor entièrement destructible (falaises qu'on arrache et qu'on jette, montagnes coupées en deux, trous noirs, maisons qu'on fait pousser), des démons à quatre ailes, des anges à roues d'yeux, des archanges et des villages tranquilles. Au doigt en paysage, au clavier ou à la souris.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,11 @@
     <div id="jauges"><span id="rang">Novice</span><div class="jauge vie"><i></i></div><div class="jauge mana"><i></i></div></div></div>
   <div id="chef" hidden><span></span><div><i></i></div></div>
   <div id="menace"></div>
+  <div id="but"><i></i><span></span></div>
   <div id="cap"><i></i><span></span></div>
+  <div id="signes"></div>
+  <div id="chrono" hidden></div>
+  <div id="lieu"></div>
   <div id="cible"><i></i><div><b></b></div></div>
   <div id="chiffres"></div>
   <div id="bulle"></div>
@@ -28,7 +32,7 @@
   <div id="monte"><b></b><span></span></div>
   <div id="sang"></div>
 </div>
-<div id="recus"></div>
+<div id="gauche"><button id="suivi" hidden aria-label="Mission suivie"></button><div id="recus"></div></div>
 
 <div id="mains">
   <div id="manche"><i></i></div>
@@ -37,8 +41,10 @@
   <button id="b-elan" aria-label="Esquiver"><svg viewBox="0 0 24 24"><path d="M3 6l7 6-7 6zM11 6l7 6-7 6zM19 6h2v12h-2z"/></svg></button>
   <button id="b-vol" aria-label="Voler" hidden><svg viewBox="0 0 24 24"><path d="M2 8c5 0 7 2 10 6 3-4 5-6 10-6-2 6-6 9-10 12C8 17 4 14 2 8z"/></svg></button>
   <div id="cases"></div>
+  <button id="b-parler" hidden><span></span><kbd>R</kbd></button>
 </div>
 <div id="outils">
+  <button id="b-carte" aria-label="Carte et missions"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
   <button id="b-livre" aria-label="Grimoire"><svg viewBox="0 0 24 24"><path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2zM12 6v15"/></svg><span></span></button>
   <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
@@ -46,8 +52,8 @@
 <section id="titre" class="ecran">
   <div class="pied">
     <h1>Niveau Zéro</h1>
-    <p>Tu sais faire une étincelle. Dans une demi-heure, tu couperas l’île en deux.</p>
-    <button id="jouer" class="grand" disabled><span>L’île se construit</span><i id="barre"></i></button>
+    <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
+    <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
     <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
   </div>
 </section>
@@ -59,14 +65,27 @@
   <aside><div id="l-fiche"></div><p id="l-aide">Touche un pouvoir, puis la case où le ranger.</p><div id="l-cases"></div></aside>
 </section>
 
+<section id="parole" hidden>
+  <div><b></b><p></p><em></em><nav></nav></div>
+</section>
+
+<section id="carte" class="ecran" hidden>
+  <div id="c-monde"><div><img src="img/carte.jpg" alt="Carte du monde" draggable="false"><div id="c-points"></div></div></div>
+  <aside>
+    <header><h2>Carte</h2><button id="c-zoom" class="petit clair">Agrandir</button><button id="c-fermer" class="petit">Fermer</button></header>
+    <div id="c-fiche"></div>
+    <div id="c-liste"></div>
+  </aside>
+</section>
+
 <section id="pause" class="ecran" hidden>
   <div class="feuille">
     <h2>Pause</h2>
     <div class="deux">
       <div>
         <button id="reprendre" class="grand"><span>Reprendre</span></button>
-        <button id="refaire" class="ligne">Reconstruire l’île</button>
-        <button id="triche" class="ligne">Tout débloquer (niveau 100)</button>
+        <button id="refaire" class="ligne">Reconstruire le monde</button>
+        <button id="triche" class="ligne">Tout débloquer (niveau 200)</button>
         <button id="zero" class="ligne">Recommencer au niveau 0</button>
       </div>
       <div>
@@ -78,6 +97,7 @@
       </div>
     </div>
     <dl class="touches"></dl>
+    <p id="s-etat"></p>
   </div>
 </section>
 

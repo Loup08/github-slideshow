@@ -10,10 +10,11 @@ export function faireCiel(scene, L = 1536) {
   const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uPas: { value: 0 } }, vertexShader: `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: GLSL + /* glsl */`
     varying vec2 v; uniform float uPas;
     const float BA=700., HA=1800.;
+    float n3(vec2 q,float y,float k){ float i=floor(y), f=y-i; f=f*f*(3.-2.*f); vec4 a=texture(uBruit,q+i*vec2(.37,.19)), b=texture(uBruit,q+(i+1.)*vec2(.37,.19)); return k<.5?mix(a.r,b.r,f):mix(a.g,b.g,f); }
     float dens(vec3 p,float fin){ float h=clamp((p.y-BA)/(HA-BA),0.,1.); vec2 w=vec2(uPas*5.,uPas*2.2);
       float b=texture(uBruit,(p.xz+w)*.0000370+.21).r*.72+texture(uBruit,(p.xz+w*1.4)*.000112+vec2(h*.05,.4)).r*.38;
-      float f=texture(uBruit,(p.xz+w*2.)*.00036+vec2(h*.23,-h*.17)).r, g=texture(uBruit,p.xz*.00115+vec2(-h*.6,h*.45)).g;
-      float s=mix(.70,.46,max(uOrage,uNuages)), pr=h<.18?h/.18:pow(1.-(h-.18)/.82,.75); float d=(b-s)*2.3-(1.-pr)*.62+(f-.5)*.62*fin-(1.-g)*0.+(g-.5)*.16*fin; return clamp(d*2.6,0.,1.); }
+      float f=n3((p.xz+w*2.)*.00036,p.y*.0042+3.,0.), g=n3(p.xz*.00115,p.y*.0115,1.);
+      float s=mix(.70,.46,max(uOrage,uNuages)), pr=h<.18?h/.18:pow(1.-(h-.18)/.82,.75); float d=(b-s)*2.3-(1.-pr)*.62+(f-.5)*.86*fin+(g-.5)*.30*fin; return clamp(d*2.6,0.,1.); }
     void main(){
       float a=(v.x-.5)*6.28318, y=max(v.y*v.y,.0012), r=sqrt(1.-y*y); vec3 d=vec3(sin(a)*r,y,cos(a)*r); float s=max(dot(d,uSoleil),0.);
       float t0=BA/(y+.035), t1=min(HA/(y+.035),t0+9500.); float dt=(t1-t0)/34.; float t=t0+dt*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
@@ -46,6 +47,14 @@ export function faireCiel(scene, L = 1536) {
       }` }));
   m.name = 'ciel'; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return maj;
 }
+
+// ---------- lacs de lave ----------
+export function faireLave(scene, lacs) {
+  const p = [], uv = [], ix = []; for (const [x, y, z, r] of lacs) { const b = p.length / 3, R = r * 1.55; p.push(x, y + .5, z); uv.push(0, y); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28318; p.push(x + Math.cos(a) * R, y + .5, z + Math.sin(a) * R); uv.push(1, y); ix.push(b, b + 1 + (i + 1) % 40, b + 1 + i); } }
+  const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  const m = new THREE.Mesh(g, matiere({ side: THREE.DoubleSide, vert: `varying vec3 vP; varying vec2 vU; void main(){ vP=position; vU=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, frag: /* glsl */`varying vec3 vP; varying vec2 vU;
+    void main(){ float h=texture(uMap,vP.xz/MONDE+.5).r; if(h<vU.y-9.) discard; vec2 p=vP.xz; float t=uTemps; vec2 w=texture(uBruit,p*.006+t*.0016).rg-.5; float a=texture(uBruit,p*.017+w*.35+vec2(t*.003,-t*.002)).r, b=texture(uBruit,p*.052-w*.5-t*.004).g, c=abs(a-.5)*2.; float cro=smoothstep(.10,.34,c+(b-.5)*.35), pu=.75+.25*sin(t*1.3+a*14.);
+      vec3 ch=mix(vec3(3.6,1.35,.22),vec3(1.9,.22,.02),smoothstep(0.,.25,c)); vec3 k=vec3(.035,.022,.020)*(ambiance(vec3(0.,1.,0.))*2.+.4)+vec3(.55,.06,.01)*(1.-smoothstep(.2,.6,c)); vec3 o=mix(ch*pu,k,cro*.93); float bo=smoothstep(1.6,.1,vP.y-h); o+=vec3(2.6,.7,.10)*bo*.5; gl_FragColor=vec4(brume(o,vP),1.); }` })); m.name = 'lave'; m.frustumCulled = false; m.layers.enable(1); scene.add(m); return m; }
 
 // ---------- mer ----------
 export const REFLET = { uReflet: { value: null }, uMatR: { value: new THREE.Matrix4() }, uSillage: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) } };

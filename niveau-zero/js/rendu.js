@@ -21,7 +21,7 @@ export class Rendu {
     this.mSeuil = m(`void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i&1)==0?-1.:1.); vec3 s=min(texture(a,v+o*px).rgb,vec3(14.)); c+=s/(1.+max(s.r,max(s.g,s.b))*.25); } c*=.25; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.55,1.7,l),1.); }`);
     this.mBas = m(`void main(){ vec3 c=texture(a,v).rgb*4.; c+=texture(a,v+px).rgb+texture(a,v-px).rgb+texture(a,v+vec2(px.x,-px.y)).rgb+texture(a,v+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(c/8.,1.); }`);
     this.mHaut = m(`uniform sampler2D b; uniform float f; void main(){ vec3 c=texture(a,v+vec2(px.x*2.,0.)).rgb+texture(a,v-vec2(px.x*2.,0.)).rgb+texture(a,v+vec2(0.,px.y*2.)).rgb+texture(a,v-vec2(0.,px.y*2.)).rgb; c+=2.*(texture(a,v+px).rgb+texture(a,v-px).rgb+texture(a,v+vec2(px.x,-px.y)).rgb+texture(a,v+vec2(-px.x,px.y)).rgb); gl_FragColor=vec4(texture(b,v).rgb+c/12.*f,1.); }`, { b: { value: null }, f: { value: .85 } });
-    this.mRay = m(`uniform vec2 so; uniform float vis; void main(){ vec2 d=(so-v)/16.*.85; vec2 p=v+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5); vec3 c=vec3(0.); float w=1.; for(int i=0;i<16;i++){ c+=texture(a,p).rgb*w; w*=.92; p+=d; } gl_FragColor=vec4(c*vis*.05,1.); }`, { so: { value: new THREE.Vector2 }, vis: { value: 0 } });
+    this.mRay = m(`uniform vec2 so; uniform float vis,part; void main(){ vec2 d=(so-v)/16.*.85*part; vec2 p=v; vec3 c=vec3(0.); float w=1.; for(int i=0;i<16;i++){ c+=texture(a,p).rgb*w; w*=.92; p+=d; } gl_FragColor=vec4(c*vis,1.); }`, { part: { value: 1 }, so: { value: new THREE.Vector2 }, vis: { value: 0 } });
     // Demi-résolution. Alpha : occlusion ambiante. RVB : lumière prise dans la brume, découpée par les ombres.
     this.mAir = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, z: { value: this.scene.depthTexture }, inv: { value: new THREE.Matrix4 }, oeil: { value: new THREE.Vector3 }, px: { value: new THREE.Vector2 }, foc: { value: 1 } }, vertexShader: VS, fragmentShader: '#define EN_FRAG\n' + GLSL + /* glsl */`
       varying vec2 v; uniform highp sampler2D z; uniform mat4 inv; uniform vec3 oeil; uniform vec2 px; uniform float foc;
@@ -100,8 +100,8 @@ export class Rendu {
     this.passe(this.mSeuil, this.scene, this.bas[0]); for (let i = 1; i < 5; i++) this.passe(this.mBas, this.bas[i - 1], this.bas[i]);
     let h = this.bas[4]; for (let i = 3; i >= 0; i--) { this.mHaut.uniforms.b.value = this.bas[i].texture; this.passe(this.mHaut, h, this.haut[i]); h = this.haut[i]; }
     const s = this.v3.copy(SOLEIL).multiplyScalar(5000).add(cam.position).project(cam), dv = SOLEIL.dot(cam.getWorldDirection(this.av));
-    this.mRay.uniforms.so.value.set(s.x * .5 + .5, s.y * .5 + .5); this.mRay.uniforms.vis.value = Math.max(0, Math.min(1, dv * 2.2 - .4)); this.passe(this.mRay, this.bas[1], this.rayons);
-    const u = this.mFin.uniforms; u.halo.value = h.texture; u.ray.value = this.rayons.texture; u.air.value = this.air2.texture; for (const k in fx) if (k in u) (u[k].value.copy ? u[k].value.copy(fx[k]) : u[k].value = fx[k]);
+    this.mRay.uniforms.so.value.set(s.x * .5 + .5, s.y * .5 + .5); this.mRay.uniforms.vis.value = Math.max(0, Math.min(1, dv * 2.2 - .4)) * .05; this.mRay.uniforms.part.value = 1; this.passe(this.mRay, this.bas[1], this.rayons); this.mRay.uniforms.vis.value = .1087; this.mRay.uniforms.part.value = 1 / 16; this.passe(this.mRay, this.rayons, this.bas[1]); // deux passes sans bruit : large, puis fine
+    const u = this.mFin.uniforms; u.halo.value = h.texture; u.ray.value = this.bas[1].texture; u.air.value = this.air2.texture; for (const k in fx) if (k in u) (u[k].value.copy ? u[k].value.copy(fx[k]) : u[k].value = fx[k]);
     this.passe(this.mFin, this.scene, null);
   }
 }

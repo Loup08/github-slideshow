@@ -24,6 +24,7 @@ def hexa(h): return np.array([int(h[i:i+2],16)/255 for i in(0,2,4)],np.float32)
 MAT={}
 def matiere(n,a,b,relief=None,em=False): MAT[n]=(hexa(a),hexa(b),relief,em)
 class Sculpt:
+    apercuN=False
     def __init__(s,nom,haut,vox,tris,tex=1024): s.nom,s.H,s.vox,s.tris,s.tex=nom,haut,vox,tris,tex; s.os=[]; s.pr=[]; s.ext=[]; s.sym=False
     def o(s,n,parent,p):
         s.os.append((n,parent,V(*p)))
@@ -81,6 +82,19 @@ class Sculpt:
                     u,v=i/nu,j/nv; f=1-fest*4*u*(1-u)*v; p=mel(mel(a0,a1,v*f),mel(b0,b1,v*f),u); p=p+V(0,0,-.06)*np.linalg.norm(a1-a0)*np.sin(np.pi*u)*v; P.append(p); U.append(((cas+.04+.92*u)/8,v)); B.append((ba,bbn,u))
                     if i and j: k=j*(nu+1)+i; F+=[(k-nu-2,k-nu-1,k-1),(k-nu-1,k,k-1)]
             s.lame(P,U,F,B)
+    def drap(s,rang,os,cas=6,nu=16,sub=4,plis=5,amp=.10,dech=.12,g=1): # tissu à plis : rang = [(x,y,z,demi-largeur,creux)], un os par intervalle
+        r=np.random.default_rng(g); R=np.array(rang,np.float32); nv=(len(R)-1)*sub; P=[];U=[];F=[];B=[]; fr=r.random(nu+1)
+        for j in range(nv+1):
+            v=j/nv; q=min(j/sub,len(R)-1-1e-6); k=int(q); t=q-k; x,y,z,w,c=[float(np.interp(j/sub,range(len(R)),R[:,i])) for i in range(5)]
+            for i in range(nu+1):
+                u=i/nu*2-1; pl=np.sin(u*plis*3.1416+np.sin(v*3+g)*.6)*amp*(.25+.75*v)*(w/float(R[-1,3])); d=(fr[i]-.5)*dech*2*(j==nv)*1.1; P.append((x+u*w,y-d,z+c*(1-u*u)*-1+pl)); U.append(((cas+.5+u*.46)/8,v)); a=min(k,len(os)-1); b=min(a+1,len(os)-1); B.append((os[a],os[b],float(np.clip(t,0,1)) if b!=a else 0.))
+                if i and j: m=j*(nu+1)+i; F+=[(m-nu-2,m-nu-1,m-1),(m-nu-1,m,m-1)]
+        s.lame(P,U,F,B)
+    def grossir(s,ids,c,e): # agrandit une partie du corps autour d'un point
+        c=V(*c)
+        for p in s.pr:
+            if p['b'] in ids: p['lo']=(p['lo']-c)*e+c; p['hi']=(p['hi']-c)*e+c; p['f']=(lambda f:lambda P:f((P-c)/e+c)*e)(p['f'])
+        s.os=[(n,a,(b-c)*e+c if n in ids else b) for n,a,b in s.os]
     # ---- champ, maillage
     def champ(s):
         lo=np.min([p['lo'] for p in s.pr],0)-.06*s.H; hi=np.max([p['hi'] for p in s.pr],0)+.06*s.H; n=np.ceil((hi-lo)/s.vox).astype(int); D=np.full(n,1e3,np.float32); ax=[lo[i]+np.arange(n[i],dtype=np.float32)*s.vox for i in range(3)]
@@ -93,16 +107,18 @@ class Sculpt:
         U=[p for p in s.pr if p['op']>0]; D=np.stack([p['f'](P) for p in U],1); m=D.min(1,keepdims=True); W=np.exp(-(D-m)/(.0022*s.H)); W/=W.sum(1,keepdims=True); ids=[n for n,_,_ in s.os]
         Wb=np.exp(-(D-m)/(.030*s.H)); B=np.zeros((len(P),len(ids)),np.float32)
         for j,p in enumerate(U): B[:,ids.index(p['b'])]=np.maximum(B[:,ids.index(p['b'])],Wb[:,j])
+        PA={n:q for n,q,_ in s.os}; lien=np.array([[float(a==b or PA[a]==b or PA[b]==a) for b in ids] for a in ids],np.float32); B*=lien[B.argmax(1)] # un sommet ne suit que son os, le parent ou l'enfant
         o=np.argsort(-B,1)[:,:4]; w=np.take_along_axis(B,o,1); w=np.where(w<.05,0,w); w/=w.sum(1,keepdims=True); return U,W,o.astype(np.uint8),w
 def normales(P,F):
     a,b,c=P[F[:,0]],P[F[:,1]],P[F[:,2]]; f=np.cross(b-a,c-a); N=np.zeros_like(P); [np.add.at(N,F[:,i],f) for i in range(3)]; return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
+ETOFFES=['20264d','7e2a16','c79a48'] # deux tissus et leur galon
 def bande(T): # planche des surfaces minces, 8 cases : plume claire ×2, plume sombre ×2, membrane ×2, étoffe ×2
     h=T//8; w=T//8; C=np.zeros((h,T,3),np.float32); y,x=np.mgrid[0:h,0:w]; u=x/w*2-1; v=y/h
     for k in range(8):
         P=np.stack([u*3+k*9,v*3,u*0+k],-1); n=fbm(P*2,4)
         if k<4: barb=.5+.5*np.sin((v*46-np.abs(u)*16)*2.2+n*2); t=.70+.22*barb+.12*n; t*=1-.55*np.exp(-(u/.07)**2)*.5; a,b=(hexa('fbf4e4'),hexa('cda768')) if k<2 else (hexa('2b2535'),hexa('6d1f2e')); c=mel(a,b,(L(.62,1.,v)*.75 if k%2==0 else L(.2,1,v)*.55)[...,None])*t[...,None]
         elif k<6: ve=np.abs(bruit(P*V(1.4,2.2,1)+fbm(P*1.5,3)[...,None])); vv=L(.12,.0,ve); a,b=(hexa('6a1420'),hexa('240a14')) if k==4 else (hexa('3a2350'),hexa('150c22')); c=mel(a,b,(L(.0,.9,v)*.8)[...,None])*(.75+.5*n[...,None]); c=c*(1-vv[...,None]*.55)
-        else: a=hexa('20264d') if k==6 else hexa('7e2a16'); c=a*(.8+.25*n[...,None]+.08*np.sin(v*90)[...,None]); bd=L(.90,.93,np.abs(u))+L(.93,.95,v); c=mel(c,hexa('c79a48'),np.clip(bd,0,1)[...,None])
+        else: a=hexa(ETOFFES[k-6]); c=a*(.8+.25*n[...,None]+.08*np.sin(v*90)[...,None]); bd=L(.90,.93,np.abs(u))+L(.93,.95,v)*(1-L(.985,.99,v)); mo=L(.10,.04,np.abs(np.hypot((u*4.4)%1-.5,((v*11)%1-.5))-.27))*.17*(np.abs(u)<.86); c=mel(c,hexa(ETOFFES[2]),np.clip(bd+mo,0,1)[...,None])
         C[:,k*w:(k+1)*w]=np.clip(c,0,.88)
     return C
 def cuire(S,apercu=True):
@@ -139,7 +155,7 @@ def voir(S,p,n,u,F,CI,NI): # aperçu éclairé, deux angles
     import math; s=vide(24); T=S.tex; s.view_settings.view_transform='Standard'; s.cycles.use_denoising=False; o=maille('v',p@np.array([[1,0,0],[0,0,1],[0,-1,0]],np.float32),F); m=o.data; uvl=m.uv_layers.new(name='u'); lv=np.zeros(len(m.loops),np.int32); m.loops.foreach_get('vertex_index',lv); uvl.data.foreach_set('uv',u[lv].astype(np.float32).ravel())
     def img(a): i=bpy.data.images.new('t',T,T,float_buffer=True); i.pixels.foreach_set(np.concatenate([a,np.ones((T,T,1),np.float32)],-1).astype(np.float32).ravel()); return i
     mt=bpy.data.materials.new('m'); mt.use_nodes=True; t=mt.node_tree; b=t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=.55; a=t.nodes.new('ShaderNodeTexImage'); a.image=img(CI**2.2); t.links.new(a.outputs[0],b.inputs['Base Color']); g=t.nodes.new('ShaderNodeMath'); g.operation='GREATER_THAN'; g.inputs[1].default_value=.86; sp=t.nodes.new('ShaderNodeSeparateColor'); sp.mode='HSV'; t.links.new(a.outputs[0],sp.inputs[0]); t.links.new(sp.outputs[2],g.inputs[0]); mu=t.nodes.new('ShaderNodeMath'); mu.operation='MULTIPLY'; mu.inputs[1].default_value=5; t.links.new(g.outputs[0],mu.inputs[0]); t.links.new(a.outputs[0],b.inputs['Emission Color']); t.links.new(mu.outputs[0],b.inputs['Emission Strength'])
-    x=t.nodes.new('ShaderNodeTexImage'); x.image=img(NI); x.image.colorspace_settings.name='Non-Color'; nm=t.nodes.new('ShaderNodeNormalMap'); nm.space='OBJECT'; cr=t.nodes.new('ShaderNodeCombineColor'); sr=t.nodes.new('ShaderNodeSeparateColor'); inv=t.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; t.links.new(x.outputs[0],sr.inputs[0]); t.links.new(sr.outputs[0],cr.inputs[0]); t.links.new(sr.outputs[2],inv.inputs[1]); t.links.new(inv.outputs[0],cr.inputs[1]); t.links.new(sr.outputs[1],cr.inputs[2]); t.links.new(cr.outputs[0],nm.inputs['Color']); t.links.new(nm.outputs[0],b.inputs['Normal']) if not S.ext else None; o.data.materials.append(mt)
+    x=t.nodes.new('ShaderNodeTexImage'); x.image=img(NI); x.image.colorspace_settings.name='Non-Color'; nm=t.nodes.new('ShaderNodeNormalMap'); nm.space='OBJECT'; cr=t.nodes.new('ShaderNodeCombineColor'); sr=t.nodes.new('ShaderNodeSeparateColor'); inv=t.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1; t.links.new(x.outputs[0],sr.inputs[0]); t.links.new(sr.outputs[0],cr.inputs[0]); t.links.new(sr.outputs[2],inv.inputs[1]); t.links.new(inv.outputs[0],cr.inputs[1]); t.links.new(sr.outputs[1],cr.inputs[2]); t.links.new(cr.outputs[0],nm.inputs['Color']); t.links.new(nm.outputs[0],b.inputs['Normal']) if S.apercuN else None; o.data.materials.append(mt)
     s.world.use_nodes=True; s.world.node_tree.nodes['Background'].inputs[0].default_value=(.16,.20,.30,1); s.world.node_tree.nodes['Background'].inputs[1].default_value=1.1
     lo,hi=p.min(0),p.max(0); c=(lo+hi)/2; R=float(np.linalg.norm(hi-lo))
     for pos,e,col in(((.8,-1,1.1),1500,(1,.86,.7)),((-1,.9,.8),900,(.45,.6,1))): l=bpy.data.lights.new('l','AREA'); l.energy=e*(R/4)**2; l.size=R*.4; l.color=col; ob=bpy.data.objects.new('l',l); bpy.context.collection.objects.link(ob); ob.location=(c[0]+pos[0]*R,-c[2]+pos[1]*R,c[1]+pos[2]*R); ob.rotation_euler=(__import__('mathutils').Vector((c[0],-c[2],c[1]))-ob.location).to_track_quat('-Z','Y').to_euler()

@@ -102,3 +102,51 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 #panne{position:absolute;inset:auto 40px 40px;z-index:10;padding:16px;background:#5c1420;border-radius:12px;font-weight:700}
 @media (max-height:360px){h1{font-size:46px}.pied{bottom:calc(20px + var(--b))}.feuille .deux{margin-top:10px}.ligne{height:38px}.choix button{height:34px}}
 @media (prefers-reduced-motion:reduce){#monte.on,#recus button{animation-timing-function:steps(1)}}
+
+/* missions : suivi, repères, dialogue, carte */
+#gauche{position:absolute;left:calc(16px + var(--g));top:calc(82px + var(--h));width:236px;display:flex;flex-direction:column;gap:8px;pointer-events:none;opacity:0;transition:opacity .5s}body.joue #gauche{opacity:1}
+#gauche #recus{position:static;width:100%;inset:auto}
+#suivi{pointer-events:auto;text-align:left;padding:7px 12px 8px;border-radius:12px;background:rgba(10,15,28,.55);border-left:3px solid var(--or);text-shadow:0 1px 3px #000}#suivi.annexe{border-left-color:#8fd0ff}
+#suivi b{display:block;font:800 14px/1.15 "Kaisei Tokumin",serif;color:var(--or);margin-bottom:2px}#suivi.annexe b{color:#a9dcff}#suivi span{display:block;font-size:12.500px;line-height:1.3;font-weight:700}#suivi i{font-style:normal;color:var(--or);white-space:nowrap}#suivi small{display:block;font-size:11.500px;line-height:1.25;opacity:.8;margin-top:2px}
+#suivi.bat{animation:bat .5s}@keyframes bat{30%{background:rgba(255,207,122,.4)}}
+#recus .reste{animation:none}
+#but{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;opacity:0;transition:opacity .25s}
+#but i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;background:var(--or);border-radius:50% 0 50% 50%;transform:rotate(var(--a));box-shadow:0 0 0 3px rgba(10,15,28,.55),0 0 14px #ffb93c}
+#but span{position:absolute;top:13px;left:-50px;width:100px;text-align:center;font-weight:700;font-size:12px;text-shadow:0 1px 4px #000}
+#signes i{position:absolute;left:-14px;top:-30px;width:28px;text-align:center;font:800 32px/1 "Kaisei Tokumin",serif;color:var(--or);text-shadow:0 2px 0 #7a4a08,0 0 10px rgba(0,0,0,.8);opacity:0;will-change:transform}
+#chrono{position:absolute;left:50%;top:calc(38px + var(--h));transform:translateX(-50%);font:800 34px/1 "Kaisei Tokumin",serif;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px #000}
+#lieu{position:absolute;left:0;right:0;top:31%;text-align:center;font:800 26px/1 "Kaisei Tokumin",serif;letter-spacing:0;opacity:0;text-shadow:0 2px 16px rgba(0,0,0,.8)}#lieu.on{animation:monte 4s both}
+#mains #b-parler{left:50%;bottom:calc(66px + var(--b));transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:46px;padding:0 22px;border-radius:23px;background:var(--papier);color:#141a2c;font-weight:700;font-size:15px;white-space:nowrap}#mains #b-parler.on{transform:translateX(-50%) scale(.95)}
+kbd{font:700 12px/20px inherit;min-width:20px;padding:0 6px;border-radius:5px;background:rgba(20,26,44,.14);text-align:center}@media (pointer:coarse){kbd{display:none}}
+#b-carte{right:calc(124px + var(--d))}
+#parole{position:absolute;inset:0;z-index:4;background:linear-gradient(0deg,rgba(8,12,24,.72),transparent 58%)}
+#parole>div{position:absolute;left:50%;bottom:calc(16px + var(--b));transform:translateX(-50%);width:min(620px,calc(100% - 60px));min-height:132px;padding:16px 22px 14px;border-radius:16px;background:var(--papier);color:#1b2030}
+#parole b{font:800 19px/1 "Kaisei Tokumin",serif;color:#8a3a1c}#parole p{margin:8px 0 6px;min-height:46px;font-size:16.500px;line-height:1.42;font-weight:500;text-wrap:pretty}#parole em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#6a5a3a}#parole em:empty{display:none}
+#parole nav{display:flex;justify-content:flex-end;align-items:center;gap:18px;flex-direction:row-reverse;justify-content:flex-start}#parole .petit{background:#1b2030;color:var(--papier)}#parole .lien{margin:0;text-shadow:none}
+body.parle #mains,body.parle #outils,body.parle #gauche{opacity:0}body.parle #mains button,body.parle #outils button,body.parle #suivi{pointer-events:none}
+#carte{display:grid;grid-template-columns:auto minmax(250px,1fr);background:#0c1524}
+#c-monde{height:var(--H,100vh);width:min(var(--H,100vh),58vw);width:min(var(--H,100vh),calc(var(--L,100vw)*.58));overflow:hidden;touch-action:none;scrollbar-width:none;margin-left:var(--g)}#c-monde.grand{overflow:auto;touch-action:pan-x pan-y}#c-monde::-webkit-scrollbar{display:none}
+#c-monde>div{position:relative;width:100%;aspect-ratio:1}#c-monde.grand>div{width:240%}#c-monde img{width:100%;height:100%;display:block}
+#c-points{position:absolute;inset:0}#c-points>*{position:absolute;transform:translate(-50%,-50%)}
+.village{min-width:44px;min-height:40px;display:grid;place-items:center;font-weight:700;font-size:11.500px;text-shadow:0 1px 3px #000,0 0 5px #000}.village::before{content:"";width:11px;height:11px;background:var(--papier);transform:rotate(45deg);box-shadow:0 0 0 2.500px #20283c}.village.flou::before{background:#8b93a5}.village span{line-height:1;margin-top:3px;white-space:nowrap}.village i{position:absolute;top:-10px;font:800 20px/1 "Kaisei Tokumin",serif;color:var(--or)}
+.repaire{width:40px;height:40px}.repaire::before{content:"";position:absolute;inset:13px;background:#ff4d5e;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);filter:drop-shadow(0 0 4px #000)}.repaire.fait::before{background:#9aa3b8}
+.objectif{width:16px;height:16px;border-radius:50% 0 50% 50%;background:var(--or);margin-top:-10px;rotate:135deg;box-shadow:0 0 0 2.500px #20283c,0 0 12px #ffb93c}
+.moi{width:20px;height:24px;background:#6fd0ff;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);rotate:var(--c)}
+#carte aside{display:flex;flex-direction:column;min-height:0;padding:calc(12px + var(--h)) calc(16px + var(--d)) 0 18px}#carte header{display:flex;align-items:center;gap:10px;margin-bottom:10px}#carte h2{flex:1}.petit.clair{background:rgba(243,236,220,.14);color:var(--papier)}
+#c-fiche{padding-bottom:12px;border-bottom:1px solid rgba(243,236,220,.18)}#c-fiche h3{font:800 18px/1.1 "Kaisei Tokumin",serif;color:var(--or)}#c-fiche p{margin:4px 0 0;font-size:14px}#c-fiche i{font-style:normal;color:var(--or)}#c-fiche .petit{margin-top:9px}
+#c-liste{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:10px 0 20px;scrollbar-width:none}#c-liste h4{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 4px}#c-liste h4 span{color:var(--or)}
+#c-liste button{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;padding:7px 10px;border-radius:10px;touch-action:pan-y}#c-liste button b{font-size:14px;line-height:1.2}#c-liste button span{grid-column:1;font-size:12px;line-height:1.25;opacity:.75}#c-liste em{grid-area:1/2/3/3;align-self:center;font-style:normal;font-weight:700;font-size:12px;color:var(--or)}
+#c-liste .fait{opacity:.45}#c-liste .clos{opacity:.55}#c-liste .encours{background:rgba(243,236,220,.08)}#c-liste [aria-current]{background:rgba(255,207,122,.18)}
+#s-etat{margin-top:10px;font-size:12.500px;opacity:.8}
+
+/* version d'essai */
+#bac{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s}body.joue #bac{opacity:1}body.parle #bac{opacity:0}
+#bac .barre{position:absolute;left:calc(50% + 14px);top:calc(12px + var(--h));transform:translateX(-50%);display:flex;align-items:center;gap:6px}body.joue #bac button,body.joue #bac textarea{pointer-events:auto}
+#bac button{height:44px;padding:0 14px;border-radius:22px;background:rgba(10,15,28,.72);font-weight:700;font-size:14px;white-space:nowrap}#bac .barre>button:not(.nom):not(.lancer):not(.menu):not(.note){width:44px;padding:0;font-size:26px;line-height:1}
+#bac .nom{display:flex;align-items:center;gap:8px;width:190px;padding:0 10px 0 5px;text-align:left}#bac .nom .ic{width:34px;height:34px}#bac .nom span:last-child{overflow:hidden}#bac .nom b{display:block;line-height:1.1;overflow:hidden;text-overflow:ellipsis}#bac small{font-size:11px;opacity:.75;line-height:1}
+#bac .lancer{background:var(--papier);color:#141a2c}#bac [aria-pressed=true]{background:#a3301f}#bac [aria-expanded=true]{background:var(--papier);color:#141a2c}
+#bac .volet{position:absolute;left:50%;top:calc(64px + var(--h));transform:translateX(-50%);width:min(800px,calc(100% - 32px - var(--g) - var(--d)));max-height:calc(100% - 76px - var(--h));overflow:auto;touch-action:pan-y;padding:12px 18px 8px;border-radius:16px;background:rgba(10,15,28,.93);pointer-events:auto;columns:3;column-gap:22px}#bac section{break-inside:avoid;margin-bottom:10px}
+#bac h4{font-size:14px;color:var(--or);margin-bottom:5px}#bac .volet p{display:flex;flex-wrap:wrap;gap:5px}#bac .volet button{height:36px;padding:0 12px;font-size:13px;background:rgba(243,236,220,.12);touch-action:pan-y}
+#bac textarea{width:100%;margin-top:7px;padding:8px 10px;border-radius:10px;border:0;background:rgba(243,236,220,.1);color:inherit;font:500 13px/1.35 inherit;font-family:inherit;resize:none;-webkit-user-select:text;user-select:text}
+body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.bac #but,body.bac #b-livre{display:none!important}body.bac #b-carte{right:calc(70px + var(--d))}body.bac #jauges{width:104px}
+@media (max-width:860px){#bac .nom{width:150px}#bac .barre>.note{padding:0 10px}}

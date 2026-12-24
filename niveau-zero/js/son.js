@@ -41,7 +41,7 @@ export class Son {
       case 'boum': return this.boum(Math.min(k, 40), v * .9);
       case 'jet': o('triangle', 900 * r, 260, .14, .16 * v); return b(2600 * r, 700, .16, .22 * v);
       case 'saut': return b(500, 1700, .18, .22 * v); case 'elan': return b(900, 3600, .22, .4 * v);
-      case 'griffe': return b(3200 * r, 900, .12, .35 * v); case 'lourd': this.ton('sine', 90 * r, 34, .35, .8 * v); return b(500, 90, .3, .5 * v, 'lowpass'); case 'pas': return this.ton('sine', 70, 32, .22, .45 * v);
+      case 'cri': this.ton('sawtooth', 120 / Math.sqrt(k || 1), 46, 1.6, .5 * v); this.ton('sawtooth', 176 / Math.sqrt(k || 1), 58, 1.3, .3 * v); this.ton('sine', 60, 30, 1.8, .8 * v); return b(700, 160, 1.5, .7 * v, 'bandpass'); case 'griffe': return b(3200 * r, 900, .12, .35 * v); case 'lourd': this.ton('sine', 90 * r, 34, .35, .8 * v); return b(500, 90, .3, .5 * v, 'lowpass'); case 'pas': return this.ton('sine', 70, 32, .22, .45 * v);
       case 'lame': b(1200 * r, 6500, .22, .5 * v); return o('sawtooth', 2100 * r, 3400, .16, .05 * v);
       case 'pierre': b(420 * r, 70, .9 + k * .3, .9 * v, 'lowpass'); return b(1500, 300, .5, .3 * v); case 'pics': return b(700, 2600, .25, .4 * v);
       case 'ruine': b(900 * r, 110, .8, .7 * v, 'lowpass'); return b(2600, 600, .4, .35 * v); case 'batit': [0, .09, .18].forEach((q, i) => this.pince(i * 2, .4 * v, t + q, this.fx)); return this.ton('sine', 160, 70, .25, .5 * v);

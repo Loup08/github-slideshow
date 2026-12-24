@@ -91,6 +91,7 @@ class LotFx { constructor(nom, g, forme, max) { this.max = max; this.l = []; con
 const OB = new THREE.Object3D, Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), W = new THREE.Vector3; const vec = v => v.isVector3 ? v.clone() : new THREE.Vector3(...v);
 // fx('sphere'|'disque'|'tube'|'croissant'|'pic'|'epee'|'roche'|…, {p,s,a,b,mode,vie,k,f})
 export function fx(nom, o) { const L = LOTS[nom]; if (L.l.length >= L.max) L.l.shift(); o.p = vec(o.p); o.q = o.q ? o.q.clone() : new THREE.Quaternion; o.s = o.s?.isVector3 ? o.s.clone() : Array.isArray(o.s) ? vec(o.s) : new THREE.Vector3().setScalar(o.s ?? 1); if (o.dir) o.q.setFromUnitVectors(nom === 'disque' || nom === 'croissant' ? Z : Y, W.copy(o.dir).normalize()); o.a ||= [1, 1, 1]; o.b ||= o.a; o.mode ??= 0; o.vie ??= .5; o.k ??= 1; o.t = 0; o.g = alea(); o.w ??= 0; o.opaque = L.op; L.l.push(o); return o; }
+export const presente = (nom, o) => LOTS[nom].l.includes(o);
 export const versDir = (o, d) => o.q.setFromUnitVectors(Y, W.copy(d).normalize());
 
 // ---------- éclairs ----------

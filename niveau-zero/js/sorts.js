@@ -166,7 +166,7 @@ export const FORMES = {
 };
 const IMMEDIAT = new Set(['soulever', 'execution', 'teleport']);
 export function lancer(P) { // rend false si le sort n'a pas pu partir
-  const v = viser(P.p.portee || 90), o = main(), d = v.pt.clone().sub(o); if (d.lengthSq() < .01) d.copy(regard()); d.normalize(); J.capV = Math.atan2(v.pt.x - J.p.x, v.pt.z - J.p.z); J.a2 = P.rg > 2; const c = { o, d, pt: v.pt, cib: v.cib, E: EL[P.el], D: P.D * base(J.niv), P };
+  const v = viser(P.p.portee || 90), o = main(), d = v.pt.clone().sub(o); if (d.lengthSq() < .01) d.copy(regard()); d.normalize(); J.capV = Math.atan2(v.pt.x - J.p.x, v.pt.z - J.p.z); J.a2 = P.rg > 2; const c = { o, d, pt: v.pt, cib: v.cib, E: EL[P.el], D: P.D * base(J.niv) * (J.rel?.azgarod ? 1.2 : 1) * (J.rel?.premier ? 2 : 1), P };
   const g = geste(J.tenu && P.f === 'soulever' ? 'jeter' : P.i ?? -1); J.attT = Math.max(.34, g.d + .12);
   if (IMMEDIAT.has(P.f)) { const r = FORMES[P.f](P.p, c); if (r !== false) jouer(corpsMage, g); return r; } // ces sorts peuvent refuser de partir
   jouer(corpsMage, g); corpsMage.elt = c.E; corpsMage.elan = g.d; if (g.d > .3) cercle([J.p.x, J.p.y + .25, J.p.z], (1.1 + g.d * 1.6) * J.ech, c.E, g.d + .25);
