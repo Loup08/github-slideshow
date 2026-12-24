@@ -1,4 +1,5 @@
 // Niveau Zéro : la boucle, les commandes, l'interface.
+import { jouer, mouvement } from './gestes.js';
 import * as THREE from '../lib/three.module.min.js';
 import { U, climat, preparerMatieres, serre, mel, OMBREURS } from './commun.js';
 import { Rendu } from './rendu.js';
@@ -38,7 +39,7 @@ addEventListener('pointermove', e => { const d = doigts.get(e.pointerId); if (do
 const lever = e => { const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); if (d.k === 'manche') { J.mx = J.mz = 0; manche.classList.remove('on'); manche.firstElementChild.style.transform = ''; placerManche(96, H - 96); } if (d.b) { d.b.classList.remove('on'); presser(d.b, false); } if (d.att) att = false; };
 addEventListener('pointerup', lever); addEventListener('pointercancel', lever); addEventListener('contextmenu', e => e.preventDefault()); for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('#livre,.feuille')) e.preventDefault(); }, { passive: false });
 function presser(b, bas) { if (b.id === 'b-att') att = bas; else if (b.id === 'b-saut') { if (bas) J.veutSaut = !J.vol; J.haut = bas; } else if (b.id === 'b-elan') { if (bas) elan(); } else if (b.id === 'b-vol') { if (bas) voler(); } else if (b.dataset.i !== undefined) { if (bas) { tient = +b.dataset.i; caster(tient, true); } else if (tient === +b.dataset.i) tient = -1; } }
-function elan() { if (J.dashT > 0 || J.ko > 0) return; J.dashT = .75; J.dash = .2; J.inv = Math.max(J.inv, .32); son.joue('elan', 1); }
+function elan() { if (J.dashT > 0 || J.ko > 0) return; J.dashT = .75; J.dash = .2; J.inv = Math.max(J.inv, .32); jouer(G.corpsMage, mouvement(J.vol ? 'vol' : 'elan')); son.joue('elan', 1); }
 function voler() { if (J.niv < 12) return; J.vol = !J.vol; if (J.vol) { J.v.y = 9; J.sol = false; J.p.y += .3; son.joue('saut', 1); } $('b-vol').classList.toggle('actif', J.vol); }
 addEventListener('keydown', e => { if (e.repeat) return; if (mode === 'livre' || mode === 'pause') { if (e.code === 'Escape' || e.code === 'KeyG') mode === 'livre' ? fermerLivre() : reprendre(); return; } if (mode !== 'jeu') return; touches.add(e.code); const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n) { tient = n[1] - 1; caster(tient, true); } if (e.code === 'Space') { e.preventDefault(); J.veutSaut = !J.vol; J.haut = true; } if (e.code.startsWith('Shift')) elan(); if (e.code === 'KeyF') voler(); if (e.code === 'KeyG') ouvrirLivre(); if (e.code === 'Escape') pause(); if (e.code === 'KeyE') att = true; });
 addEventListener('keyup', e => { touches.delete(e.code); const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n && tient === n[1] - 1) tient = -1; if (e.code === 'Space') J.haut = false; if (e.code === 'KeyE') att = false; });
