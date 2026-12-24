@@ -61,53 +61,67 @@ export function faireLave(scene, lacs) {
       vec3 ch=mix(vec3(3.6,1.35,.22),vec3(1.9,.22,.02),smoothstep(0.,.25,c)); vec3 k=vec3(.035,.022,.020)*(ambiance(vec3(0.,1.,0.))*2.+.4)+vec3(.55,.06,.01)*(1.-smoothstep(.2,.6,c)); vec3 o=mix(ch*pu,k,cro*.93); float bo=smoothstep(1.6,.1,vP.y-h); o+=vec3(2.6,.7,.10)*bo*.5; gl_FragColor=vec4(brume(o,vP),1.); }` })); m.name = 'lave'; m.frustumCulled = false; m.layers.enable(1); scene.add(m); return m; }
 
 // ---------- mer ----------
-export const REFLET = { uReflet: { value: null }, uMatR: { value: new THREE.Matrix4() }, uSillage: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+export const REFLET = { uReflet: { value: null }, uPlan: { value: 0 }, uMatR: { value: new THREE.Matrix4() }, uSillage: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
 const HOULE = /* glsl */`
   vec3 houle(vec2 p,float fin){ // hauteur, pente
     vec3 h=vec3(0.); float t=uTemps, a=mix(.55,1.,uOrage);
     #define VAGUE(X,Z,A,W,F) { vec2 k=vec2(X,Z); float f=dot(p,k)+t*W; float s=sin(f), e=exp(s-1.); h+=vec3(e*A,k*cos(f)*e*A)*a*F; }
     VAGUE(.052,.081,.62,.98,1.) VAGUE(-.113,.071,.36,1.17,1.) VAGUE(.171,.152,.22,1.52,1.) VAGUE(-.241,.263,.13,1.95,fin) VAGUE(.422,-.171,.085,2.15,fin) VAGUE(.31,.61,.055,2.6,fin)
     return h; }`;
-export function faireMer(scene) {
-  const nr = 96, ns = 120, p = [], ix = []; for (let i = 0; i <= nr; i++) { const r = i === 0 ? 0 : 2.2 * (Math.pow(1.0775, i) - 1) / .0775 * .5 + i * .9; for (let j = 0; j <= ns; j++) { const a = j / ns * 6.28319; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (i && j) { const k = i * (ns + 1) + j; ix.push(k, k - ns - 1, k - 1, k - 1, k - ns - 1, k - ns - 2); } } }
+export function faireMer(scene) { // la mer et toutes les eaux : un seul maillage, posé sur le niveau calculé par eau.js
+  const nr = 118, ns = 144, p = [], ix = []; for (let i = 0; i <= nr; i++) { const r = i < 34 ? i * .95 : 32.3 + 1.1 * (Math.pow(1.0665, i - 34) - 1) / .0665; for (let j = 0; j <= ns; j++) { const a = j / ns * 6.28319; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (i && j) { const k = i * (ns + 1) + j; ix.push(k, k - ns - 1, k - 1, k - 1, k - ns - 1, k - ns - 2); } } }
   const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, matiere({
-    uniforms: REFLET, side: THREE.DoubleSide,
-    vert: HOULE + `varying vec3 vP; varying vec4 vR; uniform mat4 uMatR; void main(){ vec3 p=vec3(position.x+cameraPosition.x,0.,position.z+cameraPosition.z); vR=uMatR*vec4(p,1.); float d=length(position.xz); vec2 um=p.xz/MONDE+.5; float hm=(um.x<0.||um.y<0.||um.x>1.||um.y>1.)?-14.:textureLod(uMap,um,0.).r; if(d<420.) p.y+=(houle(p.xz,1.-smoothstep(40.,110.,d)).x-.42)*(1.-smoothstep(160.,420.,d))*mix(.10,.8,smoothstep(-6.,-13.,hm)); vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    uniforms: REFLET, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vert: HOULE + `varying vec3 vP; varying vec4 vR; varying vec2 vS; uniform mat4 uMatR; void main(){ vec3 p=vec3(position.x+cameraPosition.x,0.,position.z+cameraPosition.z); float d=length(position.xz); vec2 um=p.xz/MONDE+.5; bool hors=um.x<0.||um.y<0.||um.x>1.||um.y>1.; float hm=hors?-14.:textureLod(uMap,um,0.).r; vec4 e=hors?vec4(0.):textureLod(uEau,um+.5/1024.,0.); float L=e.x+e.y; p.y=L; vR=uMatR*vec4(p,1.);
+      float mer=(1.-smoothstep(.10,1.6,abs(L)))*smoothstep(.0,-.6,hm); if(d<420.) p.y+=(houle(p.xz,1.-smoothstep(40.,110.,d)).x-.42)*(1.-smoothstep(160.,420.,d))*mix(.10,.8,smoothstep(-6.,-13.,hm))*mer; vS=vec2(mer,L); vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     frag: HOULE + /* glsl */`
-      varying vec3 vP; varying vec4 vR; uniform sampler2D uReflet; uniform vec4 uSillage[12];
+      varying vec3 vP; varying vec4 vR; varying vec2 vS; uniform sampler2D uReflet; uniform float uPlan; uniform vec4 uSillage[12];
+      vec4 eauEn(vec2 u){ return texture(uEau,u); }
       void main(){
-        vec3 V=cameraPosition-vP; float d=length(V); V/=d; float t=uTemps; vec2 p=vP.xz; float pr=exp(-d*.0042), pp=exp(-d*.016);
+        vec3 V=cameraPosition-vP; float d=length(V); V/=d; float t=uTemps; vec2 p=vP.xz; float pr=exp(-d*.0042), pp=exp(-d*.016), mer=vS.x;
+        vec2 um=p/MONDE+.5, ue=um+.5/1024.; bool hors=um.x<0.||um.y<0.||um.x>1.||um.y>1.; float h=hors?-14.:texture(uMap,um).r; vec4 e=hors?vec4(0.):eauEn(ue), tr=hors?vec4(0.):texture(uTrace,ue); float L=e.x+e.y;
+        if(!hors&&(L>.25||h>.05)&&abs(vP.y-L)>1.1+d*.012) discard; // drap tendu entre deux niveaux, sous la terre
+        float fond0=vP.y-h, dep=max(fond0,0.); if(!hors&&dep<.004&&h>.3) discard;
+        vec2 vel=e.zw*(1.-mer); float vit=length(vel), gel=smoothstep(.40,.60,tr.g+(texture(uBruit,p*.05).r-.5)*.25)*step(.001,tr.g);
         vec2 n0=texture(uBruit,p*.0052+vec2(t*.0040,t*.0025)).ba-.5;
         vec3 w1=texture(uMatN,vec3(p*.021+vec2(t*.013,-t*.009),15.)).xyz*2.-1., w2=texture(uMatN,vec3(p.yx*vec2(.067,-.067)+vec2(-t*.027,t*.019),15.)).xyz*2.-1., w3=texture(uMatN,vec3(p*.19+vec2(t*.05,t*.043),15.)).xyz*2.-1.;
-        vec3 ho=houle(p,1.); vec2 on=-ho.yz*1.15*(.25+.75*exp(-d*.0022))+(n0*.30+w1.xy*.24*(.35+.65*pr)+w2.xy*.22*(.12+.88*pr)+w3.xy*.20*pp)*mix(.50,1.,uOrage);
-        // sillage du dragon qui rase l'eau
+        vec3 ho=houle(p,1.); ho*=mer; vec2 on=-ho.yz*1.15*(.25+.75*exp(-d*.0022))+(n0*.30+w1.xy*.24*(.35+.65*pr)+w2.xy*.22*(.12+.88*pr)+w3.xy*.20*pp)*mix(.50,1.,uOrage)*mix(.42,1.,mer);
+        // l'eau qui court : deux nappes de rides emportées par le courant, fondues l'une dans l'autre
+        float ec2=0.; if(vit>.05){ float f0=fract(t*.6), f1=fract(t*.6+.5), k=abs(f0*2.-1.); vec2 q0=p-vel*(f0-.5)*1.35, q1=p-vel*(f1-.5)*1.35+3.7; vec2 c=mix(texture(uMatN,vec3(q0*.16,15.)).xy,texture(uMatN,vec3(q1*.16,15.)).xy,k)*2.-1.; on+=c*min(vit*.16,.75)*(.25+.75*pp); ec2=mix(texture(uBruit,q0*.045).g,texture(uBruit,q1*.045).g,k); }
+        // pente de la nappe, puis rides fines des pas et des gouttes
+        float ax=1./1024.; vec4 gx=eauEn(ue+vec2(ax,0.))-eauEn(ue-vec2(ax,0.)), gz=eauEn(ue+vec2(0.,ax))-eauEn(ue-vec2(0.,ax)); vec2 gr=vec2(gx.x+gx.y,gz.x+gz.y)/3.; float gl=length(gr); if(!hors) on-=gr*min(1.,.9/(gl+.001))*smoothstep(.0,.25,dep);
+        vec2 ur=(p-uRidesO.xy)/uRidesO.z+.5; vec2 rb=abs(ur-.5); float ri=0.; if(max(rb.x,rb.y)<.49&&gel<.5){ float o=1./256.; vec2 rg=vec2(texture(uRides,ur+vec2(o,0.)).r-texture(uRides,ur-vec2(o,0.)).r,texture(uRides,ur+vec2(0.,o)).r-texture(uRides,ur-vec2(0.,o)).r); ri=texture(uRides,ur).r; on-=clamp(rg*3.2,-1.4,1.4); }
         float sil=0.; vec2 sg=vec2(0.);
-        if(d<420.) for(int i=0;i<12;i++){ vec4 w=uSillage[i]; if(w.w<=0.) continue; vec2 e=p-w.xy; float r=length(e), R=w.z; float k=exp(-pow((r-R)/(1.6+R*.10),2.))*w.w; sil+=k; sg+=e/(r+.1)*k*sin((r-R)*1.4); }
-        on+=sg*.55; vec3 n=normalize(vec3(on.x,1.,on.y));
+        if(d<420.&&mer>.5) for(int i=0;i<12;i++){ vec4 w=uSillage[i]; if(w.w<=0.) continue; vec2 q=p-w.xy; float r=length(q), R=w.z; float k=exp(-pow((r-R)/(1.6+R*.10),2.))*w.w; sil+=k; sg+=q/(r+.1)*k*sin((r-R)*1.4); }
+        on+=sg*.55; on=mix(on,(w2.xy*.10+w3.xy*.12),gel); vec3 n=normalize(vec3(on.x,1.,on.y));
         float nv=max(dot(n,V),.02), fr=.022+.978*pow(1.-nv,5.);
         vec2 uv=vR.xy/vR.w+n.xz*vec2(.55,1.0)*(.10+.90*min(1.,16./d+.08))*.36;
-        vec3 ref=texture(uReflet,clamp(uv,.002,.998)).rgb;
-        float h=(abs(p.x)>MONDE*.49||abs(p.y)>MONDE*.49)?-14.:texture(uMap,p/MONDE+.5).r;
-        float haut=smoothstep(-9.,-.5,h), so=soleilVu(vec3(p.x,.3,p.y),vec3(0.,1.,0.));
-        vec3 fond=mix(vec3(.010,.075,.130),vec3(.075,.330,.330),haut*haut);
-        vec3 la=lueurs(vec3(p.x,.4,p.y),vec3(0.,1.,0.)), am=ambiance(vec3(0.,1.,0.));
+        vec3 ref=texture(uReflet,clamp(uv,.002,.998)).rgb, rv=reflect(-V,n); rv.y=abs(rv.y); float loin=smoothstep(.8,3.5,abs(L-uPlan)); if(loin>.01) ref=mix(ref,ciel(rv),loin);
+        float haut=smoothstep(-9.,-.5,-dep), so=soleilVu(vec3(p.x,vP.y+.3,p.y),vec3(0.,1.,0.));
+        vec3 fond=mix(vec3(.010,.075,.130),mix(vec3(.050,.170,.150),vec3(.075,.330,.330),mer),haut*haut);
+        vec3 la=lueurs(vec3(p.x,vP.y+.4,p.y),vec3(0.,1.,0.)), am=ambiance(vec3(0.,1.,0.));
         // lumière qui traverse la crête des vagues, face au soleil
-        float sss=pow(max(dot(-V,normalize(vec3(uSoleil.x,.05,uSoleil.z))),0.),3.)*smoothstep(.35,1.1,ho.x)*(.4+.6*max(0.,on.x*uSoleil.x+on.y*uSoleil.z+.5));
+        float sss=pow(max(dot(-V,normalize(vec3(uSoleil.x,.05,uSoleil.z))),0.),3.)*(smoothstep(.35,1.1,ho.x)+smoothstep(.12,.7,gl)*.8)*(.4+.6*max(0.,on.x*uSoleil.x+on.y*uSoleil.z+.5));
         vec3 corps=fond*(am*1.5+jourSoleil()*so*.30)+la*.10+vec3(.05,.34,.30)*jourSoleil()*sss*so*.42*pr;
-        vec3 col=mix(corps,ref,clamp(fr*1.12+.07,0.,1.));
+        // transparence : on voit le fond, de moins en moins avec l'épaisseur traversée
+        float ep=dep/max(.25,nv), op=1.-exp(-ep*mix(.55,.34,mer)); F_TOTAL
+        float fk=clamp(fr*1.12+.07*op,0.,1.); vec3 col=corps*op*(1.-fk)+ref*fk; float al=1.-(1.-op)*(1.-fk);
         vec3 H=normalize(V+uSoleil); float nh=max(dot(n,H),0.), sp=pow(nh,420.)*5.+pow(nh,70.)*.16;
         col+=jourSoleil()*sp*so*2.4;
         for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-vP; float k=length(l); col+=uLumC[i]*pow(max(dot(n,normalize(V+l/k)),0.),90.)*max(1.-k/(uLum[i].w*2.5),0.)*.9; }
-        // écume : rivages, crêtes, sillage
+        // écume : rivages, crêtes, courant, chutes
         float ec=texture(uBruit,mat2(.9,.436,-.436,.9)*p*.021+on*.02+t*.002).g, e2=texture(uBruit,mat2(.8,.6,-.6,.8)*p*.037-t*.003).r, e3=texture(uBruit,mat2(.6,-.8,.8,.6)*p*.091+on*.02).r, den=e2*.6+e3*.4;
-        float riv=smoothstep(-1.5,-.1,h+sin(t*.8+p.x*.05+e2*7.)*.9), cr=smoothstep(.98,1.42,ho.x+(w1.x+w2.y)*.22+(n0.x)*.5)*uOrage*.75*exp(-d*.010);
-        float mou=riv*smoothstep(.40,.72,den*.95+ec*.08)*.60*mix(.35,1.,pr)+cr*smoothstep(.46,.66,den)*.5+sil*smoothstep(.25,.7,den+ec*.25)*.8;
-        col=mix(col,vec3(.80,.86,.88)*(am*1.2+jourSoleil()*so*.32+la*.5),clamp(mou,0.,.92));
-        if(uOrage>.05&&d<170.){ vec2 c=p*.55; vec2 ic=floor(c); vec2 fc=fract(c)-.5; float r=fract(sin(dot(ic,vec2(12.98,78.23)))*43758.5); float k=fract(t*1.4+r*7.); float a=abs(length(fc-(r-.5)*.4)-k*.34); col+=smoothstep(.05,.0,a)*(1.-k)*uOrage*(1.-d/170.)*(am*.9)*step(.45,r); }
-                gl_FragColor=vec4(brume(col,vP),1.);
-      }` }));
-  m.name = 'mer'; m.renderOrder = .5; m.layers.set(1); m.frustumCulled = false; scene.add(m); return m;
+        float riv=mer*smoothstep(-1.5,-.1,h+sin(t*.8+p.x*.05+e2*7.)*.9), cr=smoothstep(.98,1.42,ho.x+(w1.x+w2.y)*.22+(n0.x)*.5)*uOrage*.75*exp(-d*.010);
+        float cou=max(tr.a,smoothstep(1.4,5.,vit)*.75+smoothstep(.55,1.6,gl)*.8)*smoothstep(.004,.12,dep), bo=(1.-mer)*smoothstep(.10,.02,dep)*smoothstep(.01,.03,dep)*.35;
+        float mou=riv*smoothstep(.40,.72,den*.95+ec*.08)*.60*mix(.35,1.,pr)+cr*smoothstep(.46,.66,den)*.5+sil*smoothstep(.25,.7,den+ec*.25)*.8+smoothstep(1.06-cou*.44,1.24-cou*.34,den*.62+(1.-abs(max(ec2,ec*.8)*2.-1.))*.52)*min(1.,cou*1.3)*.85+bo*den+smoothstep(.10,.5,abs(ri))*.35;
+        mou=clamp(mou,0.,.94)*(1.-gel); col=mix(col,vec3(.80,.86,.88)*(am*1.2+jourSoleil()*so*.32+la*.5),mou); al=mix(al,1.,mou);
+        if(gel>.01){ float cr1=texture(uBruit,p*.11).g, cr2=1.-smoothstep(.0,.05,abs(texture(uBruit,p*.043+cr1*.02).r-.5)); vec3 gc=mix(vec3(.10,.36,.52),vec3(.66,.86,.95),smoothstep(.15,.7,cr1)*.6+cr2*.4)*(am*1.25+jourSoleil()*so*.28+la*.4); gc=mix(gc,ref,clamp(fr*.8+.10,0.,.8))+jourSoleil()*pow(nh,160.)*so*2.; col=mix(col,gc*.9,gel); al=mix(al,.90,gel); }
+        if(uOrage>.05&&d<170.&&gel<.5){ vec2 c=p*.55; vec2 ic=floor(c); vec2 fc=fract(c)-.5; float r=fract(sin(dot(ic,vec2(12.98,78.23)))*43758.5); float k=fract(t*1.4+r*7.); float a=abs(length(fc-(r-.5)*.4)-k*.34); col+=smoothstep(.05,.0,a)*(1.-k)*uOrage*(1.-d/170.)*(am*.9)*step(.45,r); }
+        float bord=hors?1.:mix(smoothstep(.004,.07,dep),1.,step(h,-.5)); col*=bord; al*=bord;
+        gl_FragColor=vec4(al>.001?brume(col/al,vP)*al:vec3(0.),al);
+      }`.replace('F_TOTAL', '') }));
+  m.name = 'mer'; m.renderOrder = -5; m.layers.set(1); m.frustumCulled = false; scene.add(m); return m;
 }
 
 // ---------- pluie, pétales, lucioles : un nuage de points qui suit la caméra ----------

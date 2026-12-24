@@ -164,3 +164,5 @@ body.parle #mains,body.parle #outils,body.parle #gauche{opacity:0}body.parle #ma
 #bac textarea{width:100%;margin-top:7px;padding:8px 10px;border-radius:10px;border:0;background:rgba(243,236,220,.1);color:inherit;font:500 13px/1.35 inherit;font-family:inherit;resize:none;-webkit-user-select:text;user-select:text}
 body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.bac #but{display:none!important}body.bac #jauges{width:104px}
 @media (max-width:860px){#bac .nom{width:150px}#bac .barre>.note{padding:0 10px}}
+
+#credits{font-size:12px;opacity:.62;margin:.6em 0 0;line-height:1.4}

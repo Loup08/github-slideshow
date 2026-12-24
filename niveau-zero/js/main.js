@@ -7,11 +7,14 @@ import { Rendu } from './rendu.js';
 import MONDE from './monde.js';
 import { faireCiel, faireMer, faireAir, faireLave } from './ciel.js';
 import * as T from './terrain.js';
+import * as Ea from './eau.js';
 import * as D from './decor.js';
 import * as P from './troupe.js';
 import * as X from './effets.js';
 import * as G from './jeu.js';
 import * as S from './sorts.js';
+import * as N from './nature.js';
+import { chargerFaune, majFaune } from './faune.js';
 import { POUVOIRS, ICONES, FAMILLES } from './pouvoirs.js';
 import { Son } from './son.js';
 import { TEST } from './mode.js';
@@ -47,7 +50,7 @@ const lever = e => { const d = doigts.get(e.pointerId); if (!d) return; doigts.d
 addEventListener('pointerup', lever); addEventListener('pointercancel', lever); addEventListener('contextmenu', e => e.preventDefault()); for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => { if (!e.target.closest?.('#livre,.feuille,#carte,#bac')) e.preventDefault(); }, { passive: false });
 function presser(b, bas, bref) { if (b.id === 'b-att') att = bas; else if (b.id === 'b-saut') { if (bas) J.veutSaut = !J.vol; J.haut = bas; } else if (b.id === 'b-elan') { if (bas) elan(); } else if (b.id === 'b-vol') { if (bas) voler(); } else if (b.dataset.i !== undefined) { if (bas) { const i = +b.dataset.i; if (cases[i] < 0) return; tient = i; caster(tient, true); } else { if (tient === +b.dataset.i) tient = -1; if (bref && cases[b.dataset.i] < 0 && POUVOIRS.some(p => ouvert(p.i) && !cases.includes(p.i))) ouvrirLivre(); } } }
 function elan() { if (J.dashT > 0 || J.ko > 0) return; J.dashT = .75; J.dash = .2; J.inv = Math.max(J.inv, .32); jouer(G.corpsMage, mouvement(J.vol ? 'vol' : 'elan')); son.joue('elan', 1); }
-function voler() { if (J.niv < 12) return; J.vol = !J.vol; if (J.vol) { J.v.y = 9; J.sol = false; J.p.y += .3; son.joue('saut', 1); } $('b-vol').classList.toggle('actif', J.vol); }
+function voler() { if (J.niv < 12) return; J.vol = !J.vol; if (J.vol) { J.v.y = 9; J.sol = false; J.p.y += .3; son.joue('envol', 1); jouer(G.corpsMage, mouvement('envol')); } $('b-vol').classList.toggle('actif', J.vol); }
 addEventListener('keydown', e => { if (e.repeat || e.target.closest?.('input,textarea')) return; if (mode === 'parle') { if (['Space', 'Enter', 'KeyR', 'KeyE'].includes(e.code)) { e.preventDefault(); Jn.valider(); } return; } if (mode === 'carte') { if (e.code === 'Escape' || e.code === 'KeyM') Jn.fermerCarte(); return; } if (mode === 'livre' || mode === 'pause') { if (e.code === 'Escape' || e.code === 'KeyG') mode === 'livre' ? fermerLivre() : reprendre(); return; } if (mode !== 'jeu') return; touches.add(e.code); const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n) { tient = n[1] - 1; caster(tient, true); } if (e.code === 'Space') { e.preventDefault(); J.veutSaut = !J.vol; J.haut = true; } if (e.code.startsWith('Shift')) elan(); if (e.code === 'KeyF') voler(); if (e.code === 'KeyG') ouvrirLivre(); if (e.code === 'KeyM') Jn.ouvrirCarte(); if (e.code === 'KeyR') Jn.agir(); if (e.code === 'Escape') pause(); if (e.code === 'KeyE') att = true; });
 addEventListener('keyup', e => { touches.delete(e.code); const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (n && tient === n[1] - 1) tient = -1; if (e.code === 'Space') J.haut = false; if (e.code === 'KeyE') att = false; });
 addEventListener('wheel', e => { J.cam.d = serre(J.cam.d * (1 + Math.sign(e.deltaY) * .1), 3.5, 16); }, { passive: true }); addEventListener('blur', relacher);
@@ -76,10 +79,10 @@ ev.degats = (e, d, crit, el) => { if (nC > 3 || corps.classList.contains('nu')) 
 ev.coup = f => { $('sang').animate([{ opacity: Math.min(.9, .35 + f * 3) }, { opacity: 0 }], 500); son.joue('mal', 1); };
 ev.phase = (e, n) => dire(n === 2 ? `${e.nom.split(',')[0]} se réveille vraiment` : `${e.nom.split(',')[0]} ne retient plus rien`, 3);
 ev.mort = () => { annonce('K.-O.', 'Tu te réveilles au village', true); son.joue('mort', 1); if (J.tenu) { J.tenu.libre = true; J.tenu.choc = null; J.tenu = null; } };
-ev.boss = (e, fini) => { if (fini) { annonce(e.nom, 'est vaincu', true); $('chef').hidden = true; son.joue('rang', 1); return; } if (e.attente) { annonce(e.nom, 'arrive', true); son.joue('boss', 1); return; } $('chef').hidden = false; $('chef').children[0].textContent = e.nom; };
+ev.boss = (e, fini) => { if (fini) { annonce(e.nom, 'est vaincu', true); $('chef').hidden = true; son.joue('rang', 1); son.victoire(); return; } if (e.attente) { annonce(e.nom, 'arrive', true); son.joue('boss', 1); return; } $('chef').hidden = false; $('chef').children[0].textContent = e.nom; };
 ev.faille = f => { son.joue('faille', 1, f.x, f.z); };
 let bul = null; ev.dire = (g, t) => { if (!g) return dire(t); $('bulle').textContent = t; bul = { g, t: 3.6 }; };
-ev.son = (n, k, x, z, el) => { let v = 1; if (x !== undefined) v = 1 / (1 + Math.hypot(x - J.p.x, z - J.p.z) / 28); son.joue(n, k, v, el); };
+ev.son = (n, k, x, z, el) => { let v = 1, pan = 0, loin = 0; if (x !== undefined) { const dx = x - J.p.x, dz = z - J.p.z, d = Math.hypot(dx, dz); v = 1 / (1 + Math.max(0, d - 4) / (n === 'boum' || n === 'cri' || n === 'tonnerre' ? 60 : 26)); loin = serre((d - 12) / 170, 0, .95); if (d > 1.5) pan = (-Math.cos(J.cam.l) * dx + Math.sin(J.cam.l) * dz) / d * .8 * serre(d / 9, 0, 1); } son.joue(n, k, v, el, pan, loin); };
 ev.fin = () => { setTimeout(() => { if (mode !== 'jeu') return; relacher(); document.exitPointerLock?.(); mode = 'fin'; J.joue = false; $('bilan').textContent = `Niveau ${G.affiche()}. ${J.tues} créatures renvoyées d'où elles venaient, ${J.casse} arbres et maisons pulvérisés, ${J.morts} K.-O. Le monde est à toi.`; $('fin').hidden = false; corps.classList.remove('joue'); }, 4200); };
 $('continuer').onclick = () => { $('fin').hidden = true; mode = 'jeu'; J.joue = true; corps.classList.add('joue'); };
 
@@ -117,7 +120,9 @@ let conseils = 0, tC = 0; const CONSEILS = () => tactile ? [[1.5, 'Pouce gauche 
 // ---------- boucle ----------
 function depart() { J.p.set(-60, 0, 114); J.p.y = T.hauteur(-60, 114) + .1; J.v.set(0, 0, 0); J.cap = J.cam.l = Math.PI * .98; J.cam.t = .13; J.cam.r = undefined; J.cam.p.copy(J.p); }
 let derniere = 0, lissee = 16.7, tv = 0, tO = 0;
+let dtI = 0; const VENT = { x: .6, z: .35 };
 function simuler(dt0) {
+  dtI = dt0; Ea.majEau(Math.min(dt0, .07), cam.position.x, cam.position.z, VENT); N.majNature(Math.min(dt0, .07), cam); majFaune(Math.min(dt0, .07));
   let reste = Math.min(dt0, .1); while (reste > 1e-5) { const dt = Math.min(reste, 1 / 45); reste -= dt; U.uTemps.value += dt; climat.maj(dt); U.uEclair.value *= Math.exp(-dt * 7);
     if (J.joue) { lireClavier(); J.monte = J.vol ? (J.haut ? 1 : touches.has('ControlLeft') || touches.has('KeyC') ? -1 : 0) : 0; if (J.monteAuto > 0) { J.monteAuto -= dt; J.vol = true; if (J.p.y < 60) J.monte = 1; } J.regT = (J.regT || 0) + dt; if (J.regT > .5 && Math.abs(J.mx) > .15) J.cam.l -= J.mx * dt * .9; tAtt -= dt; for (const [k, t] of attente) if (t > 0) attente.set(k, t - dt * (J.buff.cd ? 30 : 1)); if (att) attaquer(); if (tient >= 0) { const k = cases[tient]; if (k >= 0 && POUVOIRS[k].cd < 2 && !(attente.get(k) > 0) && !(POUVOIRS[k].f === 'soulever')) caster(tient, false); }
       G.majMage(dt); G.majFailles(dt); Qe.maj(dt); if ((tC += dt) > (CONSEILS()[conseils]?.[0] ?? 1e9)) { if (J.niv < 3 && mode === 'jeu') dire(CONSEILS()[conseils][1], 5); conseils++; } } else { G.corpsMage.t += dt; }
@@ -125,7 +130,7 @@ function simuler(dt0) {
   T.majMatiere(niveau > 2 ? 150000 : 260000); T.majCartes(); T.majTuiles(cam.position, niveau > 2 ? 3 : 4.5); if (T.etatRelief.neuf && ++tO > 5) { tO = 0; T.etatRelief.neuf = false; rendu.neuf = true; }
   if (J.joue) { G.majCamera(cam, dt0); } else if (mode === 'titre') { tv += dt0; const a = .35 + Math.sin(tv * .07) * .28; cam.position.set(J.p.x + Math.sin(a) * 5.4, J.p.y + 1.7, J.p.z + Math.cos(a) * 5.4); const h = T.hauteur(cam.position.x, cam.position.z) + .5; if (cam.position.y < h) cam.position.y = h; cam.lookAt(J.p.x - 1.9 * Math.cos(a), J.p.y + 2.0, J.p.z + 1.9 * Math.sin(a)); J.cam.r = 9; if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } }
   cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); G.dessinerEtres(cam, dt0); air.maj(); if (J.joue) interfaceMaj(dt0);
-  J.gris = Math.max(0, (J.gris || 0) - dt0); J.eclat = Math.max(0, (J.eclat || 0) - dt0 * 1.2); const boss = F.actuel ? 1 : 0, n = G.ennemis.length; son.maj({ vitesse: serre(J.v.length() / 40, 0, 1), pluie: U.uOrage.value, feu: 0, eau: serre(1 - J.p.y / 10, 0, 1) * .5, proche: 0, allumes: boss ? 9 : n > 2 ? 5 + J.niv / 34 : J.auVillage ? 1 : 2 });
+  J.gris = Math.max(0, (J.gris || 0) - dt0); J.eclat = Math.max(0, (J.eclat || 0) - dt0 * 1.2); const boss = F.actuel ? 1 : 0, n = G.ennemis.length; son.maj(N.oreille(dt0, boss), dt0);
 }
 const fuite = new THREE.Vector2(.5, .5); let gr = 0;
 function dessiner() { gr = mel(gr, J.gris > 0 ? .75 : 0, .12); rendu.image(scene, cam, { t: U.uTemps.value % 10, vitesse: J.joue ? serre((J.v.length() - 14) / 30, 0, 1) + (J.dash > 0 ? .4 : 0) : 0, choc: J.choc * .6, fuite, gris: gr, expo: 1.06 + (J.eclat || 0) * 1.6 }); }
@@ -136,7 +141,7 @@ function chauffer() { // tout compiler avant de jouer
   rendu.taille(64, 64, 1); rendu.neuf = true; rendu.image(scene, cam, {}); for (const [m, f, k, v, n] of l) { m.frustumCulled = f; m.layers.mask = k; m.visible = v; if (m.isInstancedMesh) m.count = n; } c(); rendu.neuf = true; appliquer(); }
 const avance = v => { $('barre').style.transform = `scaleX(${v})`; }; const souffle = () => new Promise(r => setTimeout(r));
 async function construire() {
-  taille(); corps.classList.remove('charge'); await souffle(); rendu = new Rendu($('vue'), { capture: essai, msaa: essai && !Q.has('msaa') ? 0 : 4 }); await preparerMatieres(); avance(.2); rendu.ciel = faireCiel(scene, 2048); faireMer(scene); air = faireAir(scene); await souffle(); await T.charger(scene, souffle); faireLave(scene, MONDE.laves); avance(.5); await D.poser(scene, souffle); avance(.7); await P.chargerTroupes(scene, souffle); await X.chargerEffets(scene); avance(.85); await souffle();
+  taille(); corps.classList.remove('charge'); await souffle(); rendu = new Rendu($('vue'), { capture: essai, msaa: essai && !Q.has('msaa') ? 0 : 4 }); await preparerMatieres(); avance(.2); rendu.ciel = faireCiel(scene, 2048); faireMer(scene); air = faireAir(scene); await souffle(); await T.charger(scene, souffle); Ea.preparerEau(); chargerFaune(scene); rendu.vif = (r, c) => Ea.versCarte(r, c.position, dtI); faireLave(scene, MONDE.laves); avance(.5); await D.poser(scene, souffle); avance(.7); await P.chargerTroupes(scene, souffle); await X.chargerEffets(scene); avance(.85); await souffle();
   G.peupler(); for (const k of ['image', 'monstres', 'ciel', 'sens']) regler(k); climat.maj(9); depart(); J.montre = true; Qe.installer(); const d = TEST ? null : await coffre.lire(essai ? 50 : 6000); pretASauver = true; if (d && (d.niv > 0 || d.xp > 0)) { Qe.charger(d.quetes); J.morts = d.morts || 0; J.niv = d.niv; J.xp = d.xp; J.tues = d.tues || 0; J.casse = d.casse || 0; F.boss = d.boss || 0; neufs = new Set(d.neufs || []); d.cases.forEach((k, i) => { cases[i] = k < 200 ? k : -1; fixe[i] = d.fixe?.[i]; }); $('niv').children[1].textContent = G.affiche(); $('rang').textContent = G.rang(J.niv); $('b-vol').hidden = J.niv < 12; $('neuf').hidden = false; J.mana = G.manaMax(); } else { cases[0] = 0; } J.joue = true; peindreCases(); J.joue = false; pastille();
   simuler(.016); for (let i = 0; i < 60 && T.majTuiles(cam.position, 40); i++) await souffle(); chauffer(); simuler(.016); dessiner(); avance(1);
 }
@@ -148,5 +153,5 @@ coffre.surEtat = e => { $('s-etat').textContent = { compte: 'Partie gardée dans
 coffre.surPlusRecente = v => { const b = document.createElement('button'); b.className = 'reste'; b.innerHTML = `<span><b>Partie plus récente trouvée</b><small>Niveau ${G.affiche(v.niv)}, sur ton compte. Touche pour la reprendre.</small></span>`; let pris = false; b.onclick = () => { pris = true; b.remove(); garde.ecrire('partie', v); location.reload(); }; $('recus').append(b); setTimeout(() => { if (!pris) { b.remove(); coffre.accepter(); } }, 40000); };
 construire().then(() => { $('jouer').disabled = false; $('jouer').firstChild.textContent = J.niv ? `Reprendre au niveau ${G.affiche()}` : 'Commencer'; $('jouer').onclick = () => commencer(false); surDe($('neuf'), () => commencer(true));
   if (TEST) import('./bac.js').then(b => b.brancher({ J, F, G, S, POUVOIRS, cases, attente, libre, peindreCases, caster, annonce, dire, voyage, toutDebloquer, rond, ico, climat, relacher, mode: () => mode, ouvrirLivre, fixe, hauteur: T.hauteur, lieux: Qe.M.pnj.map(p => p.v).filter((v, i, a) => a.indexOf(v) === i), surChoix }));
-  if (essai) window.B = { Qe, Jn, coffre, voyage, libre, THREE, chargerBoss: P.chargerBoss, TROUPES: P.TROUPES, ATTAQUES, J, F, G, S, T, D, X, P, U, cam, scene, rendu, climat, son, cases, fixe, deck, attente, POUVOIRS, simuler, dessiner, commencer, caster, attaquer, recommencer, toutDebloquer, peindreCases, ouvrirLivre, fermerLivre, pause, reprendre, touches, appliquer, voler, elan, n: v => { niveau = v; appliquer(); } }; else requestAnimationFrame(boucle);
+  if (essai) window.B = { Ea, N, Qe, Jn, coffre, voyage, libre, THREE, chargerBoss: P.chargerBoss, TROUPES: P.TROUPES, ATTAQUES, J, F, G, S, T, D, X, P, U, cam, scene, rendu, climat, son, cases, fixe, deck, attente, POUVOIRS, simuler, dessiner, commencer, caster, attaquer, recommencer, toutDebloquer, peindreCases, ouvrirLivre, fermerLivre, pause, reprendre, touches, appliquer, voler, elan, n: v => { niveau = v; appliquer(); } }; else requestAnimationFrame(boucle);
 }).catch(e => { console.error(e); const p = $('panne'); p.hidden = false; p.textContent = 'Le jeu n’a pas pu démarrer : il lui faut un navigateur récent avec WebGL 2.'; });

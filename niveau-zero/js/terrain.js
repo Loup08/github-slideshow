@@ -9,6 +9,7 @@ export const D = new Uint8Array(N2 * NY), haut = new Float32Array(N2).fill(-14);
 const AX = NX / 2, AY = NY / 2, alt = new Uint8Array(AX * AX * AY); // nature des parois ouvertes, une case pour 2 cellules
 export const BRUT = 1, BRULE = 2, GLACE = 3, CRISTAL = 4, OR = 5;
 let etat, mapTex, etatTex, mapSale = true;
+export const liquide = { P: null, eveil: null, raz: null }; // l'eau posée dessus (eau.js) : elle suit le sol qui change
 const vers = v => (v - X0) / VX, versY = v => (v - Y0) / VX;
 
 // ---------- lecture ----------
@@ -83,7 +84,7 @@ const matRoche = corps => matiere({
         roche=mix(roche,roche*vec3(.20,.18,.19),ba.z); roche=mix(roche,roche*vec3(.80,.94,1.12),ba.x); roche=mix(roche,roche*vec3(.78,.72,1.10),bb2.x*.8); roche=mix(roche,mix(roche*vec3(.75,.80,.68),vec3(.05,.085,.025)*(.4+moy.r*1.3),smoothstep(.35,.6,moy.g+N.y*.35)*.75),bb2.y); roche=mix(roche,(roche*.5+.18)*vec3(1.05,1.0,.90),bb2.z*.7); }
       vec3 terre=mix(vec3(.20),mix(vec3(dot(c,vec3(.33))),c,.5),.62)*vec3(.86,.60,.41); roche=mix(roche,mix(terre,roche*1.15,smoothstep(.42,.58,moy.g*.5+big.g*.5)),vM.x*(1.-vM.y));
       // sol vivant
-      vec2 us=vP.xz/MONDE+.5; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.3)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
+      vec2 us0=vP.xz/MONDE+.5, us=us0; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.3)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
       vec3 alb=roche; float mouil=0.;
       if(v>.01){ vec2 q=vQ.xz; vec3 g1=vec3(.36,.44,.20), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85);
         if(dist<190.&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
@@ -97,12 +98,18 @@ const matRoche = corps => matiere({
       vec3 em=vec3(0.); if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTemps*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
       float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
       alb*=mix(1.,.16+.25*moy.r,vM.y);
+      // traces du monde vivant : cendre et braises, givre, terre mouillée, fond sous l'eau
+      vec4 tr=vec4(0.); float sousL=-99.; if(dist<520.){ vec2 ue=us0+.5/1024.; tr=texture(uTrace,ue); vec4 ee=texture(uEau,ue); sousL=ee.x+ee.y; } float bord=(moy.r-.5)*.55+(moy.g-.5)*.25;
+      float bru=smoothstep(.18,.50,tr.r+bord*step(.02,tr.r))*smoothstep(.2,.6,N.y), gi=smoothstep(.22,.55,tr.g+bord*step(.02,tr.g)), mo2=smoothstep(.12,.55,tr.b+bord*.5*step(.02,tr.b))*(1.-gi);
+      if(bru>.01){ float ce=texture(uBruit,vQ.xz*.19).r; alb=mix(alb,mix(vec3(.018,.016,.015),vec3(.10,.095,.09),smoothstep(.52,.75,ce)),bru*.93); float vf=smoothstep(.80,.97,tr.r), ve=1.-smoothstep(.0,.075,abs(texture(uBruit,vQ.xz*.07+.3).r-.5)); em+=(vec3(3.2,.80,.10)*ve+vec3(1.6,.32,.03)*smoothstep(.55,.75,ce))*vf*(.6+.4*sin(uTemps*7.+vQ.x*1.7+vQ.z*2.1))*bru; }
       for(int i=0;i<6;i++){ float t=uTemps-uImpT[i]; if(t>9.) continue; float e=distance(vP,uImpact[i].xyz)/uImpact[i].w; float k=(1.-smoothstep(.75,1.25,e))*exp(-t*.45); if(k>.004) em+=uImpC[i]*k*(.25+2.2*pow(clamp(1.-a+.15*moy.r,0.,1.),2.)+1.4*fis)*(.7+.3*sin(uTemps*3.+vQ.x*2.+vQ.z)); }
       float gl=max(vM.z,uNeige*smoothstep(.35,.75,N.y+(moy.r-.5)*.3)*.0), poli=gl;
       if(vM.z>.01){ float cr=texture(uBruit,vQ.xz*.11+vQ.y*.08).g; vec3 gc=mix(vec3(.10,.34,.52),vec3(.62,.86,.96),smoothstep(.1,.6,cr)*.7+.3*N.y); alb=mix(alb,gc,vM.z); em+=vec3(.05,.20,.30)*vM.z*(1.-cr)*(ambiance(N)); }
       if(vM.w>.01){ float cr=texture(uBruit,vQ.xy*.17+vQ.z*.13).g; alb=mix(alb,mix(vec3(.10,.03,.24),vec3(.55,.30,.95),cr),vM.w); em+=vec3(.42,.12,1.25)*vM.w*(.12+pow(1.-max(dot(N,V),0.),3.)*.9+smoothstep(.55,.8,cr)*.5); poli=max(poli,vM.w); }
       float nei=max(uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4),smoothstep(.25,.7,ba.x+(moy.r-.5)*.5)*smoothstep(.34,.66,N.y+(moy.g-.5)*.45)*(1.-vM.z)*(1.-vM.w)*smoothstep(1.,4.,vP.y)); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
-      float eau=1.-smoothstep(.15,1.1,vP.y+moy.r*.8), hum=max(max(eau,uOrage*.55*(1.-v*.6)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.82,uOrage);
+      if(gi>.01){ float cg=texture(uBruit,vQ.xz*.16).g; vec3 vg=mix(vec3(.22,.46,.62),vec3(.74,.86,.95),smoothstep(.1,.6,cg)*.6+.4*moy.r); alb=mix(alb,vg,gi*.88); poli=max(poli,gi*.8); }
+      float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uOrage*.55*(1.-v*.6)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.82,uOrage);
+      float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTemps*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*2.6*smoothstep(.03,.4,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
       ao*=mix(1.,a,.35+.5*pres);
       float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., mi=max(dot(m,normalize(V+uSoleil)),0.), fr=pow(1.-max(dot(m,V),0.),4.);
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
@@ -145,7 +152,7 @@ const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, N
 // avant d'abîmer un cube de 32 cellules, on en garde copie : l'île se répare sans tout garder en double
 const copies = new Map;
 function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0, m); for (let j = a(y0, NCY - 1); j <= a(y1, NCY - 1); j++) for (let k = a(z0, NCX - 1); k <= a(z1, NCX - 1); k++) for (let i = a(x0, NCX - 1); i <= a(x1, NCX - 1); i++) { const c = (j * NCX + k) * NCX + i; if (copies.has(c)) continue; const S = new Uint8Array(C * C * C); let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { const q = y * N2 + z * NX + i * C; S.set(D.subarray(q, q + C), o); o += C; } copies.set(c, S); } }
-function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -18; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } haut[z * NX + x] = h; } mapSale = true; }
+function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -18; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } const Q = z * NX + x, L = liquide.P; if (L && h > haut[Q]) L[Q] = Math.max(0, L[Q] - (h - haut[Q])); haut[Q] = h; } liquide.eveil?.(x0, z0, x1, z1); mapSale = true; }
 
 // ---------- modifier la matière ----------
 const file = []; export const evts = { creuse: null, chute: null }; let guet = null;
@@ -234,6 +241,7 @@ let biome; const RG = ['givre', 'canyon', 'volcan', 'cristal', 'foret', 'lagune'
 export function region(x, z) { const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
 export function refaire() { // la carte redevient neuve
   for (const [c, S] of copies) { const i = c % NCX, k = (c / NCX | 0) % NCX, j = c / (NCX * NCX) | 0; let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i * C); o += C; } } const l = [...copies.keys()]; copies.clear();
-  alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); etatTex.needsUpdate = true; for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } }
+  alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); etatTex.needsUpdate = true; apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }
+let apres = null;
 export function echantillon() { const S = new Uint8Array(512); for (const i of [219, 220, 227, 228, 283, 284, 291, 292]) S[i] = 255; const c = new Corps(S, 8, 8, 8, 200, 90, 200, 8); c.libre = false; return () => c.finir(); }
 export const triTuiles = () => tuiles;

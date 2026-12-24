@@ -82,9 +82,9 @@ export class Rendu {
   }
   reflet(scene, cam) { // caméra jumelle sous l'eau, plan de coupe oblique au ras de la surface
     const c = this.camR; cam.updateMatrixWorld(); const p = this.v3.setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements;
-    c.position.set(p.x, -p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], -(p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
+    const y0 = REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     REFLET.uMatR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -.25, 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
+    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 - .25, 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
     q.x = (Math.sign(pl.normal.x) + k[8]) / k[0]; q.y = (Math.sign(pl.normal.y) + k[9]) / k[5]; q.z = -1; q.w = (1 + k[10]) / k[14];
     const v = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); v.multiplyScalar(2 / v.dot(q)); k[2] = v.x; k[6] = v.y; k[10] = v.z + 1; k[14] = v.w;
     c.projectionMatrixInverse.copy(P).invert();
@@ -92,7 +92,7 @@ export class Rendu {
   }
   image(scene, cam, fx) {
     const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
-    this.ciel?.(r); this.ombres(scene, cam);
+    this.ciel?.(r); this.vif?.(r, cam); this.ombres(scene, cam);
     if (this.n & 1 && this.eau !== false) this.reflet(scene, cam);
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, cam);
     const A = this.mAir.uniforms; A.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); A.oeil.value.copy(cam.position); A.px.value.set(1 / this.W, 1 / this.H); A.foc.value = 1 / Math.tan(cam.fov * Math.PI / 360);

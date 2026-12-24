@@ -93,7 +93,7 @@ export const U = {
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
   uImpact: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 1)) }, uImpT: { value: new Float32Array(6).fill(-99) }, uImpC: { value: Array.from({ length: 6 }, () => new THREE.Vector3) },
   uOmbA: { value: null }, uOmbB: { value: null }, uMatA: { value: new THREE.Matrix4 }, uMatB: { value: new THREE.Matrix4 }, uPixA: { value: new THREE.Vector2(1, 1) }, uPixB: { value: new THREE.Vector2(1, 1) },
-  uMatC: { value: null }, uMatN: { value: null },
+  uMatC: { value: null }, uMatN: { value: null }, uEau: { value: null }, uTrace: { value: null }, uRides: { value: null }, uRidesO: { value: new THREE.Vector3(0, 0, 48) },
 };
 // Climat courant, en fondu vers le climat voulu.
 export const climat = { but: 'jour', v: null, orage: 0, region: 'valbrume', regler(nom, orage = 0) { this.but = nom; this.orage = orage; },
@@ -114,7 +114,7 @@ export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.u
 
 export const GLSL = /* glsl */`
 uniform float uTemps,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
-uniform sampler2D uBruit,uEtat,uBiome; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
+uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uImpact[6]; uniform float uImpT[6]; uniform vec3 uImpC[6];
 #define MONDE ${TAILLE.toFixed(1)}
@@ -156,7 +156,10 @@ void biomes(vec2 p,out vec3 a,out vec3 b){ vec2 u=clamp(p/MONDE+.5,.004,.996); u
 float soleilLoin(vec3 p){ vec2 u=p.xz/MONDE+.5; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 1.; return smoothstep(-5.,.5,p.y-texture(uMap,u).g); }
 #ifdef EN_FRAG
 // Part de soleil reçue par p : ombre fine près de la caméra, large ensuite, puis celle des montagnes.
-float soleilVu(vec3 p,vec3 n){
+float nuee(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTemps*.0042,uTemps*.0021); float n=texture(uBruit,q).r*.72+texture(uBruit,q*3.1+.37).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); } // l'ombre des nuages court sur les plaines
+float soleilVu_(vec3 p,vec3 n);
+float soleilVu(vec3 p,vec3 n){ return soleilVu_(p,n)*nuee(p); }
+float soleilVu_(vec3 p,vec3 n){
   float r=1.; vec3 b=(uMatB*vec4(p+n*.55,1.)).xyz, eb=abs(b-.5); float kb=smoothstep(.43,.495,max(eb.x,max(eb.y,eb.z)));
   vec3 a=(uMatA*vec4(p+n*.09,1.)).xyz, ea=abs(a-.5); float ka=smoothstep(.42,.49,max(ea.x,max(ea.y,ea.z)));
   if(uSimple>.5) return kb<1.?mix(texture(uOmbB,b),soleilLoin(p),kb):soleilLoin(p);

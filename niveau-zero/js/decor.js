@@ -172,9 +172,9 @@ const matVille = (mode = 0) => matiere({
 const lirePlante = d => { const g = new THREE.BufferGeometry, p = Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(oct(d.u)), 2)); g.setAttribute('aF', new THREE.BufferAttribute(new Uint8Array(oct(d.f)), 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1)); return g; };
 const RAM = { c: { value: null }, n: { value: null } }, FONDU = 10;
 const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] en mètres
-  uniforms: { uRamC: RAM.c, uRamN: RAM.n, uBande: bande }, side: THREE.DoubleSide, alphaToCoverage: true, defines: sol ? { SOL: 1 } : {},
+  uniforms: { uRamC: RAM.c, uRamN: RAM.n, uBande: bande, uSouffle: HERBE.uSouffle }, side: THREE.DoubleSide, alphaToCoverage: true, defines: sol ? { SOL: 1 } : {},
   vert: /* glsl */`
-    attribute vec3 aF; attribute vec2 aVar; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD;
+    attribute vec3 aF; attribute vec2 aVar; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD; varying vec2 vT; uniform vec4 uSouffle[4];
     void main(){ vec3 org=instanceMatrix[3].xyz; vec4 p=vec4(position,1.); float hy=max(position.y,0.);
       #ifdef SOL
         float loin=distance(org,cameraPosition); p.xyz*=smoothstep(150.,105.,loin);
@@ -182,18 +182,23 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       p=instanceMatrix*p; float v=uTemps*(.9+uOrage*.8), raf=.55+.45*sin(uTemps*.5+org.x*.011+org.z*.008);
       vec3 ve=vec3(sin(v+org.x*.03+hy*.12),0.,cos(v*.8+org.z*.03))*hy*(.012+.020*uOrage)*raf; // le tronc plie, les rameaux frémissent
       ve+=aF.x*vec3(sin(v*2.6+p.x*.7+p.y*.9+aF.z*6.),sin(v*3.1+p.z*.9)*.5,cos(v*2.3+p.z*.7+aF.z*5.))*(.035+.065*uOrage)*raf;
+      { float ra=texture(uBruit,org.xz*.0021-uTemps*vec2(.011,.006)).r; ve+=vec3(.8,0.,.45)*hy*hy*.0016*smoothstep(.45,.75,ra)*(1.+uOrage*2.); } // rafales
+      for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=org.xz-w.xy; float l=length(q)+.1; float f=exp(-pow((l-w.z)/(5.+w.z*.2),2.))*w.w; ve+=vec3(q.x/l,-.12,q.y/l)*f*hy*(.085+.012*hy); ve+=aF.x*vec3(sin(p.x*3.+uTemps*31.),sin(p.y*3.+uTemps*37.),cos(p.z*3.+uTemps*29.))*f*.22; } // le souffle d'une explosion
+      vec4 tr=textureLod(uTrace,org.xz/MONDE+.5,0.); vT=vec2(smoothstep(.15,.6,tr.g),smoothstep(.35,.72,tr.r)); ve*=1.-vT.x*.92;
       #ifdef SOL
         ve*=2.2;
       #endif
       p.xyz+=ve; vP=p.xyz; vN=normalize(mat3(instanceMatrix)*normal); vU=uv; vF=aF; vV=aVar; vD=distance(org,cameraPosition); vG=length(mat3(instanceMatrix)[0]); gl_Position=projectionMatrix*viewMatrix*p; }`,
   ombre: `varying vec2 vU; uniform sampler2D uRamN; void main(){ if(vU.x>=0.&&texture(uRamN,vU).b<.42) discard; gl_FragColor=vec4(1.); }`,
   frag: /* glsl */`
-    uniform sampler2D uRamC,uRamN; uniform vec2 uBande; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD;
+    uniform sampler2D uRamC,uRamN; uniform vec2 uBande; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD; varying vec2 vT;
     void main(){ float a=1., g=grain(gl_FragCoord.xy); if(distance(vP,cameraPosition)<4.*g+1.2) discard; if(vD<uBande.x-${FONDU}.*g||vD>uBande.y-${FONDU}.*g) discard;
       vec3 t, n=normalize(vN), T, B; float fe=step(0.,vU.x), rug=.06; repere(vP,vU,n,T,B);
       if(fe<.5){ vec2 u=vU*vec2(-1.,1.); t=texture(uMatC,vec3(u,13.)).rgb; vec3 q=texture(uMatN,vec3(u,13.)).xyz; t*=t*q.z*1.3; n=normalize(n+(T*(1.-2.*q.x)+B*(q.y*2.-1.))*.9); float mo=smoothstep(.1,.6,n.y+vV.y*.5-.2); t=mix(t,vec3(.055,.085,.030),mo*.6); }
       else { vec3 q=texture(uRamN,vU).xyz; float w=max(fwidth(q.z),.0001); a=clamp((q.z-.42)/w+.5,0.,1.); if(a<.12) discard; t=texture(uRamC,vU).rgb; t*=t;
         n=normalize(n+(T*(q.x*2.-1.)-B*(q.y*2.-1.))*.55); if(vU.x<.5&&vU.y<.5){ t=mix(vec3(dot(t,vec3(.4))),t,1.22)*mix(vec3(1.15,.80,.92),vec3(1.32,1.10,1.12),vV.y)*(.88+.34*vF.z); } else t*=mix(vec3(.72,.88,.80),vec3(1.38,1.20,.72),vV.y*.6+vF.z*.4)*1.25; rug=.13; }
+      if(vT.x>.01){ float gg=texture(uBruit,vP.xz*.13+vP.y*.09).g; t=mix(t,mix(vec3(.24,.46,.62),vec3(.80,.90,.98),smoothstep(-.2,.7,n.y)*.6+gg*.5),vT.x*.88); rug=mix(rug,.7,vT.x); }
+      if(vT.y>.01){ if(fe>.5&&vF.z<vT.y*.75) discard; t=mix(t,vec3(.030,.024,.020),vT.y*.9); }
       vec3 V=normalize(cameraPosition-vP); float so=soleilVu(vP,n*.8), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.);
       float li=mix(max(nl,0.),max(nl*.62+.38,0.),fe), tr=fe*(pow(dv,3.)*1.5+.12);
       #ifdef SOL
@@ -257,7 +262,7 @@ function faireHerbe(n, pas, ray, haut, brins, lod) {
   const p = [], ix = [], r = graine(3 + lod); for (let b = 0; b < brins; b++) { const a = r() * 6.283, d = r() * pas * .62, h = .55 + r() * .6, w = (lod ? .055 : .020) * (1 + r() * .5), pl = .25 + r() * .5, k = p.length / 5, seg = lod ? 1 : 2; for (let i = 0; i <= seg; i++) { const t = i / (seg + (lod ? 0 : 0)); for (const s of i === seg ? [0] : [-1, 1]) p.push(Math.cos(a) * d + s * Math.sin(a) * w, t * h, Math.sin(a) * d - s * Math.cos(a) * w, a, pl); } ix.push(k, k + 1, k + 2); if (!lod) ix.push(k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
   const g = new THREE.InstancedBufferGeometry, b = new THREE.InterleavedBuffer(new Float32Array(p), 5); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(b, 2, 3)); if (!lod) { const jx = []; for (let k = 0; k < p.length / 5; k += 5) jx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); g.setIndex(jx); } else g.setIndex(ix); g.instanceCount = n * n;
   const m = new THREE.Mesh(g, matiere({ uniforms: HERBE, side: THREE.DoubleSide, defines: { N: n + '.', PAS: pas.toFixed(3), RAY: ray.toFixed(1), LOD: lod },
-    vert: /* glsl */`attribute vec2 aB; varying vec3 vP,vN,vB; varying vec4 vC; uniform vec4 uSouffle[4]; uniform vec3 uPied;
+    vert: /* glsl */`attribute vec2 aB; varying vec3 vP,vN,vB; varying vec4 vC; varying float vG; uniform vec4 uSouffle[4]; uniform vec3 uPied;
       float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){ float id=float(gl_InstanceID); vec2 c=vec2(mod(id,N),floor(id/N))-N*.5; vec2 k=floor(cameraPosition.xz/PAS)+c; float a=hh(k), b=hh(k+7.3); vec2 o=(k+vec2(a,b))*PAS; float d=distance(o,cameraPosition.xz);
         vec2 u=o/MONDE+.5; vec4 et=textureLod(uEtat,u,0.); float e=1.5/MONDE, h=textureLod(uMap,u,0.).r, hx=textureLod(uMap,u+vec2(e,0.),0.).r-textureLod(uMap,u-vec2(e,0.),0.).r, hz=textureLod(uMap,u+vec2(0.,e),0.).r-textureLod(uMap,u-vec2(0.,e),0.).r; vec3 n=normalize(vec3(-hx,3.,-hz));
@@ -265,13 +270,14 @@ function faireHerbe(n, pas, ray, haut, brins, lod) {
         #if LOD==1
           vit*=smoothstep(22.,30.,d);
         #endif
+        vec4 tr=textureLod(uTrace,u+.5/1024.,0.), ee=textureLod(uEau,u+.5/1024.,0.); float pe=ee.x+ee.y-h; vit*=(1.-smoothstep(.16,.42,tr.r+(b-.5)*.2))*(1.-smoothstep(.35,.9,pe)); vG=smoothstep(.15,.5,tr.g); float cour=smoothstep(.02,.35,pe);
         float t=position.y, s=vit*(1.-smoothstep(RAY*.72,RAY,d))*${haut.toFixed(2)}*(.65+.7*b)*mix(.75,1.25,dens)*mix(1.,2.1,cult); if(s<.02||h<cameraPosition.y-60.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-        vec3 p=position*vec3(1.,s,1.); vec2 ve=vec2(sin(uTemps*1.7+o.x*.32+o.y*.21),cos(uTemps*1.3+o.y*.30))*(.10+.22*uOrage)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; 
+        vec3 p=position*vec3(1.,s,1.); float raf=smoothstep(.40,.72,texture(uBruit,o*.0062-uTemps*vec2(.034,.019)).r); vec2 ve=vec2(sin(uTemps*1.7+o.x*.32+o.y*.21),cos(uTemps*1.3+o.y*.30))*(.10+.22*uOrage)+(vec2(.62,.36)+vec2(sin(uTemps*9.+o.x*2.),cos(uTemps*8.+o.y*2.))*.10)*raf*(.75+uOrage)*(1.-vG)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; ve+=clamp(ee.zw,-3.,3.)*.55*cour;
         for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=o-w.xy; float l=length(q)+.1; ve+=q/l*exp(-pow((l-w.z)/(2.+w.z*.12),2.))*w.w; }
         vec2 q=o-uPied.xz; float l=length(q)+.05; ve+=q/l*smoothstep(1.1,.2,l)*1.4*step(abs(h-uPied.y),1.5);
         p.xz+=ve*t*t*s; p.y-=dot(ve,ve)*t*t*s*.22; p+=vec3(o.x,h-.05-(1.-n.y)*.3,o.y); p.y+=dot(position.xz,vec2(-n.x,-n.z))/n.y; vB=vec3(b1.x,b2.x,b2.y); vP=p; vN=normalize(n+vec3(ve.x,0.,ve.y)*.35*t+vec3(sin(aB.x),0.,-cos(aB.x))*.30); vC=vec4(t,b,mo,cult+step(.90,a)*step(.2,et.g)*(1.-cult)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    frag: /* glsl */`varying vec3 vP,vN,vB; varying vec4 vC; void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float t=vC.x; vec3 c=mix(vec3(.060,.095,.025),mix(vec3(.155,.245,.055),vec3(.27,.29,.10),smoothstep(.40,.68,vC.z)*.7+vC.y*.25),t); c=mix(c,mix(vec3(.10,.075,.02),vec3(.72,.52,.13),t),step(.5,vC.w)*step(vC.w,1.5)); if(vC.w>1.5&&t>.72) c=vC.y<.33?vec3(.85,.80,.92):vC.y<.66?vec3(.95,.62,.08):vec3(.62,.16,.55);
-      c=mix(c,c*vec3(1.0,.72,2.3)+vec3(.02,0.,.06)*t,vB.y*.8); c=mix(c,c*vec3(.55,.80,.72),vB.z*.7); c=mix(c,vec3(.66,.71,.79),max(uNeige,vB.x)*smoothstep(.15,.8,t)*.85); float so=soleilVu(vP+vec3(0.,.12,0.),vec3(0.,1.,0.)), nl=max(dot(n,uSoleil),0.), tr=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; gl_FragColor=vec4(brume(c*(jourSoleil()*(nl*.8+tr*t)*so*1.15+ambiance(n)*(.25+.95*t)*1.15+lueurs(vP,n)*(.3+.7*t)),vP),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; scene.add(m); return m;
+    frag: /* glsl */`varying vec3 vP,vN,vB; varying vec4 vC; varying float vG; void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float t=vC.x; vec3 c=mix(vec3(.060,.095,.025),mix(vec3(.155,.245,.055),vec3(.27,.29,.10),smoothstep(.40,.68,vC.z)*.7+vC.y*.25),t); c=mix(c,mix(vec3(.10,.075,.02),vec3(.72,.52,.13),t),step(.5,vC.w)*step(vC.w,1.5)); if(vC.w>1.5&&t>.72) c=vC.y<.33?vec3(.85,.80,.92):vC.y<.66?vec3(.95,.62,.08):vec3(.62,.16,.55);
+      c=mix(c,c*vec3(1.0,.72,2.3)+vec3(.02,0.,.06)*t,vB.y*.8); c=mix(c,c*vec3(.55,.80,.72),vB.z*.7); c=mix(c,vec3(.66,.71,.79),max(uNeige,vB.x)*smoothstep(.15,.8,t)*.85); c=mix(c,mix(vec3(.16,.34,.46),vec3(.72,.88,.98),t),vG*.9); float so=soleilVu(vP+vec3(0.,.12,0.),vec3(0.,1.,0.)), nl=max(dot(n,uSoleil),0.), tr=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; gl_FragColor=vec4(brume(c*(jourSoleil()*(nl*.8+tr*t)*so*1.15+ambiance(n)*(.25+.95*t)*1.15+lueurs(vP,n)*(.3+.7*t)),vP),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; scene.add(m); return m;
 }
 export let herbes = [];
 

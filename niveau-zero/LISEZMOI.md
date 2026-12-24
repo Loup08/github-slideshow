@@ -14,6 +14,8 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 ## Fichiers
 - `js/terrain.js` : le monde en voxels, creusé, coupé, arraché et retriangulé en direct. `js/ciel.js` : ciel, nuages, mer, lave.
+- `js/eau.js` : l'eau qui coule, remplit et s'infiltre, les traces de feu, de gel et d'eau, les rides. `js/nature.js` : ce que les sorts et les pas font au monde. `js/faune.js` : oiseaux, papillons, poissons.
+- `js/son.js` : bruitages, ambiances et musique lus dans `sons/`, fabriqués par `atelier/sons.py`.
 - `js/deck.js` : page « Mon deck », les six sorts du combat.
 - `js/decor.js` : maisons, arbres, herbe, gravats. `js/murs.js` : murs, planchers et toits solides. `js/troupe.js` + `js/creatures.js` : créatures et animations.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
@@ -27,4 +29,4 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 Pas d'étape de construction : servir le dossier avec n'importe quel serveur statique. `index.html?essai` expose `window.B` pour les tests.
 
-three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Tout le reste (modèles, textures, sons) est fabriqué par le code.
+three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Tout le reste (modèles, textures) est fabriqué par le code.
