@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>La Crue Express</title>
+<meta name="claude:search" content="Jeu 3D de jet-ski dans un Paris inondé, la nuit, sous la pluie et les néons. On livre des colis en dérapant sur les boulevards devenus canaux, avec quatre machines, quatre caméras, météo réglable et mode film. Jouable au clavier, à la manette et au doigt.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0b0e18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="jeu.css"></head><body data-e="charge">
+<canvas id="c" aria-label="La ville inondée"></canvas>
+<div id="hud" aria-hidden="true">
+  <section id="mission"><b id="mq"></b><span id="mt"></span><i id="ms"></i></section>
+  <div id="fleche"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 3 34 33 20 26 6 33Z"/></svg><b id="fd"></b></div>
+  <div id="points"><b id="pn"></b><span id="pt"></span></div>
+  <div id="bourse"><b id="fr">0</b><span>francs mouillés</span></div>
+  <canvas id="carte" width="360" height="360"></canvas><canvas id="cadran" width="440" height="440"></canvas>
+  <div id="vue"></div><div id="quartier"></div>
+</div>
+<div id="outils"><button id="bcam" type="button" aria-label="Changer de caméra"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="bfilm" type="button" aria-label="Mode film"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3zM3 9l1.5-5 16.5 2M8 5l2 4M14 5.6l2 3.4"/></svg></button><button id="bpause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="tactile" aria-hidden="true"><div id="manche"><i></i></div><button id="tfrein" type="button">Frein</button><button id="tturbo" type="button">Turbo</button><button id="tder" type="button">Dérape</button></div>
+<main id="menu">
+  <header><h1>La Crue <br>Express</h1><p>Paris est sous l'eau. Les colis, eux, attendent toujours.</p></header>
+  <section id="garage"><div id="choix" role="radiogroup" aria-label="Machine"></div><p id="mot"></p><dl id="stats"></dl></section>
+  <section id="reglages"><div class="seg" id="meteo" role="radiogroup" aria-label="Météo"></div><div class="seg" id="ciel" role="radiogroup" aria-label="Heure"></div><div class="seg" id="qual" role="radiogroup" aria-label="Image"></div></section>
+  <div id="go"><button id="jouer" type="button">Livrer</button><button id="balade" type="button">Balade libre</button></div>
+  <div id="bas"><button id="bson" type="button"></button><button id="bmus" type="button"></button><button id="bfilm2" type="button">Mode film</button></div>
+  <p id="touches"></p>
+</main>
+<div id="charge"><h2>La Crue Express</h2><div><i></i></div><p id="ce">L'eau monte…</p></div>
+<script type="module" src="js/main.js"></script></body></html>
