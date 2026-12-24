@@ -11,14 +11,19 @@ export const camp = (eq) => (eq ? -1 : 1);
 export function alea(S) { // xorshift 32 bits
   let x = S.g | 0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; S.g = x | 0; return (x >>> 0) / 4294967296;
 }
-export function creer({ graine = 1, joueurs, duree = 180, prolong = 120, arene = '', jus = 1, jus0 = 5, sub = 0 }) {
-  const S = { t: 0, g: (graine | 0) || 7, id: 1, duree: T(duree), prolong: T(prolong), e: [], p: [], z: [], sorts: [], j: [], cour: [0, 0], fin: null, phase: 0, cagette: null, prochaine: T(32), cote: 0, m: jus, sub, ar: arene, sur: null, ps: T(38), lots: [], ape: 0 };
+export function creer({ graine = 1, joueurs, duree = 180, prolong = 120, arene = '', jus = 1, jus0 = 5, sub = 0, reg = null }) {
+  const S = { t: 0, g: (graine | 0) || 7, id: 1, duree: T(duree), prolong: T(prolong), e: [], p: [], z: [], sorts: [], j: [], cour: [0, 0], fin: null, phase: 0, cagette: null, prochaine: T(32), cote: 0, m: jus, sub, ar: arene, sur: null, ps: T(38), lots: [], ape: 0, bru: 0, reg };
+  if (reg && reg.sur) S.ps = T(reg.sur * .5);
   joueurs.forEach((q, i) => {
     const pioche = q.deck.slice(); for (let a = pioche.length - 1; a > 0; a--) { const b = Math.floor(alea(S) * (a + 1)); [pioche[a], pioche[b]] = [pioche[b], pioche[a]]; }
     S.j.push({ i, eq: q.eq, nom: q.nom, main: pioche.slice(0, 4), file: pioche.slice(4), jus: jus0, bot: q.bot || 0, pat: PATRONS[q.pat] ? q.pat : Object.keys(PATRONS)[0], pr: T(45) });
   });
   for (const eq of [0, 1]) {
     const c = camp(eq); tour(S, 'bistrot', eq, 0, 13.2 * c); tour(S, 'colonne', eq, -PONT, 9.6 * c); tour(S, 'colonne', eq, PONT, 9.6 * c);
+  }
+  if (reg) { // épreuves de l'aventure : le camp 1 est celui de l'adversaire
+    if (reg.pvt) for (const e of S.e) if (e.eq === 1) e.pv = e.pm = Math.round(e.pm * reg.pvt);
+    if (reg.garde) for (const [k, x, z, f] of reg.garde) { const e = ent(S, k, 1, x, -z, S.j.findIndex((q) => q.eq === 1)); e.pv = e.pm = Math.round(e.pm * (f || 1)); e.chef = f > 1 ? 1 : 0; delete e.vie; e.att = T(reg.reveil || 0); }
   }
   S.ev = []; return S;
 }
@@ -28,19 +33,22 @@ function ent(S, k, eq, x, z, j) {
   const e = { id: S.id++, k, eq, j, x, z, pv: d.pv, pm: d.pv, dep: T(d.t === 'bat' ? 1 : .9), cd: 0, w: -1, cib: 0, dx: 0, dz: -camp(eq), v: 0, st: 0, sl: 0, hs: 0, mq: 0, gel: 0, gr: 0, n: 0, sp: 0 };
   if (d.vie) { e.vie = T(d.vie); e.vm = e.vie; }
   if (d.pond) e.sp = T(1.5); if (d.sirop) e.sp = T(d.sirop); if (d.danse) e.sp = T(2.2);
-  if (d.mur) e.mur = d.mur; if (d.controle) e.sp = T(2); if (d.croc) e.sp = T(.8); if (d.furtif) e.inv = 1; if (d.nain) e.sp = T(1.2); if (d.fente) e.sp = T(.6); if (d.poulet) e.sp = T(1.6); if (d.partout) e.dep = T(1.5);
+  if (d.mur) e.mur = d.mur; if (d.controle) e.sp = T(2); if (d.croc) e.sp = T(.8); if (d.furtif) e.inv = 1; if (d.nain) e.sp = T(1.2); if (d.fente) e.sp = T(.6); if (d.poulet) e.sp = T(1.6); if (d.partout) e.dep = T(1.5); if (d.recoud) e.sp = T(1.5); if (d.terrier) e.ter = 1;
   S.e.push(e); return e;
 }
 let S0 = { t: 0 }; // simulation en cours (lecture seule)
 const vol = (e) => D(e).vol ? 1 : 0;
 const bat = (e) => D(e).t === 'bat';
-const sousEau = (e) => D(e).plonge && abs(e.z) < 1 && !(abs(abs(e.x) - PONT) < LARG_PONT);
+const sousEau = (e) => e.ter === 1 || (D(e).plonge && abs(e.z) < 1 && !(abs(abs(e.x) - PONT) < LARG_PONT)); // au fond de l'eau, ou sous terre
+const flotte = (e) => D(e).flotte || e.ter === 1 || e.fl > S0.t; // le Passeur fait traverser ceux qui le suivent
+/* portée du moment : corbeaux aux yeux, brume du marais */
+const portee = (e, d) => { let p = d.portee; if (e.avg > S0.t) p = min(p, max(1.4, p * .45)); if (S0.bru > S0.t) p = min(p, e.tour ? 4.4 : 2.3); return p; };
 const poche = (e) => e.av > 0; // avalé par le Croque-Mitaine
 export function parId(S, id) { if (!id) return null; for (const e of S.e) if (e.id === id) return e; return null; }
 const dist = (a, b) => { const x = a.x - b.x, z = a.z - b.z; return sqrt(x * x + z * z); };
 const ecart = (a, b) => max(0, dist(a, b) - D(a).r - D(b).r);
 function visable(a, b) {
-  if (b.pv <= 0 || b.eq === a.eq || b.inv || b.lT || b.cou > S0.t || sousEau(b)) return false;
+  if (b.pv <= 0 || b.eq === a.eq || b.inv || b.lT || b.cou > S0.t || b.cch > S0.t || sousEau(b)) return false;
   const c = D(a).cible; if (c === 'b') return bat(b); if (c === 'a') return !!vol(b); return c === 'sa' || !vol(b);
 }
 
@@ -68,6 +76,8 @@ function pouvoir(S, o) { // le patron du bistrot s'en mêle
   else if (j.pat === 'raymond') S.sorts.push({ k: '_balai', eq: j.eq, j: o.j, x: 0, z: 13 * c, t: 0, vus: [] });
   else if (j.pat === 'lulu') { for (const e of S.e) if (e.eq === j.eq && !bat(e) && e.pv > 0) { e.hs = max(e.hs, S.t + T(4)); const v = min(140, Math.round(min(e.pm * .1, e.pm - e.pv))); if (v > 0) { e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } } }
   else if (j.pat === 'veuve') poserGroupe(S, 'squelette', j.eq, o.j, 0, 10.3 * c, 3);
+  else if (j.pat === 'petite') { for (const e of S.e) if (e.eq === j.eq && !bat(e) && e.pv > 0) e.cch = S.t + T(3.5); for (const e of S.e) if (e.eq !== j.eq) { const b = parId(S, e.cib); if (b && b.cch > S.t) { e.cib = 0; e.w = -1; } } }
+  else if (j.pat === 'majordome') for (const x of [-PONT, PONT]) S.z.push({ k: 'grille', eq: j.eq, x, z: 0, r: LARG_PONT, t: T(5.5), s: 0 });
   else if (j.pat === 'fossoyeur') { let m = null, q = 0; const L = S.e.filter((e) => e.eq !== j.eq && !bat(e) && !vol(e) && !e.lT && e.pv > 0 && e.z * c > 1); for (const a of L) { let n = 0; for (const b of L) if (dist(a, b) < 2.2) n += (D(b).c || 1) / (D(b).n || 1) + b.pv / 900; if (n > q) { q = n; m = a; } } S.z.push({ k: 'fosse', eq: j.eq, x: m ? m.x : 0, z: m ? m.z : 6 * c, r: 1.9, t: T(1.9), s: 0 }); }
   else for (const e of S.e) if (e.eq !== j.eq && !bat(e) && e.pv > 0 && e.z * c > -.5) { sonner(S, e, 1.5); e.sil = S.t + T(1.5); }
 }
@@ -79,21 +89,22 @@ function jouer(S, o) {
   if (d.t === 'sort') { S.sorts.push({ k, eq: j.eq, j: o.j, x: o.x, z: o.z, t: 0 }); return; }
   poserGroupe(S, k, j.eq, o.j, o.x, o.z, d.n);
 }
-const ROND = [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]], R3 = [[0, -.8], [.8, .5], [-.8, .5]], R4 = [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]];
+const R2 = [[-.75, 0], [.75, 0]], ROND = [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]], R3 = [[0, -.8], [.8, .5], [-.8, .5]], R4 = [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]];
 function poserGroupe(S, k, eq, j, x, z, n) {
-  const f = n === 1 ? [[0, 0]] : n === 3 ? R3 : n === 4 ? R4 : ROND; const ec = n > 4 ? .62 : .75;
+  const f = n === 1 ? [[0, 0]] : n === 2 ? R2 : n === 3 ? R3 : n === 4 ? R4 : ROND; const ec = n > 4 ? .62 : .75, li = CARTES[k] && CARTES[k].lien ? S.id : 0;
   for (let i = 0; i < n; i++) {
     const p = f[i % f.length]; const e = ent(S, k, eq, max(-8.8, min(8.8, x + p[0] * ec)), max(-15.8, min(15.8, z + p[1] * ec * camp(eq))), j);
-    e.dep += i % 7; if (!vol(e) && !D(e).flotte) horsEau(e, 1); S.ev.push({ k: 'nait', id: e.id });
+    e.dep += i % 7; if (li) e.li = li; if (!vol(e) && !D(e).flotte) horsEau(e, 1); S.ev.push({ k: 'nait', id: e.id });
   }
 }
 
 /* ---------- dégâts et états */
-function blesser(S, e, dg, src, o = {}) {
+function blesser(S, e, dg, src, o = {}) { if (e.att > 1) e.att = 1;
   if (!e || e.pv <= 0) return 0;
   if (e.mq > S.t) dg *= 1.3; if (e.cou > S.t || e.pv <= 0) return 0; if (e.coq > S.t) dg *= .25; if (o.sort && e.tour) dg *= .35;
   dg = Math.round(dg); e.pv -= dg; S.ev.push({ k: 'mal', id: e.id, d: dg, s: src ? src.id : 0 });
   if (e.dort) { e.dort = 0; S.ev.push({ k: 'reveil', id: e.id }); }
+  if (e.som > S.t && !o.som && !o.lent0) { e.som = 0; e.st = min(e.st, S.t + 5); S.ev.push({ k: 'eveil', id: e.id }); }
   const d = D(e);
   if (d.blink && e.pv > 0 && !(e.bl > S.t) && src && src.id) {
     e.bl = S.t + T(d.blink); let x = e.x - e.dx * 3, z = e.z - e.dz * 3; if (e.z * z < 0 || abs(z) < 1.5) { z = e.z; x = e.x + (e.x > 0 ? -3 : 3); }
@@ -117,22 +128,33 @@ function lancer(S, e, X, Z, s, h, o = {}) {
 function planer(S, e) {
   const u = min(1, ++e.lt / e.lT); e.x = e.lx + (e.lX - e.lx) * u; e.z = e.lz + (e.lZ - e.lz) * u; if (e.lt < e.lT) return; const { ld, lr, lq, ls } = e; e.lT = 0; e.lt = 0;
   for (const b of S.e) if (bat(b) && b.pv > 0 && !vol(e)) { const l = dist(e, b), R = D(b).r + D(e).r; if (l < R) { const nx = l > .05 ? (e.x - b.x) / l : 1, nz = l > .05 ? (e.z - b.z) / l : 0; e.x = b.x + nx * R; e.z = b.z + nz * R; } }
-  if (!vol(e) && !D(e).flotte && !D(e).plonge) horsEau(e, 1); S.ev.push({ k: 'atterrit', id: e.id, x: e.x, z: e.z, r: ld ? lr : 0 });
+  if (!vol(e) && !flotte(e) && !D(e).plonge) horsEau(e, 1); S.ev.push({ k: 'atterrit', id: e.id, x: e.x, z: e.z, r: ld ? lr : 0 });
   if (ld) zoneDeg(S, { id: ls, eq: lq, x: e.x, z: e.z }, e.x, e.z, lr, ld, { sol: 1, pousse: .4 });
 }
 function mourir(S, e, src) {
   if (e.mort) return; e.mort = 1; e.pv = 0; const d = D(e), eq = e.ct ? e.eo : e.eq; S.ev.push({ k: 'mort', id: e.id, c: e.k, eq: e.eq, x: e.x, z: e.z });
   if (d.boum) zoneDeg(S, e, e.x, e.z, 2, d.boum, { pousse: 1, sol: 1 });
   if (d.enclume) S.p.push({ id: S.id++, k: 'enclume', eq: e.eq, x: e.x, z: e.z, X: e.x, Z: e.z, t: 0, T: T(.55), m: 'lob', d: 260, zone: 1.6, s: e.id, h: 3 });
-  if (d.mort) poserGroupe(S, d.mort, eq, e.j, e.x, e.z, d.mortN || 1);
+  if (d.mort && !e.ref) poserGroupe(S, d.mort, eq, e.j, e.x, e.z, d.mortN || 1);
+  if (d.mort2 && !e.ref) poserGroupe(S, d.mort2, eq, e.j, e.x + (e.x > 0 ? -.8 : .8), e.z, 1);
+  if (e.pst > S.t && !bat(e)) contagion(S, e, e.pso);
+  if (!bat(e)) for (const o of S.e) if (D(o).boit && o.pv > 0 && o !== e && dist(o, e) < D(o).boit) { o.sp = max(1, o.sp - T(2.5)); S.ev.push({ k: 'boit', id: o.id, x: e.x, z: e.z }); }
+  if (!bat(e) && !e.ref) {
+    const au = e.li ? S.e.find((o) => o !== e && o.li === e.li && o.pv > 0) : null; let ch = null;
+    if (au) { S.z.push({ k: 'lien', eq, x: e.x, z: e.z, r: .5, t: T(d.lien), s: au.id, c: e.k, j: e.j, li: e.li }); S.ev.push({ k: 'lien', id: au.id, x: e.x, z: e.z }); }
+    else if (!d.jeton && !d.mort && !e.cs && !e.av) for (const o of S.e) if (!ch && D(o).recoud && o.pv > 0 && o !== e && o.eq === eq && o.sp <= 0 && o.st <= S.t && !(o.pe > S.t) && dist(o, e) < 5.5) ch = o;
+    if (ch) { ch.sp = T(D(ch).recoud); ch.st = S.t + T(1.2); ch.w = -1; S.z.push({ k: 'couture', eq, x: e.x, z: e.z, r: .6, t: T(1.3), s: ch.id, c: e.k, j: e.j }); S.ev.push({ k: 'recoud', s: ch.id, x: e.x, z: e.z }); }
+    else if (S.reg && S.reg.leve && !d.jeton && !au && !vol(e)) poserGroupe(S, 'squelette', eq, e.j, e.x, e.z, 1);
+  }
   if (d.att === 'gobe') for (const o of S.e) if (o.av === e.id && o.pv > 0) recracher(S, o, e.x, e.z);
-  if (src && src.k && src.pv > 0 && D(src).fauche && !bat(e) && !d.jeton && src.eq !== e.eq) { poserGroupe(S, D(src).fauche, src.eq, src.j, e.x, e.z, 1); S.ev.push({ k: 'fauche', x: e.x, z: e.z, s: src.id }); }
+  if (src && src.k && src.pv > 0 && D(src).fauche && !bat(e) && !d.jeton && !e.ref && src.eq !== e.eq) { poserGroupe(S, D(src).fauche, src.eq, src.j, e.x, e.z, 1); S.ev.push({ k: 'fauche', x: e.x, z: e.z, s: src.id }); }
   if (e.k === 'metro') poserGroupe(S, 'rat', eq, e.j, e.x, e.z, 2);
   if (e.tour) {
-    const v = 1 - e.eq; if (e.k === 'bistrot') { S.cour[v] = 3; finir(S, v); } else { S.cour[v] = min(3, S.cour[v] + 1); const b = S.e.find((q) => q.k === 'bistrot' && q.eq === e.eq); if (b && b.dort) { b.dort = 0; S.ev.push({ k: 'reveil', id: b.id }); } if (S.phase === 2 || S.sub) finir(S, v); }
-    S.ev.push({ k: 'couronne', eq: v, x: e.x, z: e.z, c: e.k });
+    const v = 1 - e.eq; S.ev.push({ k: 'couronne', eq: v, x: e.x, z: e.z, c: e.k }); if (e.k === 'bistrot') { S.cour[v] = 3; finir(S, v); } else { S.cour[v] = min(3, S.cour[v] + 1); const b = S.e.find((q) => q.k === 'bistrot' && q.eq === e.eq); if (b && b.dort) { b.dort = 0; S.ev.push({ k: 'reveil', id: b.id }); } if (S.phase === 2 || S.sub) finir(S, v); }
   }
 }
+/* la peste saute du mort à ses voisins */
+function contagion(S, e, q) { let n = 0; for (const o of S.e) if (n < 3 && o !== e && o.eq === e.eq && o.pv > 0 && !bat(o) && !o.lT && !sousEau(o) && !(o.pst > S.t) && dist(o, e) < 2.4 + D(o).r) { o.pst = S.t + T(4); o.pso = q; n++; } if (n) S.ev.push({ k: 'peste', x: e.x, z: e.z, r: 2.4 }); }
 function finir(S, v) { if (!S.fin) { S.fin = { v, t: S.t }; S.ev.push({ k: 'fin', v }); } }
 function zoneDeg(S, src, x, z, r, dg, o = {}) {
   let n = 0;
@@ -153,8 +175,10 @@ function toucher(S, a, b) {
       if (!b || b.pv <= 0) break;
       if (a.k === 'chevalier' && a.spec) { zoneDeg(S, a, a.x, a.z, 1.9, d.deg * 1.35, { stun: .6, sol: 1 }); S.ev.push({ k: 'onde', x: a.x, z: a.z, r: 1.9, c: 'pain' }); break; }
       if (ecart(a, b) > d.portee + 1.1) break;
+      if (d.guet && a.spec === 3) { blesser(S, b, d.deg * d.guet, a); S.ev.push({ k: 'coup', id: b.id, s: a.id, f: 2 }); if (b.pv > 0) sonner(S, b, .8); S.ev.push({ k: 'secousse', f: .3 }); break; }
+      if (d.execute && !bat(b) && !b.mur && b.pv - dg <= b.pm * d.execute) { const x = b.x, z = b.z; b.rev = 1; blesser(S, b, b.pv * 4 + 9, a); S.ev.push({ k: 'execute', s: a.id, x, z }); a.cd = min(a.cd, T(.55)); break; }
       if (d.zone) { zoneDeg(S, a, b.x * .6 + a.x * .4, b.z * .6 + a.z * .4, d.zone, dg, { sol: 1 }); S.ev.push({ k: 'onde', x: a.x + a.dx * 1.3, z: a.z + a.dz * 1.3, r: d.zone, c: d.faux ? 'faux' : 'roc', s: a.id }); }
-      else { const charge = a.crs >= 1 && d.charge; blesser(S, b, dg, a); if (d.drain && a.pv > 0 && a.pv < a.pm) { a.pv = min(a.pm, a.pv + Math.round(dg * d.drain)); S.ev.push({ k: 'drain', id: a.id, s: b.id }); } S.ev.push({ k: 'coup', id: b.id, s: a.id, f: charge ? 2 : 1 }); if (d.mouille && !bat(b)) b.sl = max(b.sl, S.t + T(d.mouille)); if (charge && d.panique) { for (const o of S.e) if (o.eq !== a.eq && o !== b && D(o).masse <= 4 && dist(o, a) < 2.6) effrayer(S, o, d.panique); S.ev.push({ k: 'hurle', id: a.id }); } if (charge) { pousser(b, a.dx, a.dz, 2); sonner(S, b, .3); S.ev.push({ k: 'secousse', f: .5 }); } }
+      else { const charge = a.crs >= 1 && d.charge; blesser(S, b, dg, a); if (d.drain && a.pv > 0 && a.pv < a.pm) { a.pv = min(a.pm, a.pv + Math.round(dg * d.drain)); S.ev.push({ k: 'drain', id: a.id, s: b.id }); } S.ev.push({ k: 'coup', id: b.id, s: a.id, f: charge ? 2 : 1 }); if (d.mouille && !bat(b)) b.sl = max(b.sl, S.t + T(d.mouille)); if (d.peste && !bat(b) && b.pv > 0) { b.pst = S.t + T(d.peste); b.pso = a.eq; } if (d.aveugle && !bat(b) && b.pv > 0) { if (!(b.avg > S.t)) S.ev.push({ k: 'aveugle', id: b.id }); b.avg = S.t + T(d.aveugle); } if (d.pousse && b.pv > 0) pousser(b, a.dx, a.dz, d.pousse); if (charge && d.panique) { for (const o of S.e) if (o.eq !== a.eq && o !== b && D(o).masse <= 4 && dist(o, a) < 2.6) effrayer(S, o, d.panique); S.ev.push({ k: 'hurle', id: a.id }); } if (charge) { pousser(b, a.dx, a.dz, 2); sonner(S, b, .3); S.ev.push({ k: 'secousse', f: .5 }); } }
       if (d.vole && b.tour | 1) { const vic = S.j.filter((q) => q.eq !== a.eq); const q = vic[S.t % vic.length], m = S.j[a.j]; if (q && m) { const v = min(d.vole, q.jus); q.jus -= v; m.jus = min(10, m.jus + d.vole); S.ev.push({ k: 'vol', id: a.id, j: a.j }); } }
       a.crs = 0; a.pas = 0; break;
     }
@@ -190,6 +214,10 @@ function toucher(S, a, b) {
       if (!a.ven && !bat(b) && !vol(b) && D(b).masse <= 6) { a.ven = b.id; b.av = a.id; b.lT = 1e9; b.lt = 0; b.lh = 0; b.w = -1; b.cib = 0; b.kx = b.kz = 0; b.pe = 0; b.st = 0; S.ev.push({ k: 'gobe', s: a.id, id: b.id, x: b.x, z: b.z }); }
       else { blesser(S, b, dg, a); S.ev.push({ k: 'coup', id: b.id, s: a.id, f: 2 }); pousser(b, a.dx, a.dz, 1); } break;
     }
+    case 'toupie': { zoneDeg(S, a, a.x, a.z, d.zone, dg, { sol: 1 }); S.ev.push({ k: 'onde', x: a.x, z: a.z, r: d.zone, c: 'fers', s: a.id }); break; }
+    case 'surgit': { const g = a.spec === 2; zoneDeg(S, a, g ? a.x : b ? b.x * .7 + a.x * .3 : a.x, g ? a.z : b ? b.z * .7 + a.z * .3 : a.z, d.zone, g ? dg * 1.15 : dg, { sol: 1, pousse: .5 }); if (g) for (const e of S.e) if (e.eq !== a.eq && e.pv > 0 && !bat(e) && !vol(e) && !e.lT && !sousEau(e) && D(e).masse <= 6 && dist(e, a) < d.zone + D(e).r) { const l = max(.05, dist(e, a)); lancer(S, e, e.x + (e.x - a.x) / l * 1.3, e.z + (e.z - a.z) / l * 1.3, .6, 2, { c: 'ver' }); sonner(S, e, .8); } S.ev.push({ k: g ? 'emerge' : 'onde', x: a.x + (g ? 0 : a.dx * 1.2), z: a.z + (g ? 0 : a.dz * 1.2), r: d.zone, c: 'roc', s: a.id }); break; }
+    case 'poudre': { // elle endort ; le premier coup reçu réveille
+      const x = b ? b.x : a.x + a.dx, z = b ? b.z : a.z + a.dz; for (const e of S.e.slice()) if (e.eq !== a.eq && e.pv > 0 && !e.lT && !sousEau(e) && sqrt((e.x - x) * (e.x - x) + (e.z - z) * (e.z - z)) < d.zone + D(e).r) { const m = D(e).masse; blesser(S, e, bat(e) ? dg * 1.5 : dg, a, { som: 1 }); if (e.pv > 0 && !bat(e)) { sonner(S, e, m > 11 ? d.dodo * .5 : d.dodo); e.som = e.st; } } S.ev.push({ k: 'poudre', s: a.id, x, z, r: d.zone }); break; }
     case 'tornade': zoneDeg(S, a, a.x, a.z, d.zone, d.deg, { sol: 1 }); break;
     case 'langue': if (b && b.pv > 0 && ecart(a, b) < d.portee + 1) { blesser(S, b, dg, a); S.ev.push({ k: 'langue', s: a.id, id: b.id }); } break;
     case 'bombe': if (b) S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, X: a.x, Z: a.z, t: 0, T: T(d.proj === 'enclume' || d.proj === 'stele' ? .5 : .32), m: 'lob', d: d.deg, zone: d.zone, s: a.id, h: 2.2, c: a.k, n: a.n }); break;
@@ -197,7 +225,7 @@ function toucher(S, a, b) {
     case 'lob': if (b) { const l = dist(a, b); S.p.push({ id: S.id++, k: a.k === 'sorciere' ? ['potionr', 'potionb', 'potionv'][a.n % 3] : d.proj, eq: a.eq, x: a.x, z: a.z, X: b.x, Z: b.z, t: 0, T: max(4, T(l / d.pv_)), m: 'lob', d: dg, zone: d.zone, s: a.id, c: a.k, h: min(5, 1 + l * .45) }); } break;
     case 'ligne': { if (!b) break; const l = max(.01, dist(a, b)); S.p.push({ id: S.id++, k: d.proj, eq: a.eq, x: a.x, z: a.z, vx: (b.x - a.x) / l * d.pv_ / HZ, vz: (b.z - a.z) / l * d.pv_ / HZ, t: 0, T: T(d.ligne / d.pv_), m: 'ligne', d: dg, s: a.id, c: a.k, vus: [], larg: d.larg, sol: d.cible === 's' ? 1 : 0, pousse: d.pousse || 0, gro: d.grossit || 0 }); break; }
     case 'cone': {
-      for (const e of S.e.slice()) { if (!(e.eq !== a.eq && e.pv > 0) || sousEau(e)) continue; const l = max(.01, dist(a, e)); if (l - D(e).r > d.portee + .9) continue; const c = ((e.x - a.x) * a.dx + (e.z - a.z) * a.dz) / l; if (c < d.cone && l > D(e).r + D(a).r + .2) continue; blesser(S, e, dg, a); if (d.pousse) pousser(e, (e.x - a.x) / l, (e.z - a.z) / l, d.pousse); }
+      for (const e of S.e.slice()) { if (!(e.eq !== a.eq && e.pv > 0) || sousEau(e) || (d.cible === 's' && vol(e))) continue; const l = max(.01, dist(a, e)); if (l - D(e).r > d.portee + .9) continue; const c = ((e.x - a.x) * a.dx + (e.z - a.z) * a.dz) / l; if (c < d.cone && l > D(e).r + D(a).r + .2) continue; blesser(S, e, dg, a); if (d.pousse) pousser(e, (e.x - a.x) / l, (e.z - a.z) / l, d.pousse); }
       if (d.feu) S.z.push({ k: 'feu', eq: a.eq, x: a.x + a.dx * 2, z: a.z + a.dz * 2, r: 1.1, t: T(2), s: a.id }); S.ev.push({ k: 'cone', s: a.id, c: a.k }); break;
     }
     case 'eclair': {
@@ -237,7 +265,7 @@ function horsEau(e, dur) {
   const bx = abs(e.x - px) - h, bz = 1.12 - abs(e.z); if (bx < bz) e.x = px + (e.x > px ? h : -h); else e.z = e.z >= 0 ? 1.12 : -1.12;
 }
 function but(e, tx, tz) { // prochain point de passage
-  const d = D(e); if (d.vol || d.saut || d.flotte || d.plonge || S0.ape > S0.t) return [tx, tz];
+  const d = D(e); if (d.vol || d.saut || flotte(e) || d.plonge || S0.ape > S0.t) return [tx, tz];
   const c = e.z >= 0 ? 1 : -1; if (tz * c > .6 && abs(e.z) > 1.12) return [tx, tz];
   if (abs(e.z) <= 1.35 && abs(abs(e.x) - PONT) < LARG_PONT + .1) { const px = e.x > 0 ? PONT : -PONT; if ((tz > 0) === (e.z > 0) && abs(tz) > 1) return [tx, tz]; return [px, tz > e.z ? 1.9 : -1.9]; }
   const m = e.x * .55 + tx * .45, px = m >= 0 ? PONT : -PONT; return [px, c * 1.25];
@@ -254,8 +282,8 @@ function bouger(S, e, tx, tz, vit) {
 function regarder(e, b) { const l = dist(e, b); if (l < .01) return; const dx = (b.x - e.x) / l, dz = (b.z - e.z) / l; let fx = e.dx * .55 + dx * .45, fz = e.dz * .55 + dz * .45; const n = sqrt(fx * fx + fz * fz); if (n > .05) { e.dx = fx / n; e.dz = fz / n; } else { e.dx = dx; e.dz = dz; } }
 
 function choisir(S, e) {
-  const d = D(e); let best = null, bd = 1e9;
-  for (const o of S.e) { if (!visable(e, o)) continue; const l = ecart(e, o); if (d.porteeMin && l < d.porteeMin) continue; if (l <= max(d.vue, d.portee) && l < bd) { bd = l; best = o; } }
+  const d = D(e); let best = null, bd = 1e9; const p0 = portee(e, d), vue = p0 < d.portee ? max(p0, min(d.vue, 2.6)) : max(d.vue, d.portee);
+  for (const o of S.e) { if (!visable(e, o)) continue; const l = ecart(e, o); if (d.porteeMin && l < d.porteeMin) continue; if (l <= vue && l < bd) { bd = l; best = o; } }
   if (best || d.t === 'bat') return best;
   // sinon : la tour ennemie de son couloir, puis le bistrot
   const v = e.eq ? 1 : -1; let t = null, tb = null, td = 1e9;
@@ -281,6 +309,9 @@ function agir(S, e) {
   if (e.kx || e.kz) { const kx = e.kx * .28, kz = e.kz * .28; e.x += kx; e.z += kz; e.kx -= kx; e.kz -= kz; if (abs(e.kx) + abs(e.kz) < .03) e.kx = e.kz = 0; }
   if (e.dep > 0) { e.dep--; if (!e.dep && d.impact) { zoneDeg(S, e, e.x, e.z, 2.1, d.impact, { pousse: 1.2, sol: 1, sort: 1 }); S.ev.push({ k: 'onde', x: e.x, z: e.z, r: 2.1, c: 'roc' }); S.ev.push({ k: 'secousse', f: .6 }); } return; }
   if (e.vie !== undefined) { e.vie--; e.pv -= e.pm / e.vm; if (e.vie <= 0 || e.pv <= 0) { mourir(S, e, null); return; } }
+  if (e.pst > S.t && S.t % 10 === e.id % 10) { blesser(S, e, 13, { id: 0, eq: e.pso }, { lent0: 1 }); if (e.pv <= 0) return; }
+  if (e.att > 0) { e.att--; e.v = 0; if (!e.att && e.chef) S.ev.push({ k: 'gardien', id: e.id }); return; } // gardien de l'aventure, pas encore réveillé
+  if (e.hm > S.t) { e.w = -1; if (!bat(e)) { e.dx = -e.dx; e.dz = -e.dz; bouger(S, e, e.x, 15.2 * camp(e.ct ? e.eo : e.eq), min(1.7, (d.vit || 1) * 1.05)); e.dx = -e.dx; e.dz = -e.dz; e.crs = 0; e.pas = 0; } else e.v = 0; return; }
   e.v = 0; if (e.st > S.t || e.dort) return;
   if (e.ft > 0) { // fente de la Mousquetaire
     e.ft--; e.x += e.dx * .62; e.z += e.dz * .62; e.v = 9; for (const o of S.e.slice()) if (o.eq !== e.eq && o.pv > 0 && !vol(o) && !o.inv && !o.lT && !sousEau(o) && !e.fv.includes(o.id) && dist(o, e) < D(o).r + .75) { e.fv.push(o.id); blesser(S, o, d.deg * 1.15, e); S.ev.push({ k: 'coup', id: o.id, s: e.id, f: 2 }); if (bat(o)) e.ft = 0; } return;
@@ -288,10 +319,12 @@ function agir(S, e) {
   if (e.chm > S.t) { const a = parId(S, e.chs); if (a && a.pv > 0) { if (ecart(e, a) > .3) bouger(S, e, a.x, a.z, max(.9, (d.vit || 1) * .8)); return; } e.chm = 0; }
   if (e.pe > S.t) { bouger(S, e, e.x, 15.4 * camp(e.ct ? e.eo : e.eq), max(1.6, (d.vit || 1) * 1.25)); return; }
   if (e.coq > S.t) { e.pv = min(e.pm, e.pv + 7); return; }
+  const po = portee(e, d); if (d.passe && S.t % 4 === 0) for (const o of S.e) if (o.eq === e.eq && o !== e && !bat(o) && !vol(o) && dist(o, e) < d.passe) o.fl = S.t + 14;
   const hate = e.hs > S.t ? 1.4 : e.au > S.t ? 1.18 : 1, lent = e.sl > S.t ? .62 : 1;
   // bâtiments spéciaux
   if (d.pond && --e.sp <= 0) { e.sp = T(d.pond); const a = alea(S), k = d.pondK ? [d.pondK, 1] : a < .36 ? ['rat', 2] : a < .64 ? ['grenouille', 1] : a < .88 ? ['pave', 1] : ['pickpocket', 1]; const n0 = S.e.length; poserGroupe(S, k[0], e.eq, e.j, e.x, e.z - camp(e.eq) * 1.4, k[1]); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 8; return; }
   if (d.sirop && --e.sp <= 0) { e.sp = T(d.sirop); const j = S.j[e.j]; if (j) { j.jus = min(10, j.jus + 1); S.ev.push({ k: 'sirop', id: e.id, j: e.j }); } }
+  if (d.cache && !e.inv && e.w < 0 && !e.cib && S.t - (e.ia || 0) > T(d.furtif)) { e.inv = 1; S.ev.push({ k: 'referme', id: e.id }); }
   if (d.danse && --e.sp <= 0) { e.sp = T(d.danse); let n = 0; for (const o of S.e) if (o.eq !== e.eq && o.pv > 0 && !bat(o) && ecart(e, o) < d.zone && !sousEau(o)) { sonner(S, o, 1.3); o.da = S.t + T(1.3); n++; } S.ev.push({ k: 'danse', id: e.id, r: d.zone, n }); }
   if (d.moulin && S.t % 10 === 0) for (const o of S.e) { if (o === e || o.pv <= 0 || dist(o, e) > d.moulin + D(o).r) continue; if (o.eq === e.eq) { if (!o.tour && o.pv < o.pm && !(bat(o))) { o.pv = min(o.pm, o.pv + 26); if (S.t % 30 === 0) S.ev.push({ k: 'soin', id: o.id, d: 78 }); } } else if (!bat(o)) o.sl = max(o.sl, S.t + 13); }
   if (d.largue && (e.lg = (e.lg === undefined ? T(2.2) : e.lg) - 1) <= 0) { e.lg = T(d.largue); const n0 = S.e.length; poserGroupe(S, d.jette, e.eq, e.j, e.x, e.z, 2); for (let i = n0; i < S.e.length; i++) S.e[i].dep = 18; S.ev.push({ k: 'largue', s: e.id }); }
@@ -312,9 +345,14 @@ function agir(S, e) {
   // soigneuse
   if (d.soin && (S.t + e.id) % 5 === 0) { let m = null, f = .93; for (const o of S.e) if (o.eq === e.eq && o !== e && o.pv > 0 && !bat(o) && dist(o, e) < 6.5) { const q = o.pv / o.pm; if (q < f) { f = q; m = o; } } if (m) { e.cib = m.id; b = m; e.soin = 1; } else if (e.soin) { e.soin = 0; e.cib = 0; b = null; } }
   if (e.soin && b && b.pv >= b.pm) { e.soin = 0; e.cib = 0; b = null; }
-  if (!e.soin && (!b || (S.t + e.id) % 6 === 0)) { const c = choisir(S, e); if (c && (!b || ecart(e, b) > d.portee + .05)) { b = c; e.cib = c.id; } }
-  if (!b) return;
+  if (!e.soin && (!b || (S.t + e.id) % 6 === 0)) { const c = choisir(S, e); if (c && (!b || ecart(e, b) > po + .05)) { b = c; e.cib = c.id; } }
+  if (!b) { if (e.ter === 1 && d.t !== 'bat') bouger(S, e, e.x, -13 * camp(e.eq), d.vit); return; }
   const l = ecart(e, b);
+  // le Ver : dessous pour avancer, dehors pour mordre
+  if (d.terrier) {
+    if (e.ter === 1 && l <= d.portee + .25 && abs(e.z) > 1.2) { e.ter = 0; e.tt = S.t; e.cd = T(d.cad); e.w = T(.36); e.spec = 2; regarder(e, b); S.ev.push({ k: 'att', id: e.id, b: b.id, sp: 2, h: 1 }); return; }
+    if (e.ter === 0 && l > d.portee + .6 && S.t - e.tt > T(1.4)) { e.ter = 1; e.kx = e.kz = 0; S.ev.push({ k: 'plonge', id: e.id, x: e.x, z: e.z }); }
+  }
   // pouvoirs à recharge
   if (d.fente && e.sp <= 0 && l > 1.7 && l < 4.4) { const q = dist(e, b); e.sp = T(d.fente); e.dx = (b.x - e.x) / q; e.dz = (b.z - e.z) / q; e.ft = 8; e.fv = []; e.w = -1; S.ev.push({ k: 'fente', id: e.id }); return; }
   if (d.poulet && e.sp <= 0) { let m = null, q = 0; for (const o of S.e) if (o.eq !== e.eq && !bat(o) && o.pv > 0 && !o.pt && !o.inv && !o.lT && !o.ct && o.dep <= 0 && o.k !== 'poule' && !(o.cou > S.t) && dist(o, e) < 6) { const v = (D(o).c || 1) * 100 + o.pv / 100; if (v > q) { q = v; m = o; } } if (m && (D(m).c || 0) > 2) { e.sp = T(d.poulet); e.st = S.t + T(.9); m.k0 = m.k; m.k = 'poule'; m.pt = S.t + T(4); m.cib = 0; m.w = -1; m.cd = T(.5); m.coq = 0; m.crs = 0; m.soin = 0; m.ft = 0; S.ev.push({ k: 'poulet', s: e.id, id: m.id }); return; } }
@@ -322,12 +360,12 @@ function agir(S, e) {
   if (d.croc && e.sp <= 0 && !bat(b) && l > 1.6 && l < d.croc && D(b).masse < 15) { e.sp = T(d.crocCd); e.st = S.t + T(.7); regarder(e, b); e.dx = (b.x - e.x) / dist(e, b); e.dz = (b.z - e.z) / dist(e, b); sonner(S, b, .9); b.kx = (e.x + e.dx * 1.1 - b.x); b.kz = (e.z + e.dz * 1.1 - b.z); b.trc = S.t + T(.8); S.ev.push({ k: 'croc', s: e.id, id: b.id, x: b.x, z: b.z }); return; }
   if (d.controle && e.sp <= 0) { let m = null, q = 0; for (const o of S.e) if (o.eq !== e.eq && !bat(o) && o.pv > 0 && !o.ct && !o.inv && o.dep <= 0 && dist(o, e) < 6) { const v = D(o).c || 1; if (v * 100 + o.pv / 100 > q) { q = v * 100 + o.pv / 100; m = o; } } if (m) { e.sp = T(d.controle); m.eo = m.eq; m.eq = e.eq; m.ct = S.t + T(4); m.cib = 0; m.w = -1; m.inv = 0; e.st = S.t + T(.8); S.ev.push({ k: 'controle', s: e.id, id: m.id }); return; } }
   if (d.hante && e.sp <= 0 && !bat(b) && l > 1.5 && l < 6.5) { const q = D(b).r + d.r + .3, X = max(-8.5, min(8.5, b.x - b.dx * q)), Z = max(-15.5, min(15.5, b.z - b.dz * q)); e.sp = T(d.hante); S.ev.push({ k: 'hante', id: e.id, x: e.x, z: e.z, X, Z }); e.x = X; e.z = Z; e.dx = b.dx; e.dz = b.dz; e.st = S.t + T(.35); return; }
-  if (d.furtif && !e.inv && S.t - (e.ia || 0) > T(d.furtif) && l > d.portee + 1) { e.inv = 1; S.ev.push({ k: 'furtif', id: e.id }); }
-  if (l <= d.portee && !(d.porteeMin && l < d.porteeMin - .5)) {
+  if (d.furtif && !d.cache && !e.inv && S.t - (e.ia || 0) > T(d.furtif) && l > d.portee + 1) { e.inv = 1; S.ev.push({ k: 'furtif', id: e.id }); }
+  if (l <= po && e.ter !== 1 && !(d.porteeMin && l < d.porteeMin - .5)) {
     regarder(e, b);
     if (e.cd <= 0 && !(D(e).plonge && sousEau(e) && false)) {
-      e.cd = T(d.cad); e.w = T(d.arme); if (e.inv) { e.inv = 0; e.ia = S.t; }
-      e.spec = e.k === 'chevalier' && e.n % 3 === 2 ? 1 : 0; S.ev.push({ k: 'att', id: e.id, b: b.id, sp: e.spec, h: hate * (lent < 1 ? .75 : 1) });
+      e.cd = T(d.cad); e.w = T(d.arme); e.spec = e.k === 'chevalier' && e.n % 3 === 2 ? 1 : d.guet && e.inv ? 3 : 0; if (e.inv) { e.inv = 0; e.ia = S.t; if (d.cache) S.ev.push({ k: 'ouvre', id: e.id }); }
+      S.ev.push({ k: 'att', id: e.id, b: b.id, sp: e.spec, h: hate * (lent < 1 ? .75 : 1) });
       if (e.w <= 0) { e.w = -1; toucher(S, e, b); }
     }
     return;
@@ -360,6 +398,11 @@ function sort(S, s) {
     case 'mains': if (t === 12) S.z.push({ k: 'mains', eq: s.eq, x: s.x, z: s.z, r: d.rayon, t: T(2.9), s: 0 }); return t < 13;
     case 'sang': if (t === 12) S.z.push({ k: 'sang', eq: s.eq, x: s.x, z: s.z, r: d.rayon, t: T(5), s: 0 }); return t < 13;
     case 'glas': if (t === 16) { for (const e of S.e.slice()) if (e.eq !== s.eq && !e.lT && !sousEau(e) && dans(e, d.rayon)) { blesser(S, e, 70, src, { sort: 1 }); effrayer(S, e, 2.4); } S.ev.push({ k: 'glas', x: s.x, z: s.z, r: d.rayon }); } return t < 17;
+    case 'reflet': if (t === 16) { let m = null, q = 0; for (const e of S.e) if (e.eq !== s.eq && !bat(e) && !e.lT && !sousEau(e) && dans(e, d.rayon)) { const v = (D(e).jeton ? 0 : 5000) + (D(e).c || 0) * 100 / (D(e).n || 1) + e.pm; if (v > q) { q = v; m = e; } }
+      if (m) { const k = m.k0 && m.pt ? m.k0 : m.k, z = max(-15, min(15, m.z + camp(s.eq) * 1.6)), e = ent(S, k, s.eq, m.x, z, s.j); e.pv = Math.round(e.pm * .7); e.ref = 1; e.vie = T(13); e.vm = T(26); e.dep = 6; if (!vol(e) && !D(e).flotte) horsEau(e, 1); S.ev.push({ k: 'nait', id: e.id }); S.ev.push({ k: 'reflet', id: e.id, s: m.id, x: s.x, z: s.z }); } else S.ev.push({ k: 'reflet', id: 0, x: s.x, z: s.z }); } return t < 17;
+    case 'train': { if (t === 1) s.vus = []; if (t < 18) return true; const z = camp(s.eq) * (18 - (t - 18) * .62); s.cz = z; for (const e of S.e.slice()) if (e.eq !== s.eq && e.pv > 0 && !vol(e) && !e.lT && !sousEau(e) && !s.vus.includes(e.id) && abs(e.z - z) < 1.3 + D(e).r * .5 && abs(e.x - s.x) < d.rayon + D(e).r * .8) { s.vus.push(e.id); blesser(S, e, d.deg, src, { sort: 1 }); S.ev.push({ k: 'coup', id: e.id, s: 0, f: 2 }); if (e.pv > 0 && !bat(e)) { pousser(e, e.x >= s.x ? 1 : -1, 0, 1.2); effrayer(S, e, 1.5); } } return t < 78; }
+    case 'heure': if (t === 14) { for (const e of S.e) if (e.eq !== s.eq && !e.lT && !sousEau(e) && dans(e, d.rayon)) { e.hm = S.t + T(4); e.w = -1; e.pe = 0; e.som = 0; if (bat(e)) e.st = max(e.st, e.hm); } S.ev.push({ k: 'heure', x: s.x, z: s.z, r: d.rayon }); } return t < 15;
+    case 'pieges': if (t === 12) for (const p of [[0, -1.1], [1.15, .8], [-1.15, .8]]) { const x = max(-8.5, min(8.5, s.x + p[0])), z = s.z + p[1] * camp(s.eq); if (abs(z) < 1.3 && abs(abs(x) - PONT) > LARG_PONT) continue; S.z.push({ k: 'piege', eq: s.eq, x, z, r: .5, t: T(22), s: 0, a: 8 }); } return t < 13;
     case 'cafe': if (t === 10) { for (const e of S.e) if (e.eq === s.eq && !bat(e) && dans(e, d.rayon)) e.hs = S.t + T(6); S.ev.push({ k: 'onde', x: s.x, z: s.z, r: d.rayon, c: 'cafe' }); } return t < 11;
   }
   return false;
@@ -371,35 +414,42 @@ function zone(S, z) {
     z.x += (b.x - z.x) * .25; z.z += (b.z - z.z) * .25; if (z.t % 10 === 0) blesser(S, b, CARTES.apiculteur.essaim / 2, src); return z.t > 0;
   }
   if (z.k === 'contreut') { z.r += .3; for (const e of S.e.slice()) { if (e.eq === z.eq || e.pv <= 0 || e.lT || sousEau(e) || z.vus.includes(e.id)) continue; const l = sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)); if (l > z.r + D(e).r) continue; z.vus.push(e.id); blesser(S, e, z.d, src); if (e.pv > 0 && !e.tour) { sonner(S, e, .4); e.crs = 0; if (l > .05) pousser(e, (e.x - z.x) / l, (e.z - z.z) / l, .5); } } return z.r < z.R; }
-  if (z.k === 'nain' || z.k === 'banane') {
-    if (z.a > 0) { z.a--; return true; } for (const e of S.e) { if (e.eq === z.eq || e.pv <= 0 || bat(e) || vol(e) || e.lT || D(e).flotte || sousEau(e) || e.dep > 0) continue; const l = sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)); if (l > z.r + D(e).r) continue;
-      if (z.k === 'nain') { zoneDeg(S, src, z.x, z.z, 1.7, 175, { sol: 1, pousse: .8 }); S.ev.push({ k: 'boum', c: 'nain', x: z.x, z: z.z, r: 1.7 }); }
+  if (z.k === 'grille') { for (const e of S.e) if (e.eq !== z.eq && e.pv > 0 && !vol(e) && !bat(e) && !e.lT && !flotte(e) && !D(e).saut && !D(e).plonge && abs(e.x - z.x) < LARG_PONT + .6 && abs(e.z) < 1.5) { e.z = e.z >= 0 ? 1.5 : -1.5; e.kz = 0; e.crs = 0; } return z.t > 0; }
+  if (z.k === 'lien') { const o = parId(S, z.s); if (!o || o.pv <= 0) return false; if (z.t > 0) return true; const e = ent(S, z.c, z.eq, z.x, z.z, z.j); e.li = z.li; e.pv = Math.round(e.pm * .6); e.dep = T(.8); S.ev.push({ k: 'nait', id: e.id }); S.ev.push({ k: 'leve', id: e.id, x: z.x, z: z.z }); return false; }
+  if (z.k === 'couture') { const o = parId(S, z.s); if (!o || o.pv <= 0) return false; if (z.t > 0) return true; const e = ent(S, z.c, z.eq, z.x, z.z, z.j); e.cs = 1; e.pv = Math.round(e.pm * .5); e.dep = T(.5); if (!vol(e) && !D(e).flotte) horsEau(e, 1); S.ev.push({ k: 'nait', id: e.id }); S.ev.push({ k: 'recousu', id: e.id, x: z.x, z: z.z }); return false; }
+  if (z.k === 'nain' || z.k === 'banane' || z.k === 'piege') {
+    if (z.a > 0) { z.a--; return true; } for (const e of S.e) { if (e.eq === z.eq || e.pv <= 0 || bat(e) || vol(e) || e.lT || flotte(e) || sousEau(e) || e.dep > 0) continue; const l = sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)); if (l > z.r + D(e).r) continue;
+      if (z.k === 'piege') { blesser(S, e, 165, src, { sort: 1 }); if (e.pv > 0) { sonner(S, e, D(e).masse > 11 ? 1.4 : 2.6); e.tenu = e.st; e.kx = e.kz = 0; e.x = e.x * .4 + z.x * .6; e.z = e.z * .4 + z.z * .6; } S.ev.push({ k: 'piege', id: e.pv > 0 ? e.id : 0, x: z.x, z: z.z }); }
+      else if (z.k === 'nain') { zoneDeg(S, src, z.x, z.z, 1.7, 175, { sol: 1, pousse: .8 }); S.ev.push({ k: 'boum', c: 'nain', x: z.x, z: z.z, r: 1.7 }); }
       else { blesser(S, e, 80, src, { sort: 1 }); sonner(S, e, 1.3); e.gli = S.t + T(1.2); pousser(e, e.dx, e.dz, 1.1); S.ev.push({ k: 'glisse', id: e.id, x: z.x, z: z.z }); } return false; }
     return z.t > 0;
   }
-  if (z.k === 'sang') { if (z.t % 10 === 0) for (const e of S.e.slice()) { if (e.pv <= 0 || e.lT || sousEau(e) || sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)) > z.r + D(e).r * .5) continue; if (e.eq !== z.eq) blesser(S, e, 36, src, { sort: 1 }); else if (!e.tour && !bat(e) && e.pv < e.pm && !(e.cou > S.t)) { e.pv = min(e.pm, e.pv + 34); if (z.t % 20 === 0) S.ev.push({ k: 'soin', id: e.id, d: 68 }); } } return z.t > 0; }
+  if (z.k === 'sang') { if (z.t % 10 === 0) for (const e of S.e.slice()) { if (e.pv <= 0 || e.lT || sousEau(e) || sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)) > z.r + D(e).r * .5) continue; if (e.eq !== z.eq) blesser(S, e, 42, src, { sort: 1 }); else if (!e.tour && !bat(e) && e.pv < e.pm && !(e.cou > S.t)) { e.pv = min(e.pm, e.pv + 40); if (z.t % 20 === 0) S.ev.push({ k: 'soin', id: e.id, d: 68 }); } } return z.t > 0; }
   if (z.t % 5 === 0) for (const e of S.e.slice()) {
     if (e.eq === z.eq || e.pv <= 0 || vol(e) || sousEau(e)) continue; if (sqrt((e.x - z.x) * (e.x - z.x) + (e.z - z.z) * (e.z - z.z)) > z.r + D(e).r * .5) continue;
-    if (z.k === 'mains' || z.k === 'fosse') { if (e.lT) continue; if (!bat(e) && !D(e).flotte) { e.st = max(e.st, S.t + 7); e.tenu = S.t + 7; e.w = -1; } if (z.t % 10 === 0) blesser(S, e, z.k === 'mains' ? 42 : 30, src, { sort: 1 }); } else if (z.k === 'bave') e.sl = max(e.sl, S.t + 9); else if (z.k === 'feu' || z.k === 'lave') { if (z.t % 10 === 0) blesser(S, e, 22, src); } else if (z.k === 'nuage') { if (z.t % 10 === 0) blesser(S, e, 26, src); } else if (z.k === 'fondue') { e.sl = max(e.sl, S.t + 9); if (z.t % 10 === 0) blesser(S, e, 50, src, { sort: 1 }); }
+    if (z.k === 'mains' || z.k === 'fosse') { if (e.lT) continue; if (!bat(e) && !flotte(e)) { e.st = max(e.st, S.t + 7); e.tenu = S.t + 7; e.w = -1; } if (z.t % 10 === 0) blesser(S, e, z.k === 'mains' ? 42 : 30, src, { sort: 1 }); } else if (z.k === 'bave') e.sl = max(e.sl, S.t + 9); else if (z.k === 'feu' || z.k === 'lave') { if (z.t % 10 === 0) blesser(S, e, 22, src); } else if (z.k === 'nuage') { if (z.t % 10 === 0) blesser(S, e, 26, src); } else if (z.k === 'fondue') { e.sl = max(e.sl, S.t + 9); if (z.t % 10 === 0) blesser(S, e, 50, src, { sort: 1 }); }
   }
   return z.t > 0;
 }
 
 /* ---------- surprises d'arène : annoncées 3 s avant, toujours symétriques */
 function surprise(S) {
-  if (!S.sur) { if (!S.ar || S.t < S.ps) return; S.sur = { k: S.ar, t: 0, P: [], vus: [] }; S.ps = S.t + T(52); S.ev.push({ k: 'alerte', c: S.ar }); return; }
+  if (!S.sur) { if (!S.ar || S.t < S.ps) return; S.sur = { k: S.ar, t: 0, P: [], vus: [] }; S.ps = S.t + T(S.reg && S.reg.sur || 52); S.ev.push({ k: 'alerte', c: S.ar }); return; }
   const s = S.sur, t = ++s.t - T(3), N = { id: 0, eq: 2, x: 0, z: 0 }; let fin = t > 100; if (t === 0) S.ev.push({ k: 'surprise', c: s.k });
   const chacun = (x, z) => { s.P.push([x, z, t]); S.ev.push({ k: 'cible', c: s.k, x, z }); };
   switch (s.k) {
     case 'marche': { if (t < 0) break; const x = -12 + t * .42; s.x = x; for (const e of S.e.slice()) if (e.pv > 0 && !vol(e) && !bat(e) && !e.lT && !sousEau(e) && !s.vus.includes(e.id) && abs(e.x - x) < 1.6 && abs(e.z) < 1.25 + D(e).r) { s.vus.push(e.id); blesser(S, e, 180, N); if (e.pv > 0 && D(e).masse < 15) { const c = e.z === 0 ? (e.eq ? -1 : 1) : e.z > 0 ? 1 : -1; sonner(S, e, .9); lancer(S, e, e.x, c * 3.6, .6, 2, { c: 'camion' }); } } fin = x > 12; break; }
     case 'cuisine': { if (t < 0) break; const z = 1.4 + t * .2; s.x = z; for (const e of S.e.slice()) if (e.pv > 0 && !vol(e) && !bat(e) && !e.lT && !s.vus.includes(e.id) && abs(e.x) < 2.4 && abs(abs(e.z) - z) < .5 + D(e).r) { s.vus.push(e.id); blesser(S, e, 150, N); sonner(S, e, .8); pousser(e, 0, e.z > 0 ? 1 : -1, 1.2); e.gli = S.t + 16; } fin = z > 9; break; }
-    case 'toits': case 'volcan': { const g = s.k === 'volcan'; if (t >= -4 && t < 80 && (t + 4) % (g ? 14 : 18) === 0) { const x = alea(S) * 15 - 7.5, z = 2 + alea(S) * 6.5; chacun(x, z); chacun(-x, -z); } for (const p of s.P) if (t - p[2] === 18) { zoneDeg(S, N, p[0], p[1], g ? 1.5 : 1.3, g ? 120 : 170, g ? { sort: 1 } : { sort: 1, stun: .6 }); S.ev.push({ k: g ? 'bombe' : 'foudre', x: p[0], z: p[1] }); if (g) S.z.push({ k: 'lave', eq: 2, x: p[0], z: p[1], r: 1.3, t: T(3.5), s: 0 }); } break; }
+    case 'toits': case 'asile': case 'volcan': { const g = s.k === 'volcan'; if (t >= -4 && t < 80 && (t + 4) % (g ? 14 : 18) === 0) { const x = alea(S) * 15 - 7.5, z = 2 + alea(S) * 6.5; chacun(x, z); chacun(-x, -z); } for (const p of s.P) if (t - p[2] === 18) { zoneDeg(S, N, p[0], p[1], g ? 1.5 : 1.3, g ? 120 : 170, g ? { sort: 1 } : { sort: 1, stun: .6 }); S.ev.push({ k: g ? 'bombe' : 'foudre', x: p[0], z: p[1] }); if (g) S.z.push({ k: 'lave', eq: 2, x: p[0], z: p[1], r: 1.3, t: T(3.5), s: 0 }); } break; }
     case 'plage': if (t >= 0) for (const e of S.e) if (e.pv > 0 && !bat(e) && !vol(e) && !e.lT && abs(e.z) < 4 && !D(e).plonge && !D(e).flotte) { e.sl = max(e.sl, S.t + 5); if (abs(e.z) > 1.2) e.z += (e.z > 0 ? 1 : -1) * (D(e).masse > 15 ? .015 : .05); } break;
     case 'foire': if (t === 0) S.lots.push({ x: 0, z: 6, t: S.t }, { x: 0, z: -6, t: S.t }); fin = t > 0; break;
     case 'ski': if (t >= 0) for (const e of S.e) if (e.pv > 0 && !bat(e)) e.sl = max(e.sl, S.t + 5); break;
     case 'metro': if (t === 0) { const a = alea(S), k = a < .4 ? ['rat', 4] : a < .7 ? ['pave', 2] : ['grenouille', 3], x = alea(S) < .5 ? PONT : -PONT; for (const eq of [0, 1]) { const j = S.j.findIndex((q) => q.eq === eq); poserGroupe(S, k[0], eq, j, eq ? -x : x, 4.6 * camp(eq), k[1]); } } fin = t > 40; break;
     case 'versailles': if (t >= 0 && t % 10 === 0) for (const e of S.e) if (e.pv > 0 && !bat(e) && e.pv < e.pm && abs(abs(e.x) - 2.8) < 1.7 + D(e).r && abs(abs(e.z) - 5) < 1.7 + D(e).r) { const v = Math.round(min(60, e.pm - e.pv)); e.pv += v; S.ev.push({ k: 'soin', id: e.id, d: v }); } fin = t > 130; break;
     case 'cimetiere': if (t === 0) for (const eq of [0, 1]) { const j = S.j.findIndex((q) => q.eq === eq), c = camp(eq); for (const x of [-PONT, PONT]) poserGroupe(S, 'squelette', eq, j, x, 5 * c, 1); } fin = t > 110; break;
+    case 'marais': if (t >= 0) S.bru = S.t + 3; break;
+    case 'theatre': { if (t >= -6 && t < 74 && (t + 6) % 20 === 0) { const x = alea(S) * 14 - 7, z = 2.4 + alea(S) * 6; chacun(x, z); chacun(-x, -z); }
+      for (const p of s.P) if (t - p[2] === 24) { S.ev.push({ k: 'trappe', x: p[0], z: p[1] }); for (const e of S.e) if (e.pv > 0 && !bat(e) && !vol(e) && !flotte(e) && !e.lT && !sousEau(e) && sqrt((e.x - p[0]) * (e.x - p[0]) + (e.z - p[1]) * (e.z - p[1])) < 1.25) { if (D(e).masse > 13) { sonner(S, e, 1.4); continue; } const X = e.x, Z = e.z; e.z = 13.4 * camp(e.ct ? e.eo : e.eq) + (e.id % 3) * .4 - .4; e.x = max(-7, min(7, e.x)); if (abs(e.x) < 2.6) e.x += e.x >= 0 ? 2.4 : -2.4; e.crs = 0; e.pas = 0; sonner(S, e, 1.1); S.ev.push({ k: 'tombe', id: e.id, x: X, z: Z, X: e.x, Z: e.z }); } } break; }
     case 'lune': if (t >= 0) S.ape = S.t + 3; break;
     default: fin = true;
   }
@@ -411,7 +461,7 @@ export function pas(S, ordres) {
   S.ev = []; if (S.fin && S.t > S.fin.t + T(6)) return S; S.t++; S0 = S;
   if (ordres) for (const o of ordres) jouer(S, o);
   if (!S.fin) {
-    const m = S.phase === 0 ? 1 : S.phase === 1 ? 2 : 3; for (const j of S.j) j.jus = min(10, j.jus + S.m * m / (2.8 * HZ) * (S.j.length > 2 ? .82 : 1));
+    const m = S.phase === 0 ? 1 : S.phase === 1 ? 2 : 3; for (const j of S.j) j.jus = min(10, j.jus + S.m * m / (2.8 * HZ) * (S.j.length > 2 ? .82 : 1) * (S.reg && S.reg.sang && j.eq === 1 ? S.reg.sang : 1));
     if (S.phase === 0 && S.t >= S.duree - T(60)) { S.phase = 1; S.ev.push({ k: 'phase', n: 1 }); }
     if (S.phase === 1 && S.t >= S.duree) { if (S.cour[0] !== S.cour[1]) finir(S, S.cour[0] > S.cour[1] ? 0 : 1); else { S.phase = 2; S.ev.push({ k: 'phase', n: 2 }); } }
     if (S.phase === 2 && !S.fin && S.t >= S.duree + S.prolong) { const f = [1, 1]; for (const e of S.e) if (e.tour) f[e.eq] = min(f[e.eq], e.pv / e.pm); finir(S, f[0] === f[1] ? 2 : f[0] > f[1] ? 0 : 1); }
@@ -419,7 +469,7 @@ export function pas(S, ordres) {
     if (S.cagette && S.t - S.cagette.t > 12) for (const e of S.e) if (e.pv > 0 && !bat(e) && e.dep <= 0 && dist(e, S.cagette) < 1.15 + D(e).r) { const j = S.j[e.j]; if (j) { j.jus = min(10, j.jus + 2); S.ev.push({ k: 'bonus', j: e.j, eq: e.eq, x: S.cagette.x, z: 0 }); } S.cagette = null; S.prochaine = S.t + T(38); break; }
   }
   if (!S.fin) {
-    surprise(S);
+    surprise(S); if (S.reg && S.reg.brume) S.bru = S.t + 3;
     for (const c of S.lots) if (S.t - c.t > 12) for (const e of S.e) if (e.pv > 0 && !bat(e) && !e.lT && e.dep <= 0 && dist(e, c) < 1.1 + D(e).r) { const j = S.j[e.j]; if (j) { j.jus = min(10, j.jus + 2); S.ev.push({ k: 'bonus', j: e.j, eq: e.eq, x: c.x, z: c.z }); } c.pris = 1; break; }
     if (S.lots.length) S.lots = S.lots.filter((c) => !c.pris && S.t - c.t < T(20));
     S.sorts = S.sorts.filter((s) => sort(S, s));
@@ -432,8 +482,8 @@ export function pas(S, ordres) {
     }
     S.p = S.p.filter((p) => !p.fin); S.z = S.z.filter((z) => zone(S, z)); S.e = S.e.filter((e) => !e.mort);
     // séparation des corps
-    const E = S.e; for (let i = 0; i < E.length; i++) { const a = E[i], da = D(a); if (a.lT) continue; for (let k = i + 1; k < E.length; k++) { const b = E[k], db = D(b); if (b.lT) continue; if ((da.vol ? 1 : 0) !== (db.vol ? 1 : 0)) continue; const dx = b.x - a.x, dz = b.z - a.z, R = (da.r + db.r) * (da.t === 'bat' || db.t === 'bat' ? 1 : .86); const q = dx * dx + dz * dz; if (q >= R * R) continue; let l = sqrt(q), nx, nz; if (l < .001) { nx = (a.id % 2) ? 1 : -1; nz = .1; l = 0; } else { nx = dx / l; nz = dz / l; } const o = (R - l); const fa = da.t === 'bat' ? 0 : db.t === 'bat' ? 1 : db.masse / (da.masse + db.masse), fb = db.t === 'bat' ? 0 : da.t === 'bat' ? 1 : 1 - db.masse / (da.masse + db.masse), s = da.t === 'bat' || db.t === 'bat' ? .9 : .32; a.x -= nx * o * fa * s; a.z -= nz * o * fa * s; b.x += nx * o * fb * s; b.z += nz * o * fb * s; } }
-    for (const e of S.e) { if (bat(e) || e.lT) continue; e.x = max(-8.9, min(8.9, e.x)); e.z = max(-15.9, min(15.9, e.z)); const d = D(e); if (!d.vol && !d.saut && !d.flotte && !d.plonge && !(e.trc > S.t) && !(S.ape > S.t)) horsEau(e); }
+    const E = S.e; for (let i = 0; i < E.length; i++) { const a = E[i], da = D(a); if (a.lT || a.ter === 1) continue; for (let k = i + 1; k < E.length; k++) { const b = E[k], db = D(b); if (b.lT || b.ter === 1) continue; if ((da.vol ? 1 : 0) !== (db.vol ? 1 : 0)) continue; const dx = b.x - a.x, dz = b.z - a.z, R = (da.r + db.r) * (da.t === 'bat' || db.t === 'bat' ? 1 : .86); const q = dx * dx + dz * dz; if (q >= R * R) continue; let l = sqrt(q), nx, nz; if (l < .001) { nx = (a.id % 2) ? 1 : -1; nz = .1; l = 0; } else { nx = dx / l; nz = dz / l; } const o = (R - l); const fa = da.t === 'bat' ? 0 : db.t === 'bat' ? 1 : db.masse / (da.masse + db.masse), fb = db.t === 'bat' ? 0 : da.t === 'bat' ? 1 : 1 - db.masse / (da.masse + db.masse), s = da.t === 'bat' || db.t === 'bat' ? .9 : .32; a.x -= nx * o * fa * s; a.z -= nz * o * fa * s; b.x += nx * o * fb * s; b.z += nz * o * fb * s; } }
+    for (const e of S.e) { if (bat(e) || e.lT) continue; e.x = max(-8.9, min(8.9, e.x)); e.z = max(-15.9, min(15.9, e.z)); const d = D(e); if (!d.vol && !d.saut && !flotte(e) && !d.plonge && !(e.trc > S.t) && !(S.ape > S.t)) horsEau(e); }
   }
   return S;
 }
