@@ -33,10 +33,10 @@ def une(i):
 def range_(nom, R): 
     F, B, o = [], [], 0
     for b, mo, q, mb in R: F.append(dict(o=o, l=len(b), x=q[0], y=q[1], w=q[2], h=q[3], **(dict(mo=o + len(b), ml=len(mo), m=mb) if mo else {}))); B += [b, mo]; o += len(b) + len(mo)
-    open(f'{OUT}/{nom}.bin', 'wb').write(b''.join(B)); print(f'{nom:9s} {len(R):3d} images {o / 1024:6.0f} ko'); return dict(n=len(F), f=F)
+    open(f'{OUT}/{nom}.webp', 'wb').write(b''.join(B)); print(f'{nom:9s} {len(R):3d} images {o / 1024:6.0f} ko'); return dict(n=len(F), f=F)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); C = json.load(open(CAM)); ex = f'{OUT}/gestes.json'; J = json.load(open(ex)) if os.path.exists(ex) else {}; Z = J.get('clips', {})
     with Pool(int(opt('--fils', 2))) as P:
         for n, (a, k) in C['seg'].items(): Z[n] = range_(n, P.map(une, [min((a + j) // PAS * PAS, 423 // PAS * PAS) for j in range(k)], 4))
     J.update(P=C['P'], HC=C['HC'], w=W, h=H, clips=Z, lache=C['lache'], t_l=C['t_l'], paie=C['paie'], ordre=['repos', 'prend', 'donne_c', 'donne_b', 'donne_d', 'donne_g', 'rend', 'ramasse', 'invite', 'paie_c', 'paie_d', 'paie_g', 'sourit', 'desolee', 'bravo'] + (['geante'] if 'geante' in Z else [])); json.dump(J, open(ex, 'w'), separators=(',', ':'))
-    print('total', sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT) if f.endswith('.bin')) // 1024, 'ko')
+    print('total', sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT) if f in {n + '.webp' for n in Z}) // 1024, 'ko')

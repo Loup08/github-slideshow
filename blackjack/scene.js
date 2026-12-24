@@ -24,7 +24,7 @@ function place(c){const s=c.s*HC/CH,t=(1-c.f)*Math.PI,ca=Math.cos(c.a),sa=Math.s
 /* ---------- gestes de la croupière */
 const clips={},PRET={};
 const bmp=b=>window.createImageBitmap?createImageBitmap(b):new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(b)});
-async function charge(n){const c=G.clips[n],r=await fetch(D+n+'.bin');if(!r.ok)throw Error(n);const b=await r.blob();
+async function charge(n){const c=G.clips[n],r=await fetch(D+n+'.webp');if(!r.ok)throw Error(n);const b=await r.blob();
   clips[n]={n:c.n,f:c.f.map(f=>({b:b.slice(f.o,f.o+f.l,'image/webp'),x:f.x,y:f.y,w:f.w,h:f.h,m:f.ml?b.slice(f.mo,f.mo+f.ml,'image/webp'):null,mb:f.m}))}}
 const cache=new Map();
 // une image fermée ne doit plus jamais être dessinée ; celle qui est à l'écran reste ouverte
