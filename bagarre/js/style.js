@@ -1,9 +1,9 @@
 /* BAGARRE GÉNÉRALE — les deux habillages du jeu : « encre » (encre de Chine sur papier de riz) et « pixel » (pixel sombre).
    Le choix se fait par l'adresse (?style=encre ou ?style=pixel) ou par le bouton de l'accueil ; il est gardé en mémoire. */
 const EXT = !!globalThis.EXT, garde = (o, v) => { try { if (v) globalThis[o].setItem('bagarre-style', v); return globalThis[o].getItem('bagarre-style'); } catch { return null; } };
-const ok = (s) => s === 'encre' || s === 'pixel', demande = [new URLSearchParams(location.search).get('style'), location.hash.slice(1), garde('localStorage'), garde('sessionStorage'), String(globalThis.name || '').replace('style-', '')].find(ok);
-export const STYLE = demande || 'encre', ENCRE = STYLE === 'encre', PIXEL = STYLE === 'pixel';
-document.documentElement.dataset.style = STYLE;
+const ok = (s) => s === 'encre' || s === 'pixel' || s === 'horreur', demande = [new URLSearchParams(location.search).get('style'), location.hash.slice(1), garde('localStorage'), garde('sessionStorage'), String(globalThis.name || '').replace('style-', '')].find(ok);
+export const STYLE = demande || 'encre', ENCRE = STYLE === 'encre', PIXEL = STYLE === 'pixel', HORREUR = STYLE === 'horreur';   // l'horreur est gravée : carte à gratter, traits clairs sur fond noir
+globalThis.HORREUR = HORREUR; document.documentElement.dataset.style = HORREUR ? 'grave' : STYLE;
 export function change(s) {
   garde('localStorage', s); garde('sessionStorage', s); globalThis.name = 'style-' + s;   // si la mémoire du navigateur est coupée, le nom de la fenêtre suffit
   if (EXT) { if (ok(location.hash.slice(1))) location.hash = s; location.reload(); return; }

@@ -1,6 +1,7 @@
 /* BAGARRE GÉNÉRALE — profil du joueur, progression et récompenses. Tout reste sur l'appareil ; aucune récompense ne rend plus fort. */
-import { DECKS, LISTE, PATRONS } from './cartes.js';
-export const EMOTES = [['Oh là là !', 'pleurs'], ['Bien joué !', 'applau'], ['Sacrebleu !', 'colere'], ['Mouahaha !', 'rire'], ['À table !', 'gong'], ['Chaud devant !', 'feu'], ['Merci du cadeau !', 'bonus'], ['Oups…', 'glisse'], ['Même pas mal !', 'boing'], ['Patate !', 'baffe'], ['Attention la marche !', 'klaxon'], ['Encore toi ?', 'taureau'], ['Trop de fromage.', 'splat'], ['Cot cot ?', 'poule'], ['La note, SVP !', 'piece']];
+import { DECKS, LISTE, PATRONS, HABIT } from './cartes.js';
+const CLE = HABIT ? 'bagarre-horreur' : 'bagarre', PATRON1 = Object.keys(PATRONS)[0];   // chaque monde a sa sauvegarde
+export const EMOTES = HABIT ? HABIT.EMOTES : [['Oh là là !', 'pleurs'], ['Bien joué !', 'applau'], ['Sacrebleu !', 'colere'], ['Mouahaha !', 'rire'], ['À table !', 'gong'], ['Chaud devant !', 'feu'], ['Merci du cadeau !', 'bonus'], ['Oups…', 'glisse'], ['Même pas mal !', 'boing'], ['Patate !', 'baffe'], ['Attention la marche !', 'klaxon'], ['Encore toi ?', 'taureau'], ['Trop de fromage.', 'splat'], ['Cot cot ?', 'poule'], ['La note, SVP !', 'piece']];
 export const COSM = [
   ...EMOTES.slice(5).map((e, i) => ({ id: 'e' + (i + 5), t: 'emote', n: i + 5, nom: e[0], prix: 120 })),
   { id: 'p_confettis', t: 'pose', nom: 'Confettis', prix: 150 }, { id: 'p_coeurs', t: 'pose', nom: 'Cœurs', prix: 150 }, { id: 'p_etoiles', t: 'pose', nom: 'Étoiles', prix: 180 }, { id: 'p_notes', t: 'pose', nom: 'Notes de musique', prix: 180 }, { id: 'p_plumes', t: 'pose', nom: 'Plumes', prix: 200 }, { id: 'p_bulles', t: 'pose', nom: 'Bulles', prix: 200 }, { id: 'p_flammes', t: 'pose', nom: 'Flammes', prix: 260 }, { id: 'p_eclairs', t: 'pose', nom: 'Éclairs', prix: 300 },
@@ -12,7 +13,7 @@ export const ligue = (t) => { let i = 0; while (i + 1 < LIGUES.length && t >= LI
 
 /* ---------- le Tour de France des Bistrots */
 const E = (arene, ville, niv, l) => ({ arene, ville, m: l.map(([nom, titre, pat, dk, mode = 'classique', bonus = 0], i) => ({ nom, titre, pat, deck: DECKS[dk].c, mode, niv: Math.min(3, niv + (i === 2 ? 1 : 0)), bonus })) });
-export const ETAPES = [
+export const ETAPES = HABIT ? [] : [
   E('marche', 'Le Marché', 1, [['Ginou', 'Vend des radis', 'germaine', 0], ['Fernand', 'Pèse avec le pouce', 'raymond', 7], ['Madame Poireau', 'Reine des primeurs', 'lulu', 0]]),
   E('cuisine', 'La Cuisine', 1, [['Tonton Miche', 'Mie et croûte', 'germaine', 4], ['Lison', 'Lèche les plats', 'maestro', 8, 'folle'], ['Mamie Rouleau', 'Ne ratez pas le dessert', 'germaine', 4]]),
   E('plage', 'Le Camping', 1, [['Kévin-Marie', 'Emplacement 42', 'lulu', 6], ['Le Grand Bleu', 'Coup de soleil', 'maestro', 5, 'express'], ['Patricia des Flots', 'Gérante à vie', 'raymond', 8]]),
@@ -29,13 +30,13 @@ export const ETAPES = [
 const QUETES = [['victoires', 2, 'Gagne 2 parties'], ['parties', 3, 'Joue 3 parties'], ['tours', 3, 'Fais tomber 3 tours'], ['troupe', 25, 'Pose 25 troupes'], ['sort', 8, 'Lance 8 sorts'], ['bat', 6, 'Construis 6 bâtiments'], ['pouvoir', 4, 'Appelle ton patron 4 fois'], ['etoiles', 2, 'Gagne 2 étoiles sur le Tour'], ['jus', 150, 'Dépense 150 grenadines'], ['potes', 1, 'Joue une partie avec un pote'], ['modes', 2, 'Joue 2 parties dans un mode spécial']];
 const jour = () => { const d = new Date(); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
-const NEUF = () => ({ nom: '', deck: DECKS[0].c.slice(), decks: [null, null, null], slot: 0, patron: 'germaine', mus: true, bruit: true, secousse: true, parties: 0, victoires: 0, vu: 0, tuto: 0, troph: 0, record: 0, pieces: 100, paniers: 1, etoiles: {}, cos: [], pose: '', titre: '', emo: [0, 1, 2, 3, 4], quetes: { j: 0, l: [], tout: 0 }, serie: 0, serieMax: 0, tours: 0, cartes: {} });
+const NEUF = () => ({ nom: '', deck: DECKS[0].c.slice(), decks: [null, null, null], slot: 0, patron: PATRON1, mus: true, bruit: true, secousse: true, sursaut: true, parties: 0, victoires: 0, vu: 0, tuto: 0, troph: 0, record: 0, pieces: 100, paniers: 1, etoiles: {}, cos: [], pose: '', titre: '', emo: [0, 1, 2, 3, 4], quetes: { j: 0, l: [], tout: 0 }, serie: 0, serieMax: 0, tours: 0, cartes: {} });
 export const P = NEUF();
 export const deckOk = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((k) => LISTE.includes(k));
-export const sauve = () => { P.decks[P.slot] = P.deck.slice(); try { localStorage.setItem('bagarre', JSON.stringify(P)); } catch (e) {} };
+export const sauve = () => { P.decks[P.slot] = P.deck.slice(); try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) {} };
 { // lecture prudente : un vieux profil ou un profil abîmé ne doit jamais bloquer le jeu
-  let q = {}; try { q = JSON.parse(localStorage.getItem('bagarre') || '{}') || {}; } catch (e) {} const N = NEUF(); for (const k of Object.keys(N)) if (q[k] !== undefined && q[k] !== null && typeof q[k] === typeof N[k] && Array.isArray(q[k]) === Array.isArray(N[k])) P[k] = q[k];
-  const net = (d) => [...new Set(d)].filter((k) => LISTE.includes(k)).slice(0, 8); P.deck = net(P.deck); P.decks = [0, 1, 2].map((i) => (Array.isArray(P.decks[i]) ? net(P.decks[i]) : null)); if (![0, 1, 2].includes(P.slot)) P.slot = 0; if (!PATRONS[P.patron]) P.patron = 'germaine'; for (const k of ['troph', 'pieces', 'paniers', 'parties', 'victoires', 'serie', 'tours']) P[k] = Math.max(0, Math.floor(+P[k] || 0)); P.cos = P.cos.filter((c) => COSMI[c]); P.emo = [...new Set(P.emo)].filter((n) => EMOTES[n] && (n < 5 || P.cos.includes('e' + n))).slice(0, 5); if (!P.emo.length) P.emo = [0, 1, 2, 3, 4]; if (P.pose && !P.cos.includes(P.pose)) P.pose = ''; if (P.titre && !P.cos.includes(P.titre)) P.titre = ''; if (!Array.isArray(P.quetes.l)) P.quetes = { j: 0, l: [], tout: 0 };
+  let q = {}; try { q = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch (e) {} const N = NEUF(); for (const k of Object.keys(N)) if (q[k] !== undefined && q[k] !== null && typeof q[k] === typeof N[k] && Array.isArray(q[k]) === Array.isArray(N[k])) P[k] = q[k];
+  const net = (d) => [...new Set(d)].filter((k) => LISTE.includes(k)).slice(0, 8); P.deck = net(P.deck); P.decks = [0, 1, 2].map((i) => (Array.isArray(P.decks[i]) ? net(P.decks[i]) : null)); if (![0, 1, 2].includes(P.slot)) P.slot = 0; if (!PATRONS[P.patron]) P.patron = PATRON1; for (const k of ['troph', 'pieces', 'paniers', 'parties', 'victoires', 'serie', 'tours']) P[k] = Math.max(0, Math.floor(+P[k] || 0)); P.cos = P.cos.filter((c) => COSMI[c]); P.emo = [...new Set(P.emo)].filter((n) => EMOTES[n] && (n < 5 || P.cos.includes('e' + n))).slice(0, 5); if (!P.emo.length) P.emo = [0, 1, 2, 3, 4]; if (P.pose && !P.cos.includes(P.pose)) P.pose = ''; if (P.titre && !P.cos.includes(P.titre)) P.titre = ''; if (!Array.isArray(P.quetes.l)) P.quetes = { j: 0, l: [], tout: 0 };
 }
 export function quetes() { // trois quêtes par jour, tirées de la date
   const j = jour(); if (P.quetes.j !== j || P.quetes.l.length !== 3) { let g = j * 7919 % 99991; const t = QUETES.map((_, i) => i), l = []; while (l.length < 3) { g = (g * 1103 + 12345) % 99991; l.push(t.splice(g % t.length, 1)[0]); } P.quetes = { j, l: l.map((i) => ({ i, n: 0, pris: 0 })), tout: 0 }; sauve(); }

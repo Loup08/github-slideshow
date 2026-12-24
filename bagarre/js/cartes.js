@@ -1,10 +1,12 @@
 /* BAGARRE GÉNÉRALE — les 70 cartes. Durées en secondes, distances en cases.
    t: troupe | bat | sort ; cible: 's' sol, 'sa' sol+air, 'b' bâtiments seulement, 'a' air seulement.
    Un volant (vol) n'est touché que par une carte 'sa' ou 'a', ou par un sort marqué air. */
+import { monde } from './horreur.js';
 const U = (o) => ({ t: 'troupe', n: 1, cible: 's', portee: .6, vue: 5.5, r: .5, masse: 4, ech: 1, ...o });
 const B = (o) => ({ t: 'bat', n: 1, cible: 's', portee: 6, vue: 6, r: .95, masse: 999, vit: 0, ech: 1, ...o });
 const S = (o) => ({ t: 'sort', ...o });
-export const CARTES = {
+const H = globalThis.HORREUR ? monde(U, B, S) : null;   // posé par style.js quand on joue à la Bagarre Funèbre
+export const CARTES = H ? H.CARTES : {
   chevalier: U({ nom: 'Chevalier Baguette', c: 3, rar: 0, pv: 1390, deg: 150, cad: 1.2, arme: .5, vit: 1.15, masse: 6, att: 'melee',
     d: "Solide comme du pain d'avant-hier. Toutes les 3 frappes, il fait la toupie : gros dégâts tout autour et ennemis sonnés." }),
   mamie: U({ nom: 'Mamie Tricot', c: 3, rar: 0, pv: 480, deg: 92, cad: 1.2, arme: .45, vit: 1.0, portee: 5.4, cible: 'sa', masse: 2, r: .4, att: 'tir', proj: 'pelote', pv_: 11,
@@ -141,13 +143,13 @@ export const CARTES = {
   trampoline: S({ nom: 'Trampoline', c: 2, rar: 1, rayon: 2, objet: 'trampoline', d: "Tes troupes rebondissent six cases plus loin, rivière comprise, et retombent sur les ennemis." }),
   cafe: S({ nom: 'Café Serré', c: 2, rar: 0, rayon: 3, objet: 'tasse', d: "Tes troupes bougent et frappent 40 % plus vite pendant 6 secondes." }),
 };
-export const TOURS = {
+export const TOURS = H ? H.TOURS : {
   bistrot: B({ nom: 'Bistrot', pv: 4800, deg: 105, cad: 1.0, arme: .26, portee: 7, vue: 7, cible: 'sa', att: 'tir', proj: 'bouchon', pv_: 15, r: 1.6 }),
   colonne: B({ nom: 'Colonne', pv: 3000, deg: 100, cad: .85, arme: .26, portee: 7.4, vue: 7.4, cible: 'sa', att: 'tir', proj: 'bouchon', pv_: 15, r: 1.15 }),
 };
 export const LISTE = Object.keys(CARTES).filter((k) => !CARTES[k].jeton);
 export const RARETES = ['Commune', 'Rare', 'Épique', 'Légendaire'];
-export const ARENES = {
+export const ARENES = H ? H.ARENES : {
   marche: { nom: 'Place du Marché', d: 'Pavés, primeurs et pigeons.', s: 'Le livreur est en retard', sd: 'Une camionnette fonce sur la rivière et ses ponts.' },
   cuisine: { nom: 'Table de Mamie', d: 'Une rivière de chocolat chaud.', s: 'Coup de rouleau', sd: 'Deux rouleaux à pâtisserie partent du centre.' },
   toits: { nom: 'Toits de Paris', d: 'De nuit, entre les cheminées.', s: "Orage sur les toits", sd: 'La foudre tombe en six endroits.' },
@@ -159,20 +161,21 @@ export const ARENES = {
   versailles: { nom: 'Jardins du Roi', d: 'Interdit de marcher sur la pelouse.', s: 'Grandes eaux', sd: 'Les fontaines soignent ceux qui s\'y baignent.' },
   lune: { nom: 'Lune en Fromage', d: 'Un petit pas pour la souris.', s: 'Apesanteur', sd: 'Tout le monde flotte par-dessus le cratère.' },
 };
-export const PATRONS = {
+export const PATRONS = H ? H.PATRONS : {
   germaine: { nom: 'Germaine', titre: 'La patronne', p: 'Tournée générale', att: 70, d: '+2 grenadines pour toi, et tes tours reprennent un peu de vie.' },
   raymond: { nom: 'Raymond', titre: 'Le videur', p: 'Coup de balai', att: 75, d: "Un coup de balai recule de quelques cases les troupes au sol entrées chez toi. Les volants passent au-dessus." },
   lulu: { nom: 'Lulu', titre: 'La rockeuse', p: 'Solo de guitare', att: 70, d: 'Tes troupes accélèrent pendant 4 secondes et récupèrent un petit peu de vie.' },
   maestro: { nom: 'Le Maestro', titre: "Chef d'orchestre", p: 'Silence !', att: 75, d: 'Les ennemis présents dans ta moitié de terrain se figent une seconde et demie.' },
 };
-export const MODES = {
+export const MODES = H ? H.MODES : {
   classique: { nom: 'Classique', d: 'Trois minutes, grenadine double à la fin.' },
   folle: { nom: 'Grenadine Folle', d: 'La grenadine coule deux fois plus vite.', jus: 2, jus0: 8 },
   express: { nom: 'Express', d: "Une minute trente, pas une de plus.", duree: 90, prolong: 60, jus: 1.35, jus0: 7 },
   hasard: { nom: 'Deck surprise', d: 'Huit cartes tirées au sort pour chacun.', hasard: 1 },
   subite: { nom: 'Mort subite', d: "La première tour qui tombe, c'est fini.", sub: 1, jus: 1.5, jus0: 7 },
 };
-export const DECKS = [
+export const HABIT = H;   // noms, règles et répliques du monde horreur, sinon rien
+export const DECKS = H ? H.DECKS : [
   { nom: 'Le Classique', c: ['chevalier', 'mamie', 'pigeon', 'mobylette', 'chef', 'baguettes', 'crepiere', 'cafe'] },
   { nom: 'Mur de pavés', c: ['golem', 'docteur', 'dragon', 'rat', 'peintre', 'fontaine', 'neige', 'grenouille'] },
   { nom: 'Vol au vent', c: ['montgolfiere', 'gargouille', 'pigeon', 'mamie', 'taureau', 'mistral', 'nuage', 'aviatrice'] },

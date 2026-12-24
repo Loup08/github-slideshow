@@ -2,7 +2,7 @@
    PeerJS (WebRTC direct entre téléphones) ou le salon « room » quand la page tourne dans Claude.
    L'hôte donne le tempo : il annonce « avancez jusqu'au pas T, voici les ordres récents ». Les ordres des
    deux dernières secondes sont répétés à chaque envoi : un message perdu se rattrape tout seul. */
-const PFX = 'bagarre-generale-v3-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
+const PFX = globalThis.HORREUR ? 'bagarre-funebre-v1-' : 'bagarre-generale-v3-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; const code4 = () => Array.from({ length: 4 }, () => ABC[Math.random() * ABC.length | 0]).join('');
 export const nettoieCode = (c) => c.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 let salon; const salonClaude = () => (salon ||= (async () => { try { return window.claude && claude.use ? await Promise.race([claude.use('room'), new Promise((r) => setTimeout(() => r(null), 9000))]) : null; } catch (e) { return null; } })());
 export const dansClaude = () => !!(window.claude && window.claude.use);

@@ -1,6 +1,6 @@
 /* BAGARRE GÉNÉRALE — modèles, matériau, squelette et mélange d'animations.
    Chaque modèle est un .bin compressé sorti de Blender (voir atelier/kit.py : export). */
-import * as T from '../lib/three.min.js'; import { ENCRE, PIXEL, bruits } from './style.js';
+import * as T from '../lib/three.min.js'; import { ENCRE, PIXEL, HORREUR, bruits } from './style.js';
 export { T };
 export const MAXOS = 44;
 const cache = new Map();
@@ -37,7 +37,7 @@ export function decouper(h) {
 }
 
 /* ---------- matériau unique : tout le jeu est éclairé de la même façon */
-export const LUM = { uSol: { value: new T.Vector3(.45, .8, .4).normalize() }, uSolC: { value: new T.Color(2.2, 2.0, 1.75) }, uCiel: { value: new T.Color(.75, .85, 1.05) }, uTerre: { value: new T.Color(.42, .36, .32) }, uBrume: { value: new T.Color(.7, .8, .9) }, uBrumeD: { value: new T.Vector2(45, 110) }, uOmb: { value: null }, uOmbF: { value: .5 }, uT: { value: 0 }, uJour: { value: 1 }, uTrait: { value: new T.Vector3(.034, .004, 1) }, uGrain: { value: bruits(T) }, uPlie: { value: 1 }, uBout: { value: 0 }, uGr: { value: new T.Vector3(1 / 256, .035, 1) } };
+export const LUM = { uSol: { value: new T.Vector3(.45, .8, .4).normalize() }, uSolC: { value: new T.Color(2.2, 2.0, 1.75) }, uCiel: { value: new T.Color(.75, .85, 1.05) }, uTerre: { value: new T.Color(.42, .36, .32) }, uBrume: { value: new T.Color(.7, .8, .9) }, uBrumeD: { value: new T.Vector2(45, 110) }, uOmb: { value: null }, uOmbF: { value: .5 }, uT: { value: 0 }, uJour: { value: 1 }, uTrait: { value: new T.Vector3(.034, .004, 1) }, uGrain: { value: bruits(T) }, uPlie: { value: 1 }, uBout: { value: 0 }, uGr: { value: new T.Vector3(1 / 256, .035, 1) }, uPas: { value: 3.4 }, uFlam: { value: 1 }, uMasq: { value: 0 } };
 export const OMBRE_ZONE = [17, 24]; // demi-largeur, demi-longueur couvertes par la carte d'ombres
 const VS_OS = `
 uniform vec4 uOs[${MAXOS * 3}]; uniform vec3 uLo; uniform float uSc; attribute vec4 nor, col, peau; attribute vec2 mt;
@@ -53,17 +53,26 @@ vec3 aff_(vec3 c){ return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 ${ENCRE ? `
 /* s : couleur de la matière (affichage) ; o : encre ajoutée par l'ombre ; f : force du pigment */
 vec3 lavis_(vec3 s,float o,float f){ float mx=max(s.r,max(s.g,s.b)),mn=min(s.r,min(s.g,s.b)),l=dot(s,vec3(.3,.58,.12)); float sa=(mx-mn)/max(mx,.04); vec3 P=mix(vec3(1.),s/max(mx,.04),clamp(sa*1.7,0.,1.)*f); P=mix(P,vec3(dot(P,vec3(.3,.58,.12))),.16); float n=smoothstep(.55,.06,l); return P*exp(-(1.9*n+.26*(1.-l)+o)*vec3(1.,.965,.88)); }
+vec3 ton_(vec3 c){ return aff_(c); }` : HORREUR ? `
+/* le burin : des traits réguliers à l'écran quelle que soit la distance (la trame se dédouble en douceur), plus ou moins larges selon la lumière t.
+   s : coordonnée qui avance d'un trait à l'autre ; g : sa variation par pixel ; e : écart voulu entre deux traits, en pixels */
+uniform float uPas;
+float burin_(float s,float g,float t,float e){ float L=log2(1./(max(g,1e-6)*e)), F=floor(L), f=L-F, k=exp2(F), p=e*exp2(f), u=s*k; float a=abs(fract(u+.5)-.5)*p, b=abs(fract(u)-.5)*p, w=clamp(t,0.,1.)*.5*p/(1.+f), w2=w*f; return max(clamp(w-a+.5,0.,1.)*min(1.,w*1.7),clamp(w2-b+.5,0.,1.)*min(1.,w2*1.7)); }
+float pente_(float s){ return length(vec2(dFdx(s),dFdy(s))); }
+const vec3 OSSEUX=vec3(.945,.905,.815), SANG=vec3(.86,.07,.06);
+/* encre d'une couleur : tout devient os, sauf le rouge, qui reste du sang */
+vec3 encre_(vec3 c){ float mx=max(c.r,max(c.g,c.b)), l=dot(c,vec3(.3,.58,.12)); float ro=smoothstep(.45,.80,(c.r-max(c.g,c.b))/max(mx,.02)); float bl=smoothstep(.45,.75,(c.b-c.r)/max(mx,.02)); return mix(mix(mix(vec3(max(l,mx*.8)),c,.30)*OSSEUX,vec3(.24,.62,.98)*min(1.,mx*1.5),bl),SANG*min(1.,mx*1.5),ro); }
 vec3 ton_(vec3 c){ return aff_(c); }` : `
 vec3 ton_(vec3 c){ c=aff_(c); return clamp((c-.04)*1.06,0.,1.); }`}`;
 const VS = VS_OS + `
-varying vec3 vN,vW,vC; varying vec3 vM; varying vec3 vL;
+varying vec3 vN,vW,vC; varying vec3 vM; varying vec3 vL; varying float vQ;
 uniform vec3 uEq; uniform vec3 uEcr;
-void main(){ vec3 p,n; peau_(p,n); p*=uEcr; n/=uEcr; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vL=position*uSc+uLo; vN=normalize(mat3(modelMatrix)*n); vec3 c=col.rgb*col.rgb; vC=mix(c*uEq/.5,c,col.a); vM=vec3(mt.x, mt.y<=.503?mt.y*2.:0., mt.y>.503?(mt.y-.5)*2.:0.); gl_Position=projectionMatrix*viewMatrix*w; }`;
+void main(){ vec3 p,n; peau_(p,n); p*=uEcr; n/=uEcr; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vL=position*uSc+uLo; vN=normalize(mat3(modelMatrix)*n); vec3 c=col.rgb*col.rgb; vC=mix(c*uEq/.5,c,col.a); vQ=1.-col.a; vM=vec3(mt.x, mt.y<=.503?mt.y*2.:0., mt.y>.503?(mt.y-.5)*2.:0.); gl_Position=projectionMatrix*viewMatrix*w; }`;
 /* lumière à deux tons ; jour_ = couleur au soleil, nuit_ = couleur à l'ombre (tirée du ciel de l'arène) */
 export const GLSL_TON = `
 vec3 jour_(){ return mix(vec3(1.),uSolC/max(uSolC.r,max(uSolC.g,uSolC.b)),${PIXEL ? '.62' : '.8'})*uJour; }
 vec3 nuit_(){ vec3 a=mix(uTerre,uCiel,.72); return a/max(dot(a,vec3(.3,.58,.12)),.05)*uJour*${PIXEL ? '.34' : '.47'}; }`;
-const FS = `precision highp float; varying vec3 vN,vW,vC,vM,vL; uniform vec3 uSol,uSolC,uCiel,uTerre; uniform vec4 uTeinte; uniform float uVis,uGel,uT,uJour,uPlie,uBout;
+const FS = `precision highp float; varying vec3 vN,vW,vC,vM,vL; varying float vQ; uniform vec3 uSol,uSolC,uCiel,uTerre; uniform vec4 uTeinte; uniform float uVis,uGel,uT,uJour,uPlie,uBout,uFlam,uMasq;
 ${GLSL_FIN}
 ${GLSL_TON}
 #ifdef REC
@@ -71,7 +80,7 @@ ${GLSL_OMB}
 #endif
 float bay(vec2 p){ p=floor(mod(p,4.)); float a=mod(p.x*2.+p.y*3.,4.); float b=mod(floor(p.x/2.)+floor(p.y/2.)*2.+a*4.,16.); return (b+.5)/16.; }
 void main(){
- ${ENCRE ? 'if(uVis<.99 && texture2D(uGrain,vL.xy*.8+vL.z*.31).g>uVis*1.15) discard;' : 'if(uVis<.99 && bay(gl_FragCoord.xy)>uVis) discard;'}
+ ${ENCRE || HORREUR ? 'if(uVis<.99 && texture2D(uGrain,vL.xy*.8+vL.z*.31).g>uVis*1.15) discard;' : 'if(uVis<.99 && bay(gl_FragCoord.xy)>uVis) discard;'}
  vec3 N=normalize(vN), V=normalize(cameraPosition-vW); if(!gl_FrontFacing) N=-N; vec3 C=vC; float r=vM.x, m=vM.y;
  C=mix(C,uTeinte.rgb,uTeinte.a);
  if(uGel>0.){ float f=step(.45,N.y+.35*sin(vL.x*17.+vL.z*13.)*sin(vL.y*19.)); C=mix(C,mix(vec3(.25,.55,.9),vec3(.85,.97,1.),f),uGel*.86); r=mix(r,.12,uGel); }
@@ -101,7 +110,32 @@ ${ENCRE ? `
  L=mix(L,vec3(1.),(1.-uPlie)*clamp(smoothstep(13.,34.,length(vW.xz-vec2(0.,6.)))*.72+smoothstep(2.6,-.4,vW.y)*smoothstep(9.,26.,length(vW.xz-vec2(0.,6.)))*.5,0.,.93));
  #endif
  float bd=smoothstep(uBrumeD.x,uBrumeD.y,length(cameraPosition-vW)); L=mix(L,vec3(1.),bd);
- gl_FragColor=vec4(L,1.);` : `
+ gl_FragColor=vec4(L,1.);` : HORREUR ? `
+ float t8=floor(uT*8.); vec2 tr8=vec2(fract(t8*.371),fract(t8*.713)); float mx=max(C.r,max(C.g,C.b)), la=pow(clamp(dot(C,vec3(.3,.58,.12)),0.,1.),.42);
+ float ro=smoothstep(.5,.85,(C.r-max(C.g,C.b))/max(mx,.02))*step(.04,mx); la=max(la,ro*.62); la=mix(la,max(la,.62),vQ);
+ float jo=smoothstep(-.30,.95,nl); float ton=(.05+.98*la)*(.05+1.02*jo*jo);
+ #ifdef REC
+ vec2 q=abs(vW.xz)-vec2(5.5,8.6); float lp=max(0.,max(1.-length(q)/5.6,1.-length(vec2(vW.x,abs(vW.z)-12.6))/6.)); ton=ton*(.16+.62*uJour*sh)+la*lp*lp*.8*uFlam*max(0.,.35+.65*dot(N,normalize(vec3(-sign(vW.x)*q.x,1.2,-sign(vW.z)*q.y))));
+ float ri=smoothstep(.45,.10,dv)*step(-.2,N.y)*.30; float ex=max(abs(vW.x)-9.8,(abs(vW.z)-16.4)*.8); ton=(ton+ri)*mix(1.,.30,uPlie*smoothstep(0.,9.,ex)); ton*=mix(1.,.55+.45*smoothstep(30.,12.,length(vW.xz-vec2(0.,6.))),1.-uPlie);
+ #else
+ float ri=smoothstep(.62,.18,dv)*smoothstep(-.55,.25,N.y+.5*N.x*-1.); ton=max(ton,.12*la)+ri*(.30+.34*la); ton*=.80+.25*uJour; ton=mix(ton,ton*1.12+.05,uPlie);          // liseré de lune : la silhouette sort du noir
+ #endif
+ if(m>.05){ vec3 R=reflect(-V,N); float k=smoothstep(.10,.55,R.y+.2*sin(R.x*3.)); ton=mix(ton,.06+k*.95,m*.8); }
+ float po=mix(texture2D(uGrain,vL.xy*vec2(.9,.35)*ec+tr8*.03).b,texture2D(uGrain,vL.zy*vec2(.9,.35)*ec+tr8*.03).b,cote);
+ float wo=(texture2D(uGrain,vL.xy*.8*ec+tr8).g+texture2D(uGrain,vL.zy*.8*ec-tr8).g-1.)*.045/ec;
+ float s1=(dot(vL,vec3(.20,1.,.34))+wo)*4., s2=(dot(vL,vec3(.92,.42,-.55))-wo)*4.; ton*=.70+.60*po;
+ float c1=burin_(s1,pente_(s1),min(ton*1.25,.90),uPas), c2=burin_(s2,pente_(s2),clamp(ton*1.5-.62,0.,.80),uPas*1.15); float c=max(c1,c2);
+ vec3 K=mix(encre_(aff_(C/max(mx,.02))),aff_(C/max(mx,.02))*.95+.05,vQ); K=mix(K,OSSEUX,(1.-ro)*(1.-vQ)*.45); if(uTeinte.a>0.) K=mix(K,mix(uTeinte.rgb,OSSEUX,.35),uTeinte.a);
+ 
+ #ifdef REC
+ vec3 L=K*c+K*ton*.10;
+ #else
+ vec3 L=K*max(c,ton*(.10+.42*uPlie));
+ #endif
+ float em=clamp(vM.z*1.8,0.,1.); vec3 E=aff_(clamp(C*1.7+.03,0.,1.)); L=mix(L,E,em);
+ if(uGel>0.) L=mix(L,L*vec3(.55,.85,1.),uGel);
+ float bd=smoothstep(uBrumeD.x,uBrumeD.y,length(cameraPosition-vW)); L*=1.-bd;
+ gl_FragColor=vec4(L,max(em*(1.-bd),uMasq));` : `
  C*=.74+.42*lav; C*=mix(.62,1.,smoothstep(.30,.36,lav+.10*N.y+.05*g.b)); float gr=dot(C,vec3(.3,.58,.12)); C=mix(vec3(gr)*vec3(1.04,1.,.92),C,.90);       // crasse et coulures
  vec3 J=jour_(), O=nuit_(); float b=step(.10,nl)*sh, b2=step(.62,nl)*sh; vec3 L=C*mix(O,J,b); L=mix(L,C*J*1.38,b2);
  if(m>.05){ vec3 R=reflect(-V,N); float k=step(.05,R.y+.12*sin(R.x*3.)); vec3 M=mix(C*O*.5,C*J*.95,k); M=mix(M,mix(C,vec3(1.),.5)*J*1.2,step(.60,R.y)*step(R.y,.84)*k); L=mix(L,M,min(1.,m*1.1)*(.4+.6*max(b,.4))); }
@@ -120,8 +154,8 @@ void main(){ vec3 p,n; peau_(p,n); vec3 q=position*uSc+uLo; p*=uEcr; n/=uEcr; ve
  #ifndef REC
  px*=1.+.42*uPlie;
  #endif
- vec4 c=projectionMatrix*v; vec2 d=vec2(projectionMatrix[0][0],projectionMatrix[1][1])*nv.xy; vec2 R=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.); d=normalize(d*R+1e-5)/R; c.xy+=d*px*c.w; vec4 rc=projectionMatrix*vec4(v.xy,v.z-(.004-2.4*px*v.z/projectionMatrix[1][1]+nor.w*.4),1.); c.z=rc.z/rc.w*c.w; gl_Position=c; vec3 k=col.rgb*col.rgb; vC=mix(k*uEq/.5,k,col.a); vB=smoothstep(uBrumeD.x,uBrumeD.y,length(v.xyz)); }`;
-const FT = `precision highp float; varying vec3 vC,vL; varying float vB; uniform float uVis; uniform vec4 uTeinte; ${GLSL_FIN.replace(/uniform vec2 uBrumeD;/, '')} void main(){ if(uVis<.7) discard; vec4 g=texture2D(uGrain,vL.xy*.7+vL.zz*.33); if(g.g<.27) discard; float d=.90-.5*smoothstep(.52,.72,g.b)-.35*smoothstep(.40,.27,g.g); vec3 k=mix(vec3(1.),vec3(.07,.065,.085)+.10*vC,clamp(d,.2,1.)); gl_FragColor=vec4(mix(k,vec3(1.),vB),1.); }`;
+ ${HORREUR ? 'px=max(px,uTrait.y*.55)*(1.-nor.w)*(1.05+.5*uPlie);' : ''} vec4 c=projectionMatrix*v; vec2 d=vec2(projectionMatrix[0][0],projectionMatrix[1][1])*nv.xy; vec2 R=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.); d=normalize(d*R+1e-5)/R; c.xy+=d*px*c.w; vec4 rc=projectionMatrix*vec4(v.xy,v.z-(.004-2.4*px*v.z/projectionMatrix[1][1]+nor.w*.4),1.); c.z=rc.z/rc.w*c.w; gl_Position=c; vec3 k=col.rgb*col.rgb; vC=mix(k*uEq/.5,k,col.a); vB=smoothstep(uBrumeD.x,uBrumeD.y,length(v.xyz)); }`;
+const FT = HORREUR ? `precision highp float; uniform float uVis,uMasq; void main(){ if(uVis<.7) discard; gl_FragColor=vec4(0.,0.,0.,uMasq); }` : `precision highp float; varying vec3 vC,vL; varying float vB; uniform float uVis; uniform vec4 uTeinte; ${GLSL_FIN.replace(/uniform vec2 uBrumeD;/, '')} void main(){ if(uVis<.7) discard; vec4 g=texture2D(uGrain,vL.xy*.7+vL.zz*.33); if(g.g<.27) discard; float d=.90-.5*smoothstep(.52,.72,g.b)-.35*smoothstep(.40,.27,g.g); vec3 k=mix(vec3(1.),vec3(.07,.065,.085)+.10*vC,clamp(d,.2,1.)); gl_FragColor=vec4(mix(k,vec3(1.),vB),1.); }`;
 const VO = VS_OS + `uniform vec3 uSol; uniform vec3 uEcr; varying float vH; void main(){ vec3 p,n; peau_(p,n); p*=uEcr; vec4 w=modelMatrix*vec4(p,1.); float y=max(w.y,0.); vH=w.y; vec2 q=w.xz-uSol.xz/uSol.y*y; gl_Position=vec4(q.x/${OMBRE_ZONE[0].toFixed(1)},-q.y/${OMBRE_ZONE[1].toFixed(1)},0.,1.); }`;
 const FO = `precision mediump float; uniform float uVis; varying float vH; void main(){ if(vH<-.05) discard; gl_FragColor=vec4(uVis<.7?.35:1.); }`;
 export function materiau(h, { recoit = false, equipe = [.05, .22, .9] } = {}) {
@@ -178,11 +212,11 @@ export class Anim {
   /* position (repère du modèle) d'un point attaché à un os */
   point(b, x, y, z, out) { const r = this.h.repos[b], j = b * 4, X_ = this.Q[j], Y = this.Q[j + 1], Z = this.Q[j + 2], W = this.Q[j + 3]; x -= r[0]; y -= r[1]; z -= r[2]; const tx = 2 * (Y * z - Z * y), ty = 2 * (Z * x - X_ * z), tz = 2 * (X_ * y - Y * x); return out.set(this.X[b * 3] + x + W * tx + Y * tz - Z * ty, this.X[b * 3 + 1] + y + W * ty + Z * tx - X_ * tz, this.X[b * 3 + 2] + z + W * tz + X_ * ty - Y * tx); }
 }
-export const EQUIPES = ENCRE ? [[.05, .20, .50], [.80, .07, .035]] : [[.03, .30, .62], [.80, .03, .04]];
+export const EQUIPES = ENCRE ? [[.05, .20, .50], [.80, .07, .035]] : HORREUR ? [[.07, .36, .78], [.82, .022, .018]] : [[.03, .30, .62], [.80, .03, .04]];
 /* un modèle vivant posé dans la scène */
 export class Perso {
   constructor(h, equipe = 0, opt = {}) {
-    this.h = h; this.mat = materiau(h, { equipe: opt.coul || EQUIPES[equipe], recoit: opt.recoit }); this.mesh = new T.Mesh(opt.pres ? h.geo : h.geoL, this.mat); if (ENCRE && opt.trait !== false) { const t = (this.trait = new T.Mesh(this.mesh.geometry, this.mat.trait)); t.frustumCulled = false; t.renderOrder = 1; this.mesh.add(t); } this.mesh.frustumCulled = false; this.mesh.layers.enable(0); this.mesh.userData.ombre = this.mat.ombre; this.anim = new Anim(h); this.tourne = null; this.cache = -1; this.u = this.mat.uniforms; if (h.clips.idle) this.anim.joue('idle', { fondu: .001 }); this.anim.t = Math.random() * 2; this.anim.avance(.01); this.maj();
+    this.h = h; this.mat = materiau(h, { equipe: opt.coul || EQUIPES[equipe], recoit: opt.recoit }); this.mesh = new T.Mesh(opt.pres ? h.geo : h.geoL, this.mat); if (!PIXEL && opt.trait !== false) { const t = (this.trait = new T.Mesh(this.mesh.geometry, this.mat.trait)); t.frustumCulled = false; t.renderOrder = 1; this.mesh.add(t); } this.mesh.frustumCulled = false; this.mesh.layers.enable(0); this.mesh.userData.ombre = this.mat.ombre; this.anim = new Anim(h); this.tourne = null; this.cache = -1; this.u = this.mat.uniforms; if (h.clips.idle) this.anim.joue('idle', { fondu: .001 }); this.anim.t = Math.random() * 2; this.anim.avance(.01); this.maj();
   }
   maj() { this.anim.pose(this.u.uOs.value, this.tourne, this.cache); }
   bouche(out) { const m = this.h.meta.muzzle; if (!m) { out.set(0, this.h.h * .6, 0); } else this.anim.point(this.h.idx[m[0]] ?? 0, m[1], m[3], -m[2], out); out.multiply(this.u.uEcr.value); this.mesh.updateMatrixWorld(); return out.applyMatrix4(this.mesh.matrixWorld); }

@@ -1,5 +1,5 @@
 /* BAGARRE GÉNÉRALE — effets de la deuxième fournée : nouvelles cartes, patrons, surprises d'arène. */
-import { Perso, charger } from './moteur.js'; import { camp, HZ, D } from './sim.js'; import { CARTES } from './cartes.js';
+import { Perso, charger } from './moteur.js'; import { camp, HZ, D } from './sim.js'; import { CARTES } from './cartes.js'; import { PLUS3 } from './vue3.js'; const HO = !!globalThis.HORREUR;
 const R = (a = 1, b) => (b === undefined ? (Math.random() - .5) * 2 * a : a + Math.random() * (b - a)), PI2 = Math.PI * 2, doux = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const C = { or: [1, .82, .3], rose: [1, .45, .75], bleu: [.35, .65, 1], rouge: [1, .3, .25], blanc: [1, 1, 1], eau: [.75, .93, 1], violet: [.72, .4, 1], poussiere: [.85, .78, .68], feu: [1, .5, .1], vert: [.4, 1, .5] };
 export const HAUT = { pigeon: 1.9, montgolfiere: 1.9, chauvesouris: 1.6, nuage: 2, cigogne: 1.9, hibou: 1.7, sorciere: 1.4, soucoupe: 1.9, dirigeable: 1.8 };
@@ -8,7 +8,7 @@ export const PLUS = {
     const sc = this.sc, son = this.son, U = (id) => this.u.get(id), s = e.s ? U(e.s) : null, pos = (q, h = .5) => ({ x: q.x1, y: (q.y || 0) + q.h * h, z: q.z1 });
     switch (e.k) {
       case 'couche': if (u) { u.p.anim.joue('dead', { force: true, fondu: .1 }); son.joue('mort', e.x, .5); this.poussiere(e.x, e.z, 9, .9, [.95, .88, .66]); } break;
-      case 'lance': if (u) { u.vire = e.c === 'trampo' ? 1 : e.c === 'pince' ? 0 : 2; u.crochet = e.c === 'pince' ? 1 : 0; if (e.c === 'trampo') son.joue('boing', u.x1, .9); else if (e.c === 'pince') son.joue('pince', u.x1, 1); else son.joue('saut', u.x1, .5); } break;
+      case 'lance': if (u) { u.vire = e.c === 'trampo' ? 1 : e.c === 'pince' ? 0 : 2; u.crochet = e.c === 'pince' ? 1 : 0; if (e.c === 'trampo') son.joue('boing', u.x1, .9); else if (e.c === 'pince') son.joue('pince', u.x1, 1); else son.joue('saut', u.x1, .5); if (e.c === 'crache') { son.joue('gobe', u.x1, .8); sc.jet(12, () => ({ x: u.x1, y: .9, z: u.z1, vx: R(3), vy: R(1, 4), vz: R(3), g: 8, t: .7, d: 10, r0: .16, r1: .07, c: [.55, .7, .3] })); } } break;
       case 'atterrit': if (u) { u.crochet = 0; this.poussiere(e.x, e.z, 8, e.r || .8); if (e.r) { sc.marque({ x: e.x, z: e.z, r0: .3, r1: e.r * 1.15, t: .45, c: C.or, k: 0, add: 1 }); this.debris(e.x, .1, e.z, 5, [.72, .68, .62], 2.6); sc.secousse = Math.max(sc.secousse, .25); son.joue('coup2', e.x, .8); } else son.joue('coup', e.x, .4); } break;
       case 'chant': if (s) { son.joue('chant', s.x1, .9); for (let i = 0; i < 3; i++) this.apres(i * .16, () => sc.marque({ x: s.x1, z: s.z1, r0: .5, r1: 5.2, t: .9, c: i % 2 ? C.eau : C.rose, k: 0, a: .45 })); sc.jet(16, (i, n) => ({ ...pos(s, .9), vx: Math.cos(i / n * PI2) * 4, vz: Math.sin(i / n * PI2) * 4, vy: R(.3, 1.2), fr: .8, t: 1.1, d: i % 3 ? 6 : 5, r0: .12, r1: .3, c: i % 2 ? C.rose : C.eau, rot: R(.3), net: 1 })); for (const id of e.ids) { const q = U(id); if (q) sc.p({ ...pos(q, 1.15), vy: .8, t: 1, d: 5, r0: .1, r1: .35, c: C.rose, rot: 0, net: 1 }); } } break;
       case 'contreut': if (s) { son.joue('contreut', s.x1, 1); sc.p({ ...pos(s, .75), t: .3, d: 0, r0: 1.8, r1: .5, c: C.blanc, add: 1 }); } break;
@@ -35,6 +35,7 @@ export const PLUS = {
       case 'mousse': { const p = u ? pos(u, .5) : { x: e.x, y: 2, z: e.z }; son.joue('champagne', e.x, .5); sc.p({ ...p, t: .25, d: 0, r0: 1.8, r1: .8, c: [1, .95, .7], add: 1 }); sc.jet(12, () => ({ ...p, vx: R(3), vy: R(-.5, 3.4), vz: R(3), g: 5, t: R(.4, .8), d: 3, r0: .07, r1: .17, c: [1, .97, .8], rot: 0 })); break; }
       case 'cible': { const g = e.c === 'volcan'; sc.marque({ x: e.x, z: e.z, r0: g ? 1.5 : 1.3, t: .95, c: g ? C.feu : [.75, .8, 1], k: 5, net: 1 }); if (g) { const o = this.objet('lave', 1.25), sx = e.x + R(3), sz = e.z + R(2); this.temps(.9, (k) => { const f = k * k; o.mesh.position.set(sx + (e.x - sx) * k, 13 * (1 - f) + .2, sz + (e.z - sz) * k); o.mesh.rotation.set(k * 9, k * 5, 0); if (Math.random() < .7) sc.p({ x: o.mesh.position.x, y: o.mesh.position.y, z: o.mesh.position.z, t: .5, d: 7, r0: .5, r1: .1, c: [1, R(.35, .6), .08], add: 1, vy: 1 }); }, () => o.jeter()); } break; }
       case 'foudre': { const A = { x: e.x + R(1.5), y: 13, z: e.z + R(1.5) }, B = { x: e.x, y: .1, z: e.z }; son.joue('tonnerre', e.x, .9); this.temps(.32, (k) => { if ((k * 9 | 0) % 2 === 0) sc.eclair(A, B, [190, 215, 255], .16, 1 - k * .5); }); sc.p({ x: e.x, y: .4, z: e.z, t: .3, d: 0, r0: 3.4, r1: 1, c: [.8, .9, 1], add: 1 }); sc.marque({ x: e.x, z: e.z, r0: 1.1, t: 2.6, c: [.08, .08, .12], k: 4, g: R(0, 9), a: .8, net: 1 }); this.debris(e.x, .1, e.z, 8, [.5, .55, .7], 3); sc.secousse = Math.max(sc.secousse, .4); break; }
+      default: this.evt3(e, u); break;
       case 'bombe': this.explosion(e.x, .4, e.z, 1.15); this.debris(e.x, .1, e.z, 7, [.4, .22, .18], 3); son.joue('boum', e.x, .7); sc.secousse = Math.max(sc.secousse, .35); break;
     }
   },
@@ -53,12 +54,13 @@ export const PLUS = {
     if (e.p === 'germaine') { son.joue('tchin', 0, 1); for (const u of this.u.values()) if (u.e.tour && u.eq === e.eq && !u.mort) { sc.jet(16, () => ({ x: u.x1 + R(1), y: R(2, 4), z: u.z1 + R(1), vx: R(1), vy: R(1, 3), vz: R(1), g: 5, t: 1, d: 10, r0: .2, r1: .1, c: [1, .16, .36] })); sc.marque({ x: u.x1, z: u.z1, r0: .4, r1: 2.8, t: .8, c: [1, .25, .45], k: 0, add: 1 }); } }
     else if (e.p === 'raymond') { son.joue('vent', 0, 1); sc.secousse = Math.max(sc.secousse, .4); }
     else if (e.p === 'lulu') { son.joue('guitare', 0, 1); for (let i = 0; i < 4; i++) this.apres(i * .14, () => sc.marque({ x: 2.7, z: 14.7 * c, r0: 1, r1: 26, t: 1.1, c: i % 2 ? C.rose : C.or, k: 0, a: .5 })); for (const u of this.u.values()) if (!u.bat && u.eq === e.eq && !u.mort) sc.jet(7, () => ({ x: u.x1, y: .6, z: u.z1, vx: R(2), vy: R(1, 4), vz: R(2), g: 4, t: .8, d: 6, r0: .2, r1: .3, c: C.or, rot: R(.4), net: 1 })); }
-    else { son.joue('silence', 0, 1); for (let i = 0; i < 14; i++) sc.p({ x: R(8.5), y: R(.4, 2.5), z: c * R(1, 14), vy: .3, t: R(.8, 1.6), d: 6, r0: .25, r1: .4, c: [.75, .78, .9], rot: R(.4), net: 1, a: .7 }); sc.marque({ x: 0, z: 7.5 * c, r0: 9, t: 1.4, c: [.6, .65, .9], k: 1, a: .45 }); }
+    else if (HO) this.pouvoir3(e); else { son.joue('silence', 0, 1); for (let i = 0; i < 14; i++) sc.p({ x: R(8.5), y: R(.4, 2.5), z: c * R(1, 14), vy: .3, t: R(.8, 1.6), d: 6, r0: .25, r1: .4, c: [.75, .78, .9], rot: R(.4), net: 1, a: .7 }); sc.marque({ x: 0, z: 7.5 * c, r0: 9, t: 1.4, c: [.6, .65, .9], k: 1, a: .45 }); }
   },
   /* ---------- surprises d'arène */
   surprise(e) {
     const sc = this.sc, son = this.son; this.surSurprise && this.surSurprise(e);
     switch (e.c) {
+      case 'cimetiere': this.surprise3(); break;
       case 'marche': son.joue('klaxon', -5, 1); break; case 'cuisine': son.joue('roule', 0, 1); break; case 'foire': son.joue('bonus', 0, 1); break; case 'volcan': son.joue('gros', 0, .8); sc.secousse = .9; break; case 'toits': son.joue('tonnerre', 0, .6); break;
       case 'plage': son.joue('vague', 0, 1); for (let i = 0; i < 9; i++) for (const s of [1, -1]) this.apres(R(0, .5), () => sc.marque({ x: -8.4 + i * 2.1, z: s * R(1.6, 2.4), r0: 1.2, r1: 2.3, t: R(4, 5), c: [.42, .82, .9], k: 2, a: .65, g: R(0, 9), net: 1 })); this.temps(5, () => { for (const s of [1, -1]) if (Math.random() < .6) sc.p({ x: R(9), y: .1, z: s * 1.2, vz: s * R(2, 4.5), vy: R(1, 2.4), g: 6, t: .8, d: Math.random() < .5 ? 10 : 1, r0: .14, r1: .4, c: C.eau, a: .8 }); }); break;
       case 'ski': son.joue('vent', 0, 1); this.temps(5, () => { sc.jet(5, () => ({ x: -11 + R(1), y: R(.2, 5), z: R(15), vx: R(12, 19), vy: R(-1, .3), t: R(.9, 1.4), d: Math.random() < .5 ? 8 : 0, r0: .13, r1: .16, c: C.blanc, a: .85, vr: 4 })); }); break;
@@ -77,7 +79,7 @@ export const PLUS = {
       if (s.k === '_balai' && s.F !== undefined) { const c = camp(s.eq); this.sc.jet(9, () => ({ x: R(9), y: R(.1, .8), z: c * s.F + R(.4), vz: -c * R(4, 8), vy: R(.5, 2), vx: R(1), fr: 1.5, t: R(.4, .8), d: 1, r0: .3, r1: 1.1, c: C.poussiere, a: .7 })); met(s.vid, 'balaige', 1, 0, c * s.F, c > 0 ? Math.PI : 0, { r: 'balai', eq }); }
     }
     const u = S.sur; if (u && u.x !== undefined) { if (u.k === 'marche') met('livreur', 'camionnette', 1.05, u.x, 0, Math.PI / 2, { r: 'livreur' }); if (u.k === 'cuisine') for (const s of [1, -1]) met('rl' + s, 'rouleau', 1.05, 0, s * u.x, 0, { r: 'rouleau', s }); }
-    for (const c of S.lots) met('l' + c.x + ',' + c.z, 'caisse', 1.25, c.x, c.z, 0, { r: 'lot', age: (S.t - c.t) / HZ });
+    for (const c of S.lots) met('l' + c.x + ',' + c.z, HO ? 'coeur' : 'caisse', 1.25, c.x, c.z, 0, { r: 'lot', age: (S.t - c.t) / HZ });
     for (const [id, o] of F) if (!vus.has(id)) { if (o.r === 'trampo') this.poussiere(o.x1, o.z1, 8, 1.6); o.m.jeter(); o.halo && (o.halo.fin = 1); F.delete(id); }
   },
   rendre2(a, dt) {
@@ -102,4 +104,5 @@ export const PLUS = {
     else if (e.c === 'camion') { const n = x >= 0 ? -1 : 1; for (const s of [1, -1]) this.temps(2.6, (k) => sc.ruban({ pts: [{ x: -9.2, y: .06, z: z + s * 1.45 }, { x: 9.2, y: .06, z: z + s * 1.45 }], w: .05, c: c.map((v) => v * 255), a: .75 * doux((1 - k) * 4) * (.6 + .4 * Math.sin(k * 40)), k: 1 })); for (let i = 0; i < 6; i++) this.apres(i * .09, () => sc.p({ x: n * (-7.5 + i * 3), y: .3, z, t: .5, d: 12, r0: .25, r1: .5, c, rot: 0, net: 1 })); }
     else if (e.c === 'trampoline') { son.joue('boing', x, .5); this.poussiere(x, z, 10, 1.8); }
   },
+  ...PLUS3,
 };
