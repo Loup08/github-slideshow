@@ -101,6 +101,14 @@ S['silence']=add((0,.55*env(f(br(.9),2500,9500),.08,2.6)),(0,.55*env(fm(1.5,131,
 S['tchin']=add(*[(o,.4*env(fm(.8,x,2.76,1.4),k=7)) for o,x in ((0,2093),(.05,2637),(.32,2349),(.37,3136))],*[(.6+i*.09,.35*env(gl(.09,400+i*110,800+i*120,1.2),.01,12)) for i in range(5)])
 S['coffre']=add(*[(i*.07,.3*env(fm(.4,x,2,1.4),k=8)) for i,x in enumerate((523,587,659,698,784,880,988,1047))],(.6,.5*env(fm(1.0,1568,2,1.5),k=4)),(.6,.4*env(fm(1.0,2093,2,1.5),k=4)))
 S['piece']=add((0,.4*env(fm(.3,1976,2,1),k=14)),(.06,.4*env(fm(.4,2637,2,1),k=10)))
+S['chauve']=add(*[(o,.4*env(gl(.09,x,x*.7,1,'s'),k=18)) for o,x in ((0,3900),(.08,4600),(.17,4100),(.25,5000))],*[(i*.09,.35*env(f(br(.06),200,1500),.01,30)) for i in range(4)])
+S['averse']=add((0,.35*env(f(br(.5),1800,8000),.05,5)),*[(R.uniform(0,.4),.3*env(gl(.05,1200+R.uniform(0,900),2300,1),k=40)) for _ in range(9)])
+S['cigogne']=add(*[(i*.055,.5*env(f(br(.03),900,4200),k=70)) for i in range(9)],*[(i*.055,.3*env(gl(.03,900,600),k=60)) for i in range(9)])
+S['hibou']=add((0,.5*env(gl(.22,390,360,1,'t'),.03,6)),(.30,.6*env(gl(.5,410,340,1,'t'),.05,4)))
+S['ovni']=(lambda d:.5*np.sin(2*np.pi*np.cumsum(520+160*np.sin(2*np.pi*7*t(d))+300*t(d)/d)/SR)*np.sin(np.pi*t(d)/d)**.6)(1.1)
+S['champagne']=add((0,.9*env(f(br(.05),400,5000),k=50)),(0,.7*bump(.12,420,120,24)),(.03,.3*env(f(br(.4),4000,None),.02,7)))
+S['potion']=add((0,.6*env(f(br(.14),2500,9500),k=24)),(.0,.35*env(fm(.4,2400,1.7,2),k=12)),*[(.06+i*.05,.35*env(gl(.09,300+i*90,700+i*90),k=16)) for i in range(5)])
+S['livre']=add((0,.7*bump(.14,300,90,22)),(0,.4*env(f(br(.16),700,4200),.01,18)))
 out=[np.zeros(int(.1*SR))]; pos={}; p=.1
 for k,x in S.items():
     x=x/max(1e-6,np.abs(x).max())*{'clic':.4,'carte':.4,'gros':.98,'boum':.9,'abeille':.5,'moteur':.55,'vent':.7}.get(k,.75); d=len(x)/SR; pos[k]=[round(p,4),round(d,4)]; g=np.zeros(int(.12*SR)); out+=[x,g]; p+=d+len(g)/SR

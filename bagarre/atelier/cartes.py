@@ -14,6 +14,8 @@ F = dict(chevalier=('attack',.3,-28,1.5 if os.environ.get('ICONE') else 1.12,.7 
  footballeur=('attack','hit',-34,1.06,.55,'#b9f0a8','#2c8f4a'), fermiere=('attack',.2,-22,1.06,.55,'#ffe7a0','#d0802a'), catcheur=('win',.2,-18,1.08,.56,'#ffc0d8','#b8203f'), sirene=('attack',.4,-30,1.05,.55,'#a8f4f0','#1d7fa8'), momie=('attack',.3,-22,1.08,.56,'#f4e2a8','#7a5a9a'),
  hommecanon=('win',.2,-20,1.08,.56,'#ffd69a','#c8402a'), jardinier=('idle',.3,-22,1.08,.56,'#c8f0a0','#4a8f3a'), diva=('attack',.5,-22,1.06,.56,'#ffd0f0','#a82a7a'), teckel=('walk',.3,-58,1.12,.5,'#ffe0b8','#c07038'), mousquetaire=('attack','hit',-40,1.02,.55,'#bcd4ff','#3346b0'),
  voyante=('attack',.3,-14,1.08,.56,'#e0b8ff','#5a2a9a'), aspirateur=('idle',.3,-34,1.08,.52,'#c8f4ff','#2a86b8'), yeti=('attack',.25,-24,1.05,.55,'#dff4ff','#4a8fd0'), aviatrice=('idle',.2,-44,1.08,.5,'#c4ebff','#4a90d8'), baffes=('attack','hit',-30,1.02,.5,'#ffd0b0','#c0402a'), moulin=('idle',.2,-26,1.03,.52,'#d0f0ff','#6aa84a'), pinces=('idle',.3,-26,1.05,.5,'#ffc8f0','#6a35b8'),
+ chauvesouris=('idle',.0,-18,1,.5,'#d8b8ff','#43247a'), nuage=('idle',.25,-20,1,.5,'#ffe9a8','#5a76b8'), cigogne=('idle',.12,-44,1,.5,'#bfe6ff','#3a80c8'), hibou=('idle',.1,-22,1,.5,'#ffdca0','#7a4a90'),
+ sorciere=('win',.1,-48,1,.5,'#ffcf8a','#5a2a86'), soucoupe=('win',.2,-20,1,.5,'#c8ffd0','#2a4a9a'), dirigeable=('idle',.2,-46,1,.5,'#d0f0ff','#4a90c8'), champagne=('idle',.3,-26,1,.5,'#fff0b0','#c08a20'),
  germaine=('win',.2,-14,1.4,.72,'#ffc8d8','#c22b5a'), raymond=('win',.2,-14,1.4,.72,'#c8e4ff','#2a63c9'), lulu=('win',.2,-14,1.4,.72,'#ffe08a','#d0471c'), maestro=('win',.2,-14,1.4,.72,'#e0d0ff','#4c2a91'))
 def Rz(a): a=rad(a); return np.array([[np.cos(a),-np.sin(a),0],[np.sin(a),np.cos(a),0],[0,0,1]])
 SORT = dict(baguettes=('#ffe6a8','#d08a28',[('baguette',(-.55,.2,.35),(25,20,20),1.1),('baguette',(.1,0,-.05),(20,-15,60),1.35),('baguette',(.65,.3,.5),(30,40,-30),1.05),('baguette',(-.5,-.1,-.65),(10,10,-50),1.0),('baguette',(.6,.1,-.6),(15,60,10),.95)]),
@@ -35,7 +37,12 @@ for n in sys.argv[1:] if __name__ == "__main__" else ():
         V = np.concatenate(V); zoom, vis = 1.05, .5
     else:
         cl, u, yaw, zoom, vis, hau, bas = F[n]; yaw = yaw if n in ('escargot','catapulte','metro','radar','eiffel') else -yaw; c = REG[n](); c.mesh(rays=20); u = c.clips[cl]['hit'] if u == 'hit' else u; o = c.posed(cl, u); V = c.Vp@Rz(yaw).T; o.rotation_euler = (0,0,rad(yaw))
-    lo, hi = V.min(0), V.max(0); h = hi[2]-lo[2]; w = max(hi[0]-lo[0], .1); fr = max(h/1.02, w*1.25/1.08)/zoom*1.12; mil = np.array([(lo[0]+hi[0])/2, (lo[1]+hi[1])/2, lo[2]+h*vis if h*zoom>fr*.99 else (lo[2]+hi[2])/2])
+    lo, hi = V.min(0), V.max(0); h = hi[2]-lo[2]; w = max(hi[0]-lo[0], .1); mil = (lo+hi)/2; fr = max(h, w*1.25)*1.1
+    if n in ('germaine','raymond','lulu','maestro'): fr = h/1.02/zoom*1.12; mil[2] = lo[2]+h*vis
+    else: # cadrage exact : tout le sujet tient dans l'image, avec une marge
+        for _ in range(12):
+            ey = mil+fr*np.array([.15,-6,.55]); fw = nrm(mil-ey); rt = nrm(np.cross(fw,[0,0,1])); up = np.cross(rt,fw); q_ = V-ey; z_ = q_@fw; x_ = q_@rt/z_*6.027; y_ = q_@up/z_*6.027
+            k_ = max(np.ptp(x_)/(.8*W/H*1.25), np.ptp(y_))/.92; mil = mil+rt*(x_.max()+x_.min())/2*fr+up*((y_.max()+y_.min())/2-(.012 if np.ptp(y_)>.8 else 0))*fr; fr *= k_
     d = 6*fr; sc, lamp = studio(W, H, 28, (.42,.46,.55)); sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.look='None'; sc.view_settings.exposure=-.12
     # fond dégradé lumineux + disque
     k = fr*2.2; g = bpy.data.meshes.new('f'); y = mil[1]+3*fr; N=24; vv=[]; ff=[]

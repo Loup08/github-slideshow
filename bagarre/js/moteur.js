@@ -24,6 +24,11 @@ function lire(b) {
   for (const c of Object.values(h.clips)) { c.q = pr(Int16Array, c.n * nb * 4); c.p = pr(Int16Array, c.n * c.mv.length * 3); }
   h.geo = g; h.nb = nb; return h;
 }
+/* encombrement réel d'un modèle ou d'un objet isolé : hauteur, largeur, point le plus bas */
+export function mesure(h) {
+  if (h.mes) return h.mes; const p = h.geo.attributes.position.array, ix = h.geo.index.array, a = [9e9, 9e9, 9e9], b = [-9e9, -9e9, -9e9]; for (const i of ix) for (let k = 0; k < 3; k++) { const v = p[i * 3 + k]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
+  const d = (k) => (b[k] - a[k]) * h.sc; return (h.mes = { h: d(1), l: Math.max(d(0), d(2)), bas: a[1] * h.sc + h.lo[1] });
+}
 /* sépare un modèle « objets » en une géométrie par os */
 export function decouper(h) {
   const r = {}, g = h.geo, sk = g.attributes.peau.array, ix = g.index.array;

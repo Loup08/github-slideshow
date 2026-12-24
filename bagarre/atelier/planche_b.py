@@ -1,4 +1,4 @@
-import sys; from kit import *; from base import REG; import persos5, persos8
+import sys; from kit import *; from base import REG; import persos5, persos8, persos9
 out,names=sys.argv[1],sys.argv[2:]; reset(); x=0
 for n in names:
     c=REG[n](); c.mesh(ao=False); print(n,len(c.V))
