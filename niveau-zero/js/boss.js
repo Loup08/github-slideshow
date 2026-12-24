@@ -6,6 +6,7 @@ import { TROUPES } from './troupe.js';
 import { gerbe, jet, fx, lueur, eclatRoche, impact, eclair, versDir, FLAMME, FUMEE, ETINCELLE, ORBE, ECLAT, ETOILE, GOUTTE } from './effets.js';
 import { EL, tir, boum, act } from './sorts.js';
 import { J, ev, degats, casser, centre, onde, naitre, ennemis } from './jeu.js';
+import { lame } from './nature.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), W = new V3, alea = Math.random, TAU = Math.PI * 2, va = (a, b) => a + (b - a) * alea(), S = Math.sin, K = Math.cos;
 const pas = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, terre = (x, z) => Math.max(hauteur(x, z), 0);

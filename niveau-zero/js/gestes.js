@@ -254,6 +254,9 @@ const MVT = {
 .6 be = n d|1.4 be = n d|.4 cl = u d|.6 co = u d
 .5 hm te k d|1.1 hm te k J|.5 fl cr l d|.8 cr = d d
 .6 cu = n t s.35|1.6 cu = n t s.45|1.2 pi = n t s.4|.5 ae = d d`,
+  envol: `.13 ar = P y|.10 ba = u i|.34 ae = u v s.25|.25 dg = d d
+.12 lo = P a|.12 ha = R i v.3|.36 ha = u v v1|.25 ae = d d
+.12 ar re G F|.12 ha ar u J|.36 ha ar u J s.2|.25 dg = d d`,
   vol: `.12 ha = u i v.2|.30 ha = u i v1
 .10 cu = o t|.34 cu = o t f1|.2 ar = p v f1`,
 };
