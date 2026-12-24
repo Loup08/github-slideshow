@@ -11,16 +11,18 @@ part = m0.astype(int) * 2 + tete[F0[:, 0]]; CORPS = 98; part[np.isin(part, [q fo
 def grandes():   # l'or en trois lots selon la taille des pièces : les grands cercles ne paient plus pour les petites perles
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     k = np.flatnonzero(m0 == MAT['or_']); f = F0[k]; u, g = np.unique(f, return_inverse=True); g = g.reshape(f.shape); lab = connected_components(coo_matrix((np.ones(len(g) * 3), (np.r_[g[:, 0], g[:, 1], g[:, 2]], np.r_[g[:, 1], g[:, 2], g[:, 3]])), shape=(len(u),) * 2))[1]; n = lab.max() + 1; hi_, lo_ = np.full((n, 3), -9e9), np.full((n, 3), 9e9); np.maximum.at(hi_, lab, v0[u]); np.minimum.at(lo_, lab, v0[u]); dg = np.linalg.norm(hi_ - lo_, axis=1)[lab[g[:, 0]]]; part[k] = np.where(dg > 2.2, 200 + 2 * MAT['or_'], np.where(dg > .5, 400 + 2 * MAT['or_'], part[k]))
+    c_ = ((hi_ + lo_) / 2)[lab[g[:, 0]]]; dm = np.linalg.norm(c_[:, None] - d['bouts'].reshape(1, -1, 3), axis=2).min(1); dv = np.linalg.norm(c_ - d['OE'].mean(0), axis=1); ec = d['OE'][0] - d['OE'][1]; ec = np.linalg.norm(ec)
+    part[k] = np.where((dm < 2.6 * ec) & (dg < 2.2 * ec), 600 + 2 * MAT['or_'], np.where((dv < 2. * ec) & (dg < 2.2 * ec), 800 + 2 * MAT['or_'], part[k]))   # bagues et dorures du visage : vues de tout près
 if '--grands' in A: grandes()
 tri = lambda f: np.r_[f[:, :3], f[f[:, 2] != f[:, 3]][:, [0, 2, 3]]]; L = []
 for p in np.unique(part):
     f = F0[part == p]; e = np.linalg.norm(np.cross(v0[f[:, 1]] - v0[f[:, 0]], v0[f[:, 2]] - v0[f[:, 0]]), axis=1).sum(); n = 'corps' if p == CORPS else inv[p % 200 // 2]; k = POIDS.get(n, 1.) * (3.2 if p % 2 and n not in POIDS else 1.); L.append((p, n, len(f), e, math.sqrt(e) * k))
-tot = sum(x[4] for x in L); print([(x[1], x[0] % 2, x[2], round(x[3], 1)) for x in L], round(time.time() - T1), flush=True)
+PRES = BUD * .11; tot = sum(x[4] for x in L if x[0] < 600); print([(x[1], x[0] % 2, x[2], round(x[3], 1)) for x in L], round(time.time() - T1), flush=True)
 def objet(f, nom, mi):   # morceau du maillage d'origine, avec ses attributs
     u, i = np.unique(f, return_inverse=True); g = i.reshape(f.shape); me = maillage(nom, v0[u], g, dict(dore=d['g'][u], teinte=d['c'][u]), mi, d['uv'][u]); [me.materials.append(m) for m in mats]; return pose(me, nom), u
 HI, LO, SRC = [], [], []; mats = list(hi.data.materials); hi.hide_render = True
 for p, n, nf, e, w in L:
-    f = F0[part == p]; o, u = objet(f, 'h', m0[part == p]); nt = len(tri(f)); b = max(min(nt, 60), BUD * w / tot); lo = allege(o.data, min(1, b / nt), 'l'); redresse(lo) if n not in ('regard', 'oeil', 'dent', 'langue', 'corps', 'porcelaine') else None; lo.materials.clear(); q = pose(lo, 'l'); lv = triangle(lo)[0]; SRC.append(u[cKDTree(np.stack([v0[u][:, 0], -v0[u][:, 2], v0[u][:, 1]], 1)).query(lv)[1]]); HI.append(o); LO.append(q)
+    f = F0[part == p]; o, u = objet(f, 'h', m0[part == p]); nt = len(tri(f)); b = min(nt, PRES * (3 if p < 800 else 1)) if p >= 600 else max(min(nt, 60), BUD * w / tot); print(n, p, nt, round(b)) if p >= 200 else None; lo = allege(o.data, min(1, b / nt), 'l'); redresse(lo) if n not in ('regard', 'oeil', 'dent', 'langue', 'corps', 'porcelaine') else None; lo.materials.clear(); q = pose(lo, 'l'); lv = triangle(lo)[0]; SRC.append(u[cKDTree(np.stack([v0[u][:, 0], -v0[u][:, 2], v0[u][:, 1]], 1)).query(lv)[1]]); HI.append(o); LO.append(q)
 print('allege', round(time.time() - T1), sum(len(o.data.polygons) for o in LO), flush=True)
 GM = list(mats); LOT = [i for i, x in enumerate(L) if x[1] not in UNI]; im = {k: bpy.data.images.new(k, TX, TX, float_buffer=k != 'normale') for k in ('couleur', 'reste', 'normale')}; [setattr(i.colorspace_settings, 'name', 'Non-Color') for i in im.values()]; mb = bpy.data.materials.new('cible'); mb.use_nodes = True; tn_ = mb.node_tree.nodes.new('ShaderNodeTexImage'); mb.node_tree.nodes.active = tn_
 for i, o in enumerate(LO):
