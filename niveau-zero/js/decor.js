@@ -148,7 +148,7 @@ const matVille = (mode = 0) => matiere({
       if(L<.5) t*=mix(vec3(.85,1.,1.15),mix(vec3(.60,1.30,1.15),vec3(1.9,.92,.66),step(.72,vV.y)),step(.45,vV.y))*1.25;
       vec4 sa=texture(uBruit,vP.xz*.045+vP.y*.03); float us=smoothstep(.45,.75,sa.r); if(L!=2.&&L!=7.) t*=mix(1.12,.62,us); // patine, coulures, mousse
       if(L==4.||L<.5) t=mix(t,vec3(.045,.075,.026),smoothstep(.55,.78,sa.r+n.y*.12)*(L<.5?.45:.7));
-      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.30+.70*uOrage, bas=1.; t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,.6,vP.y)); t*=mix(1.,.12,vV.w); float nei=uNeige*smoothstep(.35,.7,n.y); t=mix(t,vec3(.86,.91,.98),nei);
+      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.30+.70*uOrage, bas=1.; t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,.6,vP.y)); t*=mix(1.,.12,vV.w); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,smoothstep(.3,.7,ba.x))*smoothstep(.35,.7,n.y); t=mix(t,vec3(.86,.91,.98),nei);
       float so=soleilVu(vP,n), nl=max(dot(m,uSoleil),0.); vec3 am=ambiance(m), la=lueurs(vP,m);
       vec3 col=t*(jourSoleil()*nl*so*1.15+am*1.25*ao+la*(.3+.7*ao));
       float nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), li=(L<.5||L==5.||L==6.)?1.:L==4.?.4:.22; vec3 R=reflect(-V,m); vec3 en=ciel(vec3(R.x,abs(R.y),R.z)); if(L==6.) en*=vec3(1.5,1.0,.5);
@@ -199,7 +199,7 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #else
         float ao=vF.y;
       #endif
-      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.5))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); float nei=uNeige*smoothstep(.1,.6,n.y)*fe; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
+      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.5))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
       c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),22.)*so*rug*(1.+uOrage)*step(0.,nl)*ao;
       
       gl_FragColor=vec4(brume(c,vP),a); }` });
@@ -212,7 +212,7 @@ class Semis { // une essence : trois lots (proche, moyen, loin) refaits au fil d
   }
   maj(c) { const [S0, S1] = this.s; for (const o of this.lots) o.k = 0;
     const met = (o, q) => { if (o.k >= o.cap) return; o.m.instanceMatrix.array.set(q.m, o.k * 16); o.v.array[o.k * 2] = q.a; o.v.array[o.k++ * 2 + 1] = q.b; };
-    for (const q of this.l) { if (q.mort) continue; const d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < S0 + 14) { met(this.lots[0], q); if (d < S0 - FONDU) met(this.lots[3], q); } if (d > S0 - FONDU - 14 && d < S1 + 14) met(this.lots[1], q); if (d > S1 - FONDU - 14) met(this.lots[2], q); }
+    for (const q of this.l) { if (q.mort) continue; const d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < S0 + 14) { met(this.lots[0], q); if (d < S0 - FONDU) met(this.lots[3], q); } if (d > S0 - FONDU - 14 && d < S1 + 14) met(this.lots[1], q); if (d > S1 - FONDU - 14 && d < 640) met(this.lots[2], q); }
     for (const o of this.lots) { o.m.count = o.k; o.m.visible = o.k > 0; if (o.k) { for (const a of [o.m.instanceMatrix, o.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.k * a.itemSize); a.needsUpdate = true; } } } }
 }
 
@@ -221,12 +221,12 @@ const RAYON = { maison: 7, auberge: 9, tourelle: 6, pagode: 11, temple: 14, tori
 export const batis = [], arbres = [], gravats = []; let scene, matB, matBarque, lots = {}, O = new THREE.Object3D, mauvais = true; const PTS = new THREE.Vector3;
 export const evts = { ruine: null, arbre: null };
 class Lot { // une pièce : version détaillée de près, simple au loin
-  constructor(t) { this.t = t; const G = [1, 0].map(f => { const g = PIECES[t](f).geo(), n = g.attributes.position.count, k = OCC[t + f] && new Uint8Array(oct(OCC[t + f])), a = k && k.length === n ? k : new Uint8Array(n).fill(255); g.setAttribute('aAO', new THREE.BufferAttribute(a, 1, true)); return g; }); this.g0 = G[1]; this.cap = t === 'toro' ? 110 : 64; const mt = t === 'barque' ? matBarque : matB;
+  constructor(t) { this.t = t; const G = [1, 0].map(f => { const g = PIECES[t](f).geo(), n = g.attributes.position.count, k = OCC[t + f] && new Uint8Array(oct(OCC[t + f])), a = k && k.length === n ? k : new Uint8Array(n).fill(255); g.setAttribute('aAO', new THREE.BufferAttribute(a, 1, true)); return g; }); this.g0 = G[1]; this.cap = t === 'toro' ? 130 : 72; const mt = t === 'barque' ? matBarque : matB;
     this.m = G.map((g0, f) => { const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); g.setAttribute('aVar', v); const m = new THREE.InstancedMesh(g, mt, this.cap); m.count = 0; m.frustumCulled = false; m.name = 'bati'; m.matrixAutoUpdate = false; scene.add(ombreur(m, f ? 1 | OMB_A | OMB_B : VUE | OMB_A | OMB_B)); m.userData.v = v; return m; }); }
-  maj(cam) { const n = [0, 0]; for (const b of batis) { if (b.t !== this.t || b.mort) continue; const f = Math.hypot(b.x - cam.x, b.y - cam.y, b.z - cam.z) < 62 ? 0 : 1; if (n[f] >= this.cap) continue; O.position.set(b.x, b.y, b.z); O.rotation.set(0, b.ry, 0); O.scale.setScalar(b.s); O.updateMatrix(); this.m[f].setMatrixAt(n[f], O.matrix); this.m[f].userData.v.setXYZW(n[f]++, b.a, b.b, b.pousse, b.brule || 0); }
+  maj(cam) { const n = [0, 0], loin = this.t === 'toro' ? 260 : 620; for (const b of batis) { if (b.t !== this.t || b.mort) continue; const e = Math.hypot(b.x - cam.x, b.y - cam.y, b.z - cam.z), f = e < 62 ? 0 : 1; if (e > loin) continue; if (n[f] >= this.cap) continue; O.position.set(b.x, b.y, b.z); O.rotation.set(0, b.ry, 0); O.scale.setScalar(b.s); O.updateMatrix(); this.m[f].setMatrixAt(n[f], O.matrix); this.m[f].userData.v.setXYZW(n[f]++, b.a, b.b, b.pousse, b.brule || 0); }
     this.m.forEach((m, f) => { m.count = n[f]; m.visible = n[f] > 0; m.instanceMatrix.needsUpdate = m.userData.v.needsUpdate = true; }); }
 }
-export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.filter(b => b.t === t && !b.mort).length >= lots[t].cap) return null; const b = { t, x, y, z, ry, s, a: Math.random(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'pagode' || t === 'temple' ? 400 : 120, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
+export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.length >= 900) return null; const b = { t, x, y, z, ry, s, a: Math.random(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'pagode' || t === 'temple' ? 400 : 120, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
 const eclats = {}; // la pièce brisée en morceaux, poutre par poutre
 function briser(t) { if (eclats[t]) return eclats[t]; const g = lots[t].g0, P = g.attributes.position.array, I = g.index.array, n = P.length / 3, p = Int32Array.from({ length: n }, (_, i) => i), rac = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const a = rac(I[i]); p[rac(I[i + 1])] = a; p[rac(I[i + 2])] = a; }
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[i * 3 + c]); hi[c] = Math.max(hi[c], P[i * 3 + c]); } lo[1] = Math.max(lo[1], -1);
@@ -255,11 +255,11 @@ function faireHerbe(n, pas, ray, haut, brins, lod) {
   const p = [], ix = [], r = graine(3 + lod); for (let b = 0; b < brins; b++) { const a = r() * 6.283, d = r() * pas * .62, h = .55 + r() * .6, w = (lod ? .055 : .020) * (1 + r() * .5), pl = .25 + r() * .5, k = p.length / 5, seg = lod ? 1 : 2; for (let i = 0; i <= seg; i++) { const t = i / (seg + (lod ? 0 : 0)); for (const s of i === seg ? [0] : [-1, 1]) p.push(Math.cos(a) * d + s * Math.sin(a) * w, t * h, Math.sin(a) * d - s * Math.cos(a) * w, a, pl); } ix.push(k, k + 1, k + 2); if (!lod) ix.push(k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
   const g = new THREE.InstancedBufferGeometry, b = new THREE.InterleavedBuffer(new Float32Array(p), 5); g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(b, 2, 3)); if (!lod) { const jx = []; for (let k = 0; k < p.length / 5; k += 5) jx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); g.setIndex(jx); } else g.setIndex(ix); g.instanceCount = n * n;
   const m = new THREE.Mesh(g, matiere({ uniforms: HERBE, side: THREE.DoubleSide, defines: { N: n + '.', PAS: pas.toFixed(3), RAY: ray.toFixed(1), LOD: lod },
-    vert: /* glsl */`attribute vec2 aB; varying vec3 vP,vN; varying vec4 vC; uniform vec4 uSouffle[4]; uniform vec3 uPied;
+    vert: /* glsl */`attribute vec2 aB; varying vec3 vP,vN,vB; varying vec4 vC; uniform vec4 uSouffle[4]; uniform vec3 uPied;
       float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){ float id=float(gl_InstanceID); vec2 c=vec2(mod(id,N),floor(id/N))-N*.5; vec2 k=floor(cameraPosition.xz/PAS)+c; float a=hh(k), b=hh(k+7.3); vec2 o=(k+vec2(a,b))*PAS; float d=distance(o,cameraPosition.xz);
         vec2 u=o/MONDE+.5; vec4 et=textureLod(uEtat,u,0.); float e=1.5/MONDE, h=textureLod(uMap,u,0.).r, hx=textureLod(uMap,u+vec2(e,0.),0.).r-textureLod(uMap,u-vec2(e,0.),0.).r, hz=textureLod(uMap,u+vec2(0.,e),0.).r-textureLod(uMap,u-vec2(0.,e),0.).r; vec3 n=normalize(vec3(-hx,3.,-hz));
-        float mo=texture(uBruit,o*.017).r, dens=smoothstep(.36,.60,mo+.15), cult=step(.5,et.g); float vit=step(.5,et.a)*step(et.r,.42)*step(et.b,.45)*step(.80,n.y)*step(1.3,h)*(1.-uNeige*.7)*step(a,mix(.55,1.,dens));
+        vec3 b1,b2; biomes(o+(vec2(a,b)-.5)*24.,b1,b2); float mo=texture(uBruit,o*.017).r, dens=smoothstep(.36,.60,mo+.15), cult=step(.5,et.g); float vit=step(.5,et.a)*step(et.r,.42)*step(et.b,.45)*step(.80,n.y)*step(1.3,h)*(1.-uNeige*.7)*step(a,mix(.55,1.,dens)*(1.-b1.y*.93)*(1.-b1.z)*(1.-b1.x*.75)*(1.-b2.z*.5));
         #if LOD==1
           vit*=smoothstep(22.,30.,d);
         #endif
@@ -267,9 +267,9 @@ function faireHerbe(n, pas, ray, haut, brins, lod) {
         vec3 p=position*vec3(1.,s,1.); vec2 ve=vec2(sin(uTemps*1.7+o.x*.32+o.y*.21),cos(uTemps*1.3+o.y*.30))*(.10+.22*uOrage)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; 
         for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=o-w.xy; float l=length(q)+.1; ve+=q/l*exp(-pow((l-w.z)/(2.+w.z*.12),2.))*w.w; }
         vec2 q=o-uPied.xz; float l=length(q)+.05; ve+=q/l*smoothstep(1.1,.2,l)*1.4*step(abs(h-uPied.y),1.5);
-        p.xz+=ve*t*t*s; p.y-=dot(ve,ve)*t*t*s*.22; p+=vec3(o.x,h-.05-(1.-n.y)*.3,o.y); p.y+=dot(position.xz,vec2(-n.x,-n.z))/n.y; vP=p; vN=normalize(n+vec3(ve.x,0.,ve.y)*.35*t+vec3(sin(aB.x),0.,-cos(aB.x))*.30); vC=vec4(t,b,mo,cult+step(.90,a)*step(.2,et.g)*(1.-cult)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-    frag: /* glsl */`varying vec3 vP,vN; varying vec4 vC; void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float t=vC.x; vec3 c=mix(vec3(.060,.095,.025),mix(vec3(.155,.245,.055),vec3(.27,.29,.10),smoothstep(.40,.68,vC.z)*.7+vC.y*.25),t); c=mix(c,mix(vec3(.10,.075,.02),vec3(.72,.52,.13),t),step(.5,vC.w)*step(vC.w,1.5)); if(vC.w>1.5&&t>.72) c=vC.y<.33?vec3(.85,.80,.92):vC.y<.66?vec3(.95,.62,.08):vec3(.62,.16,.55);
-      c=mix(c,vec3(.66,.71,.79),uNeige*smoothstep(.15,.8,t)*.85); float so=soleilVu(vP+vec3(0.,.12,0.),vec3(0.,1.,0.)), nl=max(dot(n,uSoleil),0.), tr=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; gl_FragColor=vec4(brume(c*(jourSoleil()*(nl*.8+tr*t)*so*1.15+ambiance(n)*(.25+.95*t)*1.15+lueurs(vP,n)*(.3+.7*t)),vP),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; scene.add(m); return m;
+        p.xz+=ve*t*t*s; p.y-=dot(ve,ve)*t*t*s*.22; p+=vec3(o.x,h-.05-(1.-n.y)*.3,o.y); p.y+=dot(position.xz,vec2(-n.x,-n.z))/n.y; vB=vec3(b1.x,b2.x,b2.y); vP=p; vN=normalize(n+vec3(ve.x,0.,ve.y)*.35*t+vec3(sin(aB.x),0.,-cos(aB.x))*.30); vC=vec4(t,b,mo,cult+step(.90,a)*step(.2,et.g)*(1.-cult)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    frag: /* glsl */`varying vec3 vP,vN,vB; varying vec4 vC; void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float t=vC.x; vec3 c=mix(vec3(.060,.095,.025),mix(vec3(.155,.245,.055),vec3(.27,.29,.10),smoothstep(.40,.68,vC.z)*.7+vC.y*.25),t); c=mix(c,mix(vec3(.10,.075,.02),vec3(.72,.52,.13),t),step(.5,vC.w)*step(vC.w,1.5)); if(vC.w>1.5&&t>.72) c=vC.y<.33?vec3(.85,.80,.92):vC.y<.66?vec3(.95,.62,.08):vec3(.62,.16,.55);
+      c=mix(c,c*vec3(1.0,.72,2.3)+vec3(.02,0.,.06)*t,vB.y*.8); c=mix(c,c*vec3(.55,.80,.72),vB.z*.7); c=mix(c,vec3(.66,.71,.79),max(uNeige,vB.x)*smoothstep(.15,.8,t)*.85); float so=soleilVu(vP+vec3(0.,.12,0.),vec3(0.,1.,0.)), nl=max(dot(n,uSoleil),0.), tr=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; gl_FragColor=vec4(brume(c*(jourSoleil()*(nl*.8+tr*t)*so*1.15+ambiance(n)*(.25+.95*t)*1.15+lueurs(vP,n)*(.3+.7*t)),vP),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; scene.add(m); return m;
 }
 export let herbes = [];
 

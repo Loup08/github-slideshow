@@ -1,7 +1,7 @@
 // Ce que tous les matériaux partagent : lumière, ciel, brume, bruit, lueurs des sorts.
 import * as THREE from '../lib/three.module.min.js';
 
-export const TAILLE = 768;           // côté du monde, en mètres
+export const TAILLE = 1536;          // côté du monde, en mètres
 export const NB_LUEURS = 8;
 export const SOLEIL = new THREE.Vector3(-.50, .56, -.62).normalize();
 
@@ -70,6 +70,14 @@ function textureBruit() {
 const v3 = (r, g, b) => [r, g, b];
 export const CIELS = { //   zénith            milieu            horizon           lueur du soleil   soleil            ambiance haut     ambiance bas     nuages, étoiles
   jour:   [v3(.055,.19,.52), v3(.17,.38,.74), v3(.60,.74,.88), v3(.75,.60,.36), v3(3.5,2.95,2.20), v3(.52,.68,.96), v3(.34,.36,.28), .0, 0],
+  // le même jour, vu de chaque région
+  jgivre:    [v3(.10,.24,.52), v3(.30,.46,.72), v3(.78,.86,.95), v3(.55,.55,.55), v3(3.0,2.95,2.90), v3(.55,.70,.98), v3(.42,.48,.58), .22, 0],
+  jcanyon:   [v3(.075,.20,.50), v3(.30,.40,.62), v3(1.02,.74,.50), v3(1.25,.70,.32), v3(3.9,2.85,1.80), v3(.52,.56,.78), v3(.46,.29,.18), .0, 0],
+  jvolcan:   [v3(.050,.035,.050), v3(.17,.10,.10), v3(.62,.26,.14), v3(1.5,.45,.14), v3(2.3,1.15,.62), v3(.28,.20,.22), v3(.26,.11,.06), .72, .2],
+  jcristal:  [v3(.10,.09,.42), v3(.34,.26,.68), v3(.92,.66,.92), v3(1.1,.62,.85), v3(2.9,2.25,2.65), v3(.48,.42,.88), v3(.34,.24,.44), .12, .5],
+  jforet:    [v3(.060,.17,.34), v3(.22,.38,.46), v3(.62,.74,.58), v3(.95,.85,.40), v3(2.9,2.55,1.60), v3(.36,.50,.56), v3(.20,.27,.15), .30, 0],
+  jlagune:   [v3(.030,.22,.58), v3(.12,.50,.80), v3(.62,.88,.95), v3(.95,.85,.60), v3(3.9,3.4,2.60), v3(.48,.74,.98), v3(.40,.46,.38), .0, 0],
+  jceleste:  [v3(.13,.24,.60), v3(.48,.55,.85), v3(1.18,.96,.86), v3(1.5,1.05,.62), v3(3.7,3.05,2.25), v3(.60,.66,.94), v3(.42,.38,.36), .10, 0],
   soir:   [v3(.09,.14,.36), v3(.42,.34,.48), v3(1.15,.62,.38), v3(1.6,.75,.30), v3(3.1,1.75,.92), v3(.42,.42,.62), v3(.26,.20,.20), .35, .2],
   nuit:   [v3(.012,.022,.060), v3(.030,.055,.125), v3(.075,.110,.190), v3(.12,.17,.28), v3(.55,.72,1.15), v3(.085,.125,.235), v3(.040,.050,.080), .25, 1],
   sang:   [v3(.085,.008,.018), v3(.34,.035,.040), v3(.90,.17,.075), v3(1.7,.35,.12), v3(2.7,.72,.42), v3(.34,.13,.15), v3(.20,.055,.05), .8, .3],
@@ -80,7 +88,7 @@ export const CIELS = { //   zénith            milieu            horizon        
 };
 export const U = {
   uTemps: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 },
-  uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null },
+  uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
   uImpact: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 1)) }, uImpT: { value: new Float32Array(6).fill(-99) }, uImpC: { value: Array.from({ length: 6 }, () => new THREE.Vector3) },
@@ -88,8 +96,8 @@ export const U = {
   uMatC: { value: null }, uMatN: { value: null },
 };
 // Climat courant, en fondu vers le climat voulu.
-export const climat = { but: 'jour', v: null, orage: 0, regler(nom, orage = 0) { this.but = nom; this.orage = orage; },
-  maj(dt) { const c = CIELS[this.but], k = this.v ? 1 - Math.exp(-dt * 1.4) : 1; if (!this.v) this.v = 1; for (let i = 0; i < 7; i++) { const p = U.uPal.value[i]; p.x += (c[i][0] - p.x) * k; p.y += (c[i][1] - p.y) * k; p.z += (c[i][2] - p.z) * k; }
+export const climat = { but: 'jour', v: null, orage: 0, region: 'valbrume', regler(nom, orage = 0) { this.but = nom; this.orage = orage; },
+  maj(dt) { const c = this.but === 'jour' && CIELS['j' + this.region] || CIELS[this.but], k = this.v ? 1 - Math.exp(-dt * 1.4) : 1; if (!this.v) this.v = 1; for (let i = 0; i < 7; i++) { const p = U.uPal.value[i]; p.x += (c[i][0] - p.x) * k; p.y += (c[i][1] - p.y) * k; p.z += (c[i][2] - p.z) * k; }
     U.uNuages.value += (c[7] - U.uNuages.value) * k; U.uEtoiles.value += (c[8] - U.uEtoiles.value) * k; U.uOrage.value += (this.orage - U.uOrage.value) * k; U.uNuit.value += ((this.but === 'jour' || this.but === 'divin' || this.but === 'hiver' ? 0 : 1) - U.uNuit.value) * k; U.uNeige.value += ((this.but === 'hiver' ? 1 : 0) - U.uNeige.value) * k * .5; U.uEclair.value *= Math.exp(-dt * 7); } };
 // ---------- images cuites dans Blender ----------
 const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => ko(Error('image absente : ' + src)); i.src = src; });
@@ -106,7 +114,7 @@ export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.u
 
 export const GLSL = /* glsl */`
 uniform float uTemps,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
-uniform sampler2D uBruit,uEtat; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
+uniform sampler2D uBruit,uEtat,uBiome; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uImpact[6]; uniform float uImpT[6]; uniform vec3 uImpC[6];
 #define MONDE ${TAILLE.toFixed(1)}
@@ -143,6 +151,8 @@ float voir(highp sampler2DShadow s,vec3 q,vec2 px,float r){
   return (texture(s,vec3(q.xy+m*vec2(-.33,-.94)*k,q.z))+texture(s,vec3(q.xy+m*vec2(.94,-.20)*k,q.z))+texture(s,vec3(q.xy+m*vec2(-.61,.66)*k,q.z))+texture(s,vec3(q.xy+m*vec2(.25,.35)*k,q.z)))*.25;
 }
 #endif
+// régions : a = givre, canyon, volcan ; b = cristal, forêt, lagune
+void biomes(vec2 p,out vec3 a,out vec3 b){ vec2 u=clamp(p/MONDE+.5,.004,.996); u.x*=.5; a=textureLod(uBiome,u,0.).rgb; b=textureLod(uBiome,u+vec2(.5,0.),0.).rgb; }
 float soleilLoin(vec3 p){ vec2 u=p.xz/MONDE+.5; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 1.; return smoothstep(-5.,.5,p.y-texture(uMap,u).g); }
 #ifdef EN_FRAG
 // Part de soleil reçue par p : ombre fine près de la caméra, large ensuite, puis celle des montagnes.

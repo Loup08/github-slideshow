@@ -1,14 +1,14 @@
-// L'île est pleine : un champ de distance de 512×96×512 cellules. Tout s'y creuse, s'y bâtit, s'y arrache et s'y effondre.
+// L'île est pleine : un champ de distance de 1024×96×1024 cellules. Tout s'y creuse, s'y bâtit, s'y arrache et s'y effondre.
 import * as THREE from '../lib/three.module.min.js';
 import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B } from './commun.js';
 import MONDE from './monde.js';
 
-export const NX = 512, NY = 96, VX = 1.5, Y0 = -18, X0 = -384, C = 32;
+export const NX = 1024, NY = 96, VX = 1.5, Y0 = -18, X0 = -768, C = 32;
 const N2 = NX * NX, NCX = NX / C, NCY = NY / C, T4 = C * VX;
 export const D = new Uint8Array(N2 * NY), haut = new Float32Array(N2).fill(-14); // D > 128 : plein, 32 pas par cellule
 const AX = NX / 2, AY = NY / 2, alt = new Uint8Array(AX * AX * AY); // nature des parois ouvertes, une case pour 2 cellules
 export const BRUT = 1, BRULE = 2, GLACE = 3, CRISTAL = 4, OR = 5;
-let D0, etat, mapTex, etatTex, mapSale = true;
+let etat, mapTex, etatTex, mapSale = true;
 const vers = v => (v - X0) / VX, versY = v => (v - Y0) / VX;
 
 // ---------- lecture ----------
@@ -36,7 +36,7 @@ function mailler(src, sx, sy, sz, ox, oy, oz, nx, ny, nz, pas, marge, plein, lib
     if (y < 0) { tampon.fill(plein ? 255 : 0, o, o + W); mx = 255; continue; } if (y >= sy || z < 0 || z >= sz) { const v = plein && y < 3 ? 255 : 0; tampon.fill(v, o, o + W); if (v < mn) mn = v; if (v > mx) mx = v; continue; }
     const b = y * sx * sz + z * sx; for (let i = 0; i < W; i++) { const x = ox + (i - m0) * pas, v = x < 0 || x >= sx ? (plein && y < 3 ? 255 : 0) : src[b + x]; tampon[o++] = v; if (v < mn) mn = v; if (v > mx) mx = v; } } }
   if (mx <= 128 || mn > 128) return null;
-  let nv = 0, ni = 0; const dec = [0, 1, W, W + 1, WH, WH + 1, WH + W, WH + W + 1], v8 = [0, 0, 0, 0, 0, 0, 0, 0], ech = VX * pas * 512;
+  let nv = 0, ni = 0; const dec = [0, 1, W, W + 1, WH, WH + 1, WH + W, WH + W + 1], v8 = [0, 0, 0, 0, 0, 0, 0, 0], ech = VX * Math.min(pas, 2) * 512 / (pas > 2 ? 2 : 1);
   for (let k = 0; k < P - 1; k++) for (let j = 0; j < H - 1; j++) { let o = k * WH + j * W; for (let i = 0; i < W - 1; i++, o++) {
     const a = tampon[o], b = tampon[o + 1], c = tampon[o + W], d = tampon[o + W + 1], e = tampon[o + WH], f = tampon[o + WH + 1], g = tampon[o + WH + W], h = tampon[o + WH + W + 1];
     const ma = (a > 128) + (b > 128) + (c > 128) + (d > 128) + (e > 128) + (f > 128) + (g > 128) + (h > 128); if (ma === 0 || ma === 8) { lien[o] = -1; continue; }
@@ -78,6 +78,9 @@ const matRoche = corps => matiere({
       vec3 m=normalize(N+d*mix(.25,.95,pres));
       float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; vec3 roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
       float cou=texture(uBruit,vec2(vQ.x+vQ.z,vQ.y*.07)*.06).r; roche*=mix(1.,.74,smoothstep(.52,.74,cou)*(1.-plat)*(1.-vM.x));
+      vec3 ba,bb2; biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*9.,ba,bb2);
+      { float st=texture(uBruit,vec2(vQ.y*.085+big.r*.22+moy.r*.05,.71)).r, lum=dot(c,vec3(.4)); vec3 can=mix(vec3(.42,.135,.055),mix(vec3(.60,.27,.11),vec3(.70,.46,.27),smoothstep(.55,.72,st)),smoothstep(.36,.52,st))*(.35+lum*1.7); roche=mix(roche,can,ba.y); // grès rayé
+        roche=mix(roche,roche*vec3(.20,.18,.19),ba.z); roche=mix(roche,roche*vec3(.80,.94,1.12),ba.x); roche=mix(roche,roche*vec3(.78,.72,1.10),bb2.x*.8); roche=mix(roche,mix(roche*vec3(.75,.80,.68),vec3(.05,.085,.025)*(.4+moy.r*1.3),smoothstep(.35,.6,moy.g+N.y*.35)*.75),bb2.y); roche=mix(roche,(roche*.5+.18)*vec3(1.05,1.0,.90),bb2.z*.7); }
       vec3 terre=mix(vec3(.20),mix(vec3(dot(c,vec3(.33))),c,.5),.62)*vec3(.86,.60,.41); roche=mix(roche,mix(terre,roche*1.15,smoothstep(.42,.58,moy.g*.5+big.g*.5)),vM.x*(1.-vM.y));
       // sol vivant
       vec2 us=vP.xz/MONDE+.5; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.3)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
@@ -88,15 +91,17 @@ const matRoche = corps => matiere({
         vec3 te=g2*g2*vec3(1.25,.98,.72)*1.5; float ch=smoothstep(.30,.62,et.r+(moy.g-.5)*.35); vec3 cu=mix(te*.75,vec3(.46,.40,.10)*(.6+g1.g),smoothstep(.5,.62,et.g)); 
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
+        float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
         alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.,130.,dist))),v)); a=mix(a,gn.z,v); }
       // chaleur des impacts récents, glace, cristal, or
-      vec3 em=vec3(0.); float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
+      vec3 em=vec3(0.); if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, fx=smoothstep(.055,.0,abs(texture(uBruit,vQ.xz*.045+vQ.y*.03).g-.5)); em+=vec3(3.2,.62,.07)*fx*smoothstep(.52,.68,cl)*ba.z*smoothstep(.2,.8,N.y)*(.55+.45*sin(uTemps*1.3+cl*40.)); }
+      float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
       alb*=mix(1.,.16+.25*moy.r,vM.y);
       for(int i=0;i<6;i++){ float t=uTemps-uImpT[i]; if(t>9.) continue; float e=distance(vP,uImpact[i].xyz)/uImpact[i].w; float k=(1.-smoothstep(.75,1.25,e))*exp(-t*.45); if(k>.004) em+=uImpC[i]*k*(.25+2.2*pow(clamp(1.-a+.15*moy.r,0.,1.),2.)+1.4*fis)*(.7+.3*sin(uTemps*3.+vQ.x*2.+vQ.z)); }
       float gl=max(vM.z,uNeige*smoothstep(.35,.75,N.y+(moy.r-.5)*.3)*.0), poli=gl;
       if(vM.z>.01){ float cr=texture(uBruit,vQ.xz*.11+vQ.y*.08).g; vec3 gc=mix(vec3(.10,.34,.52),vec3(.62,.86,.96),smoothstep(.1,.6,cr)*.7+.3*N.y); alb=mix(alb,gc,vM.z); em+=vec3(.05,.20,.30)*vM.z*(1.-cr)*(ambiance(N)); }
       if(vM.w>.01){ float cr=texture(uBruit,vQ.xy*.17+vQ.z*.13).g; alb=mix(alb,mix(vec3(.10,.03,.24),vec3(.55,.30,.95),cr),vM.w); em+=vec3(.42,.12,1.25)*vM.w*(.12+pow(1.-max(dot(N,V),0.),3.)*.9+smoothstep(.55,.8,cr)*.5); poli=max(poli,vM.w); }
-      float nei=uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
+      float nei=max(uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4),smoothstep(.25,.7,ba.x+(moy.r-.5)*.5)*smoothstep(.34,.66,N.y+(moy.g-.5)*.45)*(1.-vM.z)*(1.-vM.w)*smoothstep(1.,4.,vP.y)); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
       float eau=1.-smoothstep(.15,1.1,vP.y+moy.r*.8), hum=max(max(eau,uOrage*.55*(1.-v*.6)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.82,uOrage);
       ao*=mix(1.,a,.35+.5*pres);
       float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., mi=max(dot(m,normalize(V+uSoleil)),0.), fr=pow(1.-max(dot(m,V),0.),4.);
@@ -107,28 +112,39 @@ const matRoche = corps => matiere({
       gl_FragColor=vec4(brume(col,vP),1.); }`,
 });
 
-// ---------- tuiles ----------
-const tuiles = []; let scene, mat, aFaire = [];
+// ---------- tuiles : fines tout près, moyennes autour, blocs de 192 m au loin ----------
+const tuiles = [], blocs = [], VIDE = new THREE.BufferGeometry; let scene, mat; VIDE.setAttribute('position', new THREE.BufferAttribute(new Int16Array(4), 4)); VIDE.setIndex([]);
+const BC = 4, NB = NCX / BC, T5 = T4 * BC;
 class Tuile {
-  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = [null, null]; this.vu = [false, false]; this.sale = [true, true]; this.d = 0; }
-  faire(f) { // f : 0 fin, 1 grossier
+  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = [null, null]; this.sale = [true, true]; this.fait = [false, false]; this.pres = false; }
+  faire(f) { // f : 0 fin, 1 moyen
     const pas = f ? 2 : 1, n = C / pas, g = mailler(D, NX, NY, NX, this.i * C, this.j * C, this.k * C, n, n, n, pas, f, true); let m = this.m[f];
     if (!m && g) { m = this.m[f] = ombreur(new THREE.Mesh(g, mat), 0); m.name = f ? 'loin' : 'pres'; m.position.set(X0 + this.i * T4, Y0 + this.j * T4, X0 + this.k * T4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); }
-    else if (m) { m.geometry.dispose(); if (g) m.geometry = g; }
-    if (g) { g.boundingSphere = new THREE.Sphere(new THREE.Vector3(T4 / 2, T4 / 2, T4 / 2), T4 * .92); } if (m) m.visible = !!g; this.vu[f] = !!g; this.sale[f] = false; this.calques();
+    else if (m) { if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = g || VIDE; }
+    if (g) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(T4 / 2, T4 / 2, T4 / 2), T4 * .92); if (m) m.visible = !!g; this.sale[f] = false; this.fait[f] = true; this.calques();
   }
-  calques() { const p = this.pres && !this.sale0; if (this.m[0]) this.m[0].layers.mask = p ? VUE | OMB_A | OMB_B : 0; if (this.m[1]) this.m[1].layers.mask = p ? REFL : 1 | OMB_A | OMB_B; }
-  get sale0() { return this.sale[0] && !this.m[0]; }
+  oublier() { for (const f of [0, 1]) { const m = this.m[f]; if (m && m.geometry !== VIDE) { m.geometry.dispose(); m.geometry = VIDE; m.visible = false; } this.sale[f] = true; this.fait[f] = false; } this.pres = false; }
+  calques() { const v = this.b.proche, p = v && this.pres && this.fait[0]; if (this.m[0]) this.m[0].layers.mask = p ? VUE | OMB_A | OMB_B : 0; if (this.m[1]) this.m[1].layers.mask = !v ? 0 : p ? REFL : 1 | OMB_A | OMB_B; }
 }
-export const etatRelief = { portee: 100, neuf: false };
-const V = new THREE.Vector3;
+class Bloc { // 4×3×4 tuiles vues de loin, d'un seul tenant
+  constructor(i, k) { this.i = i; this.k = k; this.x = X0 + (i + .5) * T5; this.z = X0 + (k + .5) * T5; this.t = []; this.proche = false; this.sale = true; this.m = null; this.charge = false; }
+  faire() { const g = mailler(D, NX, NY, NX, this.i * BC * C, 0, this.k * BC * C, C, NY / 4, C, 4, 1, true); if (!this.m) { const m = this.m = ombreur(new THREE.Mesh(VIDE, mat), 1); m.name = 'horizon'; m.position.set(X0 + this.i * T5, Y0, X0 + this.k * T5); m.scale.setScalar(4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); } const m = this.m; if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = g || VIDE; if (g) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 18, 24), 42); this.sale = false; m.visible = !!g && !this.proche; }
+}
+export const etatRelief = { portee: 100, moyen: 250, neuf: false };
+const V = new THREE.Vector3, liste = [];
 export function majTuiles(cam, budget = 5) {
-  const t0 = performance.now(); aFaire.length = 0;
-  for (const t of tuiles) { const d = Math.max(0, Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7); t.d = d; const p = d < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } if (t.sale[1]) aFaire.push(t, 1, d + (p ? 60 : 0)); if (p && t.sale[0]) aFaire.push(t, 0, d - (t.m[0] ? 40 : 0)); }
-  if (!aFaire.length) return 0; const l = []; for (let i = 0; i < aFaire.length; i += 3) l.push([aFaire[i], aFaire[i + 1], aFaire[i + 2]]); l.sort((a, b) => a[2] - b[2]); let n = 0;
-  for (const [t, f] of l) { t.faire(f); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return l.length - n;
+  const t0 = performance.now(); liste.length = 0;
+  for (const b of blocs) { const d = b.d = Math.hypot(Math.max(0, Math.abs(cam.x - b.x) - T5 / 2), Math.max(0, Math.abs(cam.z - b.z) - T5 / 2)); if (b.sale) liste.push([b, 2, d + (b.proche ? 900 : b.m ? 40 : -50)]);
+    const veut = d < etatRelief.moyen + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; if (b.m) b.m.visible = b.m.geometry !== VIDE; for (const t of b.t) t.calques(); } if (b.charge && d > etatRelief.moyen + 190) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
+    b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } if (t.sale[1]) { liste.push([t, 1, e + (p && t.fait[1] ? 60 : 0)]); if (!t.fait[1]) pret = false; } if (p && t.sale[0]) liste.push([t, 0, e - (t.fait[0] ? 40 : 0)]); }
+    if (pret && !b.proche) { b.proche = true; if (b.m) b.m.visible = false; for (const t of b.t) t.calques(); etatRelief.neuf = true; } }
+  if (!liste.length) return 0; liste.sort((a, b) => a[2] - b[2]); let n = 0;
+  for (const [t, f] of liste) { t.faire(f); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return liste.length - n;
 }
-const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, NCX - 1), b = v => serre(v / C | 0, 0, NCY - 1); for (let j = b(y0 - 3); j <= b(y1 + 3); j++) for (let k = a(z0 - 3); k <= a(z1 + 3); k++) for (let i = a(x0 - 3); i <= a(x1 + 3); i++) { const t = tuiles[(j * NCX + k) * NCX + i]; t.sale[0] = t.sale[1] = true; } };
+const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, NCX - 1), b = v => serre(v / C | 0, 0, NCY - 1); for (let k = a(z0 - 4); k <= a(z1 + 4); k++) for (let i = a(x0 - 4); i <= a(x1 + 4); i++) { blocs[(k / BC | 0) * NB + (i / BC | 0)].sale = true; for (let j = b(y0 - 3); j <= b(y1 + 3); j++) { const t = tuiles[(j * NCX + k) * NCX + i]; t.sale[0] = t.sale[1] = true; } } };
+// avant d'abîmer un cube de 32 cellules, on en garde copie : l'île se répare sans tout garder en double
+const copies = new Map;
+function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0, m); for (let j = a(y0, NCY - 1); j <= a(y1, NCY - 1); j++) for (let k = a(z0, NCX - 1); k <= a(z1, NCX - 1); k++) for (let i = a(x0, NCX - 1); i <= a(x1, NCX - 1); i++) { const c = (j * NCX + k) * NCX + i; if (copies.has(c)) continue; const S = new Uint8Array(C * C * C); let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { const q = y * N2 + z * NX + i * C; S.set(D.subarray(q, q + C), o); o += C; } copies.set(c, S); } }
 function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -18; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } haut[z * NX + x] = h; } mapSale = true; }
 
 // ---------- modifier la matière ----------
@@ -138,7 +154,7 @@ export function modifier(x0, y0, z0, x1, y1, z1, f, mode, nature, fini) {
   const a = v => serre(Math.floor(vers(v)), 1, NX - 2), b = v => serre(Math.floor(versY(v)), 1, NY - 2), o = { x0: a(x0), x1: a(x1) + 1, y0: b(y0), y1: b(y1) + 1, z0: a(z0), z1: a(z1) + 1, f, mode, nature, fini, vol: 0 }; o.z = o.z0; file.push(o); return o;
 }
 export function majMatiere(budget = 260000) {
-  while (file.length && budget > 0) { const o = file[0], w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1, zf = Math.min(o.z1, o.z + Math.max(1, budget / (w * h) | 0)), za = o.z; budget -= w * h * (zf - za + 1);
+  while (file.length && budget > 0) { const o = file[0], w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1, zf = Math.min(o.z1, o.z + Math.max(1, budget / (w * h) | 0)), za = o.z; budget -= w * h * (zf - za + 1); garder(o.x0, o.y0, za, o.x1, o.y1, zf);
     for (let z = za; z <= zf; z++) { const wz = X0 + z * VX; for (let y = o.y0; y <= o.y1; y++) { const wy = Y0 + y * VX; let q = y * N2 + z * NX + o.x0; for (let x = o.x0; x <= o.x1; x++, q++) { const d = o.f(X0 + x * VX, wy, wz); if (d < -6) continue; const v = D[q];
       if (o.mode === 0) { const n = 128 - d * (32 / VX); if (n < v) { const m = n < 0 ? 0 : n; D[q] = m; if (v > 128 && m <= 128) o.vol++; } if (d > -3.2) alt[(y >> 1) * AX * AX + (z >> 1) * AX + (x >> 1)] = o.nature; }
       else { const n = 128 + d * (32 / VX); if (n > v) { D[q] = n > 255 ? 255 : n; if (v <= 128 && n > 128) o.vol++; if (d > -1.6) alt[(y >> 1) * AX * AX + (z >> 1) * AX + (x >> 1)] = o.nature; } } } } }
@@ -185,28 +201,35 @@ function effondrer(o) { // les morceaux que plus rien ne porte se décrochent
 function detacher(lot) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = 0, y1 = 0, z1 = 0; for (const c of lot) { const y = c / (GX * GX) | 0, z = (c / GX | 0) % GX, x = c % GX; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const ox = Math.max(1, x0 * G - 2), oy = Math.max(1, y0 * G - 2), oz = Math.max(1, z0 * G - 2), sx = Math.min(NX - 2, x1 * G + 4) - ox + 1, sy = Math.min(NY - 1, y1 * G + 4) - oy + 1, sz = Math.min(NX - 2, z1 * G + 4) - oz + 1, S = new Uint8Array(sx * sy * sz), pres = new Uint8Array(sx * sy * sz); let nb = 0;
   for (const c of lot) { const Y = (c / (GX * GX) | 0) * G, Z = ((c / GX | 0) % GX) * G, X = (c % GX) * G; for (let j = -1; j < 4; j++) for (let k = -1; k < 4; k++) for (let i = -1; i < 4; i++) { const a = X + i - ox, b = Y + j - oy, d = Z + k - oz; if (a > 0 && b > 0 && d > 0 && a < sx - 1 && b < sy - 1 && d < sz - 1) pres[b * sx * sz + d * sx + a] = 1; } }
-  for (let j = 0; j < sy; j++) for (let k = 0; k < sz; k++) for (let i = 0; i < sx; i++) { const q = j * sx * sz + k * sx + i; if (!pres[q]) continue; const w = (oy + j) * N2 + (oz + k) * NX + ox + i; S[q] = D[w]; if (D[w] > 128) nb++; D[w] = 0; }
+  garder(ox, oy, oz, ox + sx, oy + sy, oz + sz); for (let j = 0; j < sy; j++) for (let k = 0; k < sz; k++) for (let i = 0; i < sx; i++) { const q = j * sx * sz + k * sx + i; if (!pres[q]) continue; const w = (oy + j) * N2 + (oz + k) * NX + ox + i; S[q] = D[w]; if (D[w] > 128) nb++; D[w] = 0; }
   colonnes(ox, oz, ox + sx - 1, oz + sz - 1); salir(ox, oy, oz, ox + sx, oy + sy, oz + sz); if (nb < 10) return; const b = new Corps(S, sx, sy, sz, ox, oy, oz, nb); b.w.set((Math.random() - .5) * .5, 0, (Math.random() - .5) * .5).multiplyScalar(6 / (b.r + 3)); b.v.y = -1; return b; }
 export function majCorps(dt) { for (const b of [...corps]) b.maj(dt); if (guet && !file.length && (guet.t -= dt) < 0) { const o = guet.o; guet = null; effondrer(o); } }
 
 // ---------- cartes de surface ----------
-const MT = new Uint16Array(N2 * 2), OH = new Float32Array(N2), demi = THREE.DataUtils.toHalfFloat; let tMap = 0;
-export function majCartes(force) { if (!mapSale || (!force && performance.now() - tMap < 160)) return; tMap = performance.now(); mapSale = false; // l'ombre portée court dans l'axe du soleil, ligne après ligne
-  const sx = SOLEIL.x, sz = SOLEIL.z, m = Math.max(Math.abs(sx), Math.abs(sz)), px = sx / m, pz = sz / m, ta = SOLEIL.y / m * VX, enZ = Math.abs(sz) >= Math.abs(sx);
-  for (let a = 0; a < NX; a++) for (let b = 0; b < NX; b++) { const z = enZ ? (pz < 0 ? a : NX - 1 - a) : b, x = enZ ? b : (px < 0 ? a : NX - 1 - a), q = z * NX + x, fx = x + px, fz = z + pz, X = Math.floor(fx), Z = Math.floor(fz); let s = -30; if (X >= 0 && Z >= 0 && X < NX - 1 && Z < NX - 1) { const u = enZ ? fx - X : fz - Z, k = Z * NX + X, k2 = enZ ? k + 1 : k + NX; s = (Math.max(OH[k], haut[k]) * (1 - u) + Math.max(OH[k2], haut[k2]) * u) - ta; } OH[q] = s; MT[q * 2] = demi(haut[q]); MT[q * 2 + 1] = demi(s); }
-  mapTex.needsUpdate = true; }
+const MT = new Uint16Array(N2 * 2), OH = new Float32Array(N2), demi = THREE.DataUtils.toHalfFloat; let tMap = 0, rang = -1;
+export function majCartes(force) { // l'ombre portée court dans l'axe du soleil, ligne après ligne, quelques lignes par image
+  if (rang < 0) { if (!mapSale || (!force && performance.now() - tMap < 160)) return; tMap = performance.now(); mapSale = false; rang = 0; }
+  const sx = SOLEIL.x, sz = SOLEIL.z, m = Math.max(Math.abs(sx), Math.abs(sz)), px = sx / m, pz = sz / m, ta = SOLEIL.y / m * VX, enZ = Math.abs(sz) >= Math.abs(sx), fin = force ? NX : Math.min(NX, rang + 128);
+  for (let a = rang; a < fin; a++) for (let b = 0; b < NX; b++) { const z = enZ ? (pz < 0 ? a : NX - 1 - a) : b, x = enZ ? b : (px < 0 ? a : NX - 1 - a), q = z * NX + x, fx = x + px, fz = z + pz, X = Math.floor(fx), Z = Math.floor(fz); let s = -30; if (X >= 0 && Z >= 0 && X < NX - 1 && Z < NX - 1) { const u = enZ ? fx - X : fz - Z, k = Z * NX + X, k2 = enZ ? k + 1 : k + NX; s = (Math.max(OH[k], haut[k]) * (1 - u) + Math.max(OH[k2], haut[k2]) * u) - ta; } OH[q] = s; MT[q * 2] = demi(haut[q]); MT[q * 2 + 1] = demi(s); }
+  rang = fin; if (rang >= NX) { rang = -1; mapTex.needsUpdate = true; } }
 export const etatSol = () => etat; export const salirEtat = () => { etatTex.needsUpdate = true; };
 export let sol0 = null; // carte du sol d'origine
 const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => ko(Error('image absente : ' + src)); i.src = src; });
+const teindre = () => { for (const [x, y, z, r, n] of MONDE.natures) { const e = v => (v - X0) / VX / 2, f = v => (v - Y0) / VX / 2, R = r / VX / 2; for (let j = Math.max(0, f(y) - R | 0); j <= Math.min(AY - 1, f(y) + R); j++) for (let k = Math.max(0, e(z) - R | 0); k <= Math.min(AX - 1, e(z) + R); k++) for (let i = Math.max(0, e(x) - R | 0); i <= Math.min(AX - 1, e(x) + R); i++) if (Math.hypot(i - e(x), j - f(y), k - e(z)) < R + .5) alt[j * AX * AX + k * AX + i] = n; } };
 export async function charger(sc, souffle) {
-  scene = sc; mat = matRoche(false); { const im = await image('img/monde.webp'), c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
-    for (let l = 0; l < 4; l++) { g.drawImage(im, 0, -l * 512); const d = g.getImageData(0, 0, 4096, 512).data; for (let t = 0; t < 8; t++) for (let h = 0; h < 3; h++) { const s = (l * 8 + t) * 3 + h; let o = s * N2; for (let z = 0; z < NX; z++) { let q = (z * 4096 + t * 512) * 4 + h; for (let x = 0; x < NX; x++, q += 4) D[o++] = d[q]; } } await souffle(); } c.width = 1; }
-  { const im = await image('img/sol.webp'), c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); etat = new Uint8Array(g.getImageData(0, 0, 512, 512).data.buffer); sol0 = etat.slice(); }
+  scene = sc; mat = matRoche(false); { const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }), ims = [0, 1, 2, 3].map(q => image(`img/monde${q}.webp`));
+    for (let q = 0; q < 4; q++) { const im = await ims[q], ox = q % 2 * 512, oz = (q >> 1) * 512; for (let l = 0; l < 4; l++) { g.drawImage(im, 0, -l * 512); const d = g.getImageData(0, 0, 4096, 512).data; for (let t = 0; t < 8; t++) for (let h = 0; h < 3; h++) { const s = (l * 8 + t) * 3 + h; for (let z = 0; z < 512; z++) { let o = s * N2 + (oz + z) * NX + ox, p = (z * 4096 + t * 512) * 4 + h; for (let x = 0; x < 512; x++, p += 4) D[o++] = d[p]; } } await souffle(); } } c.width = 1; }
+  const lireImage = async (src, w, h) => { const im = await image(src), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return new Uint8Array(g.getImageData(0, 0, w, h).data.buffer); };
+  etat = await lireImage('img/sol.webp', NX, NX); sol0 = etat.slice(); biome = await lireImage('img/biome.webp', 512, 256); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
   mapTex = new THREE.DataTexture(MT, NX, NX, THREE.RGFormat, THREE.HalfFloatType); mapTex.minFilter = mapTex.magFilter = THREE.LinearFilter; U.uMap.value = mapTex; etatTex = new THREE.DataTexture(etat, NX, NX); etatTex.minFilter = etatTex.magFilter = THREE.LinearFilter; U.uEtat.value = etatTex; etatTex.needsUpdate = true;
-  D0 = D.slice(); colonnes(0, 0, NX - 1, NX - 1); majCartes(true); await souffle(); for (let j = 0; j < NCY; j++) for (let k = 0; k < NCX; k++) for (let i = 0; i < NCX; i++) tuiles.push(new Tuile(i, j, k));
-  for (let i = 0; i < tuiles.length; i++) { tuiles[i].faire(1); if (i % 48 === 47) await souffle(); }
+  haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } for (let q = 0; q < N2; q++) if (haut[q] === -99) haut[q] = -18;
+  teindre(); mapSale = true; majCartes(true); await souffle(); for (let k = 0; k < NB; k++) for (let i = 0; i < NB; i++) blocs.push(new Bloc(i, k)); for (let j = 0; j < NCY; j++) for (let k = 0; k < NCX; k++) for (let i = 0; i < NCX; i++) { const t = new Tuile(i, j, k), b = blocs[(k / BC | 0) * NB + (i / BC | 0)]; t.b = b; b.t.push(t); tuiles.push(t); }
+  for (let i = 0; i < blocs.length; i++) { blocs[i].faire(); if (i % 4 === 3) await souffle(); }
 }
+let biome; const RG = ['givre', 'canyon', 'volcan', 'cristal', 'foret', 'lagune'];
+export function region(x, z) { const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
 export function refaire() { // la carte redevient neuve
-  D.set(D0); alt.fill(0); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); etatTex.needsUpdate = true; colonnes(0, 0, NX - 1, NX - 1); for (const t of tuiles) t.sale[0] = t.sale[1] = true; }
+  for (const [c, S] of copies) { const i = c % NCX, k = (c / NCX | 0) % NCX, j = c / (NCX * NCX) | 0; let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i * C); o += C; } } const l = [...copies.keys()]; copies.clear();
+  alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); etatTex.needsUpdate = true; for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } }
 export function echantillon() { const S = new Uint8Array(512); for (const i of [219, 220, 227, 228, 283, 284, 291, 292]) S[i] = 255; const c = new Corps(S, 8, 8, 8, 200, 90, 200, 8); c.libre = false; return () => c.finir(); }
 export const triTuiles = () => tuiles;
