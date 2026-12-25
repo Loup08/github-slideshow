@@ -4,7 +4,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 999, capable
 
 ## Jouer
 - Pouce gauche : marcher. Pouce droit : regarder. Étoile : attaquer, ou jeter ce que l'on porte.
-- Huit cercles : les pouvoirs équipés. Quatre decks enregistrés, le rond numéroté (ou B) passe de l'un à l'autre. Livre : choisir parmi les 354.
+- Huit cercles : les pouvoirs équipés. Quatre decks enregistrés, le rond numéroté (ou B) passe de l'un à l'autre. Livre : choisir parmi les 1 082, par niveau, par élément ou par nom.
 - Corps à corps : onze armes, chacune avec sa garde, ses enchaînements et ses effets. Le bouton d'arme (touche X) passe de la magie à l'arme, V prend la suivante.
 - Fusions : deux éléments lancés coup sur coup en créent un troisième, 40 en tout, à découvrir. Quatorze secrets s'obtiennent en résolvant une énigme (page Deck).
 - Clavier : ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
@@ -41,7 +41,7 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/animaux.js` + `js/betes.js` : cerfs, renards, chevaux, sangliers, moutons, vaches (sculptés par `atelier/animaux.py`), leur pelage et leur vie. `js/maisons.js` : intérieurs meublés, portes et vue en coupe.
 - `js/corps.js` + `js/mouvements.js` : les vrais mouvements joués par le mage.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
-- `js/pouvoirs.js` : les 200 premiers pouvoirs ; `js/pouvoirs2.js` : les 100 d'au-delà du niveau 200, joués par `js/legendes.js` (formes) et `js/prodiges.js` (matières). `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.
+- `js/pouvoirs.js` : les 200 premiers pouvoirs ; `js/pouvoirs2.js` : les 100 d'au-delà du niveau 200, joués par `js/legendes.js` (formes) et `js/prodiges.js` (matières) ; `js/pouvoirs3.js` : un sort par niveau de 200 à 998, une ligne chacun, `js/pouvoirs4.js` : leurs réglages, gestes et couleurs, `js/formes3.js` : vingt formes de plus. `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.
 - `js/recits.js` : textes. `js/missions.js` : moteur des missions. `js/journal.js` : dialogues, suivi, carte.
 - `js/jeu.js` : héros, ennemis, failles. `js/effets.js` : particules. `js/main.js` : écran et commandes.
 - `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros à partir d’un modèle VRoid.

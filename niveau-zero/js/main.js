@@ -20,6 +20,8 @@ import { chargerBetes, peuplerBetes, majBetes, lacher } from './animaux.js';
 import * as A from './armes.js';
 import * as Fu from './fusions.js';
 import './legendes.js';
+import './formes3.js';
+import './pouvoirs4.js';
 import * as Ci from './cine.js';
 import * as Ch from './chemins.js';
 import { POUVOIRS, ICONES, FAMILLES } from './pouvoirs.js';

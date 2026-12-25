@@ -277,7 +277,7 @@ export const coup = l => vrai(lire(l.split('|').map(s => { const [d, ...r] = s.t
 export const geste = i => i === 'jeter' ? vrai(lire(JETER), VRAIS.sorts[74]) : i >= 0 ? vrai(lire(TOUT[i]), VRAIS.sorts[i]) : vrai(lire(BASE[kB = (kB + 1) % BASE.length]), VRAIS.base[kB]);
 // les cent pouvoirs d'après le niveau 200 : une prise de capture à chacun, et une phrase de secours par genre
 const GENRES = { JET: ['dc cr R l', 'av so P f'], POINTE: ['cl re d d', 'av re p f'], POUSSE: ['cr cr p x', 'pa pa P f'], HAUT: ['co cl d f', 'ha ha u i'], ABAT: ['ha ha R i', 'so so P a'], TRANCHE: ['q3 cl R f', 'q4 ar P F'], OUVRE: ['cr cr d J', 'ae ae u v'], TOURNE: ['cu cu R t', 'ae ae u v v1'], RAMASSE: ['ae ae d d', 'cr cr p f'], LEVE: ['re re p a', 'ha ha u v'], SERPENT: ['cu av g t', 'av cu P f'] }, kL = new Map;
-export const gesteLeg = P => { let g = kL.get(P.leg); if (!g) { const [n, d, s = 0, t] = P.ge, [a, b] = GENRES[n]; g = { ...lire(`${d} ${a}|.12 ${b} s${s} *|${t ? '.7' : '.4'} ${b} s${s}${t ? ' ~' : ''}|.25 re re d d`) }; vrai(g, VRAIS.leg?.[P.leg - 1]); kL.set(P.leg, g); } return g; };
+export const gesteLeg = P => { let g = kL.get(P.leg); if (!g) { const [n, d, s = 0, t] = P.ge, [a, b] = GENRES[n]; g = { ...lire(`${d} ${a}|.12 ${b} s${s} *|${t ? '.7' : '.4'} ${b} s${s}${t ? ' ~' : ''}|.25 re re d d`) }; vrai(g, P.prise || VRAIS.leg?.[P.leg - 1]); kL.set(P.leg, g); } return g; };
 export const NB = TOUT.length, LIGNES = TOUT;
 
 // état d'une chorégraphie en cours, posé sur le corps du mage

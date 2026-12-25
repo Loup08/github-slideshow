@@ -16,7 +16,7 @@ export const L2 = [
 ['Haleine de forge', 'feu', 'souffle', { dur: 2.2, l: 38 }, 7, 1.1, ['POUSSE', .25, 0, 1], 'Tu inspires très fort. Une tête de braise expire à ta place.'],
 // ---- Monarque
 ['Chaînes du serment', 'or', 'chaines', { n: 5, dur: 3.6 }, 9, 1, ['LEVE', .30], 'Elles sortent du sol et tiennent toujours parole.'],
-['Fièvre', 'rouille', 'forme', { chev: [.55, .06, .04], degats: 2.1, vit: 1.8, dur: 16, aura: 0, larg: 1.2, grain: 1, pouls: [1.2, 'brule'], cri: 'Quarante de fièvre. Cinquante. Tu te sens très bien.' }, 28, 1, ['OUVRE', .5, .2, 1], 'Le corps monte en température et ne redescend plus. Rester loin.'],
+['Quarante de fièvre', 'rouille', 'forme', { chev: [.55, .06, .04], degats: 2.1, vit: 1.8, dur: 16, aura: 0, larg: 1.2, grain: 1, pouls: [1.2, 'brule'], cri: 'Quarante de fièvre. Cinquante. Tu te sens très bien.' }, 28, 1, ['OUVRE', .5, .2, 1], 'Le corps monte en température et ne redescend plus. Rester loin.'],
 ['Palais des glaces', 'glace', 'miroirs', { R: 9, dur: 3.4 }, 9, 1.1, ['OUVRE', .28], 'Quatorze miroirs, une seule sortie, et elle te ressemble.'],
 ['Pluie de comètes', 'azur', 'pluie', { look: 'astre', n: 26, R: 22, r: 4, t: 1.2, trou: .6, dur: 2.4, d: .5 }, 7, 1.3, ['HAUT', .26, .4], 'Un doigt levé, vingt-six réponses.'],
 ['Mâchoire du sol', 'ombre', 'gueule', { r: 8 }, 5, 1.2, ['ABAT', .24], 'Le sol avait faim. Personne n\'avait vérifié.'],
@@ -58,7 +58,7 @@ export const L2 = [
 ['Les deux rivaux', 'foudre', 'fusion', { fixe: 1, de: ['foudre', 'feu'], l: [['dragon', { t: 2.2, dur: 6, d: .8 }, 0, 'foudre'], ['dragon', { t: 2.2, dur: 6, d: .8 }, .2, 'feu'], ['chaine', { n: 14, R: 24, d: .8 }, .6]] }, 11, 1.2, ['SERPENT', .34], 'Un serpent de foudre, un serpent de feu. Ils se détestent, ils ont trouvé pire à détester.'],
 ['Domaine : le métier rouge', 'noirrouge', 'royaume', { m: 1, R: 36, dur: 8 }, 22, 1.4, ['RAMASSE', .48, 0, 1], 'Un ciel tendu de fils et sept aiguilles hautes comme des tours. Ce qui est dedans se fait tisser.'],
 ['Racine du ciel', 'jade', 'fusion', { fixe: 1, de: ['vent', 'nature'], l: [['tornade', { r: 10, dur: 7, d: .8 }, 0, 'vent'], ['nuee', { n: 140, dur: 6, R: 6, d: .7 }, .4]] }, 12, 1.2, ['TOURNE', .30, .5], 'Une tornade avec des lames dedans, au cas où.'],
-['Gravité inversée', 'pourpre', 'satellite', { R: 18, n: 12 }, 13, 1.4, ['HAUT', .30, .4], 'La colline se lève, se roule en boule, et retombe.'],
+['Le ciel pour plancher', 'pourpre', 'satellite', { R: 18, n: 12 }, 13, 1.4, ['HAUT', .30, .4], 'La colline se lève, se roule en boule, et retombe.'],
 ['La mer en tranches', 'eau', 'iai', { l: 56, traits: 8, tout: 1, charge: 1 }, 9, 1.5, ['TRANCHE', .32], 'Huit traits, un seul geste. La marée ne sait plus dans quel ordre revenir.'],
 ['Encore moi', 'ombre', 'legion', { n: 30, teinte: [.25, .12, .7], fin: ['nova', { r: 18, d: .8, peur: 1 }] }, 10, 1.4, ['RAMASSE', .30], 'Ils sortent de ton ombre par trente. Elle avait de la place.'],
 // ---- Tueur de dieux, 660 à 820
