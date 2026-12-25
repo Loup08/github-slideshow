@@ -43,6 +43,7 @@ export function faireCiel(scene, L = 1536) {
         vec3 d=normalize(vD); float s=max(dot(d,uSoleil),0.); vec3 c=ciel(d);
         vec3 q=d*170.; vec3 iq=floor(q); float st=step(.9925,hs(iq))*smoothstep(.42,.0,length(fract(q)-.5));
         c+=vec3(.9,.95,1.1)*st*smoothstep(.12,.5,d.y)*(.6+.4*sin(uTemps*2.+hs(iq+3.)*60.))*uEtoiles;
+        if(uArc>.01){ float an=degrees(acos(clamp(dot(d,-normalize(uSoleil*vec3(1.,.35,1.))),-1.,1.))), q=(an-39.)/4.; vec3 ar=clamp(1.-abs(vec3(q-.85,q-.5,q-.18))*3.2,0.,1.); float q2=(56.-an)/5.; ar+=.35*clamp(1.-abs(vec3(q2-.85,q2-.5,q2-.18))*3.2,0.,1.); c+=ar*uArc*(.30*uPal[2]+.05*uPal[4])*smoothstep(-.02,.10,d.y); } // arc-en-ciel double, dos au soleil
         vec3 disque=uPal[4]*5.; c+=disque*smoothstep(.99945,.99972,s)+disque*.05*pow(s,420.);
         vec2 u=vec2(atan(d.x,d.z)/6.28318+.5,sqrt(clamp(d.y,.0,1.))); vec4 n=mix(pano(uPanA,u)*vec4(uTonA,1.),pano(uPanB,u)*vec4(uTonB,1.),uFondu); float bas=smoothstep(.0,.055,d.y); n*=bas;
         n.rgb+=vec3(1.1,1.3,2.)*uEclair*n.a*smoothstep(.45,.8,texture(uBruit,d.xz/(d.y+.2)*.12).r)*1.3;

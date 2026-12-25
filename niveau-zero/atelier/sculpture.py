@@ -104,7 +104,13 @@ class Sculpt:
             else: h=np.maximum(k-np.abs(o+d),0)/k; D[sl]=np.maximum(o,-d)+h*h*k*.25
         v,f,nn,_=marching_cubes(D,0.,spacing=(s.vox,)*3); return (v+lo).astype(np.float32),f.astype(np.int32),nn
     def habiller(s,P): # couleurs, os et relief de chaque sommet
-        U=[p for p in s.pr if p['op']>0]; D=np.stack([p['f'](P) for p in U],1); m=D.min(1,keepdims=True); W=np.exp(-(D-m)/(.0022*s.H)); W/=W.sum(1,keepdims=True); ids=[n for n,_,_ in s.os]
+        U=[];D=[] # un creux enlève la matière des volumes d'avant et montre la sienne
+        for p in s.pr:
+            d=np.asarray(p['f'](P),np.float32)
+            if p['op']<=0 and getattr(s,'creux',False): D=[np.maximum(q,-d) for q in D]; d=np.abs(d)-.0018*s.H
+            elif p['op']<=0: continue
+            U.append(p); D.append(d)
+        D=np.stack(D,1); m=D.min(1,keepdims=True); W=np.exp(-(D-m)/(getattr(s,'net',.0022)*s.H)); W/=W.sum(1,keepdims=True); ids=[n for n,_,_ in s.os]
         Wb=np.exp(-(D-m)/(.030*s.H)); B=np.zeros((len(P),len(ids)),np.float32)
         for j,p in enumerate(U): B[:,ids.index(p['b'])]=np.maximum(B[:,ids.index(p['b'])],Wb[:,j])
         PA={n:q for n,q,_ in s.os}; lien=np.array([[float(a==b or PA[a]==b or PA[b]==a) for b in ids] for a in ids],np.float32); B*=lien[B.argmax(1)] # un sommet ne suit que son os, le parent ou l'enfant
@@ -112,7 +118,7 @@ class Sculpt:
 def normales(P,F):
     a,b,c=P[F[:,0]],P[F[:,1]],P[F[:,2]]; f=np.cross(b-a,c-a); N=np.zeros_like(P); [np.add.at(N,F[:,i],f) for i in range(3)]; return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
 ETOFFES=['20264d','7e2a16','c79a48'] # deux tissus et leur galon
-def bande(T): # planche des surfaces minces, 8 cases : plume claire ×2, plume sombre ×2, membrane ×2, étoffe ×2
+def bande_std(T): # planche des surfaces minces, 8 cases : plume claire ×2, plume sombre ×2, membrane ×2, étoffe ×2
     h=T//8; w=T//8; C=np.zeros((h,T,3),np.float32); y,x=np.mgrid[0:h,0:w]; u=x/w*2-1; v=y/h
     for k in range(8):
         P=np.stack([u*3+k*9,v*3,u*0+k],-1); n=fbm(P*2,4)
@@ -121,32 +127,48 @@ def bande(T): # planche des surfaces minces, 8 cases : plume claire ×2, plume s
         else: a=hexa(ETOFFES[k-6]); c=a*(.8+.25*n[...,None]+.08*np.sin(v*90)[...,None]); bd=L(.90,.93,np.abs(u))+L(.93,.95,v)*(1-L(.985,.99,v)); mo=L(.10,.04,np.abs(np.hypot((u*4.4)%1-.5,((v*11)%1-.5))-.27))*.17*(np.abs(u)<.86); c=mel(c,hexa(ETOFFES[2]),np.clip(bd+mo,0,1)[...,None])
         C[:,k*w:(k+1)*w]=np.clip(c,0,.88)
     return C
+def affiner(P,F,ou): # coupe en quatre les triangles d'une région : la peinture y gagne en finesse
+    k=ou(P[F].mean(1)); G=F[k]; e=np.sort(np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]),1); u,inv=np.unique(e,axis=0,return_inverse=True); inv=inv.ravel()+len(P); n=len(G); a,b,c=inv[:n],inv[n:2*n],inv[2*n:]
+    return np.concatenate([P,(P[u[:,0]]+P[u[:,1]])*.5]).astype(np.float32),np.concatenate([F[~k],np.c_[G[:,0],a,c],np.c_[a,G[:,1],b],np.c_[c,b,G[:,2]],np.c_[a,b,c]]).astype(np.int32)
 def cuire(S,apercu=True):
-    P,F,_=S.champ(); N=normales(P,F); U,W,_,_=S.habiller(P); C=np.zeros((len(P),3),np.float32); H=np.zeros(len(P),np.float32); E=np.zeros(len(P),np.float32); mats=[p['m'] for p in U]
+    P,F,_=S.champ(); P0,F0=P,F
+    for ou in getattr(S,'fins',[]): P,F=affiner(P,F,ou)
+    N=normales(P,F); U,W,_,_=S.habiller(P); C=np.zeros((len(P),3),np.float32); H=np.zeros(len(P),np.float32); E=np.zeros(len(P),np.float32); mats=[p['m'] for p in U]
     for n in sorted(set(mats)):
         w=W[:,[i for i,q in enumerate(mats) if q==n]].sum(1); a,b,rel,em=MAT[n]; k=w>.002
         if not k.any(): continue
         h,t,e=rel(P[k],N[k]) if rel else (0,.35+.3*fbm(P[k]*9/S.H,3),0); c=mel(a,b,np.clip(np.broadcast_to(t,k.sum()),0,1)[:,None]); e=np.broadcast_to(np.asarray(e,np.float32),k.sum()); lum=c/np.maximum(c.max(1,keepdims=True),.01); c=np.minimum(c,.86); c=mel(c,EM.get(n,lum[0]) if n in EM else lum,(np.clip(e,0,1) if not em else np.ones(k.sum()))[:,None]); C[k]+=c*w[k,None]; H[k]+=h*w[k]; E[k]+=w[k]*(1 if em else e)
-    Q=P+N*H[:,None]; print(S.nom,len(P),'points fins',flush=True); s=vide(12); T=S.tex; ph=int(T*7/8)
-    bas=maille('bas',P,F); md=bas.modifiers.new('d','DECIMATE'); md.ratio=S.tris/len(F); bpy.context.view_layer.objects.active=bas; bas.select_set(True); bpy.ops.object.modifier_apply(modifier='d')
-    haut=maille('haut',Q,F,C); bpy.ops.object.select_all(action='DESELECT'); bas.select_set(True); bpy.context.view_layer.objects.active=bas; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+    Q=P+N*H[:,None]; print(S.nom,len(P),'points fins',flush=True); s=vide(12); T=S.tex; part=getattr(S,'part',7/8); ph=int(T*part)
+    bas=maille('bas',P0,F0); bpy.context.view_layer.objects.active=bas; bas.select_set(True); we=bas.modifiers.new('w','WELD'); we.merge_threshold=S.vox*.25; bpy.ops.object.modifier_apply(modifier='w'); md=bas.modifiers.new('d','DECIMATE'); md.ratio=S.tris/len(bas.data.polygons); bpy.ops.object.modifier_apply(modifier='d')
+    haut=maille('haut',Q,F,C); we=haut.modifiers.new('w','WELD'); we.merge_threshold=S.vox*(.06 if hasattr(S,'fins') else .2); bpy.ops.object.select_all(action='DESELECT'); bas.select_set(True); bpy.context.view_layer.objects.active=bas; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+    if hasattr(S,'visage'): # le visage reçoit plus de place sur la planche
+        ou,ec=S.visage; pl=bas.data.polygons; se=[bool(ou(V(*f.center)[None])[0]) for f in pl]; bpy.context.tool_settings.mesh_select_mode=(False,False,True)
+        for tour in(1,0):
+            for f,q in zip(pl,se): f.select=(q==bool(tour))
+            for x in list(bas.data.edges)+list(bas.data.vertices): x.select=False
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=1.25 if tour else 1.15,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT'); uv=bas.data.uv_layers.active.data
+        for f,q in zip(pl,se):
+            if q:
+                for i in f.loop_indices: uv[i].uv*=ec
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin=.003); bpy.ops.object.mode_set(mode='OBJECT')
     im=bpy.data.images.new('i',T,T,float_buffer=True); mb=bpy.data.materials.new('b'); mb.use_nodes=True; nd=mb.node_tree.nodes.new('ShaderNodeTexImage'); nd.image=im; mb.node_tree.nodes.active=nd; bas.data.materials.append(mb)
-    haut.data.materials.append(mat_emission(lambda t,e:t.links.new((lambda a:(setattr(a,'layer_name','Col'),a)[1])(t.nodes.new('ShaderNodeVertexColor')).outputs[0],e.inputs[0]))); haut.select_set(True); s.render.bake.use_selected_to_active=True; s.render.bake.cage_extrusion=.022*S.H; s.render.bake.max_ray_distance=.06*S.H; s.world.light_settings.distance=.16*S.H; px=lambda:np.array(im.pixels[:],np.float32).reshape(T,T,4)[...,:3]; R={}
+    haut.data.materials.append(mat_emission(lambda t,e:t.links.new((lambda a:(setattr(a,'layer_name','Col'),a)[1])(t.nodes.new('ShaderNodeVertexColor')).outputs[0],e.inputs[0]))); haut.select_set(True); s.render.bake.use_selected_to_active=True; s.render.bake.cage_extrusion=getattr(S,'cage',.022)*S.H; s.render.bake.max_ray_distance=getattr(S,'cage',.022)*2.7*S.H; s.world.light_settings.distance=.16*S.H; px=lambda:np.array(im.pixels[:],np.float32).reshape(T,T,4)[...,:3]; R={}
     for ty,ec,kw in(('NORMAL',1,dict(normal_space='OBJECT')),('EMIT',1,{}),('AO',10,{})): s.cycles.samples=ec; bpy.ops.object.bake(type=ty,margin=5,**kw); R[ty]=px()
     me=bas.data; me.calc_loop_triangles(); g=lambda col,at,n,ty:(lambda a:(col.foreach_get(at,a),a)[1])(np.zeros(n,ty)); uv=g(me.uv_layers.active.data,'uv',len(me.loops)*2,np.float32).reshape(-1,2); lv=g(me.loops,'vertex_index',len(me.loops),np.int32); co=g(me.vertices,'co',len(me.vertices)*3,np.float32).reshape(-1,3); no=g(me.vertices,'normal',len(me.vertices)*3,np.float32).reshape(-1,3); lt=g(me.loop_triangles,'loops',len(me.loop_triangles)*3,np.int32)
-    cle=np.c_[lv,np.round(uv*8192).astype(int)]; _,pr,inv=np.unique(cle,axis=0,return_index=True,return_inverse=True); p,n,u,ix=co[lv[pr]],no[lv[pr]],uv[pr]*[1,.875],inv.ravel()[lt]; _,_,bi,bw=S.habiller(p); bw=np.round(bw*255).astype(np.uint8)
+    cle=np.c_[lv,np.round(uv*8192).astype(int)]; _,pr,inv=np.unique(cle,axis=0,return_index=True,return_inverse=True); p,n,u,ix=co[lv[pr]],no[lv[pr]],uv[pr]*[1,part],inv.ravel()[lt]; _,_,bi,bw=S.habiller(p); bw=np.round(bw*255).astype(np.uint8)
     # la peau occupe les 7/8 du bas de la planche ; la bande du haut sert aux surfaces minces
     def tasse(a): return np.asarray(Image.fromarray((np.clip(a,0,1)*255).round().astype(np.uint8)).resize((T,ph),Image.LANCZOS),np.float32)/255
-    em=R['EMIT'].max(-1,keepdims=True); ao=mel(np.clip(R['AO'],0,1)**.8,1,L(.90,.97,em)); NI=np.full((T,T,3),.5,np.float32); CI=np.zeros((T,T,3),np.float32); NI[:ph]=tasse(R['NORMAL']); CI[:ph]=tasse(np.clip(R['EMIT'],0,1)*ao); CI[ph:]=bande(T)[:T-ph]
+    em=R['EMIT'].max(-1,keepdims=True); ao=mel(np.clip(R['AO'],0,1)**.8,1,L(.90,.97,em)); NI=np.full((T,T,3),.5,np.float32); CI=np.zeros((T,T,3),np.float32); NI[:ph]=tasse(R['NORMAL']); CI[:ph]=tasse(np.clip(R['EMIT'],0,1)*ao); CI[ph:]=(getattr(S,'bande',None) or bande_std)(T)[:T-ph]
     ids=[a for a,_,_ in S.os]; base=len(p); ep,en,eu,ei,eb,ew=[p],[n],[u],[ix],[bi],[bw]
     for P2,U2,F2,B2 in S.ext:
-        ep.append(P2); en.append(normales(P2,F2)); eu.append(np.c_[U2[:,0],.878+U2[:,1]*.119]); ei.append((F2+base).ravel()); b=np.zeros((len(P2),4),np.uint8); w=np.zeros((len(P2),4),np.uint8)
+        ep.append(P2); en.append(normales(P2,F2)); eu.append(np.c_[U2[:,0],part+.003+U2[:,1]*(1-part-.006)]); ei.append((F2+base).ravel()); b=np.zeros((len(P2),4),np.uint8); w=np.zeros((len(P2),4),np.uint8)
         if isinstance(B2,str): b[:,0]=ids.index(B2); w[:,0]=255
         else:
             for i,(x,y,t) in enumerate(B2): b[i,:2]=ids.index(x),ids.index(y); w[i,:2]=round(255-t*255),round(t*255)
         eb.append(b); ew.append(w); base+=len(P2)
     p,n,u,ix,bi,bw=map(np.concatenate,(ep,en,eu,ei,eb,ew)); assert len(p)<65536; e=float(np.abs(p).max())
-    J={'e':round(e,5),'h':S.H,'p':b64(np.round(p/e*32767).astype('<i2')),'n':b64(np.round(n*127).astype('i1')),'u':b64(np.round(np.clip(u,0,1)*65535).astype('<u2')),'b':b64(bi),'w':b64(bw),'i':b64(ix.astype('<u2')),'os':[[a,ids.index(b) if b else -1,*[round(float(x),4) for x in c]] for a,b,c in S.os]}
+    J={**({'t':part} if part!=7/8 else {}),'e':round(e,5),'h':S.H,'p':b64(np.round(p/e*32767).astype('<i2')),'n':b64(np.round(n*127).astype('i1')),'u':b64(np.round(np.clip(u,0,1)*65535).astype('<u2')),'b':b64(bi),'w':b64(bw),'i':b64(ix.astype('<u2')),'os':[[a,ids.index(b) if b else -1,*[round(float(x),4) for x in c]] for a,b,c in S.os]}
     json.dump(J,open(f'{TMP}/{S.nom}.json','w'),separators=(',',':'))
     for f,a,q in(('n',NI,88),('c',CI,88)): Image.fromarray((np.clip(a,0,1)*255).round().astype('uint8')).save(f'{JEU}/img/{S.nom}-{f}.webp',quality=q,method=4)
     print(S.nom,len(p),'sommets',len(ix)//3,'tris',len(ids),'os',flush=True)

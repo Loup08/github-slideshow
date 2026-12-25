@@ -28,17 +28,17 @@ export class Rendu {
       vec3 lieu(vec2 u){ vec4 p=inv*vec4(u*2.-1.,texture(z,u).r*2.-1.,1.); return p.xyz/p.w; }
       void main(){
         vec3 P=lieu(v), r=P-oeil; float d=length(r); r/=d; float g=grain(gl_FragCoord.xy), ao=1.;
-        if(d<620.){ // disque d'échantillons autour du point, pesés contre sa normale
+        if(d<240.){ // disque d'échantillons autour du point, pesés contre sa normale
           vec3 e=lieu(v+vec2(px.x,0.))-P,e2=P-lieu(v-vec2(px.x,0.)),f=lieu(v+vec2(0.,px.y))-P,f2=P-lieu(v-vec2(0.,px.y)); if(dot(e2,e2)<dot(e,e)) e=e2; if(dot(f2,f2)<dot(f,f)) f=f2;
           vec3 n=normalize(cross(e,f)); if(dot(n,r)>0.) n=-n; float R=1.1+d*.020, s=0.; vec2 k=vec2(px.x/px.y,1.)*min(R*foc/d*.5,.16);
           for(int i=0;i<9;i++){ float q=(float(i)+g)/9., a=float(i)*2.39996+g*6.2832; vec3 w=lieu(v+vec2(cos(a),sin(a))*k*(.12+.88*q))-P; float l=dot(w,w); s+=max(0.,dot(w,n)-.012*d*.12-.03)/(l+.05*R)*smoothstep(R*R*4.,0.,l)*R; }
-          ao=mix(clamp(1.-s*.30,0.,1.),1.,smoothstep(260.,620.,d)); }
+          ao=mix(clamp(1.-s*.30,0.,1.),1.,smoothstep(45.,240.,d)); }
         float L=min(d,260.), c=max(dot(r,uSoleil),0.), ph=.07+.55*pow(c,3.)+.9*pow(c,24.); vec3 so=vec3(0.);
-        for(int i=0;i<9;i++){ float q=(float(i)+g)/9.; q*=q; float t=L*q, dt=L*2.*sqrt(q)/9.; vec3 p=oeil+r*t; if(p.y<0.) break; float den=exp(-max(p.y-8.,0.)*.018);
+        for(int i=0;i<9;i++){ float q=(float(i)+g)/9.; q*=q; float t=L*q, dt=L*2.*sqrt(q)/9.; vec3 p=oeil+r*t; if(p.y<0.) break; float nu=texture(uBruit,p.xz*.0065+vec2(uTemps*.006,p.y*.012)).r*.65+texture(uBruit,p.zx*.021-vec2(uTemps*.011,p.y*.03)).g*.35; float den=exp(-max(p.y-8.,0.)*.018)*mix(.30,1.85,smoothstep(.32,.66,nu)); // la brume roule par nappes
           vec3 b=(uMatB*vec4(p,1.)).xyz; vec3 eb=abs(b-.5); float vu=max(eb.x,max(eb.y,eb.z))<.49?texture(uOmbB,b):soleilLoin(p); so+=vu*den*dt*exp(-t*.004); }
         vec3 la=vec3(0.); for(int i=0;i<uNbL;i++){ vec3 o=uLum[i].xyz-oeil; float b=dot(o,r), h2=max(dot(o,o)-b*b,0.), h=sqrt(h2+uLum[i].w*uLum[i].w*.0012+.02), R=uLum[i].w; float e=clamp(1.-h/R,0.,1.); la+=uLumC[i]*e*e*(atan((d-b)/h)+atan(b/h))/h; } // halo de chaque lueur, intégré le long du regard
-        vec3 air=jourSoleil()*so*ph*mix(.0016,.0030,max(uOrage,uNuages*.5))+la*.055;
-        gl_FragColor=vec4(air,ao); }` });
+        vec3 air=jourSoleil()*so*ph*(mix(.0016,.0030,max(uOrage,uNuages*.5))+uBrume*.0032)+la*.055;
+        ao=mix(1.,ao,exp(-max(d-12.,0.)*(mix(.00085,.0030,max(uOrage*.8,uNuages*.35))+uBrume*.0052)*1.7)); gl_FragColor=vec4(air,ao); }` });
     this.mFlou = m(`uniform highp sampler2D z; uniform vec2 nf; float li(float d){ return nf.x*nf.y/(nf.y-d*(nf.y-nf.x)); } void main(){ float d=li(texture(z,v).r); vec4 s=vec4(0.); float w=0.; for(int y=-2;y<2;y++) for(int x=-2;x<2;x++){ vec2 u=v+(vec2(x,y)+.5)*px; float e=abs(li(texture(z,u).r)-d)/(d*.04+.3); float k=exp(-e*e)+.0001; s+=texture(a,u)*k; w+=k; } gl_FragColor=s/w; }`, { z: { value: this.scene.depthTexture }, nf: { value: new THREE.Vector2 } });
     this.mFin = m(/* glsl */`uniform sampler2D halo,ray,air; uniform float uNuitP; uniform float t,vitesse,choc,cine,expo,nuit,gris; uniform vec3 teinte; uniform vec2 fuite;
       vec3 aces(vec3 x){ x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }

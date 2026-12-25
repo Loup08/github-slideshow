@@ -1,6 +1,6 @@
 // Ce que les sorts, les pas et les monstres font à la nature : c'est ici que tout se répond.
 import * as THREE from '../lib/three.module.min.js';
-import { U, serre } from './commun.js';
+import { U, serre, climat } from './commun.js';
 import { hauteur, etatSol, dens, NX, X0, VX } from './terrain.js';
 import { dansBati } from './murs.js';
 import * as Ea from './eau.js';
@@ -39,7 +39,9 @@ function corpsDansEau(p, v, r, h, dt, o) { // rides et gerbes d'un corps qui ent
   if (prof > .05 && prof < h + 2) { if (!o.eau) { const k = serre(-v.y / 9 + vh / 24, 0, 1.6) * (.6 + r); if (k > .18) { eclabousser(p.x, n, p.z, serre(k * 2.2, .5, 6), 1); if (k > .7) Ea.souffler(p.x, p.z, 2 + r * 2, 3 + k * 2); son('plouf', serre(k, .25, 1.5), p.x, p.z); } o.eau = true; }
     if (vh > .5 && prof < h) { o.pas = (o.pas || 0) + vh * dt; if (o.pas > .55 + r * .5) { o.pas = 0; o.cote = -(o.cote || 1); const c = o.cote * r * .5 / vh, x = p.x - v.z * c, z = p.z + v.x * c; Ea.ride(x, z, .30 + r * .55, -.045 - Math.min(.12, vh * .010) - r * .02); if (vh > 2.5) for (let i = 0; i < 2 + r * 3; i++) jet(GOUTTE, x, n + .05, z, v.x * va(.2, .8) + va(-1, 1), va(1.2, 3) + r, v.z * va(.2, .8) + va(-1, 1), .5, .08 + r * .05, ECUME); if (r > 1) Ea.pousser(p.x, p.z, r * 1.5, v.x, v.z); } } return prof; }
   o.eau = false; if (prof <= .05 && prof > -3.2 && vh > 11) { const k = 1 + prof / 3.2; Ea.ride(p.x, p.z, .9, -.10 * k); if (alea() < k * dt * 60) for (const s of [-1, 1]) { const lx = v.z / vh * s, lz = -v.x / vh * s; jet(GOUTTE, p.x + lx * .5, n + .1, p.z + lz * .5, lx * va(3, 6) + v.x * .3, va(2, 5) * k, lz * va(3, 6) + v.z * .3, .7, .16, ECUME); if (alea() < .4) jet(FUMEE, p.x, n + .2, p.z, lx * 3, 1.2, lz * 3, .8, 1.1, [.5, .68, .76]); } } return 0; }
+let tEc = 8; // l'orage : la foudre cherche le sol, parfois un arbre
 export function majNature(dt, cam) {
+  if (climat.temps === 'orage' && U.uOrage.value > .7 && climat.but === 'jour' && (tEc -= dt) < 0) { tEc = va(5, 14); const a = alea() * TAU, d = va(35, 190), x = cam.position.x + Math.sin(a) * d, z = cam.position.z + Math.cos(a) * d; let y = Math.max(0, hauteur(x, z)); const ar = arbresPres(x, y + 1, z, 14)[0]; U.uEclair.value = 1; for (let i = 0; i < 2; i++) eclair([x + va(-20, 20), y + 130, z + va(-20, 20)], [x, y, z], [1.6, 1.9, 4], .5, .4, .10, 2); lueur(x, y + 5, z, 45, [1.5, 1.8, 4], 1.5, .3); marquer('foudre', x, y, z, 3); if (ar && d > 50) abattre(ar, x, z, true); setTimeout(() => ev.son?.('tonnerre', serre(1.5 - d / 160, .35, 1.4), x, z), d * 4); }
   if ((tPlan -= dt) < 0) { tPlan = .12; const n = chercherPlan(cam); plan.v = Math.abs(n - plan.v) > 3 ? n : plan.v + (n - plan.v) * .5; REFLET.uPlan.value = plan.v; }
   J.prof = corpsDansEau(J.p, J.v, .35 * J.ech, 1.8 * J.ech, dt, J.onde ||= {}); if (J.prof > .25 && !J.vol) { Ea.courant(J.p.x, J.p.z, C0); const k = 1 - Math.exp(-dt * Math.min(2.4, J.prof * 2)); J.v.x += (C0.x - J.v.x * .15) * k * .5; J.v.z += (C0.z - J.v.z * .15) * k * .5; }
   if (J.prof > .1 && Math.hypot(J.v.x, J.v.z) < .5) { if ((pied += dt) > .8) { pied = 0; Ea.ride(J.p.x + va(-.2, .2), J.p.z + va(-.2, .2), .5, -.025); } }

@@ -5,24 +5,63 @@ import DEF from './creatures.js';
 import { poserGeste } from './gestes.js';
 import { POSES, ATTAQUES } from './boss.js';
 
-const matPeau = (c, n, os, nb) => matiere({
+export const TEINTES = { chatain: [.150, .080, .046], noir: [.012, .013, .019], blond: [.42, .27, .11], blanc: [.62, .64, .70], roux: [.30, .075, .022] }, CHEVEUX = new THREE.Vector3(...TEINTES.chatain); // la couleur des cheveux du héros se règle
+const matPeau = (c, n, os, nb, bord = .8765) => matiere({
   ombre: `varying float vT; varying vec3 vL; float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } void main(){ if(vT>0.&&hh(vL*14.)<vT) discard; gl_FragColor=vec4(1.); }`, side: THREE.DoubleSide,
-  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os } }, defines: { NB: nb },
+  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os }, uChev: { value: CHEVEUX } }, defines: { NB: nb, BORD: bord.toFixed(4), ...(bord < .87 ? { HEROS: 1 } : {}) },
   vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT;
     mat4 os(float b){ int x=int(b+.5)*3,y=int(aEt.w+.5); vec4 a=texelFetch(uOs,ivec2(x,y),0),c=texelFetch(uOs,ivec2(x+1,y),0),d=texelFetch(uOs,ivec2(x+2,y),0); return transpose(mat4(a,c,d,vec4(0.,0.,0.,1.))); }
     void main(){ mat4 M=os(aOs.x)*aPd.x; if(aPd.y>0.) M+=os(aOs.y)*aPd.y; if(aPd.z>0.) M+=os(aOs.z)*aPd.z; if(aPd.w>0.) M+=os(aOs.w)*aPd.w; vec4 p=M*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(M)*normal; vX=normalize(M[0].xyz); vY=normalize(M[1].xyz); vZ=normalize(M[2].xyz); vU=aUv; vTe=aTe; vEt=aEt; vT=aEt.y; gl_Position=projectionMatrix*viewMatrix*p; }`,
-  frag: /* glsl */`uniform sampler2D uC,uN; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
+  frag: /* glsl */`uniform sampler2D uC,uN; uniform vec3 uChev; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
     float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); }
     void main(){ float dc=distance(vP,cameraPosition); if(dc<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc)) discard; float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25; if(vT>0.&&h<vT) discard;
-      vec3 t=texture(uC,vU).rgb, q=texture(uN,vU).xyz*2.-1., n; float toile=step(.8765,vU.y); vec3 V=normalize(cameraPosition-vP); vec3 g=normalize(vN);
+      float toile=step(BORD,vU.y); vec2 uq=vU;
+      #ifdef HEROS
+        // au-dessus de BORD : la doublure étoilée du manteau
+      #endif
+      vec3 t=texture(uC,uq).rgb, q=texture(uN,vU).xyz*2.-1., n; vec3 V=normalize(cameraPosition-vP); vec3 g=normalize(vN);
       if(toile>.5){ n=g; if(dot(n,V)<0.) n=-n; } else { q=normalize(q); n=normalize(vX*q.x+vY*q.y+vZ*q.z); }
-      float em=smoothstep(.89,.97,max(t.r,max(t.g,t.b)))*(1.-toile); vec3 brut=t; t*=t;
+      float em=smoothstep(.89,.97,max(t.r,max(t.g,t.b)))*(1.-toile); vec3 brut=t;
+      #ifdef HEROS
+        float hautT=max(t.r,max(t.g,t.b)), chev=smoothstep(.03,.22,(min(t.r,t.b)-t.g)/(hautT+.01))*(1.-toile);
+        chev=max(chev,step(1.60,vL.y)*step(vL.z,.050)*max(1.-smoothstep(.10,.22,hautT),smoothstep(1.680,1.695,vL.y))*(1.-toile)); // sous les mèches, tout ce qui est sombre est du cheveu
+        em=toile>.5?smoothstep(.40,.75,t.g)*step(t.r,t.g)*(.30+vEt.z*.5)*(.7+.3*sin(uTemps*1.6+vU.x*19.+vU.y*160.)):0.;
+        if(chev>0.) t=mix(t,uChev*(.35+1.25*t.r),chev);
+      #endif
+      t*=t;
+      // la matière se lit dans la couleur : or et bronze, peau, étoffe, le reste (cuir, corne, os)
+      float sa=(max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b)))/(max(t.r,max(t.g,t.b))+.02), rb=t.b/(t.r+.01), or=smoothstep(.55,.30,rb)*smoothstep(.10,.28,t.r)*step(t.b,t.g)*smoothstep(.36,.50,t.g/(t.r+.01))*(1.-em), peau=smoothstep(.12,.30,t.r)*smoothstep(.22,.34,rb)*smoothstep(.80,.60,rb)*(1.-or)*(1.-em)*step(t.g,t.r), etoffe=max(toile,smoothstep(1.2,2.2,t.b/(t.r+.01))*(1.-em));
+      #ifdef HEROS
+        or=0.; peau*=1.-chev; etoffe=max(toile,(1.-peau)*(1.-chev)*(1.-em));
+      #endif
+     
+      float fin=(1.-smoothstep(3.,11.,dc))*(1.-uSimple); if(fin>.01){ vec4 gr=texture(uBruit,vU*vec2(13.,13.)), gt=texture(uBruit,vU*41.); vec2 w=(gr.ba-.5)*.42+(gt.ba-.5)*.30; n=normalize(n+(vX*w.x+vZ*w.y)*fin*mix(1.,.55,or)); t*=mix(1.,.80+.42*gr.r,fin); }
+      float rug=mix(mix(.62,.86,etoffe),.30,or); rug=mix(rug,.46,peau);
+      #ifdef HEROS
+        rug=mix(mix(rug,.66,peau),.72,chev);
+      #endif
+      rug=clamp(rug+(texture(uBruit,vU*5.).g-.5)*.34,.2,.95); rug=mix(rug,.26,uMouille*.6*smoothstep(-.2,.7,n.y));
       if(vTe.w>.5){ float l=dot(t,vec3(.33)); t=mix(vec3(.012,.010,.030),vTe.rgb*.35,l*2.); } else t*=vTe.rgb; // armée d'ombre
       float so=soleilVu(vP,g*sign(dot(g,uSoleil)+.2)), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.); float li=mix(max(nl,0.),abs(nl)*.55+.25,toile);
-      vec3 H=normalize(V+uSoleil); float fr=pow(1.-max(dot(n,V),0.),3.), poli=smoothstep(.10,.45,t.r-t.b)*.5+.18;
-      vec3 c=t*(jourSoleil()*(li+toile*pow(dv,3.)*1.2)*so*1.15+ambiance(n)*1.45+lueurs(vP,n)*1.1);
-      c+=(jourSoleil()*pow(max(dot(n,H),0.),38.)*so*poli*1.4*(1.-toile*.9)*step(0.,nl)+ciel(reflect(-V,n))*fr*.32*(1.-toile*.7));
-      vec3 lu=vTe.w>.5?vTe.rgb*2.2:brut*brut; c+=lu*em*(1.6+vEt.z*2.5); c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); c+=ciel(vec3(0.,.3,0.))*fr*.10;
+      float cr=dot(n,V), nv=clamp(cr,0.,1.), dos=smoothstep(-.45,-.02,cr)*smoothstep(-.05,.25,dot(g*(toile>.5?sign(dot(g,V)):1.),V)+.10), fr=pow(1.-nv,3.)*dos; vec3 f0=mix(vec3(.04),t*vec3(1.9,1.45,1.1),or); // dos : rien ne luit au creux d'une manche
+      vec3 sous=mix(vec3(0.),vec3(1.,.34,.20),peau)+vec3(.55,.42,.40)*(1.-peau)*(1.-or)*.35; float en=clamp((nl+.45)/1.45,0.,1.); // la lumière entre dans la peau et ressort plus rouge
+      vec3 c=t*(1.-or*.75)*(jourSoleil()*(li+toile*pow(dv,3.)*1.2+sous*max(en-max(nl,0.),0.)*.95)*mix(so,1.,peau*.12)*1.15+ambiance(n)*1.45+lueurs(vP,n)*1.1);
+      vec3 Rf=reflect(-V,n), env=mix(ciel(vec3(Rf.x,abs(Rf.y),Rf.z)),ambiance(Rf),smoothstep(.25,.8,rug)+step(Rf.y,-.1)*.4*(1.-smoothstep(.25,.8,rug)));
+      float tenu=1.;
+      #ifdef HEROS
+        tenu=1.-.8*chev; // les cheveux ne renvoient pas le ciel comme du plastique
+      #endif
+      vec3 F=(f0+(max(vec3(1.-rug),f0)-f0)*pow(1.-nv,5.))*dos*tenu; c+=jourSoleil()*so*reflet(n,V,rug)*F*1.35*(1.-toile*.8)+env*F*mix(.75,1.5,or)*(1.-toile*.6)+lueurs(vP,Rf)*F*1.6;
+      #ifdef HEROS
+        if(chev>0.){ vec3 T=normalize(vY-n*dot(vY,n)+vX*(texture(uBruit,vU*vec2(9.,9.)).g-.5)*.5), Hh=normalize(V+uSoleil); float th=dot(T,Hh); c+=chev*(jourSoleil()*so*(pow(max(1.-th*th,0.),22.)*.16)+ambiance(n)*pow(max(1.-pow(dot(T,V),2.),0.),6.)*.10)*(uChev*2.5+.05); } // reflet qui court le long des mèches
+      #endif
+      c+=etoffe*t*(ambiance(n)*1.6+jourSoleil()*so*.5)*pow(1.-nv,2.5)*dos*.75; // duvet de l'étoffe
+      c+=(jourSoleil()*so*(.05+.38*pow(dv,2.))+ciel(vec3(0.,.35,0.))*.13)*fr*(1.-smoothstep(12.,60.,dc)*.6); // liseré de contre-jour
+      
+      #ifdef HEROS
+        { float oe=smoothstep(1.06,1.30,brut.b/(brut.r+.02))*step(1.645,vL.y)*step(vL.y,1.685)*step(.055,vL.z)*(1.-toile)*(1.-chev); c+=vec3(.5,1.4,3.2)*oe*min(1.,vEt.z)*2.2; } // ses yeux s'allument quand il lance un sort
+      #endif
+      vec3 lu=vTe.w>.5?vTe.rgb*2.2:brut*brut; c+=lu*em*(1.6+vEt.z*2.5); c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
       c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
       gl_FragColor=vec4(brume(c,vP),1.); }`,
 });
@@ -33,7 +72,7 @@ export class Espece {
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(new Uint16Array(oct(d.u)), 2, true)); g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(oct(d.b)), 4)); g.setAttribute('aPd', new THREE.BufferAttribute(new Uint8Array(oct(d.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1));
     this.te = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.et = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTe', this.te); g.setAttribute('aEt', this.et); g.instanceCount = 0;
     this.T = new Float32Array(this.nb * 12 * max); this.tex = new THREE.DataTexture(this.T, this.nb * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.m = ombreur(new THREE.Mesh(g, matPeau(c, n, this.tex, this.nb)), 1 | OMB_A | OMB_B); this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
+    this.m = ombreur(new THREE.Mesh(g, matPeau(c, n, this.tex, this.nb, d.t)), 1 | OMB_A | OMB_B); this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
   }
   debut() { this.k = 0; }
   // e : { p, cap, tang, roul, ech, r (angles des os), teinte, ombre, coup, fonte, lueur }

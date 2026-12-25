@@ -76,7 +76,8 @@ const matRoche = corps => matiere({
       // roche
       if(plat<.999||vM.x>.01){ if(pres>.01) biplan(vQ*.17,dx*.17,dy*.17,N,8.,c,d,a); a=mix(.8,a,min(pres*4.,1.)); c=mix(vec3(.47),c,.25+.45*pres); c*=c;
         if(dist<34.&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vQ*.72,dx*.72,dy*.72,N,8.,c2,d2,a2); float k2=1.-smoothstep(14.,34.,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62); }
-      vec3 m=normalize(N+d*mix(.25,.95,pres));
+      vec3 dm=vec3(0.); float loi=smoothstep(26.,110.,dist)*(1.-uSimple); if(loi>.01&&plat<.98){ vec3 c3; float a3; biplan(vQ*.026,dx*.026,dy*.026,N,8.,c3,dm,a3); vec3 c4,d4; float a4=1.; dm*=loi*(1.-smoothstep(500.,1500.,dist)*.5); c*=mix(1.,.42+c3.g*1.45,loi); a*=mix(1.,a3*a3,loi*.85); } // les montagnes gardent leur relief de loin
+      vec3 m=normalize(N+d*mix(.25,.95,pres)+dm*1.05);
       float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; vec3 roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
       float cou=texture(uBruit,vec2(vQ.x+vQ.z,vQ.y*.07)*.06).r; roche*=mix(1.,.74,smoothstep(.52,.74,cou)*(1.-plat)*(1.-vM.x));
       vec3 ba,bb2; biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*9.,ba,bb2);
@@ -88,7 +89,7 @@ const matRoche = corps => matiere({
       vec3 alb=roche; float mouil=0.;
       if(v>.01){ vec2 q=vQ.xz; vec3 g1=vec3(.36,.44,.20), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85);
         if(dist<190.&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
-        float sec=smoothstep(.40,.68,big.r); vec3 herbe=mix(g1*g1*vec3(.98,1.10,.56)*1.55,vec3(.110,.150,.046)*(.6+moy.r*.9),smoothstep(60.,190.,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.70+.65*moy.r;
+        float sec=smoothstep(.40,.68,big.r); vec3 herbe=mix(mix(g1*g1,g1*.30,.62)*vec3(.80,.95,.46)*1.25,vec3(.110,.150,.046)*(.6+moy.r*.9),smoothstep(60.,190.,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.70+.65*moy.r;
         vec3 te=g2*g2*vec3(1.25,.98,.72)*1.5; float ch=smoothstep(.30,.62,et.r+(moy.g-.5)*.35); vec3 cu=mix(te*.75,vec3(.46,.40,.10)*(.6+g1.g),smoothstep(.5,.62,et.g)); 
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
@@ -108,13 +109,15 @@ const matRoche = corps => matiere({
       if(vM.w>.01){ float cr=texture(uBruit,vQ.xy*.17+vQ.z*.13).g; alb=mix(alb,mix(vec3(.10,.03,.24),vec3(.55,.30,.95),cr),vM.w); em+=vec3(.42,.12,1.25)*vM.w*(.12+pow(1.-max(dot(N,V),0.),3.)*.9+smoothstep(.55,.8,cr)*.5); poli=max(poli,vM.w); }
       float nei=max(uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4),smoothstep(.25,.7,ba.x+(moy.r-.5)*.5)*smoothstep(.34,.66,N.y+(moy.g-.5)*.45)*(1.-vM.z)*(1.-vM.w)*smoothstep(1.,4.,vP.y)); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
       if(gi>.01){ float cg=texture(uBruit,vQ.xz*.16).g; vec3 vg=mix(vec3(.22,.46,.62),vec3(.74,.86,.95),smoothstep(.1,.6,cg)*.6+.4*moy.r); alb=mix(alb,vg,gi*.88); poli=max(poli,gi*.8); }
-      float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uOrage*.55*(1.-v*.6)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.82,uOrage);
+      float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uMouille*.62*(1.-v*.55)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.74,uMouille);
+      float flaq=uMouille*smoothstep(.955,.992,N.y)*smoothstep(.55,.63,moy.g*.6+big.g*.4+uMouille*.05)*step(dist,160.)*(1.-nei)*(1.-gi); if(flaq>.01){ hum=max(hum,flaq); alb*=mix(1.,.55,flaq); vec2 rp=(texture(uBruit,vQ.xz*.5+uTemps*vec2(.10,.07)).ba-.5)*(.03+.16*uOrage); m=normalize(mix(m,normalize(vec3(rp.x,1.,rp.y)),flaq)); } // les flaques gardent le ciel
       float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTemps*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*2.6*smoothstep(.03,.4,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
       ao*=mix(1.,a,.35+.5*pres);
-      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., mi=max(dot(m,normalize(V+uSoleil)),0.), fr=pow(1.-max(dot(m,V),0.),4.);
+      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
       col+=alb*jourSoleil()*(1.-so)*.045*ao;
-      col+=(jourSoleil()*pow(mi,mix(14.,90.,hum))*so*mix(.03,.45,hum)*step(.001,nl)+ciel(reflect(-V,m))*fr*ao*mix(.03,.40,hum))*a;
+      float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
+      if(nei>.05&&dist<60.){ float ec=step(.985,fract(sin(dot(floor(vQ*21.),vec3(12.9,78.2,37.7)))*43758.5+dot(V,vec3(3.,7.,5.)))); col+=jourSoleil()*so*ec*nei*.5*(1.-dist/60.); } // la neige scintille
       col+=v*alb*jourSoleil()*pow(max(dot(-V,uSoleil),0.),3.)*so*.55; col+=em;
       gl_FragColor=vec4(brume(col,vP),1.); }`,
 });

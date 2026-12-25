@@ -23,34 +23,6 @@ def iris(c,r): # œil : sclère veinée, iris rayonnant, pupille fendue ; face v
     def f(P,N): a=np.arccos(np.clip(N@c,-1,1)); u=np.cross(V(0,1,0),c); u/=np.linalg.norm(u); v=np.cross(c,u); x,y=N@u,N@v; an=np.arctan2(y,x); ray=.5+.5*np.sin(an*34+fbm(np.stack([np.cos(an),np.sin(an),a*2],1)*3,3)*7); ir=L(r*1.04,r*.96,a); pu=L(.055,.035,np.abs(x)*(1+(y/r)**2*3)+np.maximum(np.abs(y)-r*.72,0)*.8); ve=L(.09,.0,np.abs(bruit(P*9+fbm(P*5,3)[:,None]*2)))*(1-ir)*L(r*3.4,r*1.2,a); return -pu*.012*ir,np.clip(ve*.9+ir*(1-ray)*.6+pu*ir,0,1)*(1-0)+0,ir*(1-pu)*(.35+.65*ray)
     return f
 
-def heros():
-    S=Sculpt('heros',1.85,.0072,9000); matiere('robe','1d2450','0c1026',etoffe(1.8,15)); matiere('doublure','8e3316','3a1208',etoffe(1.8,9)); matiere('or','d9a94c','7b4d1a',metal(1.6,.05)); matiere('cuir','3a2418','1c100b',peau(1.2)); matiere('noir','06070d','0a0b14'); matiere('lueur','9fe4ff','9fe4ff',em=True); matiere('mask','cfc6b4','8a7c68',metal(1.4,.07))
-    S.o('bassin',None,(0,1.0,0)); S.o('buste','bassin',(0,1.16,0)); S.o('tete','buste',(0,1.53,.01)); S.sym=True; S.o('brasG','buste',(.205,1.43,0)); S.o('avantG','brasG',(.36,1.20,-.01)); S.o('mainG','avantG',(.50,.99,.05)); S.o('cuisseG','bassin',(.10,.96,0)); S.o('tibiaG','cuisseG',(.115,.52,.01)); S.o('piedG','tibiaG',(.12,.10,-.01)); S.sym=False
-    S.o('cape1','buste',(0,1.45,-.12)); S.o('cape2','cape1',(0,1.10,-.22)); S.o('cape3','cape2',(0,.72,-.27)); S.o('cape4','cape3',(0,.38,-.31))
-    S.cap((0,1.02,0),(0,1.40,-.005),.135,.165,'buste','robe',.05,apl=(1.15,1,.80)); S.cap((0,.98,0),(0,1.08,0),.15,.138,'bassin','robe',.05,apl=(1.1,1,.85)); S.cap((0,1.42,-.01),(0,1.54,0),.085,.07,'buste','robe',.05)
-    S.tor((0,1.045,0),.150,.022,'bassin','cuir',.004,(90,0,0),1.5); S.boi((0,1.045,.135),(.036,.032,.014),'bassin','or',.002)
-    S.sym=True
-    S.cap((.09,1.0,0),(.150,.24,-.01),.115,.185,'cuisseG','robe',.05,apl=(1,1,1.05)); S.boi((.2,.10,0),(.5,.20,.6),'cuisseG','doublure',.004,ar=.002,op=0); S.cap((.150,.32,-.01),(.150,.20,-.01),.150,.158,'cuisseG','noir',.004,op=0); S.cap((.10,.96,0),(.115,.52,.01),.085,.06,'cuisseG','cuir',.02); S.cap((.115,.52,.01),(.12,.12,-.01),.062,.048,'tibiaG','cuir',.02,.012); S.tor((.118,.42,.005),.062,.012,'tibiaG','or',.003,(90,0,0),1.6); S.ell((.122,.055,.05),(.052,.05,.125),'piedG','cuir',.03); S.tor((.12,.13,-.01),.055,.013,'tibiaG','or',.003,(90,0,0),1.4)
-    S.cap((.19,1.42,0),(.36,1.20,-.01),.078,.066,'brasG','robe',.05); S.cap((.36,1.20,-.01),(.475,1.02,.04),.064,.108,'avantG','robe',.03); S.cap((.46,1.045,.034),(.492,.995,.048),.092,.098,'avantG','noir',.006,op=0); S.cap((.36,1.2,-.01),(.50,.99,.05),.042,.034,'avantG','cuir',.01); S.tor((.482,1.008,.043),.104,.0085,'avantG','or',.003,(58,42,0))
-    S.ell((.525,.945,.062),(.030,.052,.040),'mainG','cuir',.02,(0,20,28))
-    for i,(z,l) in enumerate(((.036,.075),(.014,.088),(-.008,.082),(-.030,.066))): S.crb([(.538,.91,.062+z),(.552,.91-l*.55,.066+z),(.546,.91-l,.078+z)],[.0125,.0112,.008],'mainG','cuir',.008)
-    S.crb([(.512,.945,.095),(.508,.915,.125),(.515,.885,.135)],[.014,.012,.009],'mainG','cuir',.01)
-    S.ell((.225,1.455,.0),(.098,.058,.108),'buste','or',.008,(0,0,-24)); S.ell((.248,1.418,.0),(.095,.050,.100),'brasG','or',.006,(0,0,-34)); S.ell((.225,1.415,0),(.082,.040,.095),'brasG','noir',.002,(0,0,-30),op=0) if 0 else None
-    S.arc((.235,1.49,.02),(.31,1.56,.0),(.325,1.65,-.05),.022,.004,'buste','or',.006)
-    S.cap((.052,1.36,.125),(.085,1.10,.128),.011,.010,'buste','or',.004); S.cap((.085,1.0,.12),(.150,.50,.165),.010,.009,'cuisseG','or',.004)
-    S.ell((.040,1.608,.108),(.017,.0075,.010),'tete','lueur',.001,(0,18,14))
-    S.sym=False
-    # capuche creuse, pointe retombante, visage dans le noir
-    S.ell((0,1.635,-.012),(.135,.158,.150),'tete','robe',.04); S.arc((0,1.74,-.04),(0,1.82,-.13),(0,1.70,-.25),.085,.018,'tete','robe',.05); S.ell((0,1.60,.105),(.092,.118,.115),'tete','noir',.012,op=0); S.ell((0,1.60,.032),(.075,.098,.070),'tete','noir',.004); S.tor((0,1.60,.105),.100,.012,'tete','or',.004,(4,0,0),1.3)
-    S.ell((0,1.555,.082),(.050,.048,.036),'tete','mask',.004); S.cap((0,1.585,.118),(0,1.515,.108),.007,.005,'tete','or',.002)
-    S.tor((0,1.475,.005),.110,.042,'buste','doublure',.02,(78,0,0),1.1); S.cap((.03,1.46,.115),(.07,1.18,.145),.040,.028,'buste','doublure',.02,apl=(1.2,1,.5)); S.ell((0,1.405,.142),(.026,.030,.014),'buste','lueur',.002)
-    # cape : grande étoffe à quatre os
-    nu,nv=10,14; P=[];U=[];F=[];B=[]; os=['cape1','cape2','cape3','cape4']; ys=[1.45,1.10,.72,.38,.06]
-    for j in range(nv+1):
-        for i in range(nu+1):
-            u,v=i/nu*2-1,j/nv; an=u*(1.25-.15*v); r=.175+.20*v+.012*np.sin(u*13)*v; y=1.47-1.38*v+(-.06*(1-abs(u))+.05*np.sin(u*8)*.6)*v; P.append((np.sin(an)*r*1.12,y,-np.cos(an)*r*.80-.05*v)); U.append(((6.5+u*.47)/8,v)); k=np.clip(np.searchsorted(-np.array(ys),-y)-1,0,3); t=np.clip((ys[k]-y)/(ys[k]-ys[k+1]),0,1); a,b=(os[k],os[k+1]) if k<3 and t>.5 else (os[max(k-1,0)],os[k]); B.append((a,b,float(t-.5 if t>.5 else t+.5) if not(k==0 and t<=.5) and not(k==3 and t>.5) else 1.0))
-            if i and j: k=j*(nu+1)+i; F+=[(k-nu-2,k-1,k-nu-1),(k-nu-1,k-1,k)]
-    S.lame(P,U,F,B); cuire(S)
 def villageois():
     S=Sculpt('villageois',1.7,.0082,3600,512); matiere('robe','7d8f6b','4b5a45',etoffe(1.6,12)); matiere('peau','c98e62','a8683f',peau(1.,.1,.001)); matiere('paille','d8b566','8f6a2c',lambda P,N:(.004*np.sin(np.arctan2(P[:,0],P[:,2])*60)+.004*np.sin(P[:,1]*260),.5+.35*np.sin(np.arctan2(P[:,0],P[:,2])*60),0)); matiere('bois','5a3a22','2e1a0e',peau(1.)); matiere('noir','14100e','241a14')
     S.o('bassin',None,(0,.92,0)); S.o('buste','bassin',(0,1.05,0)); S.o('tete','buste',(0,1.40,0)); S.sym=True; S.o('brasG','buste',(.18,1.32,0)); S.o('avantG','brasG',(.27,1.08,.02)); S.o('mainG','avantG',(.31,.88,.08)); S.o('cuisseG','bassin',(.09,.90,0)); S.o('tibiaG','cuisseG',(.10,.48,0)); S.o('piedG','tibiaG',(.10,.08,0)); S.sym=False
