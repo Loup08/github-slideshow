@@ -1,5 +1,6 @@
 // La partie est gardée dans l'appareil, et aussi dans le compte Claude quand le jeu est ouvert depuis Claude : on reprend sur un autre écran.
-const CLEF = 'niveau-zero-partie', DOC = id => `data/users/${id}/parties/principale`;
+import { COMBAT } from './quel.js';
+const CLEF = COMBAT ? 'haute-tension-partie' : 'niveau-zero-partie', DOC = id => `data/users/${id}/parties/${COMBAT ? 'combattants' : 'principale'}`;
 const local = { lire() { try { return JSON.parse(localStorage.getItem(CLEF)); } catch { return null; } }, ecrire(v) { try { localStorage.setItem(CLEF, JSON.stringify(v)); } catch {} } };
 const delai = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(Error('trop long')), ms))]);
 export class Sauvegarde {
