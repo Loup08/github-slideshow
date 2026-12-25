@@ -49,9 +49,15 @@ for l in FUS:
         if '*' in s: d=t
     it.append((l,.6,d,t)); cat.append(cat_fus(l))
 R=affecter(it,C,cat,lambda i,q:abs(q['rg']-(.25+.7*i[1]))*.9)
+# un plongeon au sol ne va pas à un sort lancé debout : on reprend, en miroir, une prise du même genre
+_n=[i[0] for i in it]; _a,_b=_n.index('Les quatre'),_n.index('Seigneur des ombres'); _q=dict(R[_b][0]); _q['m']=1-_q['m']; R[_a]=(_q,-R[_b][1],R[_b][2])
 SORTS=[]; DSL={}
+def debout(k,g): # redressement du buste pendant le geste (1 = droit)
+    o,n=CL[g[0]]; D=np.concatenate(DATA)[o:o+n,:-1].reshape(n,-1,3)/32767.; q=np.concatenate([D[:,0],np.sqrt(np.clip(1-(D[:,0]**2).sum(1),0,1))[:,None]],1); u=qv(q,np.repeat([V(0,1,0)],n,0))[:,1]; return float(u[max(0,g[1]-8):].min())
 for k,((nom,niv,d,T),(q,th,n)) in enumerate(zip(it,R)):
     d=max(d,.16); T=max(d+.45,min(T,d+1.15)); g=geste(q,th,d,T,cat[k]+' '+nom[:18],plus=1 if cat[k]=='TOURNE' else 0,vise=VISE.get(cat[k],0)); PLAN.append((cat[k]+' '+nom[:16],q,th,n))
+    u=debout(k,g)
+    if u<.45: print('couché',nom,cat[k],round(u,2),q['r']['f'])
     if k<len(POUV): SORTS.append(g)
     else: DSL[nom]=g
 # --- armes
