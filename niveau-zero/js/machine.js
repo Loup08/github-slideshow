@@ -11,6 +11,7 @@ import { elanDe } from './duel.js';
 import { forme } from './legendes.js';
 import * as Ul from './ultis.js';
 import { EVEILS } from './eveil.js';
+import * as Ec from './eveil-coups.js';
 const { J, ennemis, corpsMage, angle } = G, va = (a, b) => a + (b - a) * natif();
 //               écart de visée, vitesse du regard, entre deux sorts, chance d'esquiver, réflexe, rafales
 export const FORCES = [
@@ -33,9 +34,10 @@ export function penser(M, dt) { const N = FORCES[M.force] || FORCES[1], c = J.ca
   if (J.fige > 0 || J.arret || J.lentT > 0 && J.lentK < .3) return;
   // au corps à corps
   if (mele && loin < 5.5 + J.ech && Math.abs(q.c.y - J.p.y) < 4) { if (J.arme !== M.arme) A.equiper(M.arme); if ((M.tB -= dt) < 0) { M.tB = va(.02, .16) + N.r * .4; A.frapper(); } } else if (J.arme && loin > 14 && !(corpsMage.ge?.g.arme)) A.ranger();
+  if (Ec.pret() && D < 24 && (M.tV = (M.tV ?? va(.8, 2.4)) - dt) < 0) { M.tV = va(.6, 3); if (Ec.lancer(S.lancer)) return; } // éveillé, il a aussi son coup spécial
   // l'ulti : dès que la jauge est pleine et que l'autre est à portée ; les plus forts attendent qu'il soit occupé
   if (J.amorce) return; if (Ul.pleine() && D < 17 && !corpsMage.ge?.g.arme && (M.tU = (M.tU ?? va(.4, 1.6)) - dt) < 0) { M.tU = va(1.2, 4) * (el || M.force < 2 ? 1 : .6); if (Ul.lancer(Ul.ULTIS.find(u => u.id === M.fiche?.ulti) || Ul.ULTIS[natif() * Ul.ULTIS.length | 0])) return; }
   // lancer
   if ((M.tS -= dt) < 0 && !corpsMage.ge?.g.arme && D < 95) { const p = choisir(M, D); if (p) { if (S.lancer(p) !== false) { M.cd.set(p.i, p.cd * .9); J.mana = Math.max(0, J.mana - p.m); } M.tS = va(...N.s); return; } M.tS = .3; }
-  if (!J.arme && D < 60 && (M.tE -= dt) < 0) { if (natif() < N.b) { S.lancer(S.traitDeBase()); M.tE = va(.28, .5); } else M.tE = va(.5, 1.6); } }
+  if (!J.arme && D < 60 && (M.tE -= dt) < 0) { if (J.eveil || natif() < N.b) { const P = S.traitDeBase(); S.lancer(P); M.tE = P.att ? P.att + va(.04, .3) : va(.28, .5); } else M.tE = va(.5, 1.6); } }
 function choisir(M, D) { const L = M.deck.filter(p => !(M.cd.get(p.i) > 0) && p.m <= J.mana), un = f => { const l = L.filter(f); return l[l.length * natif() | 0]; }; if (J.vie < .45) { const p = un(p => p.f === 'soin' || p.f === 'siphon' || p.f === 'renaissance'); if (p) return p; } if (J.vie < .75 && !(J.bouclier > 0)) { const p = un(p => p.f === 'bouclier'); if (p && natif() < .7) return p; } if (!forme.on) { const p = un(p => p.f === 'forme' || p.f === 'avatar' || p.f === 'buff'); if (p && natif() < .6) return p; } return un(p => ATTAQUE.has(p.f)) || un(p => p.f !== 'soin' && p.f !== 'bouclier' && p.f !== 'forme'); }

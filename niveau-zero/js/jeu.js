@@ -31,7 +31,7 @@ export const rang = n => RANGS.filter(r => r[0] <= n).pop()[1];
 // ---------- le mage ----------
 export const J = { ulti: 0, p: new V3(-4, 0, 224), v: new V3, cap: Math.PI, niv: 0, get nc() { return Math.min(this.niv, 100); }, xp: 0, vie: 1, mana: 100, bouclier: 0, bT: 0, vol: false, sol: true, air: 0, saut: 0, dash: 0, dashT: 0, inv: 0, ech: 1, echB: 1, choc: 0, tempo: 1, tempoT: 0, fige: 0, buff: { degats: 1, vit: 1, mana: 0, cd: 0, inv: 0, t: 0 }, att: 0, deux: 0, attT: 0, tenu: null, morts: 0, tues: 0, casse: 0, calme: false, ko: 0, passe: [], joue: false,
   cam: { l: Math.PI, t: .16, d: 7, p: new V3, pos: new V3 }, mx: 0, mz: 0, veutSaut: false, monte: 0 };
-export const crochet = { amorce: null, eveil: null }; // l'ulti qui se prépare (ultis.js)
+export const crochet = { amorce: null, eveil: null, trait: null, coup: null, frappe: null, passif: null }; // l'ulti qui se prépare (ultis.js)
 export const ev = { niveau: null, degats: null, coup: null, mort: null, boss: null, faille: null, dire: null, son: null };
 // La mana : de quoi lancer une dizaine de sorts d'affilée, puis il faut souffler ou frapper à l'arme, qui n'en coûte pas et en rend. Elle grandit avec le niveau ; tout en haut, elle ne finit presque plus.
 // En duel, elle est comptée pour tout le monde, quel que soit le niveau.

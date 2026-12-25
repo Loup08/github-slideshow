@@ -16,7 +16,7 @@ import { ORGANES } from './gore.js';
 import { entrer } from './salle-directe.js';
 import * as Ul from './ultis.js';
 import * as Ev from './eveil.js';
-const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = 4, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
+const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = 5, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
 const dansClaude = () => !!globalThis.claude?.use; export const possible = () => dansClaude() || !!globalThis.RTCPeerConnection; // dans Claude, une salle de Claude ; ailleurs, une liaison directe
 const elements = () => ['', ...Object.keys(S.EL)], n1 = v => Math.round(v * 10) / 10, n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, num = (v, a, b, d = 0) => Number.isFinite(v) ? serre(v, a, b) : d; // rien de ce qui arrive n'est cru sur parole
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -44,7 +44,7 @@ export class Reseau {
   partir(l, g, v) { this.on = true; this.der = performance.now(); l = { x: n2(l.x), z: n2(l.z), a: n3(l.a) }; this.surDepart?.({ ...g, lieu: l, moi: this.hote ? 0 : 1, niv: v.niv, cheveux: v.chx, perso: v.pe }); this.brancher(); }
 
   // ---------- pendant la partie ----------
-  brancher() { this.serie(); S.envoi.f = (P, s, x) => this.dire('sort', { i: P.i ?? -1, s, e: P.i === undefined ? P.el : undefined, b: x, c: this.visee() }); S.envoi.jet = v => this.dire('jet', { p: [n2(v.pt.x), n2(v.pt.y), n2(v.pt.z)], c: this.visee() }); Ul.lien.net = d => this.dire('ulti', d); S.envoi.arme = () => this.dire('arme', { c: this.visee() });
+  brancher() { this.serie(); S.envoi.f = (P, s, x) => this.dire('sort', { i: P.i ?? -1, s, e: P.i === undefined ? P.el : undefined, v: P.cv, b: x, c: this.visee() }); S.envoi.jet = v => this.dire('jet', { p: [n2(v.pt.x), n2(v.pt.y), n2(v.pt.z)], c: this.visee() }); Ul.lien.net = d => this.dire('ulti', d); S.envoi.arme = () => this.dire('arme', { c: this.visee() });
     this.surPantin = (e, d) => { if (e.mort) return; e.coup = 1; const q = this.degP ||= new Map; q.set(e.num, (q.get(e.num) || 0) + d); G.ev.degats?.(e, d, false); }; duel.pantin = this.surPantin; }
   visee() { const c = J.cam; return [n3(c.l), n3(c.t), n2(c.pos.x), n2(c.pos.y), n2(c.pos.z)]; }
   serie() { this.g0 = T.etatRelief.gen; this.sigs = new Map; this.reste = []; this.demande = new Map; this.morceaux = new Map; this.etiqueter(); }
@@ -74,7 +74,7 @@ export class Reseau {
     for (const [n, e] of this.pantins) if (!la.has(n)) { this.pantins.delete(n); if (!e.mort) { e.pantin = 0; G.tuer(e); } }
     for (const e of this.pantins.values()) { const q = e.but, k = 1 - Math.exp(-dt * 9), x = e.p.x, z = e.p.z; if (Math.hypot(q[2] - x, q[4] - z) > 25) e.p.set(q[2], q[3], q[4]); else { e.p.x += (q[2] - x) * k; e.p.y += (q[3] - e.p.y) * k; e.p.z += (q[4] - z) * k; } e.cap = angle(e.cap, q[5], k); e.vie = e.vmax * serre(q[8], .01, 1); const h = Math.min(30, Math.hypot(e.p.x - x, e.p.z - z) / Math.max(dt, .004)); e.v.set((e.p.x - x) / Math.max(dt, .004), 0, (e.p.z - z) / Math.max(dt, .004)); e.al = mel(e.al, serre(h / e.D.k, 0, 1.2), 1 - Math.exp(-dt * 7)); e.pas += h * dt * 2.6 / Math.max(.6, e.h * .55); e.air = mel(e.air || 0, e.D.vole ? 1 : 0, k); if (e.anim > 0) e.anim -= dt; else if (q[7]) { e.geste = ATTAQUES[e.esp]?.[0]?.n || null; e.animD = e.anim = e.D.v > 10 ? 1.15 : .72; } } }
   entree(d) { if (d.k === 'ulti') return Ul.recevoir(d); const lire = c => { if (Array.isArray(c) && c.length > 4 && c.every(Number.isFinite)) { J.cam.l = c[0]; J.cam.t = c[1]; J.cam.pos.set(serre(c[2], -900, 900), serre(c[3], -60, 400), serre(c[4], -900, 900)); } };
-    if (d.k === 'sort') { const g = flux(num(d.s, -4e9, 4e9)), k = d.b > 0 ? num(d.b, .1, 1, 1) : 1; sous(1, () => semer(g, () => { lire(d.c); let P = POUVOIRS[d.i]; if (!P) { P = S.traitDeBase(); if (S.EL[d.e]) P.el = d.e; } S.lancer(k < 1 ? { ...P, D: P.D * k } : P); })); }
+    if (d.k === 'sort') { const g = flux(num(d.s, -4e9, 4e9)), k = d.b > 0 ? num(d.b, .1, 1, 1) : 1; sous(1, () => semer(g, () => { lire(d.c); let P = POUVOIRS[d.i]; if (!P) { P = d.v === 1 ? G.crochet.coup() : S.traitDeBase(); if (S.EL[d.e]) P.el = d.e; } S.lancer(k < 1 ? { ...P, D: P.D * k } : P); })); }
     else if (d.k === 'jet') sous(1, () => { lire(d.c); if (J.tenu) { const v = G.viser(140); if (d.p?.every?.(Number.isFinite)) v.pt.set(...d.p); J.capV = J.cam.l; J.attT = .4; S.lancerTenu(v); } });
     else if (d.k === 'arme') sous(1, () => { lire(d.c); if (corpsMage.arme) A.frapper(); });
     else if (d.k === 'coup' && Array.isArray(d.a) && d.a.every(Number.isFinite)) { const a = d.a; Du.encaisser({ n: a[0], f: serre(a[1], 0, .5), x: a[2], y: a[3], z: a[4], vx: serre(a[5], -40, 40), vy: serre(a[6], -40, 40), vz: serre(a[7], -40, 40), gel: serre(a[8], 0, 5), lent: serre(a[9], 0, 5), k: serre(a[10], .1, 1), petit: a[11], el: elements()[a[27] | 0] || '', ec: a[12] ? 1 : 0, em: a[13] ? [serre(a[14], -1, 1), serre(a[15], -1, 1), serre(a[16], -1, 1), serre(a[17], 0, 30)] : null, tr: a[18] ? [serre(a[19], -900, 900), serre(a[20], -60, 400), serre(a[21], -900, 900), serre(a[22], 1, 30)] : null, mb: a[23] & 1023, pc: a[24] ? [serre(a[25], -.45, .45), serre(a[26], -.5, .5)] : null }); }
