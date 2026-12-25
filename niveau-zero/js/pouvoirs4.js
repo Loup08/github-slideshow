@@ -6,7 +6,7 @@ import { EL } from './sorts.js';
 import { GOUTTE, ECLAT, ORBE } from './effets.js';
 import { VRAIS } from './corps.js';
 
-const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, vers: parent, ...o }, enumerable: false });
+export const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, vers: parent, ...o }, enumerable: false });
 ne('nacre', 'lumiere', 'Nacre', [1.9, 1.6, 2.1], [2.8, 2.7, 2.9], '#f3e9ff', { fum: [.82, .78, .86], dur: [.92, .88, .96] });
 ne('encre', 'ombre', 'Encre', [.10, .14, .42], [.55, .75, 1.7], '#7f93d8', { fum: [.012, .014, .03], dur: [.03, .03, .06] });
 ne('miel', 'nature', 'Miel', [2.7, 1.35, .10], [3.0, 2.4, .8], '#ffbe3c', { p: GOUTTE, fum: [.62, .44, .16], o: { lent: 2.5 }, dur: [.72, .42, .06] });
@@ -15,12 +15,13 @@ ne('corail', 'feu', 'Corail', [2.8, .62, .48], [3.0, 1.6, 1.25], '#ff8672', { p:
 ne('verre', 'glace', 'Verre', [.55, 1.75, 1.6], [2.2, 2.9, 2.8], '#bff5ec', { fum: [.78, .90, .88], o: {}, dur: [.62, .86, .82] });
 
 // un hasard qui donne toujours la même chose : le même sort sur tous les appareils
-let g = 7; const h = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
+let g = 7; export const h = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
 const BETES = [['molosse', 2, 2.4], ['colosse', 1, 1.3], ['demon', 1, 1.5], ['molosse', 5, 1.3], ['veilleur', 3, 1.4], ['colosse', 2, 1], ['ophanim', 1, 1.2], ['molosse', 1, 4.5], ['demon', 2, 1.1], ['veilleur', 6, .9], ['archange', 1, 1.3], ['colosse', 1, 2], ['demon', 3, 1.3]];
 // le bon objet pour la bonne matière
-const vif = E => ({ terre: 'roche', sable: 'roche', glace: 'pic', verre: 'pic', cristalrose: 'pic', argent: 'epee', or: 'epee', rouille: 'lance', magma: 'roche', nacre: 'trait', encre: 'trait' })[E] || 'orbe';
+export const NATIFS = {}; // l'objet lancé par une magie (grimoires.js)
+const vif = E => NATIFS[E]?.[0] || ({ terre: 'roche', sable: 'roche', glace: 'pic', verre: 'pic', cristalrose: 'pic', argent: 'epee', or: 'epee', rouille: 'lance', magma: 'roche', nacre: 'trait', encre: 'trait' })[E] || 'orbe';
 // chaque moule rend [forme, réglages, attente, force, genre du geste, élan]. u : 0 au niveau 201, 1 au niveau 998 ; de(a) : la variante suivante ; r(a, b) : de plus en plus grand
-const M = {
+export const M = {
   reb: (E, { u, de, r, n }) => ['rebond', { n: n(4, 8), r: r(3.6, 5.4), t: r(.8, 1.5), look: de([vif(E), 'astre', 'orbe', 'croissant', 'roche']), gonfle: de([.16, .28, .05]), trou: de([.4, .55]) }, 4.5, 1.05, 'JET', .24],
   jai: (E, { de, r, n }) => ['jaillir', { n: n(20, 38), R: r(9, 17), look: de([vif(E), 'lance', 'pic', 'epee', 'trait']), t: r(.9, 1.4), v: de([58, 44, 78]), dur: de([1.2, .7, 1.8]), fin: de([0, 2.4, 0]) }, 5.5, 1.1, 'LEVE', .28],
   vag: (E, { u, de, r }) => ['vague', { r: r(18, 40), l: r(70, 150), h: r(6, 12), k: r(20, 30), v: de([34, 46, 28]), trou: u > .5 ? 3 : 0 }, 7.5, 1.05, 'POUSSE', .30],
@@ -113,13 +114,13 @@ const VOISIN = { SERPENT: ['TOURNE', 'POINTE'], POINTE: ['JET'], JET: ['POINTE']
 const BAC = {}; const met = (n, v) => { if (n && v) (BAC[n] ||= []).push(v); };
 VRAIS.leg?.forEach((v, i) => met(L2[i]?.[6][0], v)); VRAIS.sorts?.forEach((v, i) => { if (v?.[3] < 1.5) met(GENRE[POUVOIRS[i]?.f], v); });
 const PRISES = {}, tourG = {}; for (const n in BAC) { const l = [...BAC[n]]; for (const v of VOISIN[n] || []) l.push(...(BAC[v] || []).filter((_, i) => i % 3 === 0)); PRISES[n] = l; }
-const prise = (n, el) => { const l = PRISES[n], k = tourG[n] = (tourG[n] ?? -1) + 1, i = k % l.length, t = k / l.length | 0, [c, j, d, T, plus, vise] = l[i], f = Math.max(.72, Math.min(1.35, el / d)) * (1 + .05 * ((t % 3) - 1)); return [c, j, +(d * f).toFixed(3), +(d * f + (T - d) * (.94 + .12 * h())).toFixed(3), plus, vise, (t + i) % 2]; };
+export const prise = (n, el) => { const l = PRISES[n], k = tourG[n] = (tourG[n] ?? -1) + 1, i = k % l.length, t = k / l.length | 0, [c, j, d, T, plus, vise] = l[i], f = Math.max(.72, Math.min(1.35, el / d)) * (1 + .05 * ((t % 3) - 1)); return [c, j, +(d * f).toFixed(3), +(d * f + (T - d) * (.94 + .12 * h())).toFixed(3), plus, vise, (t + i) % 2]; };
 
 // ---------- et les voilà ----------
-const teinte = (E, a) => { const v = (c, s) => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((x, i) => Math.max(.03, (m + (x - m) * (1 + a[3] * .5)) * (1 + a[i] * s))); }; return { ...E, a: v(E.a, 1), b: v(E.b, .6) }; };
+export const teinte = (E, a) => { const v = (c, s) => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((x, i) => Math.max(.03, (m + (x - m) * (1 + a[3] * .5)) * (1 + a[i] * s))); }; return { ...E, a: v(E.a, 1), b: v(E.b, .6) }; };
 const tour = {}, vides = [], pris = new Set(POUVOIRS.filter(p => p.leg).map(p => Math.round(p.niv * 2))); for (let n = 200; n < 999; n++) if (!pris.has(n)) vides.push(n);
 const lignes = L3.filter(l => l && l[0] !== '#'), extra = lignes.length - vides.length;
-function mouler(m, E, u) { const k = tour[m] = (tour[m] ?? -1) + 1; let q = 0; return M[m](E, { u, k, de: a => a[(k + (q++ && (k / a.length | 0))) % a.length], r: (a, b) => +((a + (b - a) * u) * (.93 + h() * .14)).toFixed(2), n: (a, b) => Math.round((a + (b - a) * u) * (.92 + h() * .16)) }); }
+export function mouler(m, E, u) { const k = tour[m] = (tour[m] ?? -1) + 1; let q = 0; return M[m](E, { u, k, de: a => a[(k + (q++ && (k / a.length | 0))) % a.length], r: (a, b) => +((a + (b - a) * u) * (.93 + h() * .14)).toFixed(2), n: (a, b) => Math.round((a + (b - a) * u) * (.92 + h() * .16)) }); }
 lignes.forEach((l, j) => {
   const [nom, els, moules, dit] = l.split('|'), [e1, e2] = els.split('/'), [m1, m2] = moules.split('+'), v = j - Math.floor(j * extra / lignes.length), n = vides[Math.min(v, vides.length - 1)], u = (n - 200) / 798, k = (n - 208) / 8;
   if (!EL[e1] || e2 && !EL[e2] || !M[m1] || m2 && !M[m2]) throw Error('sort illisible : ' + l);

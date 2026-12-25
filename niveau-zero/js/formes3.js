@@ -2,7 +2,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { serre, mel } from './commun.js';
 import { creuser, sol, BRUT } from './terrain.js';
-import { EL, FORMES, boum, tir, proche, plat, haz, teint } from './sorts.js';
+import { EL, FORMES, boum, tir, proche, plat, haz, teint, matObjet } from './sorts.js';
+import { OBJETS } from './objets.js';
 import { fx, gerbe, jet, lueur, eclair, eclatRoche, FLAMME, FUMEE, ETINCELLE, ORBE, PETALE, ETOILE } from './effets.js';
 import { J, casser, onde, centre, main, regard, viser } from './jeu.js';
 import { pendant, plus, sonne, terre, lieu, vise, autour, cercle, entaille, aspire, frappe } from './legendes.js';
@@ -11,7 +12,7 @@ const V3 = THREE.Vector3, UP = new V3(0, 1, 0), TAU = Math.PI * 2, alea = Math.r
 const attendre = t => { J.attT = Math.max(J.attT, t); }, but = c => { const p = vise(c); if (p.distanceTo(J.p) > 90) p.copy(J.p).addScaledVector(plat(c.d), 60); return p; };
 const pose = (o, x, y, z, ordre = 'YXZ') => o.q.setFromEuler(Eu.set(x, y, z, ordre));
 // un objet sculpté qu'on dirige à la main, selon l'allure demandée
-const objet = (look, p, t, E, vie, o = {}) => look === 'trait' ? fx('lance', { p, s: t * .8, mode: 3, a: E.a, b: E.b, vie, ...o }) : look === 'orbe' ? fx('boule', { p, s: t * 1.2, mode: E.bo, a: E.a, b: E.b, vie, ...o }) : look === 'astre' || look === 'lune' ? fx('planete', { p, s: t, mode: look === 'lune' ? 1 : 3, a: E.a, b: E.b, vie, ...o }) : look === 'pic' ? fx('cristaux', { p, s: [t * 2.2, t * 4, t * 2.2], ...teint(E, 2), vie, ...o }) : look === 'croissant' ? fx('croissant', { p, s: t * 1.6, a: E.a, b: E.b, vie, ...o }) : look === 'roche' || look === 'meteorite' ? fx('meteorite', { p, s: t, ...teint(E, E.mo === 0 ? 0 : 5), vie, ...o }) : fx(look, { p, s: t, mode: look === 'epee' ? 1 : 3, a: E.a, b: E.b, vie, ...o });
+const objet = (look, p, t, E, vie, o = {}) => look === 'trait' ? fx('lance', { p, s: t * .8, mode: 3, a: E.a, b: E.b, vie, ...o }) : look === 'orbe' ? fx('boule', { p, s: t * 1.2, mode: E.bo, a: E.a, b: E.b, vie, ...o }) : look === 'astre' || look === 'lune' ? fx('planete', { p, s: t, mode: look === 'lune' ? 1 : 3, a: E.a, b: E.b, vie, ...o }) : look === 'pic' ? fx('cristaux', { p, s: [t * 2.2, t * 4, t * 2.2], ...teint(E, 2), vie, ...o }) : look === 'croissant' ? fx('croissant', { p, s: t * 1.6, a: E.a, b: E.b, vie, ...o }) : look === 'roche' || look === 'meteorite' ? fx('meteorite', { p, s: t, ...teint(E, E.mo === 0 ? 0 : 5), vie, ...o }) : OBJETS[look] ? fx(look, { p, s: t * 1.3, ...matObjet(E, look), vie, ...o }) : fx(look, { p, s: t, mode: look === 'epee' ? 1 : 3, a: E.a, b: E.b, vie, ...o });
 
 Object.assign(FORMES, {
   // des objets tournent autour de lui, puis s'échappent un à un

@@ -13,7 +13,7 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 
 ## Fait
 
-Île, océan, villages, 1 082 sorts, niveau 999, armes, boss, missions, duel contre l’ordinateur ou un ami en direct, quatre personnages, sang et membres, torse percé, mana comptée, installation sur le téléphone.
+Île, océan, villages, 1 082 sorts (et 570 de plus dans les grimoires du duel), niveau 999, armes, boss, missions, duel contre l’ordinateur ou un ami en direct, quatre personnages, sang et membres, torse percé, mana comptée, installation sur le téléphone.
 
 - **Membres** (`js/gore.js`, `js/blessures.js`) : c’est le membre visé qui prend, jamais un autre. À chaque coup il a une chance d’être amoché, arraché ou d’éclater. Vaut pour les mages, les monstres et les boss. Un petit soin répare un membre amoché, un bon soin en fait repousser un, un très grand soin rend le corps entier. Le torse visé peut être percé de part en part (`percer`, `trouer`) : on perd du sang et la mana revient moins vite jusqu’au soin. Tout se voit pareil chez les deux joueurs.
 - **Mana** (`js/jeu.js`, `manaMax` et `souffleMana`) : grandit avec le niveau, presque sans fin au niveau 999 ; en duel elle est comptée pour tout le monde. L’arme n’en coûte pas et chaque coup en rend.
@@ -40,7 +40,7 @@ Demandes de l’utilisateur, dans ses termes :
 
 Décidé et déjà expliqué à l’utilisateur : on ne copie pas de vrais personnages d’animés (nom, apparence, panoplie de pouvoirs), même pour un usage privé, ni « le même avec une lettre changée ». Les combattants sont **originaux**, avec leur nom, leur look et leurs pouvoirs ; on peut s’inspirer du genre. L’utilisateur peut changer lui-même noms, cheveux et couleurs.
 
-**Demandé le 25 décembre au soir : les grimoires, pour les duels.** Une cinquantaine de grimoires, chacun d'une seule magie, au moins dix pouvoirs, des raretés, un livre anti-magie, un livre du temps qui fige vraiment l'autre ; deux façons de jouer, choisir ou tirer au sort. En créer d'autres sorts si besoin (jusqu'à 2 000). Passe avant Haute-Tension. Fichiers : `js/grimoires1.js`, `js/grimoires2.js` (les livres et leurs pages), `js/contre.js` (couper, renvoyer, sceller, copier…), `js/objets.js` (objets lancés). Essais : `arret.js`, `arret2.js`, et à deux `d8.js` pour l'arrêt du temps.
+**Les grimoires (duel), demandés le 25 décembre au soir : faits.** Cinquante livres, 780 pages dont 570 nouvelles (1 652 sorts en tout), cinq raretés, don, arme, ulti et transformation par livre ; « tiré au sort » (réglage de départ) ou « au choix » dans le salon ; anti-magie (`sansmagie`), temps (`derniereheure`), copie (`autreslivres`). Essais : `gr.js` volets 0 à 3 (chaque page de chaque livre), `li.js` (écrans), `d9.js` à deux. Voir LISEZMOI pour les fichiers. Pistes : équilibre à revoir selon ses retours, sons propres à chaque livre.
 
 **En cours : « Haute-Tension », un jeu à part** (l’utilisateur préfère deux jeux). Page `combattants.html` (copie d’`index.html` avec `data-jeu="combattants"`, à refaire si `index.html` change) ; `js/quel.js` dit quel jeu la page ouvre (`COMBAT`), `js/lieu.js` donne le bon monde. Le reste du code est commun. À garder vrai : avec `COMBAT` faux, rien ne change pour l’île.
 

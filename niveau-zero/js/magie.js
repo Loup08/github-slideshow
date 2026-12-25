@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { oct, graine } from './commun.js';
 import MODELES from './modeles.js';
+import { chargerObjets } from './objets.js';
 
 const BRU = /* glsl */`float bru(vec3 p){ return textureLod(uBruit,p.xy*.11+p.z*.053,0.).r*.5+textureLod(uBruit,p.zy*.11+p.x*.047+.31,0.).r*.5; } float bru2(vec3 p){ return textureLod(uBruit,p.xz*.13+p.y*.061,0.).g*.5+textureLod(uBruit,p.zy*.13-p.x*.057+.7,0.).g*.5; }`;
 const nappe = (nu, nv, f) => { const p = [], u = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); u.push(i / nu, j / nv); if (i && j) { const k = j * (nu + 1) + i; ix.push(k - nu - 2, k - nu - 1, k - 1, k - nu - 1, k, k - 1); } } const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
@@ -87,5 +88,6 @@ export function chargerMagie(lot) {
       if(grain(gl_FragCoord.xy)>smoothstep(.9,3.4,distance(vP,cameraPosition)*uPresF)) discard; o=vec4(c,1.);`; // rien de ce qu'on fait surgir ne bouche la vue
   const MAX = { dragon: 6, vertebre: 90, crane: 16, poing: 6, paume: 6, meteorite: 30, epee: 140, lance: 40, roc: 70, ronce: 120, cristaux: 110 };
   for (const nom in MODELES) { const m = MODELES[nom], g = new THREE.BufferGeometry, P = new Int16Array(oct(m.p)), n = P.length / 3, F = new Float32Array(P.length); for (let i = 0; i < P.length; i++) F[i] = P[i] / 32767 * m.e; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(m.n)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(oct(m.t)), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(m.i)), 1)); lot(nom, g, { opaque: 1, max: MAX[nom], modele: 1, frag: FO }); }
+  chargerObjets(lot, FO);
 }
 export { BRU, LUMI };
