@@ -311,7 +311,7 @@ export let herbes = [];
 
 export async function poser(sc, souffle) {
   scene = sc; [RAM.c.value, RAM.n.value, MEU.c.value, MEU.n.value] = await Promise.all([texImage('img/ram-c.webp'), texImage('img/ram-n.webp'), texImage('img/meubles-c.webp'), texImage('img/meubles-n.webp')]); matB = matVille(0); matBarque = matVille(1);
-  await peupler(souffle); const S = [34, 130];
+  await peupler(souffle); const S = [30, 108];
   const r = graine(9), par = ESP.map(n => ARBRES[n].map(() => [])); for (const [e, x, y, z, s] of MONDE.arbres) { const a = r(), b = r(); par[e][r() * par[e].length | 0].push({ x, y: y + 5 * s, z, y0: y, s, esp: e, m: mat4(x, y, z, s, a, b), a: b, b: a }); }
   ESP.forEach((nom, e) => ARBRES[nom].forEach((G, i) => { const l = par[e][i], cap = l.length + 40, plein = l.slice(); l.length = cap; const s = new Semis(scene, l, G.map(lirePlante), S, nom); for (const q of plein) q.va = i; s.l = plein; s.cap = cap; s.esp = e; semis.push(s); for (const q of plein) arbres.push(q); }));
   chute = ESP.map(nom => { const g = lirePlante(ARBRES[nom][0][1]); const av = new THREE.InstancedBufferAttribute(new Float32Array(66).fill(.5), 3); g.setAttribute('aVar', av); const m = ombreur(new THREE.InstancedMesh(g, matPlante({ value: new THREE.Vector2(-99, 1e6) }), 22), VUE | OMB_A); m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m); return { m, av, k: 0 }; }); await souffle();

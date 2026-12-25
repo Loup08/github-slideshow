@@ -65,9 +65,9 @@ def sapin(T,X,ori,e,H,cases,k):
     return emballer(*(np.array(q) for q in(P,F,N,U,A)))
 def emballer(P,F,N,U,A): m=float(np.abs(P).max()); b=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode(); print('    ',len(F),'triangles'); return dict(e=m,p=b(np.round(P/m*32767).astype('<i2')),n=b(np.round(N*127).astype(np.int8)),u=b(U.astype('<f4')),f=b(np.round(np.clip(A,0,1)*255).astype(np.uint8)),i=b(F.astype('<u2')))
 VAR={ # essence : (modèle, objet, hauteur voulue, cases, amas proche/moyen/loin, taille, sapin)
- 'cerisier':[('jacaranda_tree',0,10.2,('fleur0','fleur1'),(560,170,26),1.0),('island_tree_02',0,8.6,('fleur0','fleur1'),(480,150,24),1.0),('tree_small_02',0,10.0,('fleur0','fleur1'),(460,145,22),1.05)],
- 'pin':[('fir_sapling_medium',0,14.5,('sapin0','sapin1'),(520,150,30),1.0),('fir_sapling_medium',1,12.5,('sapin0','sapin1'),(460,130,28),1.0),('fir_sapling_medium',2,10.5,('sapin0','sapin1'),(460,130,26),1.0)],
- 'feuillu':[('island_tree_01',0,12.5,('ile1','ile0'),(600,180,28),1.0),('tree_small_02',0,12.0,('petit1','petit0'),(560,170,26),1.05),('jacaranda_tree',0,12.0,('petit1','petit0'),(620,180,28),1.0),('island_tree_02',0,9.5,('ile1','ile0'),(520,160,26),1.0)]}
+ 'cerisier':[('jacaranda_tree',0,10.2,('fleur0','fleur1'),(560,105,26),1.0),('island_tree_02',0,8.6,('fleur0','fleur1'),(480,95,24),1.0),('tree_small_02',0,10.0,('fleur0','fleur1'),(460,95,22),1.05)],
+ 'pin':[('fir_sapling_medium',0,14.5,('sapin0','sapin1'),(520,95,30),1.0),('fir_sapling_medium',1,12.5,('sapin0','sapin1'),(460,130,28),1.0),('fir_sapling_medium',2,10.5,('sapin0','sapin1'),(460,130,26),1.0)],
+ 'feuillu':[('island_tree_01',0,12.5,('ile1','ile0'),(600,110,28),1.0),('tree_small_02',0,12.0,('petit1','petit0'),(560,105,26),1.05),('jacaranda_tree',0,12.0,('petit1','petit0'),(620,110,28),1.0),('island_tree_02',0,9.5,('ile1','ile0'),(520,100,26),1.0)]}
 def arbre(mod,ob,H,cases,KS,gr):
     O=lire(SRC,mod); pin='fir' in mod
     if pin: a='abc'[ob]; O=[o for o in O if f'_{a}_LOD' in o[4] and 'dead' not in o[3]]
@@ -77,7 +77,7 @@ def arbre(mod,ob,H,cases,KS,gr):
     for i in range(12):
         for j in range(6): m=(b==i)&(el==j); B[i,j]=np.percentile(R[m],93) if m.sum()>30 else np.percentile(R,80)
     gros=garder(br[0],90 if 'jac' in mod else 60) if br else None; lots=[]
-    for k,(K,nt,nb) in enumerate(zip(KS,(900,150,26),(800,110,0))):
+    for k,(K,nt,nb) in enumerate(zip(KS,(900,95,26),(800,110,0))):
         if pin: lots.append(sapin(T,X,ori,e,H,cases,k)); print('  ',mod,ob,'lot',k); continue
         t=alleger(T if not pin else garder(T,(70,10,1)[k]),nt if not pin else (560,90,14)[k]); L_=[t]
         if gros is not None and nb: L_.append(alleger(garder(orienter(garder(gros,(60,14,0)[k])),(40,8,0)[k]) if 'jac' in mod else garder(gros,(90,14,0)[k]),nb))
@@ -86,7 +86,7 @@ def arbre(mod,ob,H,cases,KS,gr):
         for i in range(K):
             d=c[i]-ce; l=np.linalg.norm(d); d=d/max(l,1e-6); rad=nz(V(c[i][0],0,c[i][2])+1e-4); al=rng.random(); ca=cases[int(rng.random()*len(cases))]
             if pin: up=nz(rad+V(0,rng.uniform(-.38,.02),0)); no=nz(V(0,1,0)+rad*.25+rng.normal(0,.16,3)); s=r[i]*(1.75 if k==0 else 1.95 if k==1 else 2.2)*gr; cen=c[i]
-            else: up=nz(d*.6+V(0,.75,0)+rng.normal(0,.38,3)); no=nz(d+rng.normal(0,.45,3)); s=r[i]*(1.62 if k==0 else 1.75 if k==1 else 1.9)*gr; cen=c[i]
+            else: up=nz(d*.6+V(0,.75,0)+rng.normal(0,.38,3)); no=nz(d+rng.normal(0,.45,3)); s=r[i]*(1.62 if k==0 else 1.80 if k==1 else 1.9)*gr; cen=c[i]
             dr=nz(np.cross(up,no)); no=nz(np.cross(dr,up)); j=int(b_:=((np.arctan2(d[0],d[2])+np.pi)/(2*np.pi)*12))%12; je=min(5,int((np.arcsin(np.clip(d[1],-1,1))+np.pi/2)/np.pi*6)); prof=l/B[j,je]; ao=float(np.clip(.26+.74*np.clip((prof-.25)/.75,0,1)**1.3,0,1))*(.80+.20*np.clip(c[i][1]/H,0,1))
             plans=[(dr,1.)]; 
             if k==0 or (k==1 and not pin): plans.append((no,.92)) if not pin else plans.append((nz(dr*.75+no*.66),.85))

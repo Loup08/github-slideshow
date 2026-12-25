@@ -10,9 +10,9 @@ import { POSES, ATTAQUES } from './boss.js';
 import { matHeros, habiller, vivre, doigts } from './heros.js';
 import { articuler, reperes } from './bras.js';
 export { TEINTES, CHEVEUX } from './heros.js';
-const matPeau = (c, n, os, nb, bord = .8765) => matiere({
+const matPeau = (c, n, os, nb, bord = .8765, bete = false) => matiere({
   ombre: `varying float vT; varying vec3 vL; float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } void main(){ if(vT>0.&&hh(vL*14.)<vT) discard; gl_FragColor=vec4(1.); }`, side: THREE.DoubleSide,
-  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os } }, defines: { NB: nb, BORD: bord.toFixed(4) },
+  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os } }, defines: { NB: nb, BORD: bord.toFixed(4), ...(bete ? { BETE: 1 } : {}) },
   vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT;
     mat4 os(float b){ int x=int(b+.5)*3,y=int(aEt.w+.5); vec4 a=texelFetch(uOs,ivec2(x,y),0),c=texelFetch(uOs,ivec2(x+1,y),0),d=texelFetch(uOs,ivec2(x+2,y),0); return transpose(mat4(a,c,d,vec4(0.,0.,0.,1.))); }
     void main(){ mat4 M=os(aOs.x)*aPd.x; if(aPd.y>0.) M+=os(aOs.y)*aPd.y; if(aPd.z>0.) M+=os(aOs.z)*aPd.z; if(aPd.w>0.) M+=os(aOs.w)*aPd.w; vec4 p=M*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(M)*normal; vX=normalize(M[0].xyz); vY=normalize(M[1].xyz); vZ=normalize(M[2].xyz); vU=aUv; vTe=aTe; vEt=aEt; vT=aEt.y; gl_Position=projectionMatrix*viewMatrix*p; }`,
@@ -26,6 +26,9 @@ const matPeau = (c, n, os, nb, bord = .8765) => matiere({
       t*=t;
       // la matière se lit dans la couleur : or et bronze, peau, étoffe, le reste (cuir, corne, os)
       float sa=(max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b)))/(max(t.r,max(t.g,t.b))+.02), rb=t.b/(t.r+.01), or=smoothstep(.55,.30,rb)*smoothstep(.10,.28,t.r)*step(t.b,t.g)*smoothstep(.36,.50,t.g/(t.r+.01))*(1.-em), peau=smoothstep(.12,.30,t.r)*smoothstep(.22,.34,rb)*smoothstep(.80,.60,rb)*(1.-or)*(1.-em)*step(t.g,t.r), etoffe=max(toile,smoothstep(1.2,2.2,t.b/(t.r+.01))*(1.-em));
+      #ifdef BETE
+        or=0.; peau=0.; etoffe=.75;
+      #endif
      
       float fin=(1.-smoothstep(3.,11.,dc))*(1.-uSimple); if(fin>.01){ vec4 gr=texture(uBruit,vU*vec2(13.,13.)), gt=texture(uBruit,vU*41.); vec2 w=(gr.ba-.5)*.42+(gt.ba-.5)*.30; n=normalize(n+(vX*w.x+vZ*w.y)*fin*mix(1.,.55,or)); t*=mix(1.,.80+.42*gr.r,fin); }
       float rug=mix(mix(.62,.86,etoffe),.30,or); rug=mix(rug,.46,peau);
@@ -47,12 +50,12 @@ const matPeau = (c, n, os, nb, bord = .8765) => matiere({
 });
 const tm = new Float32Array(9);
 export class Espece {
-  constructor(scene, nom, max, c, n, def) {
+  constructor(scene, nom, max, c, n, def, bete) {
     const d = def || DEF[nom]; this.nom = nom; this.max = max; this.im = [c, n]; this.h = d.h; this.os = d.os; this.nb = d.os.length; this.id = Object.fromEntries(d.os.map((o, i) => [o[0], i])); const g = new THREE.InstancedBufferGeometry;
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(new Uint16Array(oct(d.u)), 2, true)); g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(oct(d.b)), 4)); g.setAttribute('aPd', new THREE.BufferAttribute(new Uint8Array(oct(d.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1));
     this.te = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.et = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTe', this.te); g.setAttribute('aEt', this.et); g.instanceCount = 0;
     this.T = new Float32Array(this.nb * 12 * max); this.tex = new THREE.DataTexture(this.T, this.nb * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d) : matPeau(c, n, this.tex, this.nb, d.t)), 1 | OMB_A | OMB_B); if (d.m) { habiller(g, d); this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
+    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d) : matPeau(c, n, this.tex, this.nb, d.t, bete)), 1 | OMB_A | OMB_B); if (d.m) { habiller(g, d); this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
   }
   debut() { this.k = 0; }
   // e : { p, cap, tang, roul, ech, r (angles des os), teinte, ombre, coup, fonte, lueur }
