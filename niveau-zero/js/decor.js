@@ -1,5 +1,6 @@
 // Tout ce qui est posé sur l'île et peut être détruit : maisons, arbres, herbe, gravats.
 import * as THREE from '../lib/three.module.min.js';
+import { COMBAT } from './quel.js';
 import { graine, matiere, U, serre, mel, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B, OMBREURS as OMB, CHAMP, dansChamp } from './commun.js';
 import { hauteur, dens, sol0, etatSol, NX, X0, VX } from './terrain.js';
 import ALLEGE from './allege.js';
@@ -210,7 +211,7 @@ const SECT = Math.PI / 16; function faireHerbe(n, pas, ray, haut, brins, lod) {
 export let herbes = [];
 
 export async function poser(sc, souffle) {
-  scene = sc; [RAM.c.value, RAM.n.value, MEU.c.value, MEU.n.value] = await Promise.all([texImage('img/ram-c.webp'), texImage('img/ram-n.webp'), texImage('img/meubles-c.webp'), texImage('img/meubles-n.webp')]); matB = matVille(0); matBarque = matVille(1);
+  scene = sc; [RAM.c.value, RAM.n.value, MEU.c.value, MEU.n.value] = await Promise.all([texImage('img/ram-c.webp', 4, COMBAT ? 2 : 1), texImage('img/ram-n.webp', 4, COMBAT ? 4 : 1), texImage('img/meubles-c.webp', 4, COMBAT ? 8 : 1), texImage('img/meubles-n.webp', 4, COMBAT ? 8 : 1)]); matB = matVille(0); matBarque = matVille(1);
   await peupler(souffle); const S = [30, 108];
   const r = graine(9), par = ESP.map(n => ARBRES[n].map(() => [])); for (const [e, x, y, z, s] of MONDE.arbres) { const a = r(), b = r(); if (gene(x, z)) { r(); continue; } par[e][r() * par[e].length | 0].push({ x, y: y + 5 * s, z, y0: y, s, esp: e, m: mat4(x, y, z, s, a, b), a: b, b: a }); }
   ESP.forEach((nom, e) => ARBRES[nom].forEach((G, i) => { const l = par[e][i], cap = l.length + 40, plein = l.slice(); l.length = cap; const s = new Semis(scene, l, G.map(lirePlante), S, nom); for (const q of plein) q.va = i; s.l = plein; s.cap = cap; s.esp = e; semis.push(s); for (const q of plein) arbres.push(q); }));

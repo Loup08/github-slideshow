@@ -1,0 +1,12 @@
+// Haute-Tension : on n'envoie à la carte graphique que ce qui peut se voir. Robots et capsules avancent d'après l'heure ; ici on refait le même calcul pour savoir où ils sont, et on ne garde que les proches, devant la caméra.
+import * as THREE from '../lib/three.module.min.js';
+import { U } from './commun.js';
+const mobiles = [], poses = [], D = new THREE.Vector3, P = new THREE.Vector3(1e9, 0, 0);
+// G : la géométrie multipliée ; L : la longueur de la ligne avant de recommencer ; R : jusqu'où on les voit ; r : leur taille
+export function mobile(G, L, R, r) { const a = ['aLi', 'aVo', 'aTe'].map(k => { const t = G.attributes[k]; t.setUsage(THREE.DynamicDrawUsage); return { t, s: t.array.slice(), n: t.itemSize }; }); mobiles.push({ G, L, R, r, a, n: G.instanceCount }); }
+export function pose(m, R) { const te = m.geometry.attributes.aTe; poses.push({ m, R, n: m.count, M: m.instanceMatrix.array.slice(), te, T: te.array.slice() }); }
+const recopier = (de, vers, i, k, n) => { for (let q = 0; q < n; q++) vers[k * n + q] = de[i * n + q]; };
+export function majFoule(cam) { const c = cam.position, t = U.uTempsM.value; cam.getWorldDirection(D); const pl = Math.hypot(D.x, D.z) || 1e-3, fx = D.x / pl, fz = D.z / pl, tv = Math.tan(cam.fov * Math.PI / 360), b = pl - tv * Math.abs(D.y), large = b < .2, th = large ? 1e3 : tv * cam.aspect / b, h = Math.hypot(1, th), co = 1 / h, si = th / h;
+  for (const m of mobiles) { const li = m.a[0].s, vo = m.a[1].s; let k = 0; for (let i = 0; i < m.n; i++) { const o = i * 4, s = (((vo[o] + t * vo[o + 1]) % m.L) + m.L) % m.L - m.L / 2, w = li[o + 3] < .5, x = li[o] + (w ? s : 0) - c.x, z = li[o + 2] + (w ? 0 : s) - c.z, S = Math.max(1, vo[o + 2]), r = m.r * S, d = Math.hypot(x, z); if (d > m.R * S) continue; if (d > r + 4 && !large) { const a = x * fx + z * fz, e = Math.abs(x * fz - z * fx); if (a < -r || e * co - a * si > r) continue; } for (const q of m.a) recopier(q.s, q.t.array, i, k, q.n); k++; } m.G.instanceCount = k; for (const q of m.a) q.t.needsUpdate = true; }
+  if (Math.hypot(c.x - P.x, c.z - P.z, (c.y - P.y) * .5) < 9) return; P.copy(c);
+  for (const q of poses) { let k = 0; for (let i = 0; i < q.n; i++) { if (Math.hypot(q.M[i * 16 + 12] - c.x, q.M[i * 16 + 14] - c.z) > q.R) continue; recopier(q.M, q.m.instanceMatrix.array, i, k, 16); recopier(q.T, q.te.array, i, k, 3); k++; } q.m.count = k; q.m.visible = k > 0; q.m.instanceMatrix.needsUpdate = q.te.needsUpdate = true; } }

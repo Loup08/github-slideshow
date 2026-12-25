@@ -364,7 +364,7 @@ Mise à terre|jug|L’épée est plus grande que lui. Il s’en fiche.
 Croix noire|iai|Deux coups. On n’en a vu qu’un.
 Tout annuler|cot|Un cercle entier où plus rien de magique ne tient debout.
 Acharnement|raf|Il se relève. Il se relève toujours.
-# autreslivres|Le Livre qui lit les autres|Copie|blanc|4|zero|cent|astral|plumes|halo|Toutes les pages|copie:1,mana:1.3|Il s’adapte : plus l’autre livre est rare, plus tu frappes fort.|Ses pages sont blanches jusqu’à ce que quelqu’un d’autre écrive.
+# autreslivres|Le Livre qui lit les autres|Copie|blanc|4|zero|cent|astral|plumes|halo|Toutes les pages|copie:1,mana:1.3|Il s’adapte : plus l’autre livre est rare, plus tu frappes fort. Seul, il se nourrit de tous ceux que tu possèdes.|Ses pages sont blanches jusqu’à ce que quelqu’un d’autre écrive.
 Copie conforme|cop|Le dernier sort de l’autre. Le tien, maintenant.
 Coin de page corné|tra|Il se souvient de l’endroit.
 Citation|has|Une phrase d’un autre livre, ouverte au hasard.

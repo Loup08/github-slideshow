@@ -27,7 +27,7 @@ const corps = i => X.m === i ? corpsMage : MAGES[i].sacs[X.iC], etat = i => X.m 
 
 // ---------- lesquelles, et la jauge ----------
 export const ouvertes = () => ULTIS.filter(u => J.toutes || J.niv >= u.niv);
-export const choisie = () => { const L = ouvertes(); return L.find(u => u.id === J.ultiC) || L[L.length - 1] || null; };
+export const choisie = () => { const L = ouvertes(); if (J.gri && L.length && J.ultiC === J.gri.ulti) return ULTIS.find(u => u.id === J.ultiC); return L.find(u => u.id === J.ultiC) || L[L.length - 1] || null; };
 export const charger = v => { if (!S) J.ulti = Math.min(1, (J.ulti || 0) + v); };
 export const pleine = () => (J.ulti || 0) >= .999;
 

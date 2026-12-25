@@ -1,0 +1,4 @@
+// Haute-Tension : l'image recomposée sur plusieurs images, à l'arrêt, en tournant, en courant
+const {J,G,T,rendu,S,POUVOIRS}=B,o={}; for(let i=0;i<50&&!B.choix;i++) await new Promise(r=>setTimeout(r,100)); B.commencer(false,true); J.niv=499; J.toutes=true; J.calme=true; B.n(2); J.p.set(39,T.hauteur(39,22)+.05,22); J.cam.l=.4; pas(1.5); rendu.taille(932,430,2); B.T.majTuiles(B.cam.position,3000); rendu.neuf=true; o.t=[rendu.W,rendu.H];
+const v=globalThis.VOLET||'a', im=async(n,f)=>{ for(let i=0;i<n;i++){ f?.(i); B.simuler(1/60); B.dessiner(); if(i%6===0) await new Promise(r=>setTimeout(r)); } };
+rendu.part=v==='b'?.5:.72; o.p=rendu.part; let t=performance.now(); await im(20); await cap('t_fixe'+v); await im(8,()=>{ J.cam.l+=.02; J.regT=0; }); await cap('t_tourne'+v); await im(10,()=>{ J.mz=1; }); await cap('t_court'+v); J.mz=0; o.wh=[rendu.w,rendu.h]; o.ms=(performance.now()-t)/38|0; o.er=rendu.r.getContext().getError(); return o;

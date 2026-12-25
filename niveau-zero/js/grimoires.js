@@ -60,4 +60,6 @@ export const trouver = id => GRIMOIRES.find(g => g.id === id) || null;
 const JAMAIS = new Set(['copie', 'auhasard', 'rembobine', 'relance', 'temps', 'soulever', 'genese', 'fin', 'climat', 'relief', 'batir']); tirage.l = GRIMOIRES.flatMap(g => g.pages).filter(i => !JAMAIS.has(POUVOIRS[i].f));
 // tirer un livre : d'abord sa rareté, puis lui ; jamais celui de l'autre
 export function tirer(h = natif, sauf = null) { let x = h(), r = 0; while (r < 4 && (x -= RARETES[r].part) > 0) r++; const L = GRIMOIRES.filter(g => g.rarete === r && g.id !== sauf); return L[Math.min(L.length - 1, h() * L.length | 0)]; }
+// en solo : un livre qu'on n'a pas encore. La rareté se tire parmi celles où il reste quelque chose.
+export function tirerNeuf(pris = {}, h = natif) { const R = RARETES.map((r, n) => [GRIMOIRES.filter(g => g.rarete === n && !pris[g.id]), r.part]).filter(q => q[0].length); if (!R.length) return null; let x = h() * R.reduce((s, q) => s + q[1], 0); const L = (R.find(q => (x -= q[1]) <= 0) || R[0])[0]; return L[Math.min(L.length - 1, h() * L.length | 0)]; }
 void ORBE; void FUMEE;

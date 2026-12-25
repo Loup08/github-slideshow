@@ -112,7 +112,7 @@ const SE = [
 export const SECRETS = SE.map(s => ({ clef: s[0], nom: s[1] || 'Néantine', el: s[2], enigme: s[8], arme: !s[1] }));
 for (const [de, nom, el, l, ge, dit] of FU) { const [a, b] = de.split(' '), i = POUVOIRS.length, clef = paire(a, b); POUVOIRS.push({ i, nom, el, f: 'fusion', p: { l, de: [a, b] }, dit, niv: 40, rg: 4, cd: 7, m: 26, D: 5.2, g: ge, fus: clef, de: [a, b] }); FUSIONS.set(clef, i); }
 for (const [clef, nom, el, l, d, cd, ge, dit, en] of SE) if (nom) POUVOIRS.push({ i: POUVOIRS.length, nom, el, f: 'fusion', p: { l, de: [el, 'neant'], fixe: 1 }, dit, niv: 90, rg: 6, cd, m: 70, D: d, g: ge, sec: clef, enigme: en });
-export const possede = p => p.gri ? !!J.livres || !!J.gri?.pages.includes(p.i) : p.fus ? !!(J.toutes || J.fus?.[p.fus]) : p.sec ? !!(J.toutes || J.secrets?.[p.sec]) : p.niv <= J.niv;
+export const possede = p => p.gri ? !!J.livres || !!J.mes?.[p.gri] || !!J.gri?.pages.includes(p.i) : p.fus ? !!(J.toutes || J.fus?.[p.fus]) : p.sec ? !!(J.toutes || J.secrets?.[p.sec]) : p.niv <= J.niv;
 
 // ---------- fusionner en plein combat ----------
 let der = null, tF = 0; const FENETRE = 2.4;

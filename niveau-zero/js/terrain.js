@@ -52,7 +52,7 @@ function confier(ox, oy, oz, nx, ny, nz, pas, marge, leger, suite) { // il ne re
 const SOL_HT = /* glsl */`
       vec3 emHT=vec3(0.); vec2 ndHT=vec2(0.); float maHT=0.,rugHT=.8; { vec4 pl=texture(uPlan,us0+.5/1024.); float ty=floor(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.+.5), rd=pl.r*32.; float w=smoothstep(.86,.95,N.y)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w); vec2 q=vP.xz; vec3 A=vec3(.3), nn=vec3(0.,0.,1.); float R=.8, on=0., fw=dist*.0014+.004, pul=uTempsM*.55; vec2 dq=dx.xz, eq=dy.xz;
         #define TX(k,l) textureGrad(uTC,vec3(q*(k),l),dq*(k),eq*(k)).rgb
-        #define TN(k,l) (textureGrad(uTN,vec3(q*(k),l),dq*(k),eq*(k)).xyz*2.-1.)
+        #define TN(k,l) (dist<150.*uFin?textureGrad(uTN,vec3(q*(k),l),dq*(k),eq*(k)).xyz*2.-1.:vec3(0.,0.,1.))
         if(w>.01&&uSimple<.5){
           if(ty>.5&&ty<2.5) w*=smoothstep(7.2,8.2,vP.y); // au fond d'un trou, plus de rue : de la roche
           if(ty>.5&&ty<1.5){ on=1.; vec2 c=mod(q+39.,78.)-39., bl=floor((q+39.)/78.); vec2 e=abs(c)-30.; float ex=e.x, ez=e.y, mx=max(ex,ez), hb=fract(sin(dot(bl,vec2(12.99,78.23)))*43758.5);
@@ -85,20 +85,22 @@ const matRoche = corps => matiere({
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=normalize(vN); float ao=vA.x, plat=smoothstep(.55,.80,N.y);
       vec4 big=texture(uBruit,vQ.xz*.0061), moy=texture(uBruit,vQ.xz*.037+vQ.y*.01);
       vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(70.,330.,dist/uFin))*(1.-uSimple);
+      vec2 us0=vP.xz/MONDE+.5; vec3 m=N, roche=vec3(.3), alb=vec3(.3), ba=vec3(0.), bb2=vec3(0.); float v=0.;
+      ${COMBAT ? 'bool rueV=N.y>.985&&vM.x+vM.z+vM.w<.004&&max(abs(vP.x),abs(vP.z))<310.&&abs(vP.y-9.)<.45&&abs(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.-1.)<.5; if(!rueV)' : ''}{ // dans la rue de Haute-Tension, le bitume cachera tout : rien de la terre d'en dessous n'est calculé
       // roche
       if(plat<.999||vM.x>.01){ if(pres>.01) biplan(vQ*.17,dx*.17,dy*.17,N,8.,c,d,a); a=mix(.8,a,min(pres*4.,1.)); c=mix(vec3(.47),c,.25+.45*pres); c*=c;
         if(dist<34.*uFin&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vQ*.72,dx*.72,dy*.72,N,8.,c2,d2,a2); float k2=1.-smoothstep(14.*uFin,34.*uFin,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62); }
       vec3 dm=vec3(0.); float loi=smoothstep(26.,110.,dist)*(1.-uSimple); if(loi>.01&&plat<.98){ vec3 c3; float a3; biplan(vQ*.026,dx*.026,dy*.026,N,8.,c3,dm,a3); vec3 c4,d4; float a4=1.; dm*=loi*(1.-smoothstep(500.,1500.,dist)*.5); c*=mix(1.,.42+c3.g*1.45,loi); a*=mix(1.,a3*a3,loi*.85); } // les montagnes gardent leur relief de loin
-      vec3 m=normalize(N+d*mix(.25,.95,pres)+dm*1.05);
-      float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; vec3 roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
+      m=normalize(N+d*mix(.25,.95,pres)+dm*1.05);
+      float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
       float cou=texture(uBruit,vec2(vQ.x+vQ.z,vQ.y*.07)*.06).r; roche*=mix(1.,.74,smoothstep(.52,.74,cou)*(1.-plat)*(1.-vM.x));
-      vec3 ba,bb2; biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*4.,ba,bb2);
+      biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*4.,ba,bb2);
       { float st=texture(uBruit,vec2(vQ.y*.085+big.r*.22+moy.r*.05,.71)).r, lum=dot(c,vec3(.4)); vec3 can=mix(vec3(.42,.135,.055),mix(vec3(.60,.27,.11),vec3(.70,.46,.27),smoothstep(.55,.72,st)),smoothstep(.36,.52,st))*(.35+lum*1.7); roche=mix(roche,can,ba.y); // grès rayé
         roche=mix(roche,roche*vec3(.20,.18,.19),ba.z); roche=mix(roche,roche*vec3(.80,.94,1.12),ba.x); roche=mix(roche,roche*vec3(.78,.72,1.10),bb2.x*.8); roche=mix(roche,mix(roche*vec3(.75,.80,.68),vec3(.05,.085,.025)*(.4+moy.r*1.3),smoothstep(.35,.6,moy.g+N.y*.35)*.75),bb2.y); roche=mix(roche,(roche*.5+.18)*vec3(1.05,1.0,.90),bb2.z*.7); }
       vec3 terre=mix(vec3(.20),mix(vec3(dot(c,vec3(.33))),c,.5),.62)*vec3(.86,.60,.41); roche=mix(roche,mix(terre,roche*1.15,smoothstep(.42,.58,moy.g*.5+big.g*.5)),vM.x*(1.-vM.y));
       // sol vivant
-      vec2 us0=vP.xz/MONDE+.5, us=us0; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.28+(big.r-.5)*.16)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
-      vec3 alb=roche; float mouil=0.;
+      vec4 et=texture(uEtat,us0); v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.28+(big.r-.5)*.16)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
+      alb=roche;
       if(v>.01){ vec2 q=vQ.xz; vec3 g1=vec3(.36,.44,.20), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85);
         if(dist<190.*uFin&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
         float sec=smoothstep(.30,.78,big.r)*.55; // taches larges et peu marquées : vues en rasant, elles s'aplatissent et feraient des bandes sombres en travers de l'écran
@@ -107,11 +109,11 @@ const matRoche = corps => matiere({
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
-        alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); }
+        alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); } }
 ${COMBAT ? SOL_HT : ''}
       // chaleur des impacts récents, glace, cristal, or
       vec3 em=${COMBAT ? 'emHT' : 'vec3(0.)'}; if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTempsM*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
-      float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
+      float fis=${COMBAT ? 'rueV?0.:' : ''}1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
       alb*=mix(1.,.16+.25*moy.r,vM.y);
       // traces du monde vivant : cendre et braises, givre, terre mouillée, fond sous l'eau
       vec4 tr=vec4(0.); float sousL=-99.; if(dist<520.){ vec2 ue=us0+.5/1024.; tr=texture(uTrace,ue); vec4 ee=texture(uEau,ue); sousL=ee.x+ee.y; } float bord=(moy.r-.5)*.55+(moy.g-.5)*.25;
@@ -131,6 +133,7 @@ ${COMBAT ? SOL_HT : ''}
       ao*=mix(1.,a,.35+.5*pres);
       float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
+      ${COMBAT ? 'col+=alb*vec3(.30,.20,.46)*uNuit*smoothstep(8.8,6.,vP.y)*(.55+.45*m.y)*(.5+.5*a);' : ''} // au fond d'un trou, la ville éclaire encore un peu
       col+=alb*jourSoleil()*(1.-so)*.045*ao;
       float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
       if(nei>.05&&dist<60.){ float ec=step(.985,fract(sin(dot(floor(vQ*21.),vec3(12.9,78.2,37.7)))*43758.5+dot(V,vec3(3.,7.,5.)))); col+=jourSoleil()*so*ec*nei*.5*(1.-dist/60.); } // la neige scintille
@@ -139,7 +142,7 @@ ${COMBAT ? SOL_HT : ''}
       #ifndef SIMPLE
       if(maHT>.01&&uMouille>.05&&abs(vP.y-9.)<.7&&dist<190.){ // la chaussée mouillée : miroir net dans les flaques, longues traînées ailleurs
         float fl=smoothstep(.545,.60,texture(uBruit,vP.xz*.027).r*.70+texture(uBruit,vP.xz*.105+.3).r*.30), g=grain(gl_FragCoord.xy); vec4 pr=uMatR*vec4(vP.x,9.,vP.z,1.); vec2 ru=pr.xy/pr.w+ndHT*mix(.020,.004,fl); vec3 rf=vec3(0.); float et=mix(.15,.004,fl), W=0.;
-        for(int i=0;i<6;i++){ float q=(float(i)+g)/6.*2.-1., k=1.-abs(q)*.7; vec2 u=ru+vec2((fract(g*7.3+float(i)*.37)-.5)*et*.10,q*et); u=1.-abs(1.-abs(u)); rf+=min(texture(uReflet,u).rgb,vec3(5.))*k; W+=k; }
+        for(int i=0;i<4;i++){ float q=(float(i)+g)/4.*2.-1., k=1.-abs(q)*.7; vec2 u=ru+vec2((fract(g*7.3+float(i)*.37)-.5)*et*.10,q*et); u=1.-abs(1.-abs(u)); rf+=min(texture(uReflet,u).rgb,vec3(5.))*k; W+=k; }
         float fr2=.10+.90*pow(1.-nv,3.2); col*=mix(1.,.55,fl*maHT); col+=rf/W*fr2*mix(.70,1.15,fl)*maHT*min(uMouille*1.25,1.)*(1.-smoothstep(120.,190.,dist)); }
       #endif` : ''}
       gl_FragColor=vec4(brume(col,vP),1.); }`,
