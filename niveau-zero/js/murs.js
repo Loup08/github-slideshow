@@ -1,6 +1,7 @@
 // Les bâtiments sont solides : murs, planchers, garde-corps et toits, dans le repère de chaque pièce (voir PIECES dans decor.js).
 import { batis } from './decor.js';
 import { serre } from './commun.js';
+import { heurterRoche } from './sousbois.js';
 
 // Boîte : centre x, z, demi-largeurs, bas, haut. g : 1 plancher où l'on monte tout seul, 2 petit obstacle (la caméra passe au travers).
 const bo = (x, z, a, d, y0, y1, g = 0) => ({ x, z, a, d, y0, y1, g });
@@ -43,7 +44,7 @@ export function heurter(p, r, h, vy, dt, monte = true) { let etat = 0; CHOC.b = 
       let mx = 0, mz = 0; if (cx > 0 && cz > 0) { const l = Math.hypot(cx, cz), k = (r - l) / l; mx = Math.sign(x) * cx * k; mz = Math.sign(z) * cz * k; } else if (ox < oz) mx = (x < 0 ? -1 : 1) * ox; else mz = (z < 0 ? -1 : 1) * oz;
       const l = Math.hypot(mx, mz) || 1, k = Math.min(1, .55 / l); mx *= k; mz *= k; // si une maison pousse sur quelqu'un, il en sort en douceur
       const wx = c * mx + n * mz, wz = -n * mx + c * mz; p.x += wx; p.z += wz; const w = Math.hypot(wx, wz) || 1; CHOC.x = wx / w; CHOC.z = wz / w; CHOC.b = b; CHOC.mur ||= !!q.m; etat |= 2; } }
-  return etat; }
+  if (r < 2.5) etat |= heurterRoche(p, r, h, vy, dt, CHOC); return etat; }
 
 // Le point est-il dans un bâtiment (marge r) ? Les planchers comptent si plancher est vrai.
 export function dansBati(px, py, pz, r = 0, plancher = false) { for (const b of batis) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, ex = px - b.x, ez = pz - b.z; if (ex > D || ex < -D || ez > D || ez < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), x = (c * ex - n * ez) / s, z = (n * ex + c * ez) / s, y = (py - b.y) / s, m = r / s;

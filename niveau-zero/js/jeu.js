@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { serre, mel, climat, U } from './commun.js';
 import { region, dens, pente, hauteur, sol, rayon, creuser, boule, evts as evT } from './terrain.js';
 import { heurter, CHOC, dansBati, rayonBati } from './murs.js';
+import { briserSousBois } from './sousbois.js';
 import { batis, arbres, touches, arbresPres, ruiner, abattre, evts as evD, HERBE } from './decor.js';
 import { TROUPES, animer, chargerBoss } from './troupe.js';
 import { ATTAQUES, choisir, obligee } from './boss.js';
@@ -90,9 +91,9 @@ export function degats(x, y, z, r, d, o = {}) { // tout ce qui se trouve dans la
   if (o.camp === 1 && d <= 1) d = base(J.niv) * (o.f || .1) * 7;
   for (const e of pres(x, y, z, r, o.camp === 1 ? allies : ennemis)) { const dx = e.c.x - x, dy = e.c.y - y, dz = e.c.z - z, l = Math.hypot(dx, dy, dz) || 1; blesser(e, d * (o.plat ? 1 : mel(1, .55, serre((l - e.r) / r, 0, 1))), { ...o, kx: dx / l * (o.aspire ? -1 : 1), kz: dz / l * (o.aspire ? -1 : 1), k: o.k ?? 4 + r * .5 }); }
   if (o.camp === 1 && Math.hypot(J.p.x - x, J.p.y + 1 - y, J.p.z - z) < r + .5 * J.ech) blesserMage(o.f, x, y, z);
-  if (o.casse !== false) casser(x, y, z, r * (o.rc || .85), o.force ?? 8 + r * .7, o.feu ? 1 : 0, o.seuil);
+  if (o.casse !== false) casser(x, y, z, r * (o.rc || .85), o.force ?? 8 + r * .7, o.feu || o.el === 'foudre' ? 1 : 0, o.seuil);
   for (const g of [...gens, ...poules]) { const dx = g.p.x - x, dz = g.p.z - z, l = Math.hypot(dx, g.p.y - y, dz); if (l < r + .5 && !g.jete) { g.jete = 1; g.v.set(dx / (l + .2) * (7 + r * .6), 9 + r * .4, dz / (l + .2) * (7 + r * .6)); } } }
-export function casser(x, y, z, r, force, feu, seuil = 0) { let n = 0; if (r < seuil) return; for (const b of touches(x, y, z, r)) if (r > 3.5 || (b.vie -= (r < 2 ? 25 : 90) * r) < 0) { ruiner(b, x, y, z, force, feu ? .7 : 0); n++; J.casse++; } for (const a of arbresPres(x, y, z, r * 1.05)) { abattre(a, x, z, feu); J.casse++; } return n; }
+export function casser(x, y, z, r, force, feu, seuil = 0) { let n = 0; if (r < seuil) return; briserSousBois(x, y, z, r, force); for (const b of touches(x, y, z, r)) if (r > 3.5 || (b.vie -= (r < 2 ? 25 : 90) * r) < 0) { ruiner(b, x, y, z, force, feu ? .7 : 0); n++; J.casse++; } for (const a of arbresPres(x, y, z, r * 1.05)) { if (feu && r < 4.5 && !a.feu) { evD.feu?.(a); continue; } abattre(a, x, z, feu); J.casse++; } return n; }
 evD.ruine = b => { gerbe(FUMEE, 16, b.x, b.y + b.h * .3, b.z, b.r * .7, 5, 2.2, b.r * .55, [.42, .37, .31], { ky: .4 }); ev.son?.('ruine', 1, b.x, b.z); if (Math.hypot(b.x - J.p.x, b.z - J.p.z) < 60) J.choc = Math.max(J.choc, .22); }; evD.arbre = (q, feu) => { ev.son?.('arbre', 1, q.x, q.z); J.arbres = (J.arbres || 0) + 1; const e = q.esp; gerbe(PETALE, 12, q.x, q.y0 + 4 * q.s, q.z, 2.4 * q.s, 4, 2.6, .14, e === 0 ? [.95, .48, .62] : [.18, .30, .07], { frein: 1.6 }); if (feu) gerbe(FLAMME, 8, q.x, q.y0 + 3 * q.s, q.z, 2, 2, 1.1, 1.6, [2.6, .8, .15]); };
 evT.chute = (b, p) => { const r = b.r, h = b.p.clone(); if (p.y < -5) { gerbe(FUMEE, 20, h.x, 0, h.z, r, 8, 2, r * .7, [.75, .85, .92], { haut: 1 }); b.finir(); return; } b.finir(); boum(p, Math.max(2.5, r * 1.15), EL.terre, base(J.niv) * (2 + r * .5), { trou: r > 5 ? .35 : 0, eclats: 26 }); if (r > 3) { const q = r * .62; boule(p.x, p.y + q * .1, p.z, q, 1); } };
 
