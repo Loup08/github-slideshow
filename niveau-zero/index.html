@@ -80,7 +80,8 @@
     <div class="choix" data-pour="ami"><span>Partie</span><div role="group" id="d-genre"><button data-v="duel">Combat</button><button data-v="balade">Balade ensemble</button></div></div>
     <div class="choix" data-pour="machine"><span>Force</span><div role="group" id="d-force"><button data-v="0">Tranquille</button><button data-v="1">Sérieux</button><button data-v="2">Redoutable</button><button data-v="3">Cauchemar</button></div></div>
     <div class="choix" data-pour="combat"><span>Victoire en</span><div role="group" id="d-but"><button data-v="1">1 manche</button><button data-v="2">2 manches</button><button data-v="3">3 manches</button></div></div>
-    <div class="choix"><span>Pouvoirs</span><div role="group" id="d-niv"><button data-v="tous">Niveau 999, tous les sorts</button><button data-v="mien">Mon mage à moi</button></div></div>
+    <div class="choix"><span>Pouvoirs</span><div role="group" id="d-niv"><button data-v="hasard">Grimoire tiré au sort</button><button data-v="choix">Grimoire au choix</button><button data-v="tous">Tous les sorts</button><button data-v="mien">Mon mage</button></div></div>
+    <button id="d-livre" hidden><svg viewBox="0 0 24 24"></svg><span><b></b><small></small></span><i>Changer</i></button>
     <div id="d-ami" data-pour="ami"><div><button id="d-creer" class="petit">Créer une partie</button><span id="d-code"></span></div><form id="d-joindre"><input id="d-saisie" maxlength="4" placeholder="Code" aria-label="Code de la partie" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="petit clair">Rejoindre</button></form></div>
     <p id="d-etat" aria-live="polite"></p>
     <button id="d-go" class="grand" data-pour="machine"><span>Combattre</span></button>
