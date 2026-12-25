@@ -272,7 +272,7 @@ function faireHerbe(n, pas, ray, haut, brins, lod) {
           vit*=smoothstep(20.,29.,d);
         #endif
         vec4 tr=textureLod(uTrace,u+.5/1024.,0.), ee=textureLod(uEau,u+.5/1024.,0.); float pe=ee.x+ee.y-h; vit*=(1.-smoothstep(.16,.42,tr.r+(b-.5)*.2))*(1.-smoothstep(.35,.9,pe)); vG=smoothstep(.15,.5,tr.g); float cour=smoothstep(.02,.35,pe);
-        float t=position.y, s=vit*(1.-smoothstep(RAY*.72,RAY,d))*${haut.toFixed(2)}*(.55+.75*a)*mix(.50,1.45,smoothstep(.30,.68,houle))*mix(.80,1.20,dens)*mix(1.,2.1,cult); if(s<.02||h<cameraPosition.y-60.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+        float t=position.y, s=vit*(1.-smoothstep(RAY*.72,RAY,d))*${haut.toFixed(2)}*(.55+.75*a)*mix(.50,1.45,smoothstep(.30,.68,houle))*mix(.80,1.20,dens)*mix(1.,2.1,cult)*mix(.40,1.,smoothstep(.5,2.2,d)); if(s<.02||h<cameraPosition.y-60.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         vec3 p=position*vec3(1.,s,1.); float raf=smoothstep(.40,.72,texture(uBruit,o*.0062-uTemps*vec2(.034,.019)).r); vec2 ve=vec2(sin(uTemps*1.7+o.x*.32+o.y*.21),cos(uTemps*1.3+o.y*.30))*(.10+.22*uOrage)+(vec2(.62,.36)+vec2(sin(uTemps*9.+o.x*2.),cos(uTemps*8.+o.y*2.))*.10)*raf*(.75+uOrage)*(1.-vG)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; ve+=clamp(ee.zw,-3.,3.)*.55*cour;
         for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=o-w.xy; float l=length(q)+.1; ve+=q/l*exp(-pow((l-w.z)/(2.+w.z*.12),2.))*w.w; }
         vec2 q=o-uPied.xz; float l=length(q)+.05; ve+=q/l*smoothstep(1.1,.2,l)*1.4*step(abs(h-uPied.y),1.5);

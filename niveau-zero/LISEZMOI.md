@@ -13,6 +13,10 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 - Ciel vivant : le jour, la nuit, la pluie, l'orage et l'arc-en-ciel se suivent tout seuls.
 
+## Les scènes de cinéma
+
+`js/cine.js` filme avec le moteur du jeu, rien n'est précalculé. L'ouverture (13 plans) se lance à la première partie et se revoit depuis le menu pause ; chaque gardien a son arrivée en trois plans. Une touche, Échap ou « Passer » coupe la scène et rend la partie telle qu'elle était. Le flou d'arrière-plan n'existe que pendant ces scènes : il ne coûte rien en jeu.
+
 ## Sauvegarde
 `js/sauvegarde.js` garde la partie sur l'appareil et, si la page est ouverte dans Claude avec un compte, dans l'espace privé de ce compte : la plus récente des deux gagne. Hors de Claude, la partie reste sur l'appareil.
 

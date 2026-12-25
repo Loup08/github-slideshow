@@ -40,6 +40,10 @@ export class Rendu {
         vec3 air=jourSoleil()*so*ph*(mix(.0016,.0030,max(uOrage,uNuages*.5))+uBrume*.0032)+la*.055;
         ao=mix(1.,ao,exp(-max(d-12.,0.)*(mix(.00085,.0030,max(uOrage*.8,uNuages*.35))+uBrume*.0052)*1.7)); gl_FragColor=vec4(air,ao); }` });
     this.mFlou = m(`uniform highp sampler2D z; uniform vec2 nf; float li(float d){ return nf.x*nf.y/(nf.y-d*(nf.y-nf.x)); } void main(){ float d=li(texture(z,v).r); vec4 s=vec4(0.); float w=0.; for(int y=-2;y<2;y++) for(int x=-2;x<2;x++){ vec2 u=v+(vec2(x,y)+.5)*px; float e=abs(li(texture(z,u).r)-d)/(d*.04+.3); float k=exp(-e*e)+.0001; s+=texture(a,u)*k; w+=k; } gl_FragColor=s/w; }`, { z: { value: this.scene.depthTexture }, nf: { value: new THREE.Vector2 } });
+    // Mise au point des scènes filmées : 28 prises en spirale, chacune pesée selon sa propre distance pour que le fond ne bave pas sur le sujet
+    this.mNet = m(/* glsl */`uniform highp sampler2D z; uniform vec2 nf; uniform float net,flou; float li(float d){ return nf.x*nf.y/(nf.y-d*(nf.y-nf.x)); } float cer(float d){ return clamp(abs(d-net)/d*flou,0.,1.); }
+      void main(){ float d=li(texture(z,v).r), c0=cer(d), g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832; vec3 s=texture(a,v).rgb; float w=1.; vec2 R=vec2(px.x/px.y,1.)*.013;
+        for(int i=0;i<28;i++){ float q=sqrt((float(i)+.5)/28.), t=float(i)*2.39996+g; vec2 u=v+vec2(cos(t),sin(t))*q*R; float e=li(texture(z,u).r), c=cer(e); if(e>d+.05*d) c=min(c,c0*1.6); float k=smoothstep(q-.18,q+.06,c); vec3 x=texture(a,u).rgb; s+=min(x,vec3(12.))*k; w+=k; } gl_FragColor=vec4(s/w,1.); }`, { z: { value: this.scene.depthTexture }, nf: { value: new THREE.Vector2 }, net: { value: 5 }, flou: { value: 0 } });
     this.mFin = m(/* glsl */`uniform sampler2D halo,ray,air; uniform float uNuitP; uniform float t,vitesse,choc,cine,expo,nuit,gris; uniform vec3 teinte; uniform vec2 fuite;
       vec3 aces(vec3 x){ x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
       float lum(vec3 c){ return dot(c,vec3(.25,.65,.10)); }
@@ -102,6 +106,7 @@ export class Rendu {
     const s = this.v3.copy(SOLEIL).multiplyScalar(5000).add(cam.position).project(cam), dv = SOLEIL.dot(cam.getWorldDirection(this.av));
     this.mRay.uniforms.so.value.set(s.x * .5 + .5, s.y * .5 + .5); this.mRay.uniforms.vis.value = Math.max(0, Math.min(1, dv * 2.2 - .4)) * .05; this.mRay.uniforms.part.value = 1; this.passe(this.mRay, this.bas[1], this.rayons); this.mRay.uniforms.vis.value = .1087; this.mRay.uniforms.part.value = 1 / 16; this.passe(this.mRay, this.rayons, this.bas[1]); // deux passes sans bruit : large, puis fine
     const u = this.mFin.uniforms; u.halo.value = h.texture; u.ray.value = this.bas[1].texture; u.air.value = this.air2.texture; for (const k in fx) if (k in u) (u[k].value.copy ? u[k].value.copy(fx[k]) : u[k].value = fx[k]);
-    this.passe(this.mFin, this.scene, null);
+    let vue = this.scene; if (fx.flou > .01) { if (!this.nette) this.nette = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); if (this.nette.width !== this.W || this.nette.height !== this.H) this.nette.setSize(this.W, this.H); const n = this.mNet.uniforms; n.nf.value.set(cam.near, cam.far); n.net.value = fx.net || 5; n.flou.value = fx.flou; this.passe(this.mNet, this.scene, this.nette); vue = this.nette; } else if (this.nette) { this.nette.dispose(); this.nette = null; }
+    this.passe(this.mFin, vue, null);
   }
 }

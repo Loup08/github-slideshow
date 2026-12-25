@@ -69,6 +69,7 @@ const matRoche = corps => matiere({
       #endif
       gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA;
+    vec4 cellules(vec3 p){ vec3 i=floor(p), f=p-i, id=vec3(0.); float d1=9.,d2=9.; for(int z=-1;z<2;z++) for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec3 g=vec3(x,y,z), c=i+g; vec3 h=fract(sin(vec3(dot(c,vec3(12.7,31.1,7.4)),dot(c,vec3(26.9,18.3,24.6)),dot(c,vec3(11.3,27.1,9.2))))*4375.5); vec3 r=g+h*.9-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=h; } else if(d<d2) d2=d; } return vec4(id,sqrt(d2)-sqrt(d1)); }
     void main(){
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=normalize(vN); float ao=vA.x, plat=smoothstep(.55,.80,N.y);
       vec4 big=texture(uBruit,vQ.xz*.0061), moy=texture(uBruit,vQ.xz*.037+vQ.y*.01);
@@ -105,8 +106,9 @@ const matRoche = corps => matiere({
       if(bru>.01){ float ce=texture(uBruit,vQ.xz*.19).r; alb=mix(alb,mix(vec3(.018,.016,.015),vec3(.10,.095,.09),smoothstep(.52,.75,ce)),bru*.93); float vf=smoothstep(.80,.97,tr.r), ve=1.-smoothstep(.0,.075,abs(texture(uBruit,vQ.xz*.07+.3).r-.5)); em+=(vec3(3.2,.80,.10)*ve+vec3(1.6,.32,.03)*smoothstep(.55,.75,ce))*vf*(.6+.4*sin(uTemps*7.+vQ.x*1.7+vQ.z*2.1))*bru; }
       for(int i=0;i<6;i++){ float t=uTemps-uImpT[i]; if(t>9.) continue; float e=distance(vP,uImpact[i].xyz)/uImpact[i].w; float k=(1.-smoothstep(.75,1.25,e))*exp(-t*.45); if(k>.004) em+=uImpC[i]*k*(.25+2.2*pow(clamp(1.-a+.15*moy.r,0.,1.),2.)+1.4*fis)*(.7+.3*sin(uTemps*3.+vQ.x*2.+vQ.z)); }
       float gl=max(vM.z,uNeige*smoothstep(.35,.75,N.y+(moy.r-.5)*.3)*.0), poli=gl;
-      if(vM.z>.01){ float cr=texture(uBruit,vQ.xz*.11+vQ.y*.08).g; vec3 gc=mix(vec3(.10,.34,.52),vec3(.62,.86,.96),smoothstep(.1,.6,cr)*.7+.3*N.y); alb=mix(alb,gc,vM.z); em+=vec3(.05,.20,.30)*vM.z*(1.-cr)*(ambiance(N)); }
-      if(vM.w>.01){ float cr=texture(uBruit,vQ.xy*.17+vQ.z*.13).g; alb=mix(alb,mix(vec3(.10,.03,.24),vec3(.55,.30,.95),cr),vM.w); em+=vec3(.42,.12,1.25)*vM.w*(.12+pow(1.-max(dot(N,V),0.),3.)*.9+smoothstep(.55,.8,cr)*.5); poli=max(poli,vM.w); }
+      vec4 ce=vec4(.5,.5,.5,1.); if(max(vM.z,vM.w)>.01){ vec3 qt=vQ+(texture(uBruit,vQ.xz*.05+vQ.y*.04).rgb-.5)*3.2+(moy.gbr-.5)*1.2; ce=cellules(qt*mix(.46,.62,vM.w)*vec3(1.,.62,1.)); ce.w/=.25+1.9*smoothstep(.30,.66,texture(uBruit,vQ.zx*.071+vQ.y*.06).g); m=normalize(mix(m,normalize(N+(ce.xyz-.5)*1.05),max(vM.z,vM.w)*(1.-smoothstep(60.,160.,dist)*.6))); a=mix(a,1.,.8*max(vM.z,vM.w)); } // taillés à facettes, veinés de cassures
+      if(vM.z>.01){ float cr=texture(uBruit,vQ.xz*.11+vQ.y*.08).g, pr=texture(uBruit,(vQ-V*.9).xz*.19+(vQ-V*.9).y*.16).r, fe=smoothstep(.055,.0,ce.w); vec3 gc=mix(vec3(.030,.17,.27),vec3(.26,.58,.74),smoothstep(.30,.68,pr)*.65+ce.x*.35); gc=mix(gc,vec3(.80,.91,.97),fe*.42+smoothstep(.45,.85,N.y+(cr-.5)*.7)*.55); alb=mix(alb,gc,vM.z); em+=vec3(.03,.16,.24)*vM.z*(.35+pr*.8)*ambiance(N)+vec3(.10,.42,.60)*vM.z*pow(1.-max(dot(m,V),0.),3.)*.30; }
+      if(vM.w>.01){ float pr=texture(uBruit,(vQ-V*.7).xy*.17+(vQ-V*.7).z*.13).g, fe=smoothstep(.050,.0,ce.w); alb=mix(alb,mix(vec3(.050,.018,.13),vec3(.36,.20,.66),pr*.6+ce.y*.4)+fe*vec3(.25,.18,.35),vM.w); em+=vec3(.40,.13,1.15)*vM.w*(.05+pow(1.-max(dot(m,V),0.),3.)*.55+fe*.55+smoothstep(.58,.80,pr)*.40); poli=max(poli,vM.w); }
       float nei=max(uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4),smoothstep(.25,.7,ba.x+(moy.r-.5)*.5)*smoothstep(.34,.66,N.y+(moy.g-.5)*.45)*(1.-vM.z)*(1.-vM.w)*smoothstep(1.,4.,vP.y)); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
       if(gi>.01){ float cg=texture(uBruit,vQ.xz*.16).g; vec3 vg=mix(vec3(.22,.46,.62),vec3(.74,.86,.95),smoothstep(.1,.6,cg)*.6+.4*moy.r); alb=mix(alb,vg,gi*.88); poli=max(poli,gi*.8); }
       float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uMouille*.62*(1.-v*.55)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.74,uMouille);
