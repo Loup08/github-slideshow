@@ -1,4 +1,5 @@
 // L'île est pleine : un champ de distance de 1024×96×1024 cellules. Tout s'y creuse, s'y bâtit, s'y arrache et s'y effondre.
+import { X as QUI, sous } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux } from './commun.js';
 import MONDE from './monde.js';
@@ -134,7 +135,7 @@ class Bloc { // 4×3×4 tuiles vues de loin, d'un seul tenant
     for (const [m, G] of [[this.m, g], [this.r, g?.leger]]) { if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = G || VIDE; if (G) G.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 18, 24), 42); } this.voir(); }
   voir() { if (!this.m) return; const v = this.r.visible = this.m.geometry !== VIDE && !this.proche, loin = this.d > etatRelief.fin; this.m.visible = v && !loin; this.r.layers.mask = loin ? 1 : REFL; } // au bout du monde, la version légère sert aussi à l'image
 }
-export const etatRelief = { fin: 420, portee: 100, moyen: 250, neuf: false };
+export const etatRelief = { fin: 420, portee: 100, moyen: 250, neuf: false, gen: 0 };
 const V = new THREE.Vector3, liste = [];
 let coup = -1e9; // ce qu'on ne voit pas de près attend la fin de la bagarre
 export function majTuiles(cam, budget = 5) {
@@ -149,7 +150,7 @@ export function majTuiles(cam, budget = 5) {
 const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, NCX - 1), b = v => serre(v / C | 0, 0, NCY - 1); for (let k = a(z0 - 4); k <= a(z1 + 4); k++) for (let i = a(x0 - 4); i <= a(x1 + 4); i++) { blocs[(k / BC | 0) * NB + (i / BC | 0)].sale = true; for (let j = b(y0 - 3); j <= b(y1 + 3); j++) { const t = tuiles[(j * NCX + k) * NCX + i]; t.sale[0] = t.sale[1] = true; } } };
 // avant d'abîmer un cube de 32 cellules, on en garde copie : l'île se répare sans tout garder en double
 const copies = new Map;
-function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0, m); for (let j = a(y0, NCY - 1); j <= a(y1, NCY - 1); j++) for (let k = a(z0, NCX - 1); k <= a(z1, NCX - 1); k++) for (let i = a(x0, NCX - 1); i <= a(x1, NCX - 1); i++) { const c = (j * NCX + k) * NCX + i; if (copies.has(c)) continue; const S = new Uint8Array(C * C * C); let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { const q = y * N2 + z * NX + i * C; S.set(D.subarray(q, q + C), o); o += C; } copies.set(c, S); } }
+function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0, m); for (let j = a(y0, NCY - 1); j <= a(y1, NCY - 1); j++) for (let k = a(z0, NCX - 1); k <= a(z1, NCX - 1); k++) for (let i = a(x0, NCX - 1); i <= a(x1, NCX - 1); i++) { const c = (j * NCX + k) * NCX + i; versions.set(c, (versions.get(c) || 0) + 1); if (copies.has(c)) continue; const S = new Uint8Array(C * C * C); let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { const q = y * N2 + z * NX + i * C; S.set(D.subarray(q, q + C), o); o += C; } copies.set(c, S); } }
 function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -99; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } if (h < -13) h = Math.max(h, fondEn(X0 + x * VX, X0 + z * VX)); const Q = z * NX + x, L = liquide.P; if (L && h > haut[Q]) L[Q] = Math.max(0, L[Q] - (h - haut[Q])); haut[Q] = h; } liquide.eveil?.(x0, z0, x1, z1); salirCarte(x0, z0, x1, z1); }
 
 // ---------- modifier la matière ----------
@@ -178,7 +179,7 @@ export const boule = (x, y, z, r, nature = BRUT, fini) => { const e = Math.min(r
 export const corps = [];
 class Corps { // un morceau du monde devenu objet
   constructor(S, sx, sy, sz, ox, oy, oz, nb) {
-    const c = [sx * VX / 2, sy * VX / 2, sz * VX / 2]; this.s = S; this.dim = [sx, sy, sz]; this.nb = nb; this.r = Math.cbrt(nb * VX ** 3 / 4.19) + .5; this.p = new THREE.Vector3(X0 + ox * VX + c[0], Y0 + oy * VX + c[1], X0 + oz * VX + c[2]); this.v = new THREE.Vector3; this.w = new THREE.Vector3; this.q = new THREE.Quaternion; this.g = new THREE.Group; this.age = 0; this.libre = true;
+    const c = [sx * VX / 2, sy * VX / 2, sz * VX / 2]; this.s = S; this.dim = [sx, sy, sz]; this.nb = nb; this.r = Math.cbrt(nb * VX ** 3 / 4.19) + .5; this.p = new THREE.Vector3(X0 + ox * VX + c[0], Y0 + oy * VX + c[1], X0 + oz * VX + c[2]); this.v = new THREE.Vector3; this.w = new THREE.Vector3; this.q = new THREE.Quaternion; this.g = new THREE.Group; this.age = 0; this.libre = true; this.mage = QUI.m;
     const pts = []; for (let z = 0; z < sz; z += 32) for (let y = 0; y < sy; y += 32) for (let x = 0; x < sx; x += 32) { const nx = Math.min(32, sx - x), ny = Math.min(32, sy - y), nz = Math.min(32, sz - z), g = forme(mailler(S, sx, sy, sz, x, y, z, nx, ny, nz, 1, 0, false, BRUT)); if (!g) continue; const M = matRoche(true); M.uniforms.uOrig.value.set(X0 + (ox + x) * VX, Y0 + (oy + y) * VX, X0 + (oz + z) * VX); if (M.userData.ombre) M.userData.ombre.uniforms = M.uniforms;
       const m = ombreur(new THREE.Mesh(g, M), 1 | OMB_A | OMB_B); m.position.set(x * VX - c[0], y * VX - c[1], z * VX - c[2]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 24, 24), 44); this.g.add(m); const a = g.attributes.position.array; for (let i = 0; i < 10; i++) { const k = (Math.random() * a.length / 4 | 0) * 4; pts.push(new THREE.Vector3(a[k] / 512 + m.position.x, a[k + 1] / 512 + m.position.y, a[k + 2] / 512 + m.position.z)); } }
     this.pts = pts; scene.add(this.g); this.g.position.copy(this.p); corps.push(this);
@@ -210,7 +211,7 @@ function detacher(lot) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = 0, y1 = 0, z1 = 
   for (const c of lot) { const Y = (c / (GX * GX) | 0) * G, Z = ((c / GX | 0) % GX) * G, X = (c % GX) * G; for (let j = -1; j < 4; j++) for (let k = -1; k < 4; k++) for (let i = -1; i < 4; i++) { const a = X + i - ox, b = Y + j - oy, d = Z + k - oz; if (a > 0 && b > 0 && d > 0 && a < sx - 1 && b < sy - 1 && d < sz - 1) pres[b * sx * sz + d * sx + a] = 1; } }
   garder(ox, oy, oz, ox + sx, oy + sy, oz + sz); for (let j = 0; j < sy; j++) for (let k = 0; k < sz; k++) for (let i = 0; i < sx; i++) { const q = j * sx * sz + k * sx + i; if (!pres[q]) continue; const w = (oy + j) * N2 + (oz + k) * NX + ox + i; S[q] = D[w]; if (D[w] > 128) nb++; D[w] = 0; }
   colonnes(ox, oz, ox + sx - 1, oz + sz - 1); salir(ox, oy, oz, ox + sx, oy + sy, oz + sz); if (nb < 10) return; const b = new Corps(S, sx, sy, sz, ox, oy, oz, nb); b.w.set((Math.random() - .5) * .5, 0, (Math.random() - .5) * .5).multiplyScalar(6 / (b.r + 3)); b.v.y = -1; return b; }
-export function majCorps(dt) { for (const b of [...corps]) b.maj(dt); if (guet && !file.length && (guet.t -= dt) < 0) { const o = guet.o; guet = null; effondrer(o); } }
+export function majCorps(dt) { for (const b of [...corps]) sous(b.mage, () => b.maj(dt)); if (guet && !file.length && (guet.t -= dt) < 0) { const o = guet.o; guet = null; effondrer(o); } }
 
 // ---------- cartes de surface ----------
 const MT = new Uint16Array(N2 * 2), OH = new Float32Array(N2), demi = THREE.DataUtils.toHalfFloat; let tMap = 0, rang = -1;
@@ -250,7 +251,13 @@ let biome; const RG = ['givre', 'canyon', 'volcan', 'cristal', 'foret', 'lagune'
 export function region(x, z) { const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
 export function refaire() { // la carte redevient neuve
   for (const [c, S] of copies) { const i = c % NCX, k = (c / NCX | 0) % NCX, j = c / (NCX * NCX) | 0; let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i * C); o += C; } } const l = [...copies.keys()]; copies.clear();
-  refaireFond(); alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); cEtat.marquer(0, 0, NX, NX); apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }
+  etatRelief.gen++; versions.clear(); refaireFond(); alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); cEtat.marquer(0, 0, NX, NX); apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }
 let apres = null;
+// comparer et recopier un cube de 32 cellules : à deux, le relief de l'hôte fait foi
+const coin = c => [c % NCX * C, (c / NCX | 0) % NCX * C, (c / (NCX * NCX) | 0) * C], versions = new Map;
+export const occupe = () => file.length > 0 || !!guet, cubes = () => copies.keys(), version = c => versions.get(c) || 0, cubeValable = c => Number.isInteger(c) && c >= 0 && c < NCX * NCX * NCY;
+export function lireCube(c) { const [i, k, j] = coin(c), S = new Uint8Array(C * C * C); let o = 0; for (let y = j; y < j + C; y++) for (let z = k; z < k + C; z++) { const q = y * N2 + z * NX + i; S.set(D.subarray(q, q + C), o); o += C; } return S; }
+export function signature(c) { const [i, k, j] = coin(c), s = new Float64Array(64); for (let y = 0; y < C; y++) for (let z = 0; z < C; z++) { const q = (y + j) * N2 + (z + k) * NX + i, b = (y >> 3) * 16 + (z >> 3) * 4; for (let x = 0; x < C; x++) s[b + (x >> 3)] += D[q + x]; } return Uint8Array.from(s, v => Math.round(v / 512)); }
+export function poserCube(c, S) { const [i, k, j] = coin(c); garder(i, j, k, i + C - 1, j + C - 1, k + C - 1); let o = 0; for (let y = j; y < j + C; y++) for (let z = k; z < k + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i); o += C; } colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); }
 export function echantillon() { const S = new Uint8Array(512); for (const i of [219, 220, 227, 228, 283, 284, 291, 292]) S[i] = 255; const c = new Corps(S, 8, 8, 8, 200, 90, 200, 8); c.libre = false; return () => c.finir(); }
 export const triTuiles = () => tuiles;

@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { U, climat, serre } from './commun.js';
 import { hauteur } from './terrain.js';
 import { POUVOIRS } from './pouvoirs.js';
-import { EL, FORMES, act, boum, tir, lancer } from './sorts.js';
+import { EL, FORMES, act, boum, tir, jeter } from './sorts.js';
 import { fx, gerbe, jet, lueur, eclair, ETOILE, FUMEE, ORBE, ETINCELLE } from './effets.js';
 import { J, ev, F, ennemis, blesser, base, centre, main, onde, corpsMage } from './jeu.js';
 import * as Ea from './eau.js';
@@ -116,7 +116,7 @@ export const possede = p => p.fus ? !!(J.toutes || J.fus?.[p.fus]) : p.sec ? !!(
 
 // ---------- fusionner en plein combat ----------
 let der = null, tF = 0; const FENETRE = 2.4;
-export function apresSort(p) { if (p.fus || p.sec || p.leg || !EL[p.el]) { return; } const t = U.uTemps.value; if (der && der.el !== p.el && t - der.t < FENETRE && t > tF) { const i = FUSIONS.get(paire(der.el, p.el)); if (i !== undefined) { tF = t + (J.toutes ? 3 : 8); der = null; const q = POUVOIRS[i], neuf = !J.fus?.[q.fus]; plus(corpsMage.ge ? Math.min(.5, corpsMage.ge.g.T * .7) : .3, () => { lancer({ ...q, D: q.D * .8 }); ev.fusion?.(q, neuf); if (neuf) { (J.fus ||= {})[q.fus] = 1; if (FUSIONS.size === Object.keys(J.fus).length) secret('alchimiste'); } if (q.fus === paire('ombre', 'lumiere') && U.uNuit.value > .5 && J.p.y > 62) secret('neantine'); }); return; } } der = { el: p.el, t }; }
+export function apresSort(p) { if (p.fus || p.sec || p.leg || !EL[p.el]) { return; } const t = U.uTemps.value; if (der && der.el !== p.el && t - der.t < FENETRE && t > tF) { const i = FUSIONS.get(paire(der.el, p.el)); if (i !== undefined) { tF = t + (J.toutes ? 3 : 8); der = null; const q = POUVOIRS[i], neuf = !J.fus?.[q.fus]; plus(corpsMage.ge ? Math.min(.5, corpsMage.ge.g.T * .7) : .3, () => { jeter(q, .8); ev.fusion?.(q, neuf); if (neuf) { (J.fus ||= {})[q.fus] = 1; if (FUSIONS.size === Object.keys(J.fus).length) secret('alchimiste'); } if (q.fus === paire('ombre', 'lumiere') && U.uNuit.value > .5 && J.p.y > 62) secret('neantine'); }); return; } } der = { el: p.el, t }; }
 
 // ---------- gagner les secrets ----------
 export function secret(k) { J.secrets ||= {}; if (J.secrets[k]) return; J.secrets[k] = 1; const s = SECRETS.find(q => q.clef === k), p = J.p, E = EL[s.el]; fx('tube', { p: p.clone(), s: [2, 90, 2], mode: 0, a: E.a, b: E.b, vie: 2.4 }); fx('disque', { p: [p.x, p.y + .4, p.z], dir: UP, s: 9, mode: 10, a: E.a, b: E.b, vie: 3 }); ev.secret?.(s); if (k !== 'dernier' && SECRETS.every(q => q.clef === 'dernier' || J.secrets[q.clef])) plus(5, () => secret('dernier')); }

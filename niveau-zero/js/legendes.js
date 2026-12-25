@@ -1,4 +1,5 @@
 // Les pouvoirs d'après le niveau 200 : transformations, domaines, yeux, clones, rayons chargés, lames par centaines. Cent sorts, trente-trois formes nouvelles.
+import { casier } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { serre, mel, climat } from './commun.js';
 import { hauteur, sol, dens, rayon, creuser, boule, BRUT } from './terrain.js';
@@ -42,16 +43,16 @@ const AUBE = { a: [3, 1.5, .55], b: [3, 2.5, 1.6] }, NUIT = { a: [.10, .55, .75]
 ne('braise2', 'feu', 'Couchant', [2.9, 1.0, .55], [3.1, 2.1, 1.3], '#ffab7a');
 
 // ---------- se transformer : la chevelure change de couleur, une aura monte, le corps ne touche presque plus terre ----------
-export const forme = { on: null, mele: 0 }; let chevF = [1, 1, 1];
+export const forme = { on: null, mele: 0 }; forme.chev = [1, 1, 1]; casier(forme, () => ({ on: null, mele: 0, chev: [1, 1, 1] }));
 const eteindreForme = () => { const f = forme.on; if (!f) return; forme.on = null; for (const o of f.aura) { o.vie = Math.min(o.vie, o.t + .6); } };
-function majForme(dt) { const f = forme.on; if (f) { f.t += dt; if (f.t > f.dur || J.ko > 0) eteindreForme(); else { const E = f.E, k = J.ech, p = J.p; chevF = f.chev;
+function majForme(dt) { const f = forme.on; if (f) { f.t += dt; if (f.t > f.dur || J.ko > 0) eteindreForme(); else { const E = f.E, k = J.ech, p = J.p; forme.chev = f.chev;
       for (const [i, o] of f.aura.entries()) { o.p.set(p.x, p.y - .12 * k, p.z); const h = Math.hypot(J.v.x, J.v.z), pe = serre(h * .035, 0, .9); W.set(-J.v.x / (h || 1) * pe, 1, -J.v.z / (h || 1) * pe).normalize(); o.q.setFromUnitVectors(UP, W); o.s.set(k * (i ? 2.5 : 1.75) * f.larg, k * (i ? 4.4 : 3.3) * f.haut, k * (i ? 2.5 : 1.75) * f.larg); }
       if (alea() < dt * 16) jet(f.grain, p.x + va(-.8, .8) * k, p.y + va(0, .6) * k, p.z + va(-.8, .8) * k, 0, va(1.5, 4), 0, va(.6, 1.1), (f.grain === FLAMME ? .55 : .16) * k, alea() < .5 ? E.a : E.b, .4, 0);
       if (f.arcs && (f.tA -= dt) < 0) { f.tA = va(.10, .38) / f.arcs; const a = alea() * TAU, h = va(.2, 1.9) * k, b = a + va(1, 2.4), r = .75 * k; eclair([p.x + Math.sin(a) * r, p.y + h, p.z + Math.cos(a) * r], [p.x + Math.sin(b) * r, p.y + h + va(-.7, .7) * k, p.z + Math.cos(b) * r], f.ca || E.b, .025 * k, .14, .3, 0); }
       if ((f.tL -= dt) < 0) { f.tL = .1; lueur(p.x, p.y + 1.2 * k, p.z, 7 * k, E.a, .55, .2); }
       if (f.pouls && (f.tP -= dt) < 0) { f.tP = f.pouls[0]; POULS[f.pouls[1]]?.(f); } } }
   const but = forme.on ? 1 : 0; if (forme.mele !== but) { forme.mele = but > forme.mele ? Math.min(1, forme.mele + dt * 3) : Math.max(0, forme.mele - dt * 1.6); peindreCheveux(forme.mele); } }
-const peindreCheveux = k => { const b = TEINTES[J.cheveux] || TEINTES.chatain; CHEVEUX.set(mel(b[0], chevF[0], k), mel(b[1], chevF[1], k), mel(b[2], chevF[2], k)); };
+const peindreCheveux = k => { const b = corpsMage.base || TEINTES[J.cheveux] || TEINTES.chatain; (corpsMage.chev || CHEVEUX).set(mel(b[0], forme.chev[0], k), mel(b[1], forme.chev[1], k), mel(b[2], forme.chev[2], k)); };
 toujours.push(majForme); raz.push(() => { forme.on = null; if (forme.mele) { forme.mele = 0; peindreCheveux(0); } J.renait = 0; J.loin = 1; });
 const POULS = { // ce que la transformation fait toute seule
   foudre(f) { const e = autour(centre(), 26, 6)[0]; if (!e) return; const p = centre(); eclair(p, e.c, f.E.a, .16, .25, .2); frappe(e, f.D, f.E); lueur(e.c.x, e.c.y, e.c.z, 9, f.E.a, 1, .2); sonne('el-foudre', .4, e.c.x, e.c.z); },
@@ -82,7 +83,7 @@ const LOIS = {
 
 const attendre = T => { J.attT = Math.max(J.attT, T); };
 Object.assign(FORMES, {
-  forme(P, c) { const E = c.E, p = J.p, T = P.charge ?? .95, dur = P.dur || 22; attendre(T); chevF = P.chev; sonne('appel', 2); let k0 = 0;
+  forme(P, c) { const E = c.E, p = J.p, T = P.charge ?? .95, dur = P.dur || 22; attendre(T); forme.chev = P.chev; sonne('appel', 2); let k0 = 0;
     pendant(T, (dt, u) => { J.choc = Math.max(J.choc, .15 + u * .4); aspire(centre(W).clone(), 5 * J.ech, 2, E, .5); if (alea() < dt * 30) cailloux(p, 5 * J.ech); if (alea() < dt * 26 * u) { const a = alea() * TAU, r = va(3, 7); eclair(centre(), lieu(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r), P.ca || E.b, .06, .16, .3); } lueur(p.x, p.y + 1, p.z, 8 + 10 * u, E.a, .6 + u, .08); forme.mele = .5 + .5 * Math.sin((k0 += dt * (8 + 30 * u))); peindreCheveux(forme.mele); }, () => {
       eteindreForme(); J.eclat = Math.max(J.eclat || 0, .45); J.choc = 1; J.v.y = Math.max(J.v.y, 5); sonne('boum', 12); sonne('tranche', 1); for (let i = 0; i < 3; i++) plus(i * .10, () => onde(p.x, p.y, p.z, 10 + i * 9, E, .7)); fx('sphere', { p: centre(), s: .1, mode: 1, a: E.a, b: E.b, vie: .7, f: (o, dt, u) => o.s.setScalar(16 * Math.sqrt(u)) }); fx('tube', { p: p.clone(), s: [1.7 * J.ech, 46, 1.7 * J.ech], mode: 0, a: E.a, b: E.b, vie: .9 }); gerbe(ETINCELLE, 40, p.x, p.y + 1, p.z, .5, 20, .9, .16, E.b); if (!J.vol && p.y - terre(p.x, p.z) < 2) { eclatRoche(p.x, p.y, p.z, 26, 13, .4, undefined, 3); if (P.cratere) creuser(p.x, p.y + 2.3, p.z, 3.1, EL[P.el]?.nat ?? BRUT); casser(p.x, p.y, p.z, 7, 14, 0, 1); } for (const e of autour(centre(), 16)) frappe(e, c.D, E, { k: 22 });
       const b = J.buff; b.degats = P.degats || 2; b.tD = dur; b.vit = P.vit || 1.5; b.tV = dur; if (P.cd) { b.cd = 1; b.tC = dur; } if (P.inv) { b.inv = 1; b.tI = P.inv; } if (P.ech) { J.echB = P.ech; b.tE = dur; }

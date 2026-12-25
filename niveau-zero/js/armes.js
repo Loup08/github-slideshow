@@ -1,4 +1,5 @@
 // Le combat rapproché. Chaque arme a sa garde, son port, son enchaînement, son attaque en l'air, son attaque lancée, ses coups finaux et sa traînée.
+import { X, tiroir } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { U, matiere, serre, texImage } from './commun.js';
 import { dens, hauteur, creuser } from './terrain.js';
@@ -84,7 +85,7 @@ export function ranger() { if (!J.arme) return; J.arme = null; corpsMage.arme = 
 export const basculer = () => J.arme ? (ranger(), false) : equiper(J.armeG && acquis(parId(J.armeG)) ? J.armeG : ARMES.filter(acquis).pop().id);
 
 // ---------- rubans : la trace des lames, des mains et du vol ----------
-const NR = 6, NS = 72; let mR, bP, bU, bC, bS; const rubans = [];
+const NR = 14, NS = 72; let mR, bP, bU, bC, bS; const rubans = [];
 export class Ruban { constructor(vie = .25) { this.l = []; this.vie = vie; this.a = [1, 1, 1]; this.b = [1, 1, 1]; this.st = 0; this.k = 1; rubans.push(this); }
   point(a, b, c) { this.l.push({ a: a.clone(), b: b.clone(), t: 0, c: c && c.clone() }); if (this.l.length > 22) this.l.shift(); } }
 function chargerRubans(scene) { const g = new THREE.BufferGeometry, n = NR * NS * 2, at = (k, m) => { const b = new THREE.BufferAttribute(new Float32Array(n * m), m); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }; bP = at('position', 3); bU = at('aU', 3); bC = at('aC', 4); bS = at('aS', 4); const ix = []; for (let r = 0; r < NR; r++) for (let i = 0; i < NS - 1; i++) { const o = (r * NS + i) * 2; ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } g.setIndex(ix); g.setDrawRange(0, 0);
@@ -103,15 +104,17 @@ function chargerRubans(scene) { const g = new THREE.BufferGeometry, n = NR * NS 
       gl_FragColor=vec4(c*vC.a,o*vC.a); }` })); mR.frustumCulled = false; mR.layers.set(1); mR.renderOrder = 6; scene.add(mR); }
 const pa = new V3, pb = new V3, pc = new V3, pd = new V3, cat = (o, a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t; for (const k of ['x', 'y', 'z']) o[k] = .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3); return o; };
 const rond = (p, a, b, c, t) => { p.sub(c); const l = p.length(); if (l > .05) p.multiplyScalar(mel(a.distanceTo(c), b.distanceTo(c), t) / l); p.add(c); }; // la lame tourne autour de l'épaule : la trace garde son rayon
-function majRubans(dt) { let n = 0; for (const r of rubans) { for (const p of r.l) p.t += dt; while (r.l.length && r.l[0].t > r.vie) r.l.shift(); if (r.l.length < 2 || n >= NR) continue; const L = r.l, m = L.length - 1, sub = Math.max(1, Math.min(6, Math.floor((NS - 1) / m))), tot = m * sub; let lg = 0; for (let i = 0; i < NS; i++) { const q = Math.min(i, tot) / sub, j = Math.min(m - 1, q | 0), t = q - j, A = L[Math.max(0, j - 1)], B = L[j], D = L[j + 1], F = L[Math.min(m, j + 2)], o = (n * NS + i) * 2; cat(pa, A.a, B.a, D.a, F.a, t); cat(pb, A.b, B.b, D.b, F.b, t); if (B.c) { rond(pa, B.a, D.a, B.c, t); rond(pb, B.b, D.b, B.c, t); } if (i) lg += pb.distanceTo(pc); pc.copy(pb); const u = Math.min(1, mel(B.t, D.t, t) / r.vie);
+function majRubans(dt) { if (X.m) return; let n = 0; for (const r of rubans) { for (const p of r.l) p.t += dt; while (r.l.length && r.l[0].t > r.vie) r.l.shift(); if (r.l.length < 2 || n >= NR) continue; const L = r.l, m = L.length - 1, sub = Math.max(1, Math.min(6, Math.floor((NS - 1) / m))), tot = m * sub; let lg = 0; for (let i = 0; i < NS; i++) { const q = Math.min(i, tot) / sub, j = Math.min(m - 1, q | 0), t = q - j, A = L[Math.max(0, j - 1)], B = L[j], D = L[j + 1], F = L[Math.min(m, j + 2)], o = (n * NS + i) * 2; cat(pa, A.a, B.a, D.a, F.a, t); cat(pb, A.b, B.b, D.b, F.b, t); if (B.c) { rond(pa, B.a, D.a, B.c, t); rond(pb, B.b, D.b, B.c, t); } if (i) lg += pb.distanceTo(pc); pc.copy(pb); const u = Math.min(1, mel(B.t, D.t, t) / r.vie);
       bP.setXYZ(o, pa.x, pa.y, pa.z); bP.setXYZ(o + 1, pb.x, pb.y, pb.z); bU.setXYZ(o, u, 0, lg); bU.setXYZ(o + 1, u, 1, lg); for (const z of [o, o + 1]) { bC.setXYZW(z, r.a[0], r.a[1], r.a[2], r.k * Math.min(1, i / 3)); bS.setXYZW(z, r.b[0], r.b[1], r.b[2], r.st); } } n++; }
   mR.visible = n > 0; if (n) { mR.geometry.setDrawRange(0, n * (NS - 1) * 6); for (const b of [bP, bU, bC, bS]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * NS * 2 * b.itemSize); b.needsUpdate = true; } } }
 
 // ---------- la lame dans la main ----------
-const C = { i: 0, t: 9, m: null, f: 0, hits: 0, disque: null, vu: 1 }; export const combat = C; export const prises = () => [P2, k2, PR, dirW];
-const R9 = new Float32Array(9), G9 = new Float32Array(9), gr = new V3, gA = new V3, gB = new V3, vit = new V3, ax = new V3; const T1 = { v: new V3, r: 0 }, T2 = { v: new V3, r: 0 };
+const combatNeuf = () => ({ i: 0, t: 9, m: null, f: 0, hits: 0, disque: null, vu: 1 }); let C = combatNeuf(); export { C as combat }; export const prises = () => [P2, k2, PR, dirW];
+const R9 = new Float32Array(9), G9 = new Float32Array(9), gr = new V3, gA = new V3, gB = new V3, vit = new V3, ax = new V3; let T1 = { v: new V3, r: 0 }, T2 = { v: new V3, r: 0 };
 let rD, rG, rPD, rPG;
-const SV = { D: {}, G: {} }, PR = { D: {}, G: {} }, dirW = new V3, org = new V3, cib2 = new V3; let k2 = 0; const P2 = {};
+let SV = { D: {}, G: {} }, PR = { D: {}, G: {} }, k2 = 0, P2 = {}; const dirW = new V3, org = new V3, cib2 = new V3;
+// chaque mage a sa main, sa garde et ses traînées
+tiroir(() => ({ C: combatNeuf(), T1: { v: new V3, r: 0 }, T2: { v: new V3, r: 0 }, SV: { D: {}, G: {} }, PR: { D: {}, G: {} }, k2: 0, P2: {}, rD: new Ruban, rG: new Ruban, rPD: new Ruban, rPG: new Ruban }), () => ({ C, T1, T2, SV, PR, k2, P2, rD, rG, rPD, rPG }), s => { ({ C, T1, T2, SV, PR, k2, P2, rD, rG, rPD, rPG } = s); }, s => { for (const r of [s.rD, s.rG, s.rPD, s.rPG]) rubans.splice(rubans.indexOf(r) >>> 0, 1); });
 function saisir(E, c, th, e, w, mem, dt) { // place une arme dans la main c ; le tranchant s'oriente tout seul dans le sens du mouvement
   const i = E.id['main' + c], M = E.wr, o = i * 9, s = e.ech, st = S(th), ct = K(th); dirW.set(-M[o + 1] * st + M[o + 2] * ct, -M[o + 4] * st + M[o + 5] * ct, -M[o + 7] * st + M[o + 8] * ct); if (c === 'D' && w.tenue && tenir > .01) { const q = w.tenue, a = e.cap + (e.tour0 || 0), x = S(a), z = K(a); pd.set(q[3] * z + q[5] * x, q[4], q[5] * z - q[3] * x).normalize(); dirW.lerp(pd, tenir).normalize(); } dirW.copy(empoigner(E, c, dirW, PR[c], dt, s)); suivre(E, c, SV[c], dt, s); lame(E, c, dirW, SV[c], PR[c], dt); creux(E, c, s, gr); gr.addScaledVector(dirW, -(w.prise || 0) * s);
   ax.set(M[o], M[o + 3], M[o + 6]).multiplyScalar(-1); ax.addScaledVector(dirW, -ax.dot(dirW)).normalize(); const zx = pc.crossVectors(ax, dirW); for (let r = 0; r < 3; r++) { const k = 'xyz'[r]; R9[r * 3 + 1] = dirW[k]; R9[r * 3 + 2] = ax[k]; R9[r * 3] = -zx[k]; }
@@ -158,7 +161,7 @@ export function frapper() { const w = corpsMage.arme; if (!w || J.ko > 0) return
   if (t) J.capV = Math.atan2(t.c.x - J.p.x, t.c.z - J.p.z); else J.capV = Math.abs(J.mx) + Math.abs(J.mz) > .2 ? Math.atan2(S(J.cam.l) * J.mz - K(J.cam.l) * J.mx, K(J.cam.l) * J.mz + S(J.cam.l) * J.mx) : J.cam.l; J.attT = g.T * .8; J.a2 = false; jouer(e, g); e.elan = 0;
   const D = t ? Math.max(0, Math.hypot(t.c.x - J.p.x, t.c.z - J.p.z) - t.r - m[1] * .45) : Math.max(0, o.el || 0) * .6, l = Math.min(D, (o.el || .6) + (t ? 2.5 : 0)), T = Math.max(.08, g.d); if (l > .15 && !C.chute) { J.ruee = T; J.rx = S(J.capV) * l / T; J.rz = K(J.capV) * l / T; J.ry = J.vol && t ? serre(t.c.y - J.p.y - 1, -5, 5) / T : undefined; }
   if (C.chute) { J.v.y = 5; plus(.14, () => { if (!J.sol) { J.v.y = -36; J.v.x = S(J.capV) * Math.min(14, D * 3); J.v.z = K(J.capV) * Math.min(14, D * 3); } }); }
-  if ((o.f || w.D > 1.4) && J.nc > 6) lueur(J.p.x, J.p.y + 1.5, J.p.z, 9 * J.ech, w.E.a, .5, g.d); }
+  if ((o.f || w.D > 1.4) && J.nc > 6) lueur(J.p.x, J.p.y + 1.5, J.p.z, 9 * J.ech, w.E.a, .5, g.d); return true; }
 export function esquiver() { C.m = null; C.t = 1; C.pret = 0; C.trace = 0; C.chute = false; }
 function touche(w, m, n) { const o = m[4], r = m[1] * J.ech * (1 + J.nc * .003), a = m[2] / 2, E = w.E, f = force(w, m[3]), p = J.p; let nb = 0; const d = dire3();
   for (const e of [...ennemis]) { if (e.mort) continue; const dx = e.c.x - p.x, dz = e.c.z - p.z, l = Math.hypot(dx, dz); if (l - e.r > r || Math.abs(e.c.y - p.y - 1) > e.h * .6 + 2.2 * J.ech) continue; if (l > e.r + .6 && a < 3.1 && Math.abs(angle(0, Math.atan2(dx, dz) - J.capV, 1)) > a + Math.min(.6, e.r / l)) continue; nb++;

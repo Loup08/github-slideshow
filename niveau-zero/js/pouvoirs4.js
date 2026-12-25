@@ -14,7 +14,7 @@ ne('cristalrose', 'arcane', 'Quartz rose', [2.4, .70, 1.6], [3.0, 1.9, 2.7], '#f
 ne('corail', 'feu', 'Corail', [2.8, .62, .48], [3.0, 1.6, 1.25], '#ff8672', { p: ORBE, fum: [.62, .34, .30], o: {}, dur: [.86, .34, .28] });
 ne('verre', 'glace', 'Verre', [.55, 1.75, 1.6], [2.2, 2.9, 2.8], '#bff5ec', { fum: [.78, .90, .88], o: {}, dur: [.62, .86, .82] });
 
-// un hasard qui donne toujours la même chose : le sort de Loup est le même que celui de son ami
+// un hasard qui donne toujours la même chose : le même sort sur tous les appareils
 let g = 7; const h = () => { g = (g * 1103515245 + 12345) & 0x7fffffff; return g / 0x7fffffff; };
 const BETES = [['molosse', 2, 2.4], ['colosse', 1, 1.3], ['demon', 1, 1.5], ['molosse', 5, 1.3], ['veilleur', 3, 1.4], ['colosse', 2, 1], ['ophanim', 1, 1.2], ['molosse', 1, 4.5], ['demon', 2, 1.1], ['veilleur', 6, .9], ['archange', 1, 1.3], ['colosse', 1, 2], ['demon', 3, 1.3]];
 // le bon objet pour la bonne matière

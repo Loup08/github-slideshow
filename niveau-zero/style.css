@@ -184,3 +184,17 @@ body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.b
 #cine-nom.titre{left:0;right:0;top:34%;text-align:center;animation:cinetitre 4.8s both}#cine-nom.titre b{font-size:84px}@keyframes cinetitre{0%,8%{opacity:0;transform:scale(1.06)}34%{opacity:1}86%{opacity:1}100%{opacity:0;transform:none}}
 #cine button{position:absolute;right:calc(22px + var(--d));bottom:calc(9.5% + 12px);min-height:44px;padding:0 16px;font-weight:700;font-size:14px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .4s}#cine.film.vu button,#cine.film button:focus-visible{opacity:.85}@media (pointer:fine){#cine.film button{opacity:.6}}
 @media (prefers-reduced-motion:reduce){#cine-nom.on,#cine-nom.titre{animation-name:cinedit}}
+
+/* duel */
+.second{display:block;margin-top:12px;background:rgba(243,236,220,.16);color:var(--papier);box-shadow:inset 0 0 0 1.500px rgba(243,236,220,.45)}
+#salon{background:rgba(8,12,24,.82)}#salon header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#salon .grand{margin-top:14px;width:auto}
+#d-ami{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:14px;align-items:center}#d-ami>*{display:flex;align-items:center;gap:12px}
+#d-code{font:800 30px/1 "Kaisei Tokumin",serif;letter-spacing:.14em;color:var(--or);-webkit-user-select:text;user-select:text}
+#d-saisie{width:112px;height:40px;border:0;border-radius:20px;padding:0 16px;background:rgba(243,236,220,.14);color:var(--papier);font:700 18px/1 inherit;font-size:18px;letter-spacing:.14em;text-transform:uppercase;-webkit-user-select:text;user-select:text}#d-saisie:focus{outline:2px solid var(--or)}
+#d-etat{min-height:21px;margin-top:12px;color:var(--or);font-weight:700}
+#issue{background:linear-gradient(90deg,rgba(8,12,24,.8),rgba(8,12,24,.3) 55%,transparent 80%)}
+#compte{position:absolute;left:0;right:0;top:32%;text-align:center;font:800 84px/1 "Kaisei Tokumin",serif;color:var(--papier);text-shadow:0 3px 24px #000;opacity:0}
+#score{position:absolute;left:50%;top:calc(50px + var(--h));transform:translateX(-50%);display:flex;gap:12px;align-items:center;font:800 17px/1 "Kaisei Tokumin",serif;text-shadow:0 1px 6px #000}#score i{width:14px;height:2px;background:currentColor;opacity:.6}
+body.duel #suivi,body.duel #but,body.duel #signes,body.duel #chrono,body.duel #menace,body.duel #b-carte,body.duel #bac,body.duel #b-parler{display:none!important}
+body.duel #refaire,body.duel #film,body.duel #zero,body.duel #triche{display:none}
+body.duel #chef{top:calc(14px + var(--h))!important}

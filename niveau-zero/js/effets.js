@@ -1,4 +1,5 @@
 // La magie à l'écran : particules, lueurs, sphères, colonnes, cercles, éclairs, lames, roches. Tout part en lots, dessinés d'un coup.
+import { X, MAGES, sous, natif } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, U, texImage, NB_LUEURS, ombreur, VUE, OMB_A, graine } from './commun.js';
 import { dens } from './terrain.js';
@@ -6,7 +7,7 @@ import { chargerMagie, BRU, LUMI } from './magie.js';
 import { chargerProdiges } from './prodiges.js';
 
 const PRE = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide };
-let scene, Pt; const alea = Math.random;
+let scene, Pt; const alea = natif;
 export const FLAMME = 0, FUMEE = 1, ETINCELLE = 2, ORBE = 3, PETALE = 4, ECLAT = 5, ETOILE = 6, GOUTTE = 7;
 class Particules { // anneau de N particules ; leur vol se calcule sur la carte graphique
   constructor(N) { this.N = N; this.k = 0; this.d = N; this.f = 0; const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = N;
@@ -40,7 +41,7 @@ const lum = []; export function lueur(x, y, z, r, c, k = 1, vie = .4) { const l 
 function majLueurs(dt, cam) { for (let i = lum.length - 1; i >= 0; i--) { const l = lum[i]; l.t += dt; if (l.t >= l.vie) lum.splice(i, 1); } for (const l of lum) l.n = l.k * (l.fixe ? 1 : 1 - l.t / l.vie) * l.r / (12 + Math.hypot(l.x - cam.x, l.y - cam.y, l.z - cam.z)); lum.sort((a, b) => b.n - a.n); const n = Math.min(lum.length, NB_LUEURS); U.uNbL.value = n; for (let i = 0; i < n; i++) { const l = lum[i], k = l.k * (l.fixe ? 1 : 1 - l.t / l.vie); U.uLum.value[i].set(l.x, l.y, l.z, l.r); U.uLumC.value[i].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); } }
 
 // ---------- volumes lumineux ----------
-const LOTS = {}; const TEX = { value: null };
+export const LOTS = {}; const TEX = { value: null };
 const FRAG = /* glsl */`varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,vB,vQ; uniform sampler2D uCer;
   void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float f=abs(dot(n,V)), t=vQ.y, g=vQ.z, k=vA.w; float m=floor(vQ.x+.5); vec3 a=vA.rgb,b=vB.rgb; vec4 o=vec4(0.);
     #if FORME==0
@@ -86,12 +87,13 @@ class LotFx { constructor(nom, g, forme, max) { this.max = max; this.l = []; con
         frag: `varying vec3 vP,vN,vL,vD,vC; varying vec2 vU,vT; varying vec4 vA,vB,vQ,vX; ${BRU} ${LUMI} void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); ${o.modele ? 'if(!gl_FrontFacing) n=-n;' : ''} vec4 o=vec4(0.); ${o.frag} ${op ? 'if(vQ.w>0.){ float fo=bru(vL*7.); if(fo<vQ.w*.75+.10*step(.01,vQ.w)) discard; o.rgb+=(vA.rgb+vB.rgb)*smoothstep(.07,.0,fo-vQ.w*.75-.10); } o=vec4(brume(o.rgb,vP),1.);' : 'o*=vA.w*smoothstep(.3,1.8,distance(vP,cameraPosition));'} gl_FragColor=o; }` }), max); this.op = op; }
     else { const opaque = forme === 4; this.m = new THREE.InstancedMesh(G, matiere({ ...(opaque ? { side: THREE.DoubleSide } : PRE), ombre: opaque, uniforms: { uCer: TEX }, defines: { FORME: forme }, vert: `attribute vec4 aA,aB,aQ; varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,vB,vQ; void main(){ vec4 p=instanceMatrix*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))); vU=uv; vA=aA; vB=aB; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*p; }`, frag: FRAG }), max); }
     const opaque = this.op ?? forme === 4; this.m.frustumCulled = false; this.m.matrixAutoUpdate = false; this.m.count = 0; this.m.name = 'fx-' + nom; if (opaque) ombreur(this.m, VUE | OMB_A); else { this.m.layers.set(1); this.m.renderOrder = 5; } scene.add(this.m); }
-  maj(dt) { let n = 0; const M = this.m.instanceMatrix.array; for (let i = this.l.length - 1; i >= 0; i--) { const o = this.l[i]; o.t += dt; if (o.f && o.f(o, dt, Math.min(1, o.t / o.vie)) === false || o.t >= o.vie || o.mort) this.l.splice(i, 1); }
+  vivre(dt, m) { for (const o of this.l) if (o.mage === m && o.f && o.f(o, dt, Math.min(1, (o.t + dt) / o.vie)) === false) o.mort = 1; }
+  maj(dt) { let n = 0; const M = this.m.instanceMatrix.array; for (let i = this.l.length - 1; i >= 0; i--) { const o = this.l[i]; o.t += dt; if (o.f && !o.mage && o.f(o, dt, Math.min(1, o.t / o.vie)) === false || o.t >= o.vie || o.mort) this.l.splice(i, 1); }
     for (const o of this.l) { if (n >= this.max) break; OB.position.copy(o.p); OB.quaternion.copy(o.q); OB.scale.copy(o.s); OB.updateMatrix(); M.set(OB.matrix.elements, n * 16); const u = o.t / o.vie, k = o.k * (o.fondu === 0 ? 1 : Math.min(1, (1 - u) / (o.fondu ?? .4))) * Math.min(1, o.t / (o.entree ?? .04)); this.A.setXYZW(n, o.a[0], o.a[1], o.a[2], o.opaque ? 1 : k); this.B.setXYZW(n, o.b[0], o.b[1], o.b[2], 0); if (this.mod && o.opaque) { const f = o.fondu === 0 ? 0 : Math.max(0, 1 - (1 - u) / (o.fondu ?? .25)); this.Q.setXYZW(n, o.mode, u, o.g, Math.max(o.fonte || 0, f)); this.A.setW(n, o.ech || 1); } else this.Q.setXYZW(n, o.mode, o.opaque ? (o.fonte || 0) : u, o.g, o.w); n++; }
     this.m.count = n; this.m.visible = n > 0; if (n) this.m.instanceMatrix.needsUpdate = this.A.needsUpdate = this.B.needsUpdate = this.Q.needsUpdate = true; } }
 const OB = new THREE.Object3D, Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), W = new THREE.Vector3; const vec = v => v.isVector3 ? v.clone() : new THREE.Vector3(...v);
 // fx('sphere'|'disque'|'tube'|'croissant'|'pic'|'epee'|'roche'|…, {p,s,a,b,mode,vie,k,f})
-export function fx(nom, o) { const L = LOTS[nom]; if (L.l.length >= L.max) L.l.shift(); o.p = vec(o.p); o.q = o.q ? o.q.clone() : new THREE.Quaternion; o.s = o.s?.isVector3 ? o.s.clone() : Array.isArray(o.s) ? vec(o.s) : new THREE.Vector3().setScalar(o.s ?? 1); if (o.dir) o.q.setFromUnitVectors(nom === 'disque' || nom === 'croissant' ? Z : Y, W.copy(o.dir).normalize()); o.a ||= [1, 1, 1]; o.b ||= o.a; o.mode ??= 0; o.vie ??= .5; o.k ??= 1; o.t = 0; o.g = alea(); o.w ??= 0; o.opaque = L.op; L.l.push(o); return o; }
+export function fx(nom, o) { const L = LOTS[nom]; if (L.l.length >= L.max) L.l.shift(); o.p = vec(o.p); o.q = o.q ? o.q.clone() : new THREE.Quaternion; o.s = o.s?.isVector3 ? o.s.clone() : Array.isArray(o.s) ? vec(o.s) : new THREE.Vector3().setScalar(o.s ?? 1); if (o.dir) o.q.setFromUnitVectors(nom === 'disque' || nom === 'croissant' ? Z : Y, W.copy(o.dir).normalize()); o.a ||= [1, 1, 1]; o.b ||= o.a; o.mode ??= 0; o.vie ??= .5; o.k ??= 1; o.t = 0; o.g = alea(); o.mage = X.m; o.w ??= 0; o.opaque = L.op; L.l.push(o); return o; }
 export const presente = (nom, o) => LOTS[nom].l.includes(o);
 export const versDir = (o, d) => o.q.setFromUnitVectors(Y, W.copy(d).normalize());
 
@@ -122,6 +124,6 @@ export async function chargerEffets(sc) { scene = sc; TEX.value = await texImage
   { const g = new THREE.BufferGeometry; ecP = new THREE.BufferAttribute(new Float32Array(NE * 18), 3); ecC = new THREE.BufferAttribute(new Float32Array(NE * 24), 4); g.setAttribute('position', ecP); g.setAttribute('aC', ecC); ec = new THREE.Mesh(g, matiere({ ...PRE, vert: `attribute vec4 aC; varying vec4 vC; void main(){ vC=aC; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, frag: `varying vec4 vC; void main(){ float e=abs(vC.w); gl_FragColor=vec4(vC.rgb*exp(-e*e*7.)*1.2+vec3(2.6)*max(max(vC.r,vC.g),vC.b)*.35*smoothstep(.22,.05,e),0.); }` })); ec.frustumCulled = false; ec.layers.set(1); ec.renderOrder = 6; ec.name = 'eclairs'; scene.add(ec); }
   { const g = caillou(2, 8); rocC = new THREE.InstancedBufferAttribute(new Float32Array(NR * 3), 3); g.setAttribute('aCo', rocC); rocM = ombreur(new THREE.InstancedMesh(g, matiere({ ombre: true, vert: `attribute vec3 aCo; varying vec3 vP,vN,vC,vL; void main(){ vec3 q0=position*(1.+(textureLod(uBruit,position.xy*.9+position.z*.6,0.).r-.5)*.7); vec4 p=instanceMatrix*vec4(q0,1.); vL=position*length(instanceMatrix[0].xyz); vP=p.xyz; vN=mat3(instanceMatrix)*normal; vC=aCo; gl_Position=projectionMatrix*viewMatrix*p; }`, frag: `varying vec3 vP,vN,vC,vL; void main(){ vec3 n=normalize(vN); vec4 r1=texture(uBruit,vL.xy*.45+vL.z*.3), r2=texture(uBruit,vL.zy*.9+vL.x*.4); n=normalize(n+vec3(r1.b-.5,r2.b-.5,r1.a-.5)*1.5); vec3 c=vC*(.35+.75*r1.r+.55*r2.g)*(jourSoleil()*max(dot(n,uSoleil),0.)*soleilVu(vP,n)+ambiance(n)*1.1+lueurs(vP,n)); gl_FragColor=vec4(brume(c,vP),1.); }` }), NR), VUE | OMB_A); rocM.frustumCulled = false; rocM.matrixAutoUpdate = false; rocM.name = 'eclats'; rocM.instanceMatrix.array.fill(0); scene.add(rocM); }
 }
-export function majEffets(dt, cam) { for (const n in LOTS) LOTS[n].maj(dt); majEclairs(dt, cam); majRoc(dt); majLueurs(dt, cam); Pt.maj(); }
+export function majEffets(dt, cam) { for (let m = 1; m < MAGES.length; m++) sous(m, () => { for (const n in LOTS) LOTS[n].vivre(dt, m); }); for (const n in LOTS) LOTS[n].maj(dt); majEclairs(dt, cam); majRoc(dt); majLueurs(dt, cam); Pt.maj(); }
 export function vider() { for (const n in LOTS) LOTS[n].l.length = 0; arcs.length = 0; lum.length = 0; }
 let ki = 0; export function impact(x, y, z, r, c) { U.uImpact.value[ki].set(x, y, z, r); U.uImpT.value[ki] = U.uTemps.value; U.uImpC.value[ki].set(...c); ki = (ki + 1) % 6; } // la paroi reste incandescente un moment
