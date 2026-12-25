@@ -4,7 +4,7 @@ import { matiere, ombreur, OMBREURS, VUE, REFL, OMB_A, OMB_B, U, couches, serre,
 import { LIEUX, TRAME, TECH as MATIERES } from './monde2.js';
 import { couvrir } from './terrain.js';
 
-export const CX = 6, CY = 4, NX = 92, NZ = 92, NY = 48, OX = -276, OZ = -276, OY = LIEUX.ville.y; const N2 = NX * NZ, KC = 13, KY = 12, NC = Math.ceil(NX / KC), NCY = NY / KY;
+export const CX = 6, CY = 4, NX = 92, NZ = 92, NY = 48, OX = -276, OZ = -276, OY = LIEUX.ville.y; const N2 = NX * NZ; export const KC = 13, KY = 12, NC = Math.ceil(NX / KC), NCY = NY / KY;
 export const OC = new Uint8Array(N2 * NY), OR = new Uint8Array(N2 * NY), BA = new Uint16Array(N2); // OC : 0 vide, 1 entier, 2 abîmé ; OR : comme au premier jour ; BA : l'immeuble de chaque colonne
 export const IM = [null]; // les immeubles
 export const STYLES = ['ceramique', 'verre', 'beton', 'machine', 'chantier', 'logements'];
@@ -33,7 +33,7 @@ export const PARCS = [];
 
 // ---------- les murs ----------
 const PEINT = [[.80, .78, .73], [.83, .36, .10], [.10, .27, .30], [.72, .68, .58], [.17, .19, .22], [.78, .60, .24], [.44, .50, .52], [.62, .20, .12]]; // crème, orange de chantier, pétrole, sable, graphite, ocre, gris bleu, brique
-const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, ombre: `void main(){ gl_FragColor=vec4(1.); }`, uniforms: { ...TECH, ...(chute ? { uCh: { value: 1 } } : { uCh: { value: 0 } }) },
+export const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, ombre: `void main(){ gl_FragColor=vec4(1.); }`, uniforms: { ...TECH, ...(chute ? { uCh: { value: 1 } } : { uCh: { value: 0 } }) },
   vert: /* glsl */`attribute vec4 aF; varying vec3 vP,vQ,vVr; flat varying vec3 vN,vR; flat varying vec4 vF;
     void main(){ vec3 q=position*.01; vec4 p=modelMatrix*vec4(q,1.); int f=int(aF.x+.5); vR=f==0?vec3(1.,0.,0.):f==1?vec3(-1.,0.,0.):f==2?vec3(0.,0.,1.):f==3?vec3(0.,0.,-1.):f==4?vec3(0.,1.,0.):vec3(0.,-1.,0.); mat3 m=mat3(modelMatrix); vN=m*vR; vQ=q; vP=p.xyz; vVr=transpose(m)*(cameraPosition-p.xyz); vF=aF; gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`uniform highp sampler2DArray uTC,uTN; uniform float uCh; uniform vec3 uPeint[8]; varying vec3 vP,vQ,vVr; flat varying vec3 vN,vR; flat varying vec4 vF;
@@ -51,10 +51,16 @@ const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, ombre: `vo
       float tz=(1.7+b*1.6)/d.z; if(tz<m){ vec2 f=p+d.xy*tz; float x0=1.2+a*2.4, w=1.1+b, me=step(abs(f.x-x0),w)*step(f.y,.28+.78)*step(.28,f.y), ec=step(abs(f.x-x0-.2),.42)*step(abs(f.y-1.42),.27), di=step(abs(f.x-x0+w*.5),.30)*step(f.y,1.35)*step(.28,f.y); if(me+di>.5){ c=vec3(.12,.11,.10)+.06*b; } if(ec>.5) c=vec3(.10,.35,.42)*(allume*2.+.15); }
       float prof=1.-h.z/9.; return c*(allume>.5?lampe(b)*(1.15+.55*nu)*(.55+.45*h.y/4.)*prof:(ambiance(vec3(0.,.4,0.))*.17+jourSoleil()*.012)*prof*prof); }
     void main(){
-      if(vF.y>8.5&&vF.y<9.5){ vec3 q=vQ; float l=q.y+q.x+q.z, g=vF.w, d0=distance(vP,cameraPosition), va=fract(sin(floor(uTemps*7.+g)*91.7)*437.5), mal=step(236.,g)*step(va,.30), on=pow(.5+.5*sin(l*.09-uTemps*(1.6+mod(g,3.))+g),18.); vec3 c=uNeons[int(vF.z+.5)]*(1.15+2.2*on)*(1.-.85*mal)*(.35+.95*uNuit); c+=vec3(.55)*(1.-smoothstep(4.,40.,d0)); gl_FragColor=vec4(brume(c,vP),1.); return; }
+      if(vF.y>8.5&&vF.y<9.5){ vec3 q=vQ; float l=q.y+q.x+q.z, g=vF.w, d0=distance(vP,cameraPosition), va=fract(sin(floor(uTempsM*7.+g)*91.7)*437.5), mal=step(236.,g)*step(va,.30), on=pow(.5+.5*sin(l*.09-uTempsM*(1.6+mod(g,3.))+g),18.); vec3 c=uNeons[int(vF.z+.5)]*(1.15+2.2*on)*(1.-.85*mal)*(.35+.95*uNuit); c+=vec3(.55)*(1.-smoothstep(4.,40.,d0)); gl_FragColor=vec4(brume(c,vP),1.); return; }
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=vN, vr=normalize(vVr); bool ar=!gl_FrontFacing; int fa=int(vF.x+.5), ge=int(vF.y+.5); float st=floor(vF.z+.5), g0=vF.w; vec3 ce=floor((vQ-vR*.02)/vec3(6.,4.,6.)); if(ar) N=-N;
       vec3 id=ce+g0*vec3(.37,.11,.71); float hc=h1(id), nu=uNuit, pres=(1.-smoothstep(45.*uFin,150.*uFin,dist))*(1.-uSimple); vec3 pe=uPeint[int(mod(g0,8.))], pe2=uPeint[int(mod(g0*3.+2.,8.))];
       vec3 alb=vec3(.5), em=vec3(0.), nm=vec3(0.,0.,1.); float rug=.75, met=0., oc=1., so=-1.; vec3 refl=vec3(0.); 
+      if(ge>9){ // l'intérieur, pour de vrai : sol, plafond, cloisons percées d'une porte
+        vec3 id2=vec3(ce.x+ce.z*7.,ce.y,g0); if(ge==11) id2=vec3(ce.x+ce.z*7.,ce.y,g0); float al=step(h1(id2+3.1),mix(.16,.66,nu)), b=h1(id2*1.7+9.2); vec3 la=lampe(b), n=N; vec2 q=fa<2?vec2(mod(vQ.z,6.),mod(vQ.y,4.)):fa<4?vec2(mod(vQ.x,6.),mod(vQ.y,4.)):mod(vQ.xz,vec2(6.)); vec3 c;
+        if(ge==12){ if(abs(q.x-3.)<1.35&&q.y<3.1) discard; float ca=step(abs(abs(q.x-3.)-1.42),.07)*step(q.y,3.17)+step(abs(q.y-3.14),.07)*step(abs(q.x-3.),1.49); c=mix(mix(vec3(.62,.58,.52),pe,.45),vec3(.05),min(ca,1.)); c*=.82+.3*texture(uBruit,q*.12+g0).r; c=mix(c,vec3(.06),step(q.y,.42)*(1.-min(ca,1.))*.7); }
+        else if(ge==11){ vec2 k=abs(fract(q/vec2(3.,2.7))-.5); float pa=step(max(k.x-.16,k.y-.10),0.); em=la*pa*al*5.; vec2 jo=abs(fract(q/1.5)-.5); c=vec3(.50,.50,.49)*(1.-.4*step(.485,max(jo.x,jo.y))); }
+        else { float bo=step(.5,b); vec3 t=texture(uTC,vec3(vQ.xz*.23,1.)).rgb; vec2 l=vec2(fract(vQ.x*4.5),0.); c=mix(vec3(.24,.14,.075)*(.7+.5*h1(vec3(floor(vQ.x*4.5),floor(vQ.z*.4+h1(vec3(floor(vQ.x*4.5),1.,1.))),2.))),t*t*1.1,bo); c*=.75+.4*texture(uBruit,vQ.xz*.06).r; rug=.35; }
+        vec3 V2=reflect(-V,n); vec3 co=c*(la*al*(.75+.5*nu)*(ge==11?.35:1.)+ambiance(n)*.38+vec3(.03,.04,.06)+lueurs(vP,n))+em; if(ge==10) co+=la*al*pow(max(V2.y,0.),24.)*.5; float so2=max(dot(n,uSoleil),0.)>0.?soleilVu(vP,n):0.; co+=c*jourSoleil()*max(dot(n,uSoleil),0.)*so2; gl_FragColor=vec4(brume(co,vP),1.); return; }
       if(fa<4){ // une façade
         bool X=fa<2; vec2 m=vec2(X?vQ.z:vQ.x,vQ.y), ci=vec2(X?ce.z:ce.x,ce.y), q=m-ci*vec2(6.,4.); vec3 rr=-vr, d=vec3(X?rr.z:rr.x,rr.y,max(dot(rr,-vR),.02)); float rdc=step(ce.y,.5); vec3 sr=uSoleil; 
         vec4 O; float pf,mn; bool plein=false; float W=6.;
@@ -67,6 +73,8 @@ const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, ombre: `vo
         if(rdc>.5&&st!=4.){ W=6.; O=vec4(.28,5.72,.14,3.02); pf=.62; mn=1.81; plein=hc<.22; }
         bool coupe=ge==2||ge==7; if(coupe){ O=vec4(-1.,7.,.34,3.80); pf=0.; mn=99.; plein=false; W=6.; float ro=texture(uBruit,m*.11).r; O.z+=ro*.22; O.w-=ro*.30; }
         float qx=W<4.?mod(q.x,3.):q.x; vec2 p=vec2(qx,q.y); if(ge==6&&!coupe){ float tr=texture(uBruit,m*.075+g0*.1).r+texture(uBruit,m*.31).g*.22; if(tr>.66) { coupe=true; pf=.15; O=vec4(-1.,7.,-1.,5.); mn=99.; } }
+        if(rdc>.5&&st!=4.&&!plein&&!coupe&&abs(q.x-3.)<1.35&&q.y<3.02) discard; // la porte est ouverte
+        if(coupe&&ge!=6&&dist<17.&&uCh<.5) discard; // de près, on voit la vraie pièce
         bool ouv=!plein&&p.x>O.x&&p.x<O.z*0.+O.y&&p.y>O.z&&p.y<O.w;
         // le mur lui-même
         vec2 tm=m*.21; float L=st<.5?0.:st<1.5?4.:st<2.5?3.:st<3.5?5.:3.; float ech=st<2.5&&st>1.5?.16:st>2.5&&st<3.5?.30:.24; vec3 tc=texture(uTC,vec3(m*ech,L)).rgb, tn=texture(uTN,vec3(m*ech,L)).xyz; tc*=tc; float gris=dot(tc,vec3(.33));
@@ -113,7 +121,9 @@ const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0
 // genres : 0 façade, 2 tranche ouverte par la casse, 3 toit, 4 plancher à nu, 5 dessous, 6 façade abîmée, 8 acrotère
 const lireOC = (x, y, z) => dedans(x, y, z) ? OC[ix(x, y, z)] : 0, lireOR = (x, y, z) => dedans(x, y, z) ? OR[ix(x, y, z)] : 0;
 let PO = new Uint16Array(4 * 40000), FA = new Uint8Array(4 * 40000), II = new Uint32Array(6 * 20000), nv = 0, ni = 0;
-function quad(f, a, b, c, d, ge, b0) { if (nv + 4 > PO.length / 4) { const p = new Uint16Array(PO.length * 2), q = new Uint8Array(FA.length * 2), r = new Uint32Array(II.length * 2); p.set(PO); q.set(FA); r.set(II); PO = p; FA = q; II = r; } const v = nv; for (const p of [a, b, c, d]) { const o = nv * 4; PO[o] = p[0] * 100; PO[o + 1] = p[1] * 100; PO[o + 2] = p[2] * 100; FA[o] = f; FA[o + 1] = ge; FA[o + 2] = b0.style; FA[o + 3] = b0.g; nv++; } II[ni++] = v; II[ni++] = v + 1; II[ni++] = v + 2; II[ni++] = v; II[ni++] = v + 2; II[ni++] = v + 3; }
+export const debutMaille = () => { nv = ni = 0; };
+export function finMaille() { if (!ni) return null; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(PO.slice(0, nv * 4), 4)); g.setAttribute('aF', new THREE.BufferAttribute(FA.slice(0, nv * 4), 4)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? Uint16Array.from(II.subarray(0, ni)) : II.slice(0, ni), 1)); return g; }
+export function quad(f, a, b, c, d, ge, b0) { if (nv + 4 > PO.length / 4) { const p = new Uint16Array(PO.length * 2), q = new Uint8Array(FA.length * 2), r = new Uint32Array(II.length * 2); p.set(PO); q.set(FA); r.set(II); PO = p; FA = q; II = r; } const v = nv; for (const p of [a, b, c, d]) { const o = nv * 4; PO[o] = p[0] * 100; PO[o + 1] = p[1] * 100; PO[o + 2] = p[2] * 100; FA[o] = f; FA[o + 1] = ge; FA[o + 2] = b0.style; FA[o + 3] = b0.g; nv++; } II[ni++] = v; II[ni++] = v + 1; II[ni++] = v + 2; II[ni++] = v; II[ni++] = v + 2; II[ni++] = v + 3; }
 // lit(x,y,z) : 0 vide, 1 entier, 2 abîmé ; bornes en cellules
 export function mailler(lit, x0, y0, z0, x1, y1, z1, libre = false) { nv = ni = 0; const M = new Int32Array(64 * 64);
   for (let f = 0; f < 6; f++) { const [dx, dy, dz] = DIRS[f], ax = f < 2 ? 0 : f < 4 ? 2 : 1, A = [x0, y0, z0], Z = [x1, y1, z1], u = ax === 0 ? 2 : 0, v = ax === 1 ? 2 : 1, nu = Z[u] - A[u], nw = Z[v] - A[v], c = [0, 0, 0];
@@ -122,7 +132,7 @@ export function mailler(lit, x0, y0, z0, x1, y1, z1, libre = false) { nv = ni = 
         const P = (a, b) => { const o = [0, 0, 0], T = [CX, CY, CX]; o[ax] = (s + (dx + dy + dz > 0 ? 1 : 0)) * T[ax]; o[u] = (A[u] + i + a) * T[u]; o[v] = (A[v] + j + b) * T[v]; return o; }, inv = f === 1 || f === 2 || f === 4 ? false : true, q = [P(0, 0), P(w, 0), P(w, h), P(0, h)]; const B = IM[(k - 1) >> 4]; if (f === 4) q.reverse(); if (inv && f !== 5) q.reverse(); quad(f, ...q, (k - 1) & 15, B); i += w - 1; } } }
   if (!libre) for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) if (lit(x, y, z) === 1 && !lit(x, y + 1, z) && !lireOR(x, y + 1, z)) { const B = IM[BA[z * NX + x]]; if (B.style === 4) continue; const Y = (y + 1) * CY, H = Y + .9, e = .3; for (let f = 0; f < 4; f++) { const [dx, , dz] = DIRS[f]; if (lireOR(x + dx, y, z + dz)) continue; const a = f < 2 ? [(x + (dx > 0 ? 1 : 0)) * CX, z * CX, (z + 1) * CX] : [(z + (dz > 0 ? 1 : 0)) * CX, x * CX, (x + 1) * CX], s = f < 2 ? dx : dz, p = (d, t, h) => f < 2 ? [a[0] - s * d, h, t] : [t, h, a[0] - s * d]; const R = (q, i) => i ? q.reverse() : q, iv = f === 0 || f === 3; quad(f, ...R([p(0, a[1], Y), p(0, a[2], Y), p(0, a[2], H), p(0, a[1], H)], iv), 8, B); quad(f ^ 1, ...R([p(e, a[1], Y), p(e, a[2], Y), p(e, a[2], H), p(e, a[1], H)], !iv), 8, B); quad(4, ...R([p(0, a[1], H), p(0, a[2], H), p(e, a[2], H), p(e, a[1], H)], iv), 8, B); } }
   if (!libre) neons(lit, x0, y0, z0, x1, y1, z1);
-  if (!ni) return null; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(PO.slice(0, nv * 4), 4)); g.setAttribute('aF', new THREE.BufferAttribute(FA.slice(0, nv * 4), 4)); g.setIndex(new THREE.BufferAttribute(nv < 65536 ? Uint16Array.from(II.subarray(0, ni)) : II.slice(0, ni), 1)); return g; }
+  return finMaille(); }
 
 // Les tubes de néon : arêtes des tours et bords des toits, par longs traits ; ils s'éteignent là où l'immeuble est cassé.
 function tube(a, b, B) { const e = .13, F = { style: B.neon, g: B.g }, m = [0, 1, 2].map(i => Math.max(0, Math.min(a[i], b[i]) - e)), M = [0, 1, 2].map(i => Math.max(a[i], b[i]) + e), P = (x, y, z) => [x ? M[0] : m[0], y ? M[1] : m[1], z ? M[2] : m[2]]; quad(0, P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), 9, F); quad(1, P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0), 9, F); quad(2, P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), 9, F); quad(3, P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), 9, F); quad(4, P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), P(0, 1, 0), 9, F); quad(5, P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1), 9, F); }
@@ -132,7 +142,7 @@ function neons(lit, x0, y0, z0, x1, y1, z1) { const o = .16;
     for (let y = y0; y < y1; y++) { if (!lit(x, y, z) || !(B.trait !== 3 && !lit(x, y + 1, z) && !lireOR(x, y + 1, z) || B.trait === 3 && y % 8 === 7)) continue; const Y = (y + 1) * CY + (B.trait === 3 ? -.2 : .95); if (!lireOR(x + 1, y, z)) tube([(x + 1) * CX + o, Y, z * CX], [(x + 1) * CX + o, Y, (z + 1) * CX], B); if (!lireOR(x - 1, y, z) && x) tube([x * CX - o, Y, z * CX], [x * CX - o, Y, (z + 1) * CX], B); if (!lireOR(x, y, z + 1)) tube([x * CX, Y, (z + 1) * CX + o], [(x + 1) * CX, Y, (z + 1) * CX + o], B); if (!lireOR(x, y, z - 1) && z) tube([x * CX, Y, z * CX - o], [(x + 1) * CX, Y, z * CX - o], B); } } }
 
 // ---------- les morceaux de ville à l'écran ----------
-const blocs = []; let scene, mat;
+export const blocs = []; let scene, mat;
 class Bloc { constructor(i, j, k) { Object.assign(this, { i, j, k, m: null, sale: true }); this.x = OX + (i + .5) * KC * CX; this.z = OZ + (k + .5) * KC * CX; this.y = OY + (j + .5) * KY * CY; }
   faire() { this.sale = false; const g = mailler(lireOC, this.i * KC, this.j * KY, this.k * KC, Math.min(NX, (this.i + 1) * KC), Math.min(NY, (this.j + 1) * KY), Math.min(NZ, (this.k + 1) * KC)); if (this.m) this.m.geometry.dispose(); if (!g) { if (this.m) this.m.visible = false; return; }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3((this.i + .5) * KC * CX, (this.j + .5) * KY * CY, (this.k + .5) * KC * CX), 62); if (!this.m) { const m = this.m = ombreur(new THREE.Mesh(g, mat), VUE | REFL | OMB_A | OMB_B); m.position.set(OX, OY, OZ); m.updateMatrix(); m.matrixAutoUpdate = false; m.name = 'ville'; scene.add(m); } this.m.geometry = g; this.m.visible = true; } }

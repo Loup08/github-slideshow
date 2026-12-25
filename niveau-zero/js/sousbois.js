@@ -23,9 +23,9 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
       #endif
       vec4 p=instanceMatrix*vec4(l,1.); vH=p.y-org.y; float ec=length(instanceMatrix[1].xyz);
       #ifndef DUR
-        float raf=smoothstep(.40,.72,texture(uBruit,org.xz*.0062-uTemps*vec2(.034,.019)).r), k=aF.x*(1.-vT.x*.95)*max(vH,0.); // les mêmes rafales que l'herbe
-        vec3 ve=vec3(sin(uTemps*1.7+org.x*.32+org.z*.21),0.,cos(uTemps*1.3+org.z*.30))*(.07+.18*uOrage)+vec3(.62,0.,.36)*raf*(.38+.75*uOrage);
-        ve+=vec3(sin(uTemps*5.3+p.x*3.+aF.z*6.),sin(uTemps*6.1+p.z*3.)*.6,cos(uTemps*4.7+p.z*3.+aF.z*5.))*(.035+.09*raf+.10*uOrage);
+        float raf=smoothstep(.40,.72,texture(uBruit,org.xz*.0062-uTempsM*vec2(.034,.019)).r), k=aF.x*(1.-vT.x*.95)*max(vH,0.); // les mêmes rafales que l'herbe
+        vec3 ve=vec3(sin(uTempsM*1.7+org.x*.32+org.z*.21),0.,cos(uTempsM*1.3+org.z*.30))*(.07+.18*uOrage)+vec3(.62,0.,.36)*raf*(.38+.75*uOrage);
+        ve+=vec3(sin(uTempsM*5.3+p.x*3.+aF.z*6.),sin(uTempsM*6.1+p.z*3.)*.6,cos(uTempsM*4.7+p.z*3.+aF.z*5.))*(.035+.09*raf+.10*uOrage);
         for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=org.xz-w.xy; float r=length(q)+.1; ve.xz+=q/r*exp(-pow((r-w.z)/(2.+w.z*.12),2.))*w.w; }
         vec2 q=org.xz-uPied.xz; float r=length(q)+.05; ve.xz+=q/r*smoothstep(1.1,.25,r)*.9*step(abs(org.y-uPied.y),1.6); // on l'écarte en passant
         p.xyz+=ve*k; p.y-=dot(ve.xz,ve.xz)*k*.25;

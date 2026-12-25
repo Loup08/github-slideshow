@@ -94,7 +94,8 @@ if (COMBAT) Object.assign(CIELS, { jour: NEON, nuit: NEON, soir: [v3(.030,.040,.
 export const NEONS = [[.08, 1.75, 2.25], [2.5, .16, 1.15], [1.9, 1.75, .10], [2.6, .62, .06], [1.05, .26, 2.6], [.16, 2.2, .75]]; // cyan, rose vif, jaune acide, orange, violet, vert
 export const U = {
   ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null } } : {}),
-  uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
+  uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
+  uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
@@ -136,7 +137,7 @@ export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.u
 export const GLSL = /* glsl */`
 uniform float uFin; // jusqu'où le sol montre ses détails (1 : au plus loin)
 uniform float uSous,uNivS; // la caméra est sous l'eau ; hauteur de la surface au-dessus d'elle
-uniform float uPresF; uniform float uBrume,uMouille,uArc,uTemps,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
+uniform vec2 uGel; uniform float uPresF; uniform float uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
 uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
@@ -190,7 +191,7 @@ float voir(highp sampler2DShadow s,vec3 q,vec2 px,float r){
 // régions : a = givre, canyon, volcan ; b = cristal, forêt, lagune
 void biomes(vec2 p,out vec3 a,out vec3 b){ vec2 u=clamp(p/MONDE+.5,.004,.996); u.x*=.5; a=textureLod(uBiome,u,0.).rgb; b=textureLod(uBiome,u+vec2(.5,0.),0.).rgb; }
 float soleilLoin(vec3 p){ vec2 u=p.xz/MONDE+.5; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 1.; return smoothstep(-5.,.5,p.y-texture(uMap,u).g); }
-float nueeS(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTemps*.0042,uTemps*.0021); float n=textureLod(uBruit,q,0.).r*.72+textureLod(uBruit,q*3.1+.37,1.).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); }
+float nueeS(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTempsM*.0042,uTempsM*.0021); float n=textureLod(uBruit,q,0.).r*.72+textureLod(uBruit,q*3.1+.37,1.).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); }
 // La même chose calculée une fois par sommet, pour l'herbe.
 float soleilSom(vec3 p){ vec3 a=(uMatA*vec4(p,1.)).xyz, ea=abs(a-.5); float r;
   if(max(ea.x,max(ea.y,ea.z))<.485){ vec2 k=uPixA*1.6; r=(texture(uOmbA,a+vec3(-k.x*.4,-k.y,0.))+texture(uOmbA,a+vec3(k.x,-k.y*.3,0.))+texture(uOmbA,a+vec3(-k.x*.7,k.y*.8,0.)))/3.; }
@@ -198,7 +199,7 @@ float soleilSom(vec3 p){ vec3 a=(uMatA*vec4(p,1.)).xyz, ea=abs(a-.5); float r;
   return r*nueeS(p); }
 #ifdef EN_FRAG
 // Part de soleil reçue par p : ombre fine près de la caméra, large ensuite, puis celle des montagnes.
-float nuee(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTemps*.0042,uTemps*.0021); float n=texture(uBruit,q).r*.72+texture(uBruit,q*3.1+.37).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); } // l'ombre des nuages court sur les plaines
+float nuee(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTempsM*.0042,uTempsM*.0021); float n=texture(uBruit,q).r*.72+texture(uBruit,q*3.1+.37).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); } // l'ombre des nuages court sur les plaines
 float soleilVu_(vec3 p,vec3 n);
 float soleilVu(vec3 p,vec3 n){ return soleilVu_(p,n)*nuee(p); }
 float soleilVu_(vec3 p,vec3 n){
@@ -228,7 +229,7 @@ void biplan(vec3 p,vec3 dx,vec3 dy,vec3 n,float L,out vec3 c,out vec3 d,out floa
 #endif
 // Sous l'eau : la lumière se perd en descendant, le rouge d'abord, et le lointain se fond dans le bleu.
 vec3 diffusEau(vec3 r,float prof){ vec3 c=mix(vec3(.010,.050,.125),vec3(.030,.235,.310),exp(-prof*.040)); c*=.42+.95*smoothstep(-.75,.95,r.y); return c*(uPal[5]*1.25+uPal[4]*.16*(1.+1.6*pow(max(dot(r,uSoleil),0.),4.)))*exp(-prof*.021)*mix(1.,.55,uOrage)+vec3(.0012,.0045,.0095); }
-float caustique(vec3 p){ vec2 q=(p.xz-uSoleil.xz/max(uSoleil.y,.3)*(p.y-uNivS))*.085; float t=uTemps*.045; float a=texture(uBruit,q+vec2(t,t*.6)).g, b=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; return pow(1.-min(1.,abs(a-b)*4.6),4.); }
+float caustique(vec3 p){ vec2 q=(p.xz-uSoleil.xz/max(uSoleil.y,.3)*(p.y-uNivS))*.085; float t=uTempsM*.045; float a=texture(uBruit,q+vec2(t,t*.6)).g, b=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; return pow(1.-min(1.,abs(a-b)*4.6),4.); }
 vec4 brumeV(vec3 p){
   vec3 v=p-cameraPosition; float d=length(v); if(uSous>.5) return vec4(diffusEau(v/d,max(uNivS-cameraPosition.y,0.)),1.-exp(-d*.036)); vec3 r=v/d; float k=.016, dy=v.y;
   float e=exp(-k*max(cameraPosition.y,0.)), t=k*dy, it=abs(t)>.001?(1.-exp(-t))/t:1.; float dens=mix(.00085,.0030,max(uOrage*.8,uNuages*.35))+uBrume*.0052;
