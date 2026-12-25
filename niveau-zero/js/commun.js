@@ -110,8 +110,11 @@ export const climat = { but: 'jour', v: null, orage: 0, region: 'valbrume', viva
     V.uMouille.value += (V.uOrage.value > .1 ? (Math.min(1, V.uOrage.value * 1.6) - V.uMouille.value) * dt * .14 : -V.uMouille.value * dt * .022); V.uArc.value += ((this.tArc > 0 && nuit < .3 ? 1 : 0) - V.uArc.value) * dt * .25; } };
 // ---------- images cuites dans Blender ----------
 const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => ko(Error('image absente : ' + src)); i.src = src; });
+// décodée à côté quand le navigateur sait le faire : une grande image lue sur place arrête le jeu un instant
+const BITMAP = typeof createImageBitmap === 'function' && !(/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) && !(+(navigator.userAgent.match(/Version\/(\d+)/) || [])[1] >= 17));
+async function peinte(src) { if (BITMAP) try { const q = await fetch(src); if (q.ok) return await createImageBitmap(await q.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {} return image(src); }
 export async function texImage(src, aniso = 4) {
-  const t = new THREE.Texture(await image(src)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
+  const t = new THREE.Texture(await peinte(src)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 export function texCanvas(c, aniso = 4) { const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; return t; }
 export async function couches(src, cote, col, nb, aniso = 2) { // planche → tableau de textures raccordables
@@ -119,7 +122,9 @@ export async function couches(src, cote, col, nb, aniso = 2) { // planche → ta
   for (let k = 0; k < nb; k++) { g.drawImage(i, (k % col) * cote, (k / col | 0) * cote, cote, cote, 0, 0, cote, cote); d.set(g.getImageData(0, 0, cote, cote).data, k * cote * cote * 4); }
   const t = new THREE.DataArrayTexture(d, cote, cote, nb); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
-export const oct = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+export const oct = s => { if (typeof s !== 'string') return s; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s).buffer; const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+// décode un grand modèle morceau par morceau, en laissant passer des images entre deux
+export async function octets(d, cles = 'pnubwimcf') { for (const k of cles) if (typeof d[k] === 'string' && d[k].length > 60000) { d[k] = oct(d[k]); await new Promise(r => setTimeout(r, 12)); } return d; }
 export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.uMatC.value, U.uMatN.value] = await Promise.all([couches('img/mat-c.webp', 512, 4, 16, 4), couches('img/mat-n.webp', 512, 4, 16, 4)]); }
 
 export const GLSL = /* glsl */`

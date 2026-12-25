@@ -5,12 +5,17 @@ import { heurterRoche } from './sousbois.js';
 import { CREUX, SOLIDES } from './solides.js';
 export { CREUX, SOLIDES };
 
+// Rangés par cases de 16 m, refaits quand un bâtiment naît ou tombe : on ne regarde que ceux d'ici, dans le même ordre.
+const CASE = 16, MARGE = 3, grille = new Map, AUCUN = []; let nb = -1, dernier = null;
+function ranger() { nb = batis.length; dernier = batis[nb - 1]; grille.clear(); for (const b of batis) { const S = SOLIDES[b.t]; if (!S) continue; const R = S.R * b.s + MARGE; for (let k = Math.floor((b.z - R) / CASE); k <= (b.z + R) / CASE; k++) for (let i = Math.floor((b.x - R) / CASE); i <= (b.x + R) / CASE; i++) { const c = k * 4096 + i, l = grille.get(c); if (l) l.push(b); else grille.set(c, [b]); } } }
+const ici = (x, z, r) => { if (r > MARGE - .6) return batis; if (batis.length !== nb || batis[nb - 1] !== dernier) ranger(); return grille.get(Math.floor(z / CASE) * 4096 + Math.floor(x / CASE)) || AUCUN; };
+
 // Hauteur du dessus d'une pièce au point local (x, z).
 function dessus(q, x, z) { if (!q.t) return q.y1; const t = serre(Math.min((q.a - Math.abs(x - q.x)) / Math.max(q.a - q.tw, .01), (q.d - Math.abs(z - q.z)) / Math.max(q.d - q.td, .01)), 0, 1); return q.y + .1 + q.h * (t * .42 + t * t * .58); }
 
 // Sort un corps (pieds en p, rayon r, taille h) des bâtiments. Rend 0 : rien, 1 : posé dessus, 2 : contre un mur, plus la normale et le bâtiment dans CHOC.
 export const CHOC = { x: 0, z: 0, b: null, mur: false, plafond: false, appui: 1 };
-export function heurter(p, r, h, vy, dt, monte = true, liste = batis) { let etat = 0; CHOC.b = null; CHOC.mur = CHOC.plafond = false; CHOC.appui = 1;
+export function heurter(p, r, h, vy, dt, monte = true, liste = ici(p.x, p.z, r)) { let etat = 0; CHOC.b = null; CHOC.mur = CHOC.plafond = false; CHOC.appui = 1;
   for (const b of liste) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, dx = p.x - b.x, dz = p.z - b.z; if (dx > D || dx < -D || dz > D || dz < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry);
     for (const q of S) { const y0 = b.y + q.y0 * b.pousse * s; if (p.y + h <= y0) continue; if (p.y >= b.y + q.y1 * b.pousse * s + .12) continue;
       const ex = p.x - b.x, ez = p.z - b.z, x = (c * ex - n * ez) - q.x * s, z = (n * ex + c * ez) - q.z * s, a = q.a * s, d = q.d * s, ox = a + r - Math.abs(x), oz = d + r - Math.abs(z); if (ox <= 0 || oz <= 0) continue;
@@ -26,7 +31,7 @@ export function heurter(p, r, h, vy, dt, monte = true, liste = batis) { let etat
   if (r < 2.5) etat |= heurterRoche(p, r, h, vy, dt, CHOC); return etat; }
 
 // Le point est-il dans un bâtiment (marge r) ? Les planchers comptent si plancher est vrai.
-export function dansBati(px, py, pz, r = 0, plancher = false) { for (const b of batis) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, ex = px - b.x, ez = pz - b.z; if (ex > D || ex < -D || ez > D || ez < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), x = (c * ex - n * ez) / s, z = (n * ex + c * ez) / s, y = (py - b.y) / s, m = r / s;
+export function dansBati(px, py, pz, r = 0, plancher = false) { for (const b of ici(px, pz, r)) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, ex = px - b.x, ez = pz - b.z; if (ex > D || ex < -D || ez > D || ez < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), x = (c * ex - n * ez) / s, z = (n * ex + c * ez) / s, y = (py - b.y) / s, m = r / s;
     for (const q of S) if ((plancher || q.g !== 1) && Math.abs(x - q.x) < q.a + m && Math.abs(z - q.z) < q.d + m && y > q.y0 - m && y < dessus(q, x, z) + m) return b; } return null; }
 
 // Dans quelle pièce est ce point ? (le bâtiment, ou rien)
