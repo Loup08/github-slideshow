@@ -34,4 +34,4 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 Pas d'étape de construction : servir le dossier avec n'importe quel serveur statique. `index.html?essai` expose `window.B` pour les tests.
 
-three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Points de repère du visage : exemple de MediaPipe (Apache 2.0) repris dans @react-three/drei (MIT), remodelés. Tout le reste (modèles, textures) est fabriqué par le code.
+three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Pierre, herbe, terre, bois, toits et écorce : surfaces scannées de Poly Haven (CC0), assemblées par `atelier/matieres.py`. Points de repère du visage : exemple de MediaPipe (Apache 2.0) repris dans @react-three/drei (MIT), remodelés. Tout le reste (modèles, textures) est fabriqué par le code.
