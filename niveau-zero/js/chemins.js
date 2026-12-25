@@ -5,7 +5,7 @@ import { batis } from './decor.js';
 import { heurter, CHOC, SOLIDES } from './murs.js';
 import { niveau, gele } from './eau.js';
 
-const N = 76, M = N / 2, NN = N * N, BANDE = 7, DUR = 250; // cases de 1 m
+const N = 76, M = N / 2, NN = N * N, BANDE = 5, ELAN = 1400, DUR = 250; // cases de 1 m
 let H = new Float32Array(NN), C = new Uint8Array(NN), H2 = new Float32Array(NN), C2 = new Uint8Array(NN), S = new Uint8Array(NN), S2 = new Uint8Array(NN), ox = 0, oz = 0, ox2 = 0, oz2 = 0;
 let D = new Uint16Array(NN).fill(65535), D2 = new Uint16Array(NN), dx = 0, dz = 0, rang = 0, pret = false;
 const P = { x: 0, y: 0, z: 0 }, VOIS = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
@@ -20,15 +20,18 @@ function lire(k) { const x = ox2 + (k % N) + .5, z = oz2 + (k / N | 0) + .5, h0 
   for (let e = 0; e < (liste.length ? 6 : 1); e++) { P.x = x; P.z = z; P.y = h0 + .1 + e * .45; const t = heurter(P, .5, 1.7, 0, .3, true, liste); if (t & 2 && Math.hypot(P.x - x, P.z - z) > .06) continue; if (e && !(t & 1) || t & 1 && !CHOC.appui) continue; c = 0; if (t & 1) { h = P.y; S2[k] = 1; } break; }
   CHOC.b = b; CHOC.x = cx; CHOC.z = cz; const n = niveau(x, z); if (n - h > 1.1 && !gele(x, z)) c = Math.max(c, 45); H2[k] = h; C2[k] = c; }
 
-function propager(px, pz) { D2.fill(65535); const i0 = Math.min(N - 1, Math.max(0, Math.floor(px - ox))), j0 = Math.min(N - 1, Math.max(0, Math.floor(pz - oz))), s = j0 * N + i0; for (const q of SEAUX) q.length = 0; D2[s] = 0; SEAUX[0].push(s); let reste = 1;
-  for (let d = 0; reste > 0 && d < 60000; d++) { const q = SEAUX[d & 511]; for (let n = 0; n < q.length; n++) { const k = q[n]; reste--; if (D2[k] !== d) continue; const i = k % N, j = k / N | 0;
+let front = -1, reste = 0; // la propagation s'étale sur quelques images
+function propager(px, pz) { D2.fill(65535); const i0 = Math.min(N - 1, Math.max(0, Math.floor(px - ox))), j0 = Math.min(N - 1, Math.max(0, Math.floor(pz - oz))), s = j0 * N + i0; for (const q of SEAUX) q.length = 0; D2[s] = 0; SEAUX[0].push(s); reste = 1; front = 0; }
+function avancer() { let fait = 0, d = front;
+  for (; reste > 0 && d < 60000 && fait < ELAN; d++) { const q = SEAUX[d & 511]; fait += q.length; for (let n = 0; n < q.length; n++) { const k = q[n]; reste--; if (D2[k] !== d) continue; const i = k % N, j = k / N | 0;
     for (const [a, b, l] of VOIS) { const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= N || z >= N) continue; const v = z * N + x; if (a && b && (C[j * N + x] >= DUR || C[z * N + i] >= DUR)) continue; // on ne coupe pas les coins
       const pente = H[k] - H[v], e = d + l + C[v] + (pente > .72 && (S[k] || S[v]) ? 200 : Math.min(110, pente > .9 ? pente * 22 : pente < -4 ? 8 : 0)) | 0; // un plancher se prend par l'escalier, un talus se grimpe
       if (e < D2[v]) { D2[v] = e; SEAUX[e & 511].push(v); reste++; } } } q.length = 0; }
+  if (reste > 0 && d < 60000) { front = d; return; } front = -1;
   [D, D2] = [D2, D]; dx = ox; dz = oz; pret = true; etat.tours++; }
 
 // une bande par image ; quand la carte est relue, on propage depuis le mage
-export function majChemins(p) { if (!rang) { ox2 = Math.floor(p.x) - M; oz2 = Math.floor(p.z) - M; ranger(); } for (let j = rang; j < rang + BANDE && j < N; j++) for (let i = 0; i < N; i++) lire(j * N + i);
+export function majChemins(p) { if (front >= 0) { avancer(); return; } if (!rang) { ox2 = Math.floor(p.x) - M; oz2 = Math.floor(p.z) - M; ranger(); } for (let j = rang; j < rang + BANDE && j < N; j++) for (let i = 0; i < N; i++) lire(j * N + i);
   rang += BANDE; if (rang < N) return; rang = 0; [H, H2] = [H2, H]; [C, C2] = [C2, C]; [S, S2] = [S2, S]; ox = ox2; oz = oz2; propager(p.x, p.z); }
 
 // la direction à prendre depuis (x, z) ; faux si la ligne droite convient ou si l'on est hors de la carte

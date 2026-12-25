@@ -22,7 +22,7 @@ export const COUPS = {
   astral: { trait: 'Lames d’étoile', coup: 'Quatorze lames', passif: 'une lame part toute seule chaque seconde', att: .19, g: '.16 cl = u v|.30 cl = u v|.10 co = u v *|.40 co = u v', ic: 'M12 2l2 7-2 4-2-4zM3 7l6 4-1 4-4-3zM21 7l-6 4 1 4 4-3zM12 16v6' },
 };
 const base = e => e.base || e.id, eveil = () => J.eveil?.e, force = () => .85 + J.niv * .03;
-export const leCoup = e => COUPS[base(e || choisi())];
+export const leCoup = e => COUPS[base(e || J.eveil?.e || choisi())];
 // ---------- ce que les mains lancent ----------
 G.crochet.trait = () => { const e = eveil(); if (!e || J.eveil.film) return null; const b = base(e); return { el: e.el, f: 'ev_' + b, p: { portee: 60 }, D: force() * 1.15, rg: 0, niv: J.niv, att: COUPS[b].att }; };
 G.crochet.coup = () => { const e = eveil() || choisi(), b = base(e); return { el: e.el, f: 'eu_' + b, p: { portee: 70 }, D: force() * 4, rg: 3, niv: J.niv, g: COUPS[b].g, cv: 1 }; };

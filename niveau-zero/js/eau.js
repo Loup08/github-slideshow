@@ -67,9 +67,9 @@ function vitesses(c, dt) {
     for (let s = 0; s < 2; s++) { const A = s ? VV : VU, F = s ? FV : FU, r = q + (s ? NX : 1); if (s ? z >= NX - 1 : x >= NX - 1) { F[q] = 0; continue; }
       const pr = P[r], hr = haut[r], Lr = hr + pr; let v = A[q];
       if (p <= EPS && pr <= EPS || p <= EPS && h >= Lr || pr <= EPS && hr >= L || gel || T[r * 4 + 1] > 130) { A[q] = 0; F[q] = 0; continue; }
-      v -= g * (Lr - L); const d = v > 0 ? p : pr; v /= 1 + dt * (.12 + .035 * Math.abs(v) / (d + .03)); if (v > VMAX) v = VMAX; else if (v < -VMAX) v = -VMAX; const dd = d > 14 ? 14 : d; let f = v * dd * kx; const m = dd * .24; if (f > m) f = m; else if (f < -m) f = -m; if (d <= EPS) f = 0; A[q] = v; F[q] = f; const e = f < 0 ? -f : f; if (e > agite) agite = e;
-      if (e > 2e-4) { if (s ? z === z0 + C - 1 : x === x0 + C - 1) eveilV(c + (s ? NC : 1)); } }
-    if (p > EPS) { if (x === x0 && x > 0 && L > haut[q - 1] + P[q - 1] + .01) eveilV(c - 1); if (z === z0 && z > 0 && L > haut[q - NX] + P[q - NX] + .01) eveilV(c - NC); }
+      v -= g * (Lr - L); const d = v > 0 ? p : pr; v /= 1 + dt * ((mer[q] ? .45 : .12) + .035 * Math.abs(v) / (d + .03)); if (v > VMAX) v = VMAX; else if (v < -VMAX) v = -VMAX; const dd = d > 14 ? 14 : d; let f = v * dd * kx; const m = dd * .24; if (f > m) f = m; else if (f < -m) f = -m; if (d <= EPS) f = 0; A[q] = v; F[q] = f; const e = (f < 0 ? -f : f) / (1 + 1.5 * dd); if (e > agite) agite = e; // rapporté à la profondeur : au large, une ondulation de deux doigts ne compte pas
+      if (e > 5e-4) { if (s ? z === z0 + C - 1 : x === x0 + C - 1) eveilV(c + (s ? NC : 1)); } }
+    if (p > EPS) { if (x === x0 && x > 0 && L > haut[q - 1] + P[q - 1] + (mer[q] ? .06 : .015)) eveilV(c - 1); if (z === z0 && z > 0 && L > haut[q - NX] + P[q - NX] + (mer[q] ? .06 : .015)) eveilV(c - NC); }
   } return agite;
 }
 const ajout = []; const eveilV = c => { if (c < 0 || c >= NC * NC) return; if (eveil[c] <= 0) ajout.push(c); if (eveil[c] < 1) eveil[c] = 1; };
@@ -80,7 +80,7 @@ function niveaux_(c, dt) {
     if (h < -.4) { const L = h + p; if (mer[q]) p -= L * (1 - Math.exp(-dt * .5)); else if (L < 0) { p += Math.min(-L, dt * .5); agite = .01; } }
     if (p > 0 && !mer[q]) { p -= dt * (p < .06 ? .016 : p < .3 ? .0016 : .0004); if (p < 0) p = 0; } else if (p < 0) p = 0;
     if (p > .015) T[k + 2] = 255; const s = Math.abs(VU[q]) + Math.abs(VV[q]); if (p > EPS && s > 2.6 && T[k + 3] < 235) T[k + 3] = Math.min(235, T[k + 3] + (s - 2.6) * dt * 90); else if (T[k + 3] > 0) T[k + 3] = Math.max(0, T[k + 3] - (s > 1.5 ? 1 : 3));
-    if (Math.abs(p - P[q]) > .0025) agite = Math.max(agite, .001); P[q] = p;
+    if (Math.abs(p - P[q]) > (mer[q] ? .02 : .0025)) agite = Math.max(agite, .001); P[q] = p;
   } return agite;
 }
 function ecrire(c) { // vers la carte graphique : niveau en deux morceaux (la précision), courant. Les cases sèches au bord prennent le niveau voisin : la rive se dessine toute seule
@@ -92,10 +92,10 @@ function ecrire(c) { // vers la carte graphique : niveau en deux morceaux (la pr
     const H = Math.round(L * 2) / 2, k = q * 4; E16[k] = demi(H); E16[k + 1] = demi(L - H); E16[k + 2] = demi(u); E16[k + 3] = demi(v); } } return true; }
 const COL = new Uint8Array(C + 4);
 export function majEau(dt, cx, cz, vent) {
-  const t0 = performance.now(); reste = Math.min(reste + dt, PAS * 2.2);
+  const t0 = performance.now(); reste = Math.min(reste + dt, PAS * 1.6); // si l'image traîne, l'eau ralentit un peu au lieu d'en rajouter
   while (reste >= PAS) { reste -= PAS; actifs.length = 0; for (let c = 0; c < NC * NC; c++) if (eveil[c] > 0) actifs.push(c);
     if (actifs.length > limite) { const d = c => Math.hypot(X0 + (c % NC + .5) * C * VX - cx, X0 + ((c / NC | 0) + .5) * C * VX - cz); actifs.sort((a, b) => d(a) - d(b)); actifs.length = limite; } const t1 = performance.now();
-    ajout.length = 0; const A = new Float32Array(actifs.length); for (let i = 0; i < actifs.length; i++) A[i] = vitesses(actifs[i], PAS); for (let i = 0; i < actifs.length; i++) { const c = actifs[i], a = Math.max(A[i], niveaux_(c, PAS)); eveil[c] -= PAS; if (a > 6e-4) eveil[c] = Math.max(eveil[c], 1.6); sale[c] = saleE[c] = vivant[c] = 1; if (eveil[c] <= 0) { eveil[c] = 0; endormir(c); } } for (const c of ajout) niveaux_(c, 0); const ms = performance.now() - t1; if (actifs.length >= 40) limite = serre(ms > 4 ? limite * .85 | 0 : ms < 3 ? limite + 2 : limite, 50, 170); }
+    ajout.length = 0; const A = new Float32Array(actifs.length); for (let i = 0; i < actifs.length; i++) A[i] = vitesses(actifs[i], PAS); for (let i = 0; i < actifs.length; i++) { const c = actifs[i], a = Math.max(A[i], niveaux_(c, PAS)); eveil[c] -= PAS; if (a > 8e-4) eveil[c] = Math.max(eveil[c], 1); sale[c] = saleE[c] = vivant[c] = 1; if (eveil[c] <= 0) { eveil[c] = 0; endormir(c); } } for (const c of ajout) niveaux_(c, 0); const ms = performance.now() - t1; if (actifs.length >= 40) limite = serre(ms > 2.6 ? limite * .85 | 0 : ms < 1.8 ? limite + 2 : limite, 36, 150); }
   if ((tFeu += dt) > .1) { majFeu(tFeu, vent || { x: 0, z: 0 }); tFeu = 0; } vieillir(dt); stats.carres = actifs.length; stats.ms += (performance.now() - t0 - stats.ms) * .1;
 }
 function endormir(c) { const x0 = c % NC * C, z0 = (c / NC | 0) * C; for (let z = z0; z < z0 + C; z++) { const q = z * NX + x0; for (const a of [VU, VV, FU, FV]) a.fill(0, q, q + C); } }
@@ -113,6 +113,7 @@ function preparerRides() { const t = () => new THREE.WebGLRenderTarget(NR, NR, {
   quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), mPas); quad.frustumCulled = false;
   const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = new THREE.InstancedBufferAttribute(new Float32Array(240), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', at); g.instanceCount = 0;
   mGoutte = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, vertexShader: `attribute vec4 aG; varying vec2 v; varying float f; void main(){ v=position.xy; f=aG.w; gl_Position=vec4(aG.xy+position.xy*aG.z,0.,1.); }`, fragmentShader: `varying vec2 v; varying float f; void main(){ float r=dot(v,v); gl_FragColor=vec4(f*(1.-r*2.6)*exp(-r*3.2)*step(r,1.),0.,0.,0.); }` }); gouttes = new THREE.Mesh(g, mGoutte); gouttes.frustumCulled = false; }
+export function chaufferRides(r) { if (!rides.a) preparerRides(); ride(0, 0, 1, 0); r.setRenderTarget(rides.b); quad.material = mPas; mPas.uniforms.a.value = rides.a.texture; r.render(quad, camQ); gouttes.geometry.instanceCount = 1; r.render(gouttes, camQ); rides.l.length = 0; } // compiler avant de jouer
 export function versCarte(r, cam, dt) { // une fois par image, avant le rendu
   let n = 0; const cx = vers(cam.x) / C, cz = vers(cam.z) / C, l = []; for (let c = 0; c < NC * NC; c++) if (sale[c]) l.push([c, Math.hypot(c % NC + .5 - cx, (c / NC | 0) + .5 - cz) - sale[c] * .02]); if (l.length > 26) l.sort((a, b) => a[1] - b[1]);
   if (l.length && cT.debut(r)) { const E = [], t0 = performance.now(); for (const [c] of l) { if (n++ >= 26 || performance.now() - t0 > 2.5) { if (sale[c] < 250) sale[c]++; continue; } sale[c] = 0; cT.poser(c); if (saleE[c]) { saleE[c] = 0; if (ecrire(c)) E.push(c); } } if (E.length && cE.debut(r)) for (const c of E) cE.poser(c); }

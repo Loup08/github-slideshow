@@ -1,0 +1,6 @@
+// pics de calcul : qui les cause
+const pic=async(nom,n,f,seuil=25)=>{ await prof(true); const z=performance.now(), P=[]; for(let i=0;i<n;i++){ const t=performance.now()-z; f?.(i); B.simuler(1/30); const d=performance.now()-z-t; if(d>seuil) P.push([t,t+d,nom+'@'+i]); if(i%20===0) await new Promise(r=>setTimeout(r)); } o[nom]=await prof(false,P.sort((a,b)=>b[1]-b[0]-a[1]+a[0]).slice(0,6)); };
+if(V==='s'){ const F={}; for(const [i,p] of POUVOIRS.entries()) (F[p.f]||=[]).push(i); const L=Object.values(F).map(l=>l[l.length*.6|0]).filter(i=>!['genese','fin'].includes(POUVOIRS[i].f)); o.l=L.map((i,k)=>k*10+':'+POUVOIRS[i].f).join(' '); await pic('sorts',L.length*10,i=>{ J.vie=1; J.p.y=Math.max(J.p.y,T.hauteur(J.p.x,J.p.z)); if(i%10===0) S.lancer(POUVOIRS[L[i/10]]); }); }
+if(V==='m'){ for(let k=0;k<14;k++) G.naitre(['rodeur','molosse','veilleur','colosse','demon','archange'][k%6],J.p.x+Math.sin(k)*14,T.hauteur(J.p.x+Math.sin(k)*14,J.p.z+Math.cos(k)*14)+.5,J.p.z+Math.cos(k)*14,{ne:2,mult:30}); await pic('combat',200,i=>{ J.vie=1; if(i%6===0) S.lancer(S.traitDeBase()); }); }
+if(V==='d'){ await pic('entrer',4,i=>{ if(!i) B.salon.partir({force:3,nom:'Rival'}); }); await pic('duel',320,i=>{ J.vie=1; if(i%10===0&&Du.R.etat==='combat') S.lancer(POUVOIRS[i%180]); }); }
+return o;

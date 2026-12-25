@@ -1,0 +1,1 @@
+const F={}; for(const [i,p] of POUVOIRS.entries()) (F[p.f]||=[]).push(i); const L=Object.values(F).map(l=>l[l.length*.6|0]).filter(i=>!['genese','fin'].includes(POUVOIRS[i].f)); await mesure('sorts',L.length*8,i=>{ J.vie=1; J.p.y=Math.max(J.p.y,T.hauteur(J.p.x,J.p.z)); if(i%8===0) S.lancer(POUVOIRS[L[i/8]]); }); o.P=PROGS; return o;

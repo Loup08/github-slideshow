@@ -25,6 +25,8 @@ export const ICONES = { cornes: 'M5 3c0 6 2 8 5 9M19 3c0 6-2 8-5 9M8 14a4 4 0 0 
 export const ouvert = e => J.toutes || J.niv >= e.niv, choisi = () => { if (J.tr) return J.tr; const e = EVEILS.find(q => q.id === J.evC); return e && (X.distant || ouvert(e)) ? e : EVEILS[0]; };
 export const pret = () => !J.eveil && !((J.evR || 0) > 0) && J.ko <= 0 && (J.tr || J.toutes || J.niv >= 5);
 export function eveiller(auto) { if (!pret() || !J.joue || J.scene || J.arret) return false; ouvrir(choisi()); J.eveil.reste = DUREE; J.inv = Math.max(J.inv, auto ? 1.1 : .7); J.vie = Math.min(1, J.vie + (J.duel ? .12 : .30)); if (!X.m) ev.dire?.(null, J.eveil.e.cri); return true; }
+// déjà éveillé, il change d'avis : l'autre forme prend la place tout de suite, avec le temps qui restait
+export function changer() { const v = J.eveil, e = choisi(); if (!v || v.film || v.e === e || J.ko > 0) return false; const reste = v.reste; if (v.o) v.o.mort = 1; ouvrir(e); J.eveil.reste = reste; return true; }
 // ce qu'on voit : l'éclat, l'onde, la pose, les cheveux qui changent
 function ouvrir(e) { J.eveil = { e, t: 0, reste: 1e9 }; J.evB = X.distant ? null : e.bonus; if (filmable()) { J.eveil.film = { ailes: 0, tete: 0 }; J.v.set(0, 0, 0); attend = { i: X.m, e }; } else eclat(e); }
 function eclat(e) { const E = EL[e.el], p = J.p, k = J.ech; if (!film) jouer(corpsMage, { ...lire('.22 cr cr P k|.14 ae ae R v s.35|.7 ae ae u v s.45|.35 ba ba d d'), libre: false }); corpsMage.elan = .7; corpsMage.elt = E; ev.son?.('rang', .8, p.x, p.z); ev.son?.('cri', 2.4, p.x, p.z); ev.son?.('el-' + (E.vers || E.id), 1.4, p.x, p.z); J.choc = Math.max(J.choc, .7); if (!X.m) J.eclat = Math.max(J.eclat || 0, .35);
@@ -33,7 +35,7 @@ function eclat(e) { const E = EL[e.el], p = J.p, k = J.ech; if (!film) jouer(cor
 export function eteindre() { const v = J.eveil; if (!v) return; J.eveil = J.evB = null; if (v.o) v.o.mort = 1; if (!X.distant) J.evR = REPOS; const p = J.p; gerbe(ETOILE, 18, p.x, p.y + 1, p.z, .6, 3, .9, .25, v.e.a); if (!X.m) ev.dire?.(null, 'L’éveil se rendort.'); }
 export function raz() { if (J.eveil?.o) J.eveil.o.mort = 1; J.eveil = J.evB = null; J.evR = J.evC2 = 0; }
 // chez l'autre joueur, on suit ce que sa page a décidé
-export function refleter(i, on) { const e = J.tr || EVEILS[i] || EVEILS[0]; if (!J.tr) J.evC = e.id; if (on && !J.eveil) ouvrir(e); else if (!on && J.eveil) eteindre(); }
+export function refleter(i, on) { const e = J.tr || EVEILS[i] || EVEILS[0]; if (!J.tr) J.evC = e.id; if (on && !J.eveil) ouvrir(e); else if (on && !J.eveil.film && J.eveil.e !== e) { if (J.eveil.o) J.eveil.o.mort = 1; ouvrir(e); } else if (!on && J.eveil) eteindre(); }
 export const rang = () => Math.max(0, EVEILS.indexOf(choisi()));
 
 // ---------- à chaque pas, dans la peau de chaque mage ----------
