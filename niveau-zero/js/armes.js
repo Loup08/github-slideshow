@@ -75,7 +75,7 @@ export const ARMES = [
 ];
 for (const w of ARMES) { w.E = EL[w.el]; for (const m of [...w.suite, ...w.fins, w.air, w.course]) { m.g = lireCoup(m[0]); m.g.arme = true; if (!(m.g.d > 0)) throw Error('coup sans impact : ' + m[0]); } }
 export const parId = id => ARMES.find(w => w.id === id);
-export const acquis = w => J.toutes ? true : w.secret ? !!J.secrets?.[w.secret] : w.boss ? !!J.rel?.[w.boss] : J.niv * 2 >= w.niv;
+export const acquis = w => J.toutes || J.gri?.arme === w.id ? true : w.secret ? !!J.secrets?.[w.secret] : w.boss ? !!J.rel?.[w.boss] : J.niv * 2 >= w.niv;
 export const condition = w => w.secret ? 'Arme secrète. Quelqu\'un, quelque part, sait où elle dort.' : w.boss ? `Bats ${w.boss === 'vorn' ? 'Vorn, le Gardien fendu' : 'Azgarod, quatre ailes'}.` : `Se débloque au niveau ${w.niv}.`;
 
 // ---------- le modèle ----------

@@ -93,7 +93,7 @@ const NEON = [v3(.010,.012,.042), v3(.040,.030,.115), v3(.215,.085,.235), v3(.26
 if (COMBAT) Object.assign(CIELS, { jour: NEON, nuit: NEON, soir: [v3(.030,.040,.13), v3(.17,.11,.27), v3(1.05,.40,.34), v3(1.7,.55,.35), v3(2.1,.95,.70), v3(.21,.23,.40), v3(.24,.12,.20), .40, .4], aube: [v3(.05,.10,.26), v3(.26,.22,.44), v3(1.05,.55,.55), v3(1.4,.65,.60), v3(2.3,1.5,1.25), v3(.30,.34,.55), v3(.26,.18,.26), .3, .3] });
 export const NEONS = [[.08, 1.75, 2.25], [2.5, .16, 1.15], [1.9, 1.75, .10], [2.6, .62, .06], [1.05, .26, 2.6], [.16, 2.2, .75]]; // cyan, rose vif, jaune acide, orange, violet, vert
 export const U = {
-  ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null } } : {}),
+  ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null }, uTrame: { value: 0 } } : {}),
   uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
   uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
@@ -120,8 +120,10 @@ const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = (
 // décodée à côté quand le navigateur sait le faire : une grande image lue sur place arrête le jeu un instant
 const BITMAP = typeof createImageBitmap === 'function' && !(/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) && !(+(navigator.userAgent.match(/Version\/(\d+)/) || [])[1] >= 17));
 async function peinte(src) { if (BITMAP) try { const q = await fetch(src); if (q.ok) return await createImageBitmap(await q.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {} return image(src); }
-export async function texImage(src, aniso = 4) {
-  const t = new THREE.Texture(await peinte(src)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
+const reduire = async (b, k) => { if (k < 2 || !(typeof ImageBitmap === 'function' && b instanceof ImageBitmap)) return b; try { const p = await createImageBitmap(b, { resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); return p; } catch { return b; } };
+export const PETIT = COMBAT && matchMedia('(pointer:coarse)').matches ? 2 : 1; // Haute-Tension sur téléphone : deux combattants à la fois, donc des images de corps deux fois moins larges
+export async function texImage(src, aniso = 4, k = 1) { // k : ce qu'on ne voit presque jamais se garde en plus petit
+  const t = new THREE.Texture(await reduire(await peinte(src), k)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 export function texCanvas(c, aniso = 4) { const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; return t; }
 export async function couches(src, cote, col, nb, aniso = 2) { // planche → tableau de textures raccordables
@@ -181,7 +183,7 @@ vec3 jourSoleil(){ return uPal[4]*mix(1.,.45,uOrage); }
 // Reflet du soleil selon la rugosité de la matière (GGX), et part de lumière que la tranche d'une matière renvoie (Fresnel).
 float reflet(vec3 n,vec3 V,float r){ vec3 H=normalize(V+uSoleil); float a=r*r,a2=a*a,nh=max(dot(n,H),0.),lh=max(dot(uSoleil,H),.32),d=nh*nh*(a2-1.)+1.; return min(a2/(4.*d*d*lh*lh*(r+.5)),24.)*max(dot(n,uSoleil),0.); }
 float tranche(float nv,float f0,float r){ return f0+(max(1.-r,f0)-f0)*pow(1.-nv,5.); }
-float grain(vec2 p){ return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715)))); }
+${COMBAT ? 'uniform float uTrame; ' : ''}float grain(vec2 p){ return fract(52.9829189*fract(dot(floor(p)${COMBAT ? '+uTrame*5.588238' : ''},vec2(.06711056,.00583715)))); }
 #ifdef EN_FRAG
 float voir(highp sampler2DShadow s,vec3 q,vec2 px,float r){
   float a=grain(gl_FragCoord.xy)*6.2832,c=cos(a),d=sin(a); mat2 m=mat2(c,d,-d,c); vec2 k=px*r;
