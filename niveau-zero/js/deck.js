@@ -1,14 +1,19 @@
-// La page « Mon deck » : les six sorts qu'on emporte au combat, choisis parmi ceux qu'on possède.
+// La page « Mon deck » : les huit sorts qu'on emporte au combat, choisis parmi ceux qu'on possède.
 // cases[i] : numéro du sort rangé dans la case i (-1 : vide)   fixe[i] : le joueur a choisi cette case, le jeu n'y touche plus
 const $ = i => document.getElementById(i);
 const ATTAQUE = new Set(['trait', 'rayon', 'nova', 'pluie', 'chaine', 'foudre', 'pics', 'zone', 'tornade', 'trou_noir', 'meteore', 'lame', 'arsenal', 'colonne', 'vague', 'orbital', 'dragon', 'seisme', 'domaine', 'execution']);
-export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, neufs, ouvert, rond, xy, peindreCases, A, prendreArme }) {
+export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, DECKS, changerDeck, sauver, neufs, ouvert, rond, xy, peindreCases, A, prendreArme }) {
   let filtre = '', choisi = -1, avant = null, tire = null, glisse = false, ouverte = 0;
   const filtres = $('l-filtres'), grille = $('l-grille'), deck = $('l-cases');
   filtres.innerHTML = '<button data-e="">Tous</button><button data-e="@armes" style="--c:#ffcf7a">Armes</button><button data-e="@fus" style="--c:#f08cff">Fusions</button><button data-e="@sec" style="--c:#8affd0">Secrets</button>' + Object.entries(EL).map(([k, e]) => `<button data-e="${k}" style="--c:${e.css}">${e.nom}</button>`).join('');
   const place = () => cases.indexOf(choisi), aPlacer = () => choisi >= 0 && ouvert(choisi) && place() < 0;
 
   let arme = null; const main = () => '<span class="ic" style="--c:#ffcf7a"><svg viewBox="0 0 24 24"><path d="M6 11V7.500a1.700 1.700 0 013.400 0V6a1.700 1.700 0 013.400 0v.8a1.700 1.700 0 013.400 0v1.400a1.600 1.600 0 013 .8V14c0 4-2.600 7-6.600 7S5.600 18.500 5 15.500l-1-3a1.600 1.600 0 012-1.500z"/></svg></span>', dessin = w => w.id === 'mains' ? main() : `<span class="ic arme" style="--c:${w.E.css}"><img src="img/icone-${w.id}.webp" alt="" draggable="false"></span>`;
+  // les onglets : un appui change de deck, un appui sur celui qu'on a déjà le renomme
+  const onglets = $('l-decks'); let nomme = false;
+  function peindreDecks() { if (nomme) return; onglets.innerHTML = DECKS.l.map((d, i) => `<button data-n="${i}" aria-pressed="${i === DECKS.actif}"></button>`).join(''); [...onglets.children].forEach((b, i) => { b.textContent = DECKS.l[i].nom; }); }
+  function renommer() { const d = DECKS.l[DECKS.actif], b = onglets.children[DECKS.actif], t = document.createElement('input'); nomme = true; t.value = d.nom; t.maxLength = 14; t.setAttribute('aria-label', 'Nom du deck'); t.enterKeyHint = 'done'; b.replaceWith(t); t.focus(); t.select(); const fini = () => { if (!nomme) return; nomme = false; d.nom = t.value.trim() || `Deck ${DECKS.actif + 1}`; peindreDecks(); sauver(); }; t.onblur = fini; t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') t.blur(); }; }
+  onglets.onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; if (n === DECKS.actif) return renommer(); avant = null; changerDeck(n); choisi = cases.find(k => k >= 0) ?? -1; maj(); };
   const cache = p => !ouvert(p.i) && (p.fus || p.sec), titre = p => !cache(p) ? p.nom : p.fus ? p.de.map(e => EL[e].nom).join(' + ') : '???', mystere = p => `<span class="ic mys" style="--c:${EL[p.fus ? p.de[0] : p.el].css};--c2:${EL[p.fus ? p.de[1] : p.el].css}"><b>?</b></span>`;
   const montre = p => filtre === '@fus' ? p.fus : filtre === '@sec' ? p.sec : (p.fus || p.sec) ? ouvert(p.i) && (!filtre || p.de?.includes(filtre) || p.el === filtre) : !filtre || p.el === filtre;
   function peindreArmes() { const w = A.parId(arme) || A.ARMES[0], a = A.acquis(w), L = A.ARMES.filter(A.acquis).length; $('l-compte').textContent = `${L} arme${L > 1 ? 's' : ''} sur ${A.ARMES.length}`; $('l-aide').textContent = 'Le bouton de l\'arme, à côté de l\'attaque, passe de la magie au corps à corps.'; $('livre').classList.remove('remplace'); for (const b of grille.children) { b.setAttribute('aria-pressed', b.dataset.w === w.id); b.classList.toggle('pris', b.dataset.w === J.arme); } $('l-fiche').innerHTML = `<header>${dessin(w)}<div><b>${w.nom}</b><em style="--c:${w.E.css}">${w.E.nom}, corps à corps</em></div></header><p>${w.dit}</p><small>${a ? 'Appuie plusieurs fois pour enchaîner. En l\'air ou en pleine course, le coup change.' : A.condition(w)}</small>`; const b = $('l-agir'); b.hidden = false; b.disabled = !a; b.classList.toggle('retire', a && J.arme === w.id); b.textContent = !a ? 'Pas encore à toi' : J.arme === w.id ? 'En main' : 'Prendre en main'; }
@@ -18,7 +23,7 @@ export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, neufs,
     grille.innerHTML = POUVOIRS.filter(montre).sort((a, b) => ouvert(b.i) - ouvert(a.i) || (ouvert(a.i) ? b.i - a.i : a.i - b.i)).map(p => `<button data-i="${p.i}" class="${ouvert(p.i) ? '' : 'clos'}">${cache(p) ? mystere(p) : rond(p)}<i></i><span>${titre(p)}</span></button>`).join('');
     maj();
   }
-  function maj() {
+  function maj() { peindreDecks();
     const n = cases.filter(k => k >= 0).length, plein = n === cases.length, p = POUVOIRS[choisi], c = place(), pose = aPlacer();
     $('l-compte').textContent = `${n} sur ${cases.length}`;
     $('l-aide').textContent = !p ? 'Touche un sort de la liste pour l\'ajouter, ou la croix d\'une case pour l\'enlever.' : !ouvert(choisi) ? p.fus ? 'Lance ces deux éléments l\'un juste après l\'autre pour découvrir ce qui en sort.' : p.sec ? 'Personne ne te dira comment. Relis bien l\'énigme.' : `${p.nom} se débloque au niveau ${G.affiche(p.niv)}.` : !pose ? plein ? 'La croix enlève un sort. Glisse-le pour changer sa place.' : POUVOIRS.some(q => ouvert(q.i) && !cases.includes(q.i)) ? 'Touche un sort de la liste pour remplir une case libre.' : 'Monte de niveau pour gagner d\'autres sorts.' : plein ? 'Deck plein : touche ici le sort à remplacer.' : 'Touche « Ajouter », ou une case libre.';
@@ -63,7 +68,7 @@ export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, neufs,
   // un doigt qui tremble sur sa case compte comme un appui
   const lacher = e => { if (tire?.id !== e.pointerId) return; const { i, c, croix } = tire, s = glisse && e.type === 'pointerup' && sous(e); fermer(); if (!glisse) { if (c >= 0 && e.type === 'pointerup' && performance.now() - ouverte > 300 && +sous(e)?.dataset.c === c) toucher(c, croix); return; } if (!s) return maj(); if (+s.dataset.c === c) return toucher(c, croix); choisi = i; neufs().delete(i); poser(i, +s.dataset.c); };
   addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
-  function fermer() { tire = null; fantome.hidden = true; }
+  function fermer() { if (nomme) onglets.querySelector('input')?.blur(); tire = null; fantome.hidden = true; }
 
   return {
     ouvrir(i) { ouverte = performance.now(); glisse = false; avant = null; if (i >= 0) { choisi = i; if (filtre && !montre(POUVOIRS[i])) filtre = ''; } else if (choisi < 0 || !ouvert(choisi)) choisi = cases.find(k => k >= 0) ?? -1; neufs().delete(choisi); peindre(); grille.scrollTop = 0; if (i >= 0) grille.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' }); },

@@ -4,10 +4,10 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 ## Jouer
 - Pouce gauche : marcher. Pouce droit : regarder. Étoile : attaquer, ou jeter ce que l'on porte.
-- Six cercles : les pouvoirs équipés. Livre : choisir parmi les 200 (un par niveau).
+- Huit cercles : les pouvoirs équipés. Quatre decks enregistrés, le rond numéroté (ou B) passe de l'un à l'autre. Livre : choisir parmi les 200 (un par niveau).
 - Corps à corps : onze armes, chacune avec sa garde, ses enchaînements et ses effets. Le bouton d'arme (touche X) passe de la magie à l'arme, V prend la suivante.
 - Fusions : deux éléments lancés coup sur coup en créent un troisième, 40 en tout, à découvrir. Quatorze secrets s'obtiennent en résolvant une énigme (page Deck).
-- Clavier : ZQSD/WASD, souris, E attaque, 1 à 6 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
+- Clavier : ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
 - Histoire en 8 chapitres, 20 missions annexes, sept boss, voyage rapide depuis la carte.
 - Le relief et les villages détruits reviennent quand on relance le jeu, ou avec « reconstruire » dans la pause.
 
@@ -28,7 +28,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 - `js/terrain.js` : le monde en voxels, creusé, coupé, arraché et retriangulé en direct. `js/ciel.js` : ciel, nuages, mer, lave.
 - `js/eau.js` : l'eau qui coule, remplit et s'infiltre, les traces de feu, de gel et d'eau, les rides. `js/nature.js` : ce que les sorts et les pas font au monde. `js/faune.js` : oiseaux, papillons, poissons.
 - `js/son.js` : bruitages, ambiances et musique lus dans `sons/`, fabriqués par `atelier/sons.py`.
-- `js/deck.js` : page « Mon deck » : les six sorts du combat, les armes, les fusions, les secrets.
+- `js/deck.js` : page « Mon deck » : les huit sorts du combat, les quatre decks, les armes, les fusions, les secrets.
 - `js/armes.js` + `js/corps-armes.js` : les armes, leurs coups et leurs traînées. `js/fusions.js` : fusions, sorts secrets et façon de les gagner (ajouter à la fin des listes : les parties gardent les numéros).
 - `js/decor.js` : maisons, arbres, herbe, gravats. `js/murs.js` : murs, planchers et toits solides. `js/troupe.js` + `js/creatures.js` : créatures et animations.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.

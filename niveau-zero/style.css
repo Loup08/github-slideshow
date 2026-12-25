@@ -90,11 +90,14 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 .touches{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:12px;font-size:12.500px}.touches div{display:flex;gap:6px}.touches dt{font-weight:700;color:var(--or)}
 .petit{height:40px;padding:0 20px;border-radius:20px;background:var(--papier);color:#141a2c;font-weight:700}
 
-/* deck : les six cases en haut, tous les sorts dessous, le détail à droite */
+/* deck : les huit cases en haut, tous les sorts dessous, le détail à droite */
 #livre{--t:58px;display:grid;grid-template:auto auto auto 1fr/1fr 236px;gap:8px 20px;padding:calc(12px + var(--h)) calc(18px + var(--d)) var(--b) calc(18px + var(--g));background:rgba(8,12,24,.94)}
 #livre header{display:flex;align-items:center;gap:12px}#livre>header{grid-column:1/-1}#l-compte{font-weight:700;color:var(--or);white-space:nowrap}#l-aide{flex:1;font-size:13.500px;line-height:1.25;text-wrap:balance}
 #livre .petit{white-space:nowrap}
-#l-cases{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px 6px 7px;border-radius:16px;background:rgba(243,236,220,.07)}
+#l-decks{display:flex;gap:4px;flex:none}#l-decks button,#l-decks input{height:38px;min-width:44px;max-width:104px;padding:0 12px;border-radius:19px;font:700 14px/1 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(243,236,220,.1);color:var(--papier)}#l-decks button[aria-pressed=true]{background:var(--or);color:#141a2c}#l-decks input{width:104px;font-size:16px;border:0;outline:2px solid var(--or);-webkit-user-select:text;user-select:text}
+#outils #b-tour{right:calc(120px + var(--d));top:calc(64px + var(--h));width:40px;height:40px;font-weight:800;font-size:16px;color:var(--or);box-shadow:inset 0 0 0 2px var(--or)}#b-tour[hidden]{display:none!important}
+#cases.tourne button{animation:tourne .28s ease-out backwards}@keyframes tourne{from{transform:scale(.6) rotate(-40deg);opacity:0}}
+#l-cases{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:8px 6px 7px;border-radius:16px;background:rgba(243,236,220,.07)}
 #l-cases button{position:relative;display:grid;justify-items:center;align-content:start;gap:5px;font-weight:700;font-size:12.500px;line-height:1.1;text-align:center}#l-cases .ic{width:var(--t);height:var(--t);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent)}
 #l-cases button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #l-cases i,#l-grille i{position:absolute;font-style:normal;font-weight:700;border-radius:50%;text-align:center}#l-cases i{left:calc(50% - var(--t)/2 - 5px);top:-2px;width:20px;height:20px;line-height:20px;font-size:12px;background:var(--papier);color:#141a2c}
@@ -111,7 +114,7 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 #l-fiche{flex:1;min-height:0;overflow:auto;touch-action:pan-y}#l-fiche header{gap:10px}#l-fiche .ic{width:50px;height:50px}#l-fiche b{display:block;font:800 18px/1.1 "Kaisei Tokumin",serif}#l-fiche em{display:block;margin-top:3px;font-style:normal;font-weight:700;font-size:12.500px;line-height:1.2;color:var(--c)}#l-fiche p{margin:9px 0 5px;font-size:14px;line-height:1.35}#l-fiche small{font-size:12.500px;opacity:.8}
 #l-agir{flex:none;height:44px;border-radius:22px;padding:0 10px}#l-agir.retire,#l-agir:disabled{background:rgba(243,236,220,.14);color:var(--papier)}#l-agir:disabled{cursor:default}
 #l-fantome{position:absolute;left:0;top:0;z-index:2;pointer-events:none}#l-fantome .ic{width:66px;height:66px;box-shadow:0 0 0 3px var(--or)}
-@media (max-height:380px),(max-width:380px){#livre{--t:46px;gap:6px 18px}#l-cases{padding:6px 6px 5px}#l-filtres button{height:32px}}
+@media (max-height:380px),(max-width:380px){#livre{--t:46px;gap:6px 18px}#livre header{flex-wrap:wrap;gap:5px 10px}#l-aide{order:9;flex:1 0 100%;font-size:12.500px}#l-decks{margin-right:auto}#l-cases{padding:6px 6px 5px}#l-filtres button{height:32px}}
 @media (min-width:1100px) and (min-height:620px){#l-filtres{flex-wrap:wrap}#livre{--t:88px;gap:16px 32px;padding:28px max(36px,calc(50vw - 640px)) 0;grid-template-columns:1fr 300px}#l-cases{padding:16px 10px 13px;font-size:14px}#l-cases button{font-size:14.500px}#l-grille{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}#l-grille .ic{width:62px;height:62px}#l-grille i{right:calc(50% - 36px)}#l-grille button{font-size:13px}#l-fiche .ic{width:66px;height:66px}#l-fiche b{font-size:22px}#l-fiche p{font-size:16px}#livre aside{padding-bottom:32px}#l-aide{font-size:15px}}
 #panne{position:absolute;inset:auto 40px 40px;z-index:10;padding:16px;background:#5c1420;border-radius:12px;font-weight:700}
 @media (max-height:360px){h1{font-size:46px}.pied{bottom:calc(20px + var(--b))}.feuille .deux{margin-top:10px}.ligne{height:38px}.choix button{height:34px}}
