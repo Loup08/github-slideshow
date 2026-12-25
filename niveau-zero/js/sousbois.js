@@ -1,7 +1,7 @@
 // Le sous-bois : rochers, souches, buissons, fougères, fleurs et roseaux (scans allégés, voir atelier/plantes.py).
 // Rien n'est rangé d'avance : le semis se calcule autour de la caméra, case par case, toujours le même au même endroit.
 import * as THREE from '../lib/three.module.min.js';
-import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B } from './commun.js';
+import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B, CHAMP, dansChamp } from './commun.js';
 import { hauteur, etatSol, region, NX, X0, VX } from './terrain.js';
 import { niveau, trace } from './eau.js';
 import { batis, HERBE } from './decor.js';
@@ -92,9 +92,9 @@ function semer(ix, iz, G, gros) {
   return L; }
 
 class Lots { // un modèle : une version proche, une version lointaine
-  constructor(scene, nom) { const buis = nom.startsWith('buisson'), G = buis ? BUIS : DURS.includes(nom) ? GROS : PETIT, dur = DURS.includes(nom), g = MODELES[nom].map(lire); this.G = G; this.l = [[-99, G.pres], [G.pres, G.ray]].map((b, k) => { const cap = G !== PETIT ? (k ? 260 : 60) : (k ? 420 : 110), q = new THREE.BufferGeometry; q.index = g[k].index; for (const a in g[k].attributes) q.setAttribute(a, g[k].attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); v.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aVar', v); const m = ombreur(new THREE.InstancedMesh(q, matiereSB(dur, new THREE.Vector2(...b)), cap), G !== PETIT ? (k ? 1 | OMB_B : 1 | OMB_A | OMB_B) : k ? VUE : VUE | OMB_A); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.name = 'sousbois'; scene.add(m); return { m, v, cap, n: 0 }; }); }
-  raz() { this.l[0].n = this.l[1].n = 0; }
-  met(i, d) { if (d > this.G.ray) return; const p = this.G.pres; if (d < p + 1) this.pose(this.l[0], i); if (d > p - 4) this.pose(this.l[1], i); }
+  constructor(scene, nom) { const buis = nom.startsWith('buisson'), G = buis ? BUIS : DURS.includes(nom) ? GROS : PETIT, dur = DURS.includes(nom), g = MODELES[nom].map(lire); this.G = G; this.l = [[-99, G.pres, 0, G !== PETIT ? 1 : VUE], [G.pres, G.ray, 1, VUE], [-99, 1e6, 1, G !== PETIT ? OMB_A | OMB_B : OMB_A]].map(([b0, b1, k, masque]) => { const b = [b0, b1], cap = G !== PETIT ? (k ? 260 : 60) : (k ? 420 : 110), q = new THREE.BufferGeometry; q.index = g[k].index; for (const a in g[k].attributes) q.setAttribute(a, g[k].attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); v.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aVar', v); const m = ombreur(new THREE.InstancedMesh(q, matiereSB(dur, new THREE.Vector2(...b)), cap), masque); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.name = 'sousbois'; scene.add(m); return { m, v, cap, n: 0 }; }); }
+  raz() { for (const o of this.l) o.n = 0; }
+  met(i, d) { if (d > this.G.ray) return; const p = this.G.pres; if (this.G === PETIT ? d < p : d < 46 || i.s > 1.3) this.pose(this.l[2], i); if (!dansChamp(i.x, i.z, 3 + i.s * 2)) return; if (d < p + 1) this.pose(this.l[0], i); if (d > p - 4) this.pose(this.l[1], i); }
   pose(o, i) { if (o.n >= o.cap) return; o.m.instanceMatrix.array.set(i.m, o.n * 16); o.v.array.set(i.v, o.n++ * 4); }
   fin() { for (const o of this.l) { o.m.count = o.n; o.m.visible = o.n > 0; if (o.n) for (const a of [o.m.instanceMatrix, o.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.n * a.itemSize); a.needsUpdate = true; } } }
 }
@@ -109,6 +109,8 @@ export function majSousBois(cam, dt, budget = 40) { horloge += dt; const bouge =
   if ((tV += dt) > .12) { tV = 0; for (const M of cases) { const V = [...M.values()], n = Math.ceil(V.length / 5); for (let j = 0; j < n; j++) for (const i of V[(iV * n + j) % V.length]) { if (i.mort || chutes.has(i)) continue; const h = hauteur(i.x, i.z); if (h < i.y - .55) { if (i.dur) chutes.add(i); else { perdre(i); signal.plante?.(i); } } else if (h > i.y + 1.1) perdre(i); else if (!i.dur && i.k !== 'roseau' && niveau(i.x, i.z) > i.y + 1.3) perdre(i); } } iV = (iV + 1) % 5; for (const [k, t] of morts) if (horloge - t > 300) { morts.delete(k); } }
   for (const i of chutes) { i.vy -= 22 * dt; const h = hauteur(i.x, i.z); i.y0 += i.vy * dt; i.y += i.vy * dt; if (i.y <= h) { i.y0 += h - i.y; i.y = h; if (i.vy < -4) signal.roche?.(i, serre(-i.vy / 16, .2, 1)); chutes.delete(i); i.vy = 0; } i.m[13] = i.y0; sale = true; } // le sol s'est dérobé : la pierre tombe avec lui
   for (let j = volants.length - 1; j >= 0; j--) { const e = volants[j]; e.t += dt; e.v.y -= 22 * dt; e.p.addScaledVector(e.v, dt); const h = hauteur(e.p.x, e.p.z) + e.s * .2; if (e.p.y < h) { e.p.y = h; e.v.y *= -.35; e.v.x *= .6; e.v.z *= .6; e.w *= .5; } e.a += e.w * dt; QB.setFromAxisAngle(e.x, e.a); O.position.copy(e.p); O.quaternion.copy(QB); O.scale.setScalar(e.s * serre((7 - e.t) / 1.2, .001, 1)); O.updateMatrix(); e.i.m.set(O.matrix.elements); sale = true; if (e.t > 7) volants.splice(j, 1); }
+}
+let vuN = -1; export function cadrerSousBois(cam) { if (vuN !== CHAMP.n) { vuN = CHAMP.n; sale = true; }
   if (!sale) return; sale = false; for (const k in lots) lots[k].raz(); const f = cam.y; for (const [gi, G] of [PETIT, GROS].entries()) { const R = G.ray * (gi ? 1 : portee); for (const l of cases[gi].values()) for (const i of l) { if (i.mort) continue; const d = Math.hypot(i.x - cam.x, i.y - f, i.z - cam.z); if (d < R) lots[i.k].met(i, d); } } for (const e of volants) lots[e.i.k].met(e.i, Math.min(Math.hypot(e.p.x - cam.x, e.p.z - cam.z), GROS.pres - 5)); for (const k in lots) lots[k].fin(); }
 
 // ---------- ce qu'on heurte, ce qu'on brise ----------

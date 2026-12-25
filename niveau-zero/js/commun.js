@@ -170,6 +170,12 @@ float voir(highp sampler2DShadow s,vec3 q,vec2 px,float r){
 // régions : a = givre, canyon, volcan ; b = cristal, forêt, lagune
 void biomes(vec2 p,out vec3 a,out vec3 b){ vec2 u=clamp(p/MONDE+.5,.004,.996); u.x*=.5; a=textureLod(uBiome,u,0.).rgb; b=textureLod(uBiome,u+vec2(.5,0.),0.).rgb; }
 float soleilLoin(vec3 p){ vec2 u=p.xz/MONDE+.5; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 1.; return smoothstep(-5.,.5,p.y-texture(uMap,u).g); }
+float nueeS(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTemps*.0042,uTemps*.0021); float n=textureLod(uBruit,q,0.).r*.72+textureLod(uBruit,q*3.1+.37,1.).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); }
+// La même chose calculée une fois par sommet, pour l'herbe.
+float soleilSom(vec3 p){ vec3 a=(uMatA*vec4(p,1.)).xyz, ea=abs(a-.5); float r;
+  if(max(ea.x,max(ea.y,ea.z))<.485){ vec2 k=uPixA*1.6; r=(texture(uOmbA,a+vec3(-k.x*.4,-k.y,0.))+texture(uOmbA,a+vec3(k.x,-k.y*.3,0.))+texture(uOmbA,a+vec3(-k.x*.7,k.y*.8,0.)))/3.; }
+  else { vec3 b=(uMatB*vec4(p+vec3(0.,.4,0.),1.)).xyz, eb=abs(b-.5); r=max(eb.x,max(eb.y,eb.z))<.49?texture(uOmbB,b):soleilLoin(p); }
+  return r*nueeS(p); }
 #ifdef EN_FRAG
 // Part de soleil reçue par p : ombre fine près de la caméra, large ensuite, puis celle des montagnes.
 float nuee(vec3 p){ vec2 q=(p.xz-uSoleil.xz*p.y*.8)*.00135+vec2(uTemps*.0042,uTemps*.0021); float n=texture(uBruit,q).r*.72+texture(uBruit,q*3.1+.37).g*.28; return mix(1.,mix(.42,1.,smoothstep(.60,.42,n)),1.-uNuit*.7); } // l'ombre des nuages court sur les plaines
@@ -200,13 +206,14 @@ void biplan(vec3 p,vec3 dx,vec3 dy,vec3 n,float L,out vec3 c,out vec3 d,out floa
   if(w.y>.02){ q=textureGrad(uMatN,v,vx,vy).xyz; c+=textureGrad(uMatC,v,vx,vy).rgb*w.y; d[me.y]+=(q.x*2.-1.)*w.y; d[me.z]+=(q.y*2.-1.)*w.y; ao+=q.z*w.y; } else { c/=w.x; ao/=w.x; }
 }
 #endif
-vec3 brume(vec3 c,vec3 p){
+vec4 brumeV(vec3 p){
   vec3 v=p-cameraPosition; float d=length(v); vec3 r=v/d; float k=.016, dy=v.y;
   float e=exp(-k*max(cameraPosition.y,0.)), t=k*dy, it=abs(t)>.001?(1.-exp(-t))/t:1.; float dens=mix(.00085,.0030,max(uOrage*.8,uNuages*.35))+uBrume*.0052;
   float f=1.-exp(-max(d-12.,0.)*(dens*.45+dens*1.2*e*it));
   vec3 fc=ciel(normalize(vec3(r.x,max(r.y,0.)*.6+.045,r.z)));
-  return mix(c,fc,clamp(f,0.,1.));
+  return vec4(fc,clamp(f,0.,1.));
 }
+vec3 brume(vec3 c,vec3 p){ vec4 b=brumeV(p); return mix(c,b.rgb,b.a); }
 `;
 
 // Une matière ; avec « ombre », elle projette aussi : même géométrie, vue depuis le soleil.
@@ -216,6 +223,27 @@ export function matiere(o) {
   if (ombre) m.userData.ombre = new THREE.ShaderMaterial({ uniforms: m.uniforms, defines: { ...reste.defines, OMBRE: 1 }, vertexShader: GLSL + vert, fragmentShader: typeof ombre === 'string' ? GLSL + ombre : 'void main(){ gl_FragColor=vec4(1.); }', side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 });
   if (simple) m.userData.simple = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: GLSL + vert, fragmentShader: '#define EN_FRAG\n' + GLSL + frag, ...reste, defines: { ...reste.defines, SIMPLE: 1 } }); // version courte, pour le reflet
   return m;
+}
+// Le champ de la caméra vu de dessus, un peu élargi : ce qui est dans le dos n'est pas envoyé à la carte graphique.
+export const CHAMP = { x: 0, z: 0, a: 0, h: 9, demi: 1, plein: true, n: 0, ax: 0, az: 0, bx: 0, bz: 0 };
+export function cadrerChamp(cam) {
+  const C = CHAMP, e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), tx = t * cam.aspect, a0 = Math.atan2(-e[8], -e[10]), v = Math.abs(e[9]) + 1e-6; C.x = e[12]; C.z = e[14];
+  let demi = 0, plein = Math.abs(e[1]) / v < tx * 1.15 && Math.abs(e[5]) / v < t * 1.15; // le zénith ou nos pieds sont à l'image
+  for (let i = 0; i < 4; i++) { const u = i & 1 ? tx : -tx, w = i & 2 ? t : -t; let d = Math.atan2(-e[8] + e[0] * u + e[4] * w, -e[10] + e[2] * u + e[6] * w) - a0; d = Math.abs(d); if (d > Math.PI) d = 2 * Math.PI - d; demi = Math.max(demi, d); }
+  if (demi > 1.32) plein = true; C.demi = demi; C.yaw = a0; let ec = Math.abs(a0 - C.a); if (ec > Math.PI) ec = 2 * Math.PI - ec;
+  if (plein ? C.plein : !C.plein && ec + demi <= C.h && C.h < demi + .45) return false;
+  C.plein = plein; C.a = a0; C.h = Math.min(demi + .17, 1.5); C.ax = -Math.cos(a0 - C.h); C.az = Math.sin(a0 - C.h); C.bx = Math.cos(a0 + C.h); C.bz = -Math.sin(a0 + C.h); C.n++; return true;
+}
+export const dansChamp = (x, z, r) => { const C = CHAMP; if (C.plein) return true; x -= C.x; z -= C.z; return x * C.ax + z * C.az < r && x * C.bx + z * C.bz < r || x * x + z * z < r * r; };
+// Une grande carte tenue à jour par petits carrés : seuls ceux qui ont changé partent vers la carte graphique, et sans jamais l'attendre.
+const FORMATS = { ub4: [Uint8Array, 4, 'RGBA', 'UNSIGNED_BYTE'], hf4: [Uint16Array, 4, 'RGBA', 'HALF_FLOAT'], hf2: [Uint16Array, 2, 'RG', 'HALF_FLOAT'] };
+export class Carreaux {
+  constructor(tex, donnees, cote, C, format) { const [A, n, f, t] = FORMATS[format]; Object.assign(this, { tex, d: donnees, cote, C, n, f, t, N: Math.ceil(cote / C), b: new A(C * C * n) }); this.sale = new Uint8Array(this.N * this.N); this.reste = 0; }
+  marquer(x0, z0, x1, z1) { const { C, N } = this, m = N - 1; for (let k = Math.max(0, z0 / C | 0), K = Math.min(m, z1 / C | 0); k <= K; k++) for (let i = Math.max(0, x0 / C | 0), I = Math.min(m, x1 / C | 0); i <= I; i++) if (!this.sale[k * N + i]) { this.sale[k * N + i] = 1; this.reste++; } }
+  debut(r) { const p = r.properties.get(this.tex).__webglTexture; if (!p) return false; const gl = r.getContext(); this.gl = gl; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D, p); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); return true; }
+  poser(c) { const { C, N, n, b, d, cote, gl } = this, x = c % N * C, z = (c / N | 0) * C, l = C * n; for (let j = 0, q = (z * cote + x) * n; j < C; j++, q += cote * n) b.set(d.subarray(q, q + l), j * l); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, z, C, C, gl[this.f], gl[this.t], b); }
+  envoyer(r, max, cx, cz) { if (!this.reste || !this.debut(r)) return; const { N, sale } = this; if (this.reste <= max) { for (let c = 0; c < sale.length; c++) if (sale[c]) { sale[c] = 0; this.poser(c); } this.reste = 0; return; }
+    const l = []; for (let c = 0; c < sale.length; c++) if (sale[c]) l.push([c, Math.hypot(c % N + .5 - cx / this.C, (c / N | 0) + .5 - cz / this.C)]); l.sort((a, b) => a[1] - b[1]); for (let i = 0; i < max && i < l.length; i++) { sale[l[i][0]] = 0; this.reste--; this.poser(l[i][0]); } }
 }
 // Calques : 0 partout, 1 vue seule, 2 reflet seul, 3 ombre proche, 4 ombre large.
 export const VUE = 2, REFL = 4, OMB_A = 8, OMB_B = 16, OMBREURS = [];

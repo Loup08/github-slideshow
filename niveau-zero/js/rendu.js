@@ -5,14 +5,15 @@ import { REFLET } from './ciel.js';
 
 const VS = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const CASC = [{ l: 44, h: 32, avant: 27, recul: 240, fond: 110, W: 2048, H: 1536 }, { l: 215, h: 150, avant: 125, recul: 420, fond: 300, W: 2048, H: 1408 }];
+function compact(gl) { try { if (!gl.getExtension('EXT_color_buffer_float')) return false; const f = gl.createFramebuffer(), t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R11F_G11F_B10F, 8, 8); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && [...gl.getInternalformatParameter(gl.RENDERBUFFER, gl.R11F_G11F_B10F, gl.SAMPLES)].includes(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); return ok; } catch { return false; } }
 export class Rendu {
   constructor(canvas, qualite) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false, preserveDrawingBuffer: qualite.capture });
     r.autoClear = false; r.info.autoReset = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.setPixelRatio(1);
     this.q = { ech: 1, reflet: .42, msaa: 4, ombre: 1, air: 1, ...qualite };
-    const t = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
+    const T = o => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }), leger = compact(r.getContext()) ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : {}, t = o => T({ ...leger, ...o }); // image HDR sur 32 bits au lieu de 64 : moitié moins de mémoire à déplacer
     this.scene = t({ depthBuffer: true, samples: this.q.msaa }); this.scene.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.miroir = t({ depthBuffer: true, samples: 0 });
-    this.bas = [...Array(5)].map(() => t()); this.haut = [...Array(4)].map(() => t()); this.rayons = t(); this.air = t(); this.air2 = t();
+    this.bas = [...Array(5)].map(() => t()); this.haut = [...Array(4)].map(() => t()); this.rayons = t(); this.air = T(); this.air2 = T();
     REFLET.uReflet.value = this.miroir.texture;
     this.camR = new THREE.PerspectiveCamera(); this.camR.layers.set(0); this.camR.layers.enable(2);
     this.casc = CASC.map((c, i) => { const cam = new THREE.OrthographicCamera(-c.l, c.l, c.h, -c.h, 1, c.recul + c.fond); cam.layers.set(3 + i); return { ...c, cam, rt: null, u: U[i ? 'uMatB' : 'uMatA'].value, px: U[i ? 'uPixB' : 'uPixA'].value, cle: i ? 'uOmbB' : 'uOmbA', c: new THREE.Vector3(1e9, 0, 0) }; }); this.ombresTaille(1);
@@ -62,12 +63,16 @@ export class Rendu {
         c*=1.-nuit;
         gl_FragColor=vec4(c,1.); }`,
       { halo: { value: null }, ray: { value: null }, air: { value: null }, t: { value: 0 }, vitesse: { value: 0 }, choc: { value: 0 }, cine: { value: 0 }, expo: { value: .92 }, uNuitP: U.uNuit, gris: { value: 0 }, teinte: { value: new THREE.Vector3(1, 1, 1) }, nuit: { value: 0 }, fuite: { value: new THREE.Vector2(.5, .5) } });
-    this.v3 = new THREE.Vector3(); this.av = new THREE.Vector3(); this.n = 0; this.neuf = true;
+    this.leger = !!leger.type; this.eauVue = 30; this.v3 = new THREE.Vector3(); this.av = new THREE.Vector3(); this.n = 0; this.neuf = true;
   }
+  sonder() { // la carte graphique dit si un bout d'eau est à l'image : sans eau, pas de reflet à calculer
+    const m = REFLET.mer, gl = this.r.getContext(), Q = [...Array(4)].map(() => ({ q: gl.createQuery(), pris: false })); let en = null; this.sonde = true;
+    m.onBeforeRender = (r, s, c) => { if (c !== this.camV || en) return; for (const o of Q) if (o.pris && gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) { o.pris = false; if (gl.getQueryParameter(o.q, gl.QUERY_RESULT)) this.eauVue = 24; } en = Q.find(o => !o.pris) || null; if (en) { gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, en.q); en.pris = true; } };
+    m.onAfterRender = () => { if (en) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); en = null; } }; }
   ombresTaille(k) { if (k === this.kOmb) return; this.neuf = true; this.kOmb = k; for (const c of this.casc) { c.rt?.dispose(); const w = c.W * k | 0, h = c.H * k | 0; c.rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); const d = c.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; U[c.cle].value = d; c.px.set(1 / w, 1 / h); c.c.set(1e9, 0, 0); } }
   taille(w, h, dpr) {
-    const k = Math.min(dpr, 2) * this.q.ech; this.W = Math.max(8, Math.round(w * k)); this.H = Math.max(8, Math.round(h * k));
-    this.r.setSize(this.W, this.H, false); this.scene.setSize(this.W, this.H); this.miroir.setSize(this.W * this.q.reflet | 0, this.H * this.q.reflet | 0); this.air.setSize(this.W >> 1, this.H >> 1); this.air2.setSize(this.W >> 1, this.H >> 1); this.ombresTaille(this.q.ombre);
+    const k = Math.min(dpr, 2) * this.q.ech; if (this.scene.samples && this.scene.samples !== this.q.msaa) { this.scene.dispose(); this.scene.samples = this.q.msaa; } const f = this.q.air < 1 ? 3 : 2; this.W = Math.max(8, Math.round(w * k)); this.H = Math.max(8, Math.round(h * k));
+    this.r.setSize(this.W, this.H, false); this.scene.setSize(this.W, this.H); this.miroir.setSize(this.W * this.q.reflet | 0, this.H * this.q.reflet | 0); this.air.setSize(this.W / f | 0, this.H / f | 0); this.air2.setSize(this.W / f | 0, this.H / f | 0); this.ombresTaille(this.q.ombre);
     let a = this.W >> 1, b = this.H >> 1; this.bas.forEach((t, i) => { t.setSize(Math.max(a, 2), Math.max(b, 2)); if (i < 4) this.haut[i].setSize(Math.max(a, 2), Math.max(b, 2)); if (i === 1) this.rayons.setSize(Math.max(a, 2), Math.max(b, 2)); a >>= 1; b >>= 1; });
   }
   passe(m, src, dst) { m.uniforms.a.value = src.texture; m.uniforms.px.value.set(1 / src.width, 1 / src.height); this.quad.material = m; this.r.setRenderTarget(dst); this.r.render(this.quad, this.qc); }
@@ -75,7 +80,7 @@ export class Rendu {
     const av = cam.getWorldDirection(this.av); av.y = 0; av.normalize(); let fait = false;
     this.casc.forEach((c, i) => {
       const k = this.v3.copy(cam.position).addScaledVector(av, c.avant); k.y = i ? 25 : cam.position.y - 3;
-      if (i && k.distanceTo(c.c) < 30 && !this.neuf && this.n % 5) return; c.c.copy(k);
+      if (i && k.distanceTo(c.c) < 32 && !this.neuf && (this.n - this.nL < (this.geant ? 4 : 240))) return; if (i) this.nL = this.n; c.c.copy(k);
       const o = c.cam; o.position.copy(k).addScaledVector(SOLEIL, c.recul); o.lookAt(k); o.updateMatrixWorld(); // calage sur la grille de l'ombre : pas de scintillement
       const e = o.matrixWorldInverse.copy(o.matrixWorld).invert().elements, px = 2 * c.l / c.rt.width, py = 2 * c.h / c.rt.height; const x = e[12] - Math.round(e[12] / px) * px, y = e[13] - Math.round(e[13] / py) * py; o.translateX(x); o.translateY(y); o.updateMatrixWorld();
       c.u.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);
@@ -95,9 +100,9 @@ export class Rendu {
     for (const q of OMBREURS) q.m.material = q.s; this.r.setRenderTarget(this.miroir); this.r.clear(); this.r.render(scene, c); for (const q of OMBREURS) q.m.material = q.v;
   }
   image(scene, cam, fx) {
-    const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
+    if (!this.sonde && REFLET.mer) this.sonder(); const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
     this.ciel?.(r); this.vif?.(r, cam); this.ombres(scene, cam);
-    if (this.n & 1 && this.eau !== false) this.reflet(scene, cam);
+    this.camV = cam; if (this.n & 1 && --this.eauVue > 0) this.reflet(scene, cam);
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, cam);
     const A = this.mAir.uniforms; A.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); A.oeil.value.copy(cam.position); A.px.value.set(1 / this.W, 1 / this.H); A.foc.value = 1 / Math.tan(cam.fov * Math.PI / 360);
     this.quad.material = this.mAir; r.setRenderTarget(this.air); r.render(this.quad, this.qc); this.mFlou.uniforms.nf.value.set(cam.near, cam.far); this.passe(this.mFlou, this.air, this.air2);

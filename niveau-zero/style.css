@@ -154,7 +154,7 @@ body.parle #mains,body.parle #outils,body.parle #gauche{opacity:0}body.parle #ma
 #c-liste{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:10px 0 20px;scrollbar-width:none}#c-liste h4{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 4px}#c-liste h4 span{color:var(--or)}
 #c-liste button{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;padding:7px 10px;border-radius:10px;touch-action:pan-y}#c-liste button b{font-size:14px;line-height:1.2}#c-liste button span{grid-column:1;font-size:12px;line-height:1.25;opacity:.75}#c-liste em{grid-area:1/2/3/3;align-self:center;font-style:normal;font-weight:700;font-size:12px;color:var(--or)}
 #c-liste .fait{opacity:.45}#c-liste .clos{opacity:.55}#c-liste .encours{background:rgba(243,236,220,.08)}#c-liste [aria-current]{background:rgba(255,207,122,.18)}
-#s-etat{margin-top:10px;font-size:12.500px;opacity:.8}
+#fluide{margin-top:10px;font-size:12.500px;opacity:.8;font-variant-numeric:tabular-nums}#s-etat{margin-top:4px;font-size:12.500px;opacity:.8}
 
 /* version d'essai */
 #bac{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s}body.joue #bac{opacity:1}body.parle #bac{opacity:0}

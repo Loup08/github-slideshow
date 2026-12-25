@@ -122,7 +122,7 @@ export function faireMer(scene) { // la mer et toutes les eaux : un seul maillag
         float bord=hors?1.:mix(smoothstep(.004,.07,dep),1.,step(h,-.5)); col*=bord; al*=bord;
         gl_FragColor=vec4(al>.001?brume(col/al,vP)*al:vec3(0.),al);
       }`.replace('F_TOTAL', '') }));
-  m.name = 'mer'; m.renderOrder = -5; m.layers.set(1); m.frustumCulled = false; scene.add(m); return m;
+  m.name = 'mer'; REFLET.mer = m; m.renderOrder = -5; m.layers.set(1); m.frustumCulled = false; scene.add(m); return m;
 }
 
 // ---------- pluie, pétales, lucioles : un nuage de points qui suit la caméra ----------
