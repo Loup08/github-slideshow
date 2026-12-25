@@ -1,0 +1,11 @@
+// node alleger.mjs <dossier contenant meshoptimizer> : écrit js/allege.js, des listes de triangles réduites qui reprennent les mêmes sommets.
+// Elles servent aux ombres, aux reflets et au lointain : là où personne ne verra la différence.
+globalThis.document ??= { createElement: () => ({ getContext: () => null }), body: {}, getElementById: () => null }; globalThis.window ??= globalThis; globalThis.location ??= { search: '' };
+import fs from 'fs'; import path from 'path'; const { MeshoptSimplifier: M } = await import(path.resolve(process.argv[2], 'node_modules/meshoptimizer/meshopt_simplifier.js')); await M.ready; M.useExperimentalFeatures = true;
+const J = new URL('../js/', import.meta.url), oct = s => Uint8Array.from(Buffer.from(s, 'base64')).buffer, b64 = a => Buffer.from(Uint16Array.from(a).buffer).toString('base64'), out = { bati: {}, corps: {} };
+const reduire = (p, i, vise, err) => { let r = M.simplify(i, p, 3, Math.round(vise) * 3, err, ['Prune'])[0]; if (r.length > vise * 3 * 1.35) { const s = M.simplifySloppy(i, p, 3, null, Math.round(vise) * 3, err * 2.5)[0]; if (s.length > 30) r = s; } return r; };
+const { PIECES } = await import(new URL('pieces.js', J)); let a = 0, b = 0;
+for (const t in PIECES) { let m; try { m = PIECES[t](0); } catch { continue; } const p = Float32Array.from(m.p), i = Uint32Array.from(m.i), n = i.length / 3; if (n < 160) continue; const r = reduire(p, i, Math.max(90, n * .16), .06); out.bati[t] = b64(r); a += n; b += r.length / 3; console.log(t, n, '→', r.length / 3); }
+const corps = { ...(await import(new URL('creatures.js', J))).default }; for (const f of fs.readdirSync(J)) { const k = /^corps-(\w+)\.js$/.exec(f)?.[1]; if (k && k !== 'armes') { const d = (await import(new URL(f, J))).default; if (d?.p && d.i) corps[k] = d; } }
+for (const t in corps) { const d = corps[t], p = Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767), i = Uint32Array.from(new Uint16Array(oct(d.i))), n = i.length / 3, r = reduire(p, i, t === 'heros' ? 11000 : Math.max(900, n * .28), .02); out.corps[t] = b64(r); console.log(t, n, '→', r.length / 3); }
+fs.writeFileSync(new URL('allege.js', J), '// Écrit par atelier/alleger.mjs\nexport default ' + JSON.stringify(out) + ';\n'); console.log('bâtis', a, '→', b);

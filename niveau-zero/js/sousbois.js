@@ -55,7 +55,7 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
       gl_FragColor=vec4(brume(c,vP),a); }` });
 
 // ---------- le semis ----------
-const PETIT = { cote: 5, ray: 60, n: 6, pres: 11 }, GROS = { cote: 15, ray: 190, n: 5, pres: 30 }, BUIS = { ...GROS, ray: 120, pres: 19 };
+const PETIT = { cote: 5, ray: 50, n: 6, pres: 7.5 }, GROS = { cote: 15, ray: 175, n: 5, pres: 19 }, BUIS = { ...GROS, ray: 95, pres: 12 };
 const FLORE = { // plantes basses : [espèce, poids], densité
   valbrume: [.62, [['fleur1', 1], ['trefle', 6], ['fleur2', 5], ['rosette', 4], ['epis', 3], ['ortie', 2], ['herbette', 2], ['fougere1', 2.5], ['fleur0', 1]]],
   foret: [.80, [['fougere0', 7], ['fougere1', 6], ['ortie', 3], ['feuillage0', 2], ['feuillage1', 2], ['trefle', 3], ['rosette', 2]]],
@@ -92,7 +92,7 @@ function semer(ix, iz, G, gros) {
   return L; }
 
 class Lots { // un modèle : une version proche, une version lointaine
-  constructor(scene, nom) { const buis = nom.startsWith('buisson'), G = buis ? BUIS : DURS.includes(nom) ? GROS : PETIT, dur = DURS.includes(nom), g = MODELES[nom].map(lire); this.G = G; this.l = [[-99, G.pres, 0, G !== PETIT ? 1 : VUE], [G.pres, G.ray, 1, VUE], [-99, 1e6, 1, G !== PETIT ? OMB_A | OMB_B : OMB_A]].map(([b0, b1, k, masque]) => { const b = [b0, b1], cap = G !== PETIT ? (k ? 260 : 60) : (k ? 420 : 110), q = new THREE.BufferGeometry; q.index = g[k].index; for (const a in g[k].attributes) q.setAttribute(a, g[k].attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); v.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aVar', v); const m = ombreur(new THREE.InstancedMesh(q, matiereSB(dur, new THREE.Vector2(...b)), cap), masque); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.name = 'sousbois'; scene.add(m); return { m, v, cap, n: 0 }; }); }
+  constructor(scene, nom) { const buis = nom.startsWith('buisson'), G = buis ? BUIS : DURS.includes(nom) ? GROS : PETIT, dur = DURS.includes(nom), g = MODELES[nom].map(lire); this.G = G; this.l = [[-99, G.pres, 0, G !== PETIT ? 1 : VUE], [G.pres, G.ray, 1, VUE], [-99, 1e6, 1, G !== PETIT ? OMB_A | OMB_B : OMB_A]].map(([b0, b1, k, masque]) => { const b = [b0, b1], cap = G !== PETIT ? (k ? 260 : 60) : (k ? 420 : 110), q = new THREE.BufferGeometry; q.index = g[k].index; for (const a in g[k].attributes) q.setAttribute(a, g[k].attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); v.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aVar', v); const m = ombreur(new THREE.InstancedMesh(q, matiereSB(dur, new THREE.Vector2(...b)), cap), masque); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.renderOrder = .4; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.name = 'sousbois'; scene.add(m); return { m, v, cap, n: 0 }; }); }
   raz() { for (const o of this.l) o.n = 0; }
   met(i, d) { if (d > this.G.ray) return; const p = this.G.pres; if (this.G === PETIT ? d < p : d < 46 || i.s > 1.3) this.pose(this.l[2], i); if (!dansChamp(i.x, i.z, 3 + i.s * 2)) return; if (d < p + 1) this.pose(this.l[0], i); if (d > p - 4) this.pose(this.l[1], i); }
   pose(o, i) { if (o.n >= o.cap) return; o.m.instanceMatrix.array.set(i.m, o.n * 16); o.v.array.set(i.v, o.n++ * 4); }

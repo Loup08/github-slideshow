@@ -78,7 +78,7 @@ export class Rendu {
     m.onAfterRender = () => { if (en) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); en = false; } }; }
   ombresTaille(k) { if (k === this.kOmb) return; this.neuf = true; this.kOmb = k; for (const c of this.casc) { c.rt?.dispose(); const w = c.W * k | 0, h = c.H * k | 0; c.rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); const d = c.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; U[c.cle].value = d; c.px.set(1 / w, 1 / h); c.c.set(1e9, 0, 0); } }
   taille(w, h, dpr) {
-    const k = Math.min(dpr, 2) * this.q.ech; if (this.scene.samples && this.scene.samples !== this.q.msaa) { this.scene.dispose(); this.scene.samples = this.q.msaa; } const f = this.q.air < 1 ? 3 : 2; this.W = Math.max(8, Math.round(w * k)); this.H = Math.max(8, Math.round(h * k));
+    const k = Math.min(dpr, 2) * this.q.ech; if (this.scene.samples && this.scene.samples !== this.q.msaa) { this.scene.dispose(); this.scene.samples = this.q.msaa; } const f = this.q.air < .5 ? 4 : this.q.air < 1 ? 3 : 2; this.W = Math.max(8, Math.round(w * k)); this.H = Math.max(8, Math.round(h * k));
     this.r.setSize(this.W, this.H, false); this.scene.setSize(this.W, this.H); this.miroir.setSize(this.W * this.q.reflet | 0, this.H * this.q.reflet | 0); this.air.setSize(this.W / f | 0, this.H / f | 0); this.air2.setSize(this.W / f | 0, this.H / f | 0); this.ombresTaille(this.q.ombre);
     let a = this.W >> 1, b = this.H >> 1; this.bas.forEach((t, i) => { t.setSize(Math.max(a, 2), Math.max(b, 2)); if (i < 4) this.haut[i].setSize(Math.max(a, 2), Math.max(b, 2)); if (i === 1) this.rayons.setSize(Math.max(a, 2), Math.max(b, 2)); a >>= 1; b >>= 1; });
   }
@@ -87,7 +87,7 @@ export class Rendu {
     const av = cam.getWorldDirection(this.av); av.y = 0; av.normalize(); let fait = false;
     this.casc.forEach((c, i) => {
       const k = this.v3.copy(cam.position).addScaledVector(av, c.avant); k.y = i ? 25 : cam.position.y - 3;
-      if (i && k.distanceTo(c.c) < 32 && !this.neuf && (this.n - this.nL < (this.geant ? 4 : 240))) return; if (i) this.nL = this.n; c.c.copy(k);
+      if (!i && this.q.alterne && this.n & 1 && !this.neuf) return; if (i && k.distanceTo(c.c) < 32 && !this.neuf && (this.n - this.nL < (this.geant ? 4 : 240))) return; if (i) this.nL = this.n; c.c.copy(k);
       const o = c.cam; o.position.copy(k).addScaledVector(SOLEIL, c.recul); o.lookAt(k); o.updateMatrixWorld(); // calage sur la grille de l'ombre : pas de scintillement
       const e = o.matrixWorldInverse.copy(o.matrixWorld).invert().elements, px = 2 * c.l / c.rt.width, py = 2 * c.h / c.rt.height; const x = e[12] - Math.round(e[12] / px) * px, y = e[13] - Math.round(e[13] / py) * py; o.translateX(x); o.translateY(y); o.updateMatrixWorld();
       c.u.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);

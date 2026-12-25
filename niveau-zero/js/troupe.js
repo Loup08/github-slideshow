@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B } from './commun.js';
 import DEF from './creatures.js';
+import ALLEGE from './allege.js';
 import CORPS_H from './corps-heros.js';
 import { poserGeste } from './gestes.js';
 import { allure, sur, garde, torsion, matrice } from './corps.js';
@@ -55,7 +56,9 @@ export class Espece {
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(new Uint16Array(oct(d.u)), 2, true)); g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(oct(d.b)), 4)); g.setAttribute('aPd', new THREE.BufferAttribute(new Uint8Array(oct(d.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1));
     this.te = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.et = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTe', this.te); g.setAttribute('aEt', this.et); g.instanceCount = 0;
     this.T = new Float32Array(this.nb * 12 * max); this.tex = new THREE.DataTexture(this.T, this.nb * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d) : matPeau(c, n, this.tex, this.nb, d.t, bete)), d.h > 5 ? 1 | OMB_A | OMB_B : 1 | OMB_A); if (d.m) { habiller(g, d); this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
+    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d) : matPeau(c, n, this.tex, this.nb, d.t, bete)), d.h > 5 ? 1 | OMB_A | OMB_B : 1 | OMB_A); if (d.m) { habiller(g, d); this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0;
+    const leg = ALLEGE.corps[nom]; if (leg) { const l = this.gl = new THREE.InstancedBufferGeometry; for (const a in g.attributes) l.setAttribute(a, g.attributes[a]); l.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(leg)), 1)); l.instanceCount = 0; const o = this.ml = ombreur(new THREE.Mesh(l, this.m.material), this.m.layers.mask & ~1 | REFL); this.m.layers.mask = VUE; o.frustumCulled = false; o.name = nom + '-leger'; o.matrixAutoUpdate = false; this.m.add(o); } // ombres et reflets : le même corps, en bien moins de triangles
+ this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
   }
   debut() { this.k = 0; }
   // e : { p, cap, tang, roul, ech, r (angles des os), teinte, ombre, coup, fonte, lueur }
@@ -70,8 +73,8 @@ export class Espece {
   suite(i) { this.des ||= this.os.map((_, r) => this.os.map((_, j) => j).filter(j => { for (let k = j; k >= 0; k = this.os[k][1]) if (k === r) return true; return false; })); return this.des[i]; } // un os et tout ce qu'il porte
   ecrire(i, s) { const R = this.wr, P = this.wp, T = this.T, o = this.os[i], j = i * 9, z = ((this.k - 1) * this.nb + i) * 12; for (let r = 0; r < 3; r++) { const u = R[j + r * 3] * s, v = R[j + r * 3 + 1] * s, w = R[j + r * 3 + 2] * s; T[z + r * 4] = u; T[z + r * 4 + 1] = v; T[z + r * 4 + 2] = w; T[z + r * 4 + 3] = P[i * 3 + r] - u * o[2] - v * o[3] - w * o[4]; } } // après avoir changé wr ou wp
   lieu(nom, v) { const i = this.id[nom] * 3; return v.set(this.wp[i], this.wp[i + 1], this.wp[i + 2]); } // juste après pose()
-  liberer() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.tex.dispose(); this.im.forEach(t => t.dispose()); }
-  fin() { const g = this.m.geometry; g.instanceCount = this.k; this.m.visible = this.k > 0; if (!this.k) return; this.tex.needsUpdate = this.te.needsUpdate = this.et.needsUpdate = true; }
+  liberer() { this.m.removeFromParent(); this.m.geometry.dispose(); this.gl?.dispose(); this.m.material.dispose(); this.tex.dispose(); this.im.forEach(t => t.dispose()); }
+  fin() { const g = this.m.geometry; g.instanceCount = this.k; if (this.gl) this.gl.instanceCount = this.k; this.m.visible = this.k > 0; if (!this.k) return; this.tex.needsUpdate = this.te.needsUpdate = this.et.needsUpdate = true; }
 }
 const lo = new Float32Array(9), BL = [1, 1, 1];
 function euler(x, y, z, m, o) { const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z); // Y·X·Z

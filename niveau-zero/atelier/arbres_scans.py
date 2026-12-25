@@ -26,8 +26,15 @@ def planche():
         case(nom,*R,(.60,.80,.78),.7)
     Image.fromarray(C).save(f'{ICI}/img/ram-c.webp',quality=84,method=6); Image.fromarray(N).save(f'{ICI}/img/ram-n.webp',quality=86,method=6)
 def compos(P,F): _,inv=np.unique(np.round(P*2e4).astype(int),axis=0,return_inverse=True); inv=inv.ravel(); n=inv.max()+1; G=inv[F]; e=np.concatenate([G[:,[0,1]],G[:,[1,2]]]); _,l=cc(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)),False); return l[inv]
-def orienter(o): # surface en double (deux diagonales) : on refait une peau propre par petits cubes
-    P,F,U=o; k,inv=np.unique(np.round(P*2e4).astype(int),axis=0,return_inverse=True); inv=inv.ravel(); Q=np.zeros((len(k),3)); Q[inv]=P; m=bpy.data.meshes.new('j'); m.from_pydata(Q.tolist(),[],inv[F].tolist()); ob=bpy.data.objects.new('j',m); bpy.context.scene.collection.objects.link(ob); d=ob.modifiers.new('r','REMESH'); d.mode='VOXEL'; d.voxel_size=.045; e=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); f=np.zeros(len(e.loop_triangles)*3,int); e.loop_triangles.foreach_get('vertices',f); c=np.zeros(len(e.vertices)*3); e.vertices.foreach_get('co',c); c=c.reshape(-1,3); ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear(); bpy.data.objects.remove(ob); print('  peau',len(f)//3); return c,f.reshape(-1,3),np.zeros((len(c),2))
+def orienter(o): # chaque face existe deux fois, à l'endroit puis à l'envers : on ne garde que l'endroit
+    P,F,U=o[:3]; _,inv=np.unique(np.round(P*2e4).astype(int),axis=0,return_inverse=True); G=np.sort(inv.ravel()[F],1); ok=(G[:,0]!=G[:,1])&(G[:,1]!=G[:,2]); F=F[ok]; _,u=np.unique(G[ok],axis=0,return_index=True); F=F[np.sort(u)]; print('  peau',len(F)); return P,F,U
+def enraciner(t,y0,h): # un tronc très allégé perd son pied : on ramène ses points les plus bas jusque dans la terre
+    P=t[0].copy(); b=P[:,1].min(); m=P[:,1]<b+.05*h; P[m,1]=np.minimum(P[m,1],y0-.004*h); return (P,)+tuple(t[1:])
+def reduire(o,nb): # branchages emmêlés que Blender refuse d'alléger : meshoptimizer (dossier donné par la variable MESHOPT)
+    import subprocess,tempfile; P,F,U=o[:3]
+    if len(F)<=nb: return P,F,U
+    k,ix,inv=np.unique(np.round(P*2e4).astype(int),axis=0,return_index=True,return_inverse=True); Q=P[ix].astype('<f4'); G=inv.ravel()[F].astype('<u4'); d=tempfile.mkdtemp(); Q.tofile(d+'/p'); G.tofile(d+'/i'); js="import fs from 'fs';const {MeshoptSimplifier:M}=await import(process.argv[1]+'/node_modules/meshoptimizer/meshopt_simplifier.js');await M.ready;const r=n=>new Uint8Array(fs.readFileSync(process.argv[2]+n)).buffer,p=new Float32Array(r('/p')),i=new Uint32Array(r('/i'));fs.writeFileSync(process.argv[2]+'/o',M.simplify(i,p,3,process.argv[3]*3,1,['Prune'])[0])"
+    subprocess.run(['node','--input-type=module','-e',js,os.path.abspath(os.environ['MESHOPT']),d,str(nb)],check=True); H=np.fromfile(d+'/o','<u4').reshape(-1,3).astype(int); v,j=np.unique(H,return_inverse=True); print('  branches',len(F),'->',len(H)); return Q[v].astype(float),j.reshape(-1,3),np.zeros((len(v),2))
 def garder(o,nb): # les plus grands morceaux de branche
     P,F,U=o[:3]; l=compos(P,F); n=l.max()+1; mi=np.full((n,3),1e9); ma=-mi; [np.minimum.at(mi[:,k],l,P[:,k]) for k in range(3)]; [np.maximum.at(ma[:,k],l,P[:,k]) for k in range(3)]; t=np.linalg.norm(ma-mi,axis=1); q=np.argsort(-t)[:nb]; G=F[np.isin(l[F[:,0]],q)]; k,i=np.unique(G,return_inverse=True); return P[k],i.reshape(-1,3),U[k]
 def amas(X,K,it=9): # regroupe les feuilles
@@ -77,12 +84,13 @@ def arbre(mod,ob,H,cases,KS,gr):
     for i in range(12):
         for j in range(6): m=(b==i)&(el==j); B[i,j]=np.percentile(R[m],93) if m.sum()>30 else np.percentile(R,80)
     gros=garder(br[0],90 if 'jac' in mod else 60) if br else None; lots=[]
-    for k,(K,nt,nb) in enumerate(zip(KS,(900,95,26),(800,110,0))):
+    for k,(K,nt,nb) in enumerate(zip(KS,(900,110,40),(800,110,0))):
         if pin: lots.append(sapin(T,X,ori,e,H,cases,k)); print('  ',mod,ob,'lot',k); continue
-        t=alleger(T if not pin else garder(T,(70,10,1)[k]),nt if not pin else (560,90,14)[k]); L_=[t]
-        if gros is not None and nb: L_.append(alleger(garder(orienter(garder(gros,(60,14,0)[k])),(40,8,0)[k]) if 'jac' in mod else garder(gros,(90,14,0)[k]),nb))
+        t=alleger(T if not pin else garder(T,(70,10,1)[k]),nt if not pin else (560,90,14)[k]); t=enraciner(t,T[0][:,1].min(),np.ptp(T[0][:,1])) if not pin else t; L_=[t]
+        if gros is not None and nb: L_.append(reduire(garder(orienter(gros),(40,10,0)[k]),nb) if 'jac' in mod else alleger(garder(gros,(90,14,0)[k]),nb))
         P,F,U=joindre(L_); P=(P-ori)*e; N=normales(P,F); hy=P[:,1]/H; dc=np.linalg.norm(P-ce,axis=1)/np.percentile(R,85); aoB=np.where(P[:,1]>ce[1]*.7,np.clip(.35+.4*dc,.3,.8),.95); fB=np.stack([np.clip((hy-.35),0,1)*.25,aoB,np.full(len(P),.5)],1); uB=np.full((len(P),2),-100.) # écorce : projetée par le jeu
-        c,r,n=amas(X,K); ok=n>len(X)/K*.12; c,r=c[ok],r[ok]; K=len(c); rm=np.median(r); r=np.clip(r,rm*.75,rm*1.5); Q=[];G=[];W=[];A=[];Nf=[]; v=0
+        B0=cKDTree(P) if k==0 else B0; c,r,n=amas(X,K); ok=(n>len(X)/K*.12)&(B0.query(c)[0]<(1.7,2.0,2.6)[k]); # une touffe sans branche à portée flotterait toute seule
+        c,r=c[ok],r[ok]; K=len(c); rm=np.median(r); r=np.clip(r,rm*.75,rm*1.5); Q=[];G=[];W=[];A=[];Nf=[]; v=0
         for i in range(K):
             d=c[i]-ce; l=np.linalg.norm(d); d=d/max(l,1e-6); rad=nz(V(c[i][0],0,c[i][2])+1e-4); al=rng.random(); ca=cases[int(rng.random()*len(cases))]
             if pin: up=nz(rad+V(0,rng.uniform(-.38,.02),0)); no=nz(V(0,1,0)+rad*.25+rng.normal(0,.16,3)); s=r[i]*(1.75 if k==0 else 1.95 if k==1 else 2.2)*gr; cen=c[i]

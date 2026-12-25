@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux } from './commun.js';
 import MONDE from './monde.js';
+import { mailler } from './mailler.js';
 import { fondEn, rive, modeler, sculpter, refaireFond } from './fond.js';
 
 export const NX = 1024, NY = 96, VX = 1.5, Y0 = -18, X0 = -768, C = 32;
@@ -29,35 +30,17 @@ export function sol(x, y, z, bas = 90) { // premier sol sous le point
 }
 export function rayon(ox, oy, oz, dx, dy, dz, max) { let t = 0; for (let i = 0; i < 160 && t < max; i++) { const d = dens(ox + dx * t, oy + dy * t, oz + dz * t); if (d < .12) return t; t += Math.max(d * .85, .2); } return max; }
 
-// ---------- maillage : une cellule, un sommet (surface nets) ----------
-const MB = 38, tampon = new Uint8Array(MB ** 3), lien = new Int32Array(MB ** 3), PO = new Int16Array(4 * 30000), NO = new Int8Array(4 * 30000), MO = new Uint8Array(4 * 30000), IX = new Uint16Array(6 * 60000);
-const COIN = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], AR = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-// n cellules par côté, pas en cellules du champ, lire(x,y,z) en coordonnées du champ ; origine ox,oy,oz ; marge : débord qui cache les raccords
-function mailler(src, sx, sy, sz, ox, oy, oz, nx, ny, nz, pas, marge, plein, libre) {
-  const m0 = 1 + marge, W = nx + 2 + 2 * marge, H = ny + 2 + 2 * marge, P = nz + 2 + 2 * marge, WH = W * H; let mn = 255, mx = 0;
-  for (let k = 0; k < P; k++) { const z = oz + (k - m0) * pas; for (let j = 0; j < H; j++) { const y = Math.max(plein ? 0 : -9, oy + (j - m0) * pas); let o = k * WH + j * W; // sous la première couche, la roche des îles continue et la mer reste ouverte
-    if (y < 0 || y >= sy || z < 0 || z >= sz) { tampon.fill(0, o, o + W); mn = 0; continue; }
-    const b = y * sx * sz + z * sx; for (let i = 0; i < W; i++) { const x = ox + (i - m0) * pas, v = x < 0 || x >= sx ? 0 : src[b + x]; tampon[o++] = v; if (v < mn) mn = v; if (v > mx) mx = v; } } }
-  if (mx <= 128 || mn > 128) return null;
-  let nv = 0, ni = 0; const dec = [0, 1, W, W + 1, WH, WH + 1, WH + W, WH + W + 1], v8 = [0, 0, 0, 0, 0, 0, 0, 0], ech = VX * Math.min(pas, 2) * 512 / (pas > 2 ? 2 : 1);
-  for (let k = 0; k < P - 1; k++) for (let j = 0; j < H - 1; j++) { let o = k * WH + j * W; for (let i = 0; i < W - 1; i++, o++) {
-    const a = tampon[o], b = tampon[o + 1], c = tampon[o + W], d = tampon[o + W + 1], e = tampon[o + WH], f = tampon[o + WH + 1], g = tampon[o + WH + W], h = tampon[o + WH + W + 1];
-    const ma = (a > 128) + (b > 128) + (c > 128) + (d > 128) + (e > 128) + (f > 128) + (g > 128) + (h > 128); if (ma === 0 || ma === 8) { lien[o] = -1; continue; }
-    v8[0] = a; v8[1] = b; v8[2] = c; v8[3] = d; v8[4] = e; v8[5] = f; v8[6] = g; v8[7] = h; let px = 0, py = 0, pz = 0, n = 0;
-    for (let q = 0; q < 12; q++) { const A = AR[q], p = v8[A[0]], r = v8[A[1]]; if ((p > 128) === (r > 128)) continue; const t = (128.001 - p) / (r - p), s = COIN[A[0]], u = COIN[A[1]]; px += s[0] + (u[0] - s[0]) * t; py += s[1] + (u[1] - s[1]) * t; pz += s[2] + (u[2] - s[2]) * t; n++; }
-    px /= n; py /= n; pz /= n; let gx = a + c + e + g - b - d - f - h, gy = a + b + e + f - c - d - g - h, gz = a + b + c + d - e - f - g - h; const l = 1 / (Math.hypot(gx, gy, gz) || 1); gx *= l; gy *= l; gz *= l;
-    if (nv >= 29990) { lien[o] = -1; continue; } lien[o] = nv; const X = i - m0 + px, Y = j - m0 + py, Z = k - m0 + pz, q = nv * 4; PO[q] = X * ech; PO[q + 1] = Y * ech; PO[q + 2] = Z * ech; PO[q + 3] = 0; NO[q] = gx * 127; NO[q + 1] = gy * 127; NO[q + 2] = gz * 127;
-    // occlusion : la roche voisine cache-t-elle le ciel ?
-    const wx = ox + X * pas, wy = oy + Y * pas, wz = oz + Z * pas; let ao = 1; if (!libre) { const s = (d, e) => { const x = wx + gx * d | 0, y = wy + gy * d + e | 0, z = wz + gz * d | 0; return x < 0 || z < 0 || y < 0 || x >= sx || z >= sz || y >= sy ? 0 : src[y * sx * sz + z * sx + x]; };
-      ao -= .28 * serre((s(1.7, 0) - 74) / 90, 0, 1) + .30 * serre((s(3.4, 0) - 26) / 110, 0, 1) + .16 * serre((s(3, 4) - 20) / 110, 0, 1) + .14 * serre((s(5, 9) - 10) / 110, 0, 1); }
-    NO[q + 3] = serre(ao, .08, 1) * 127; let ty = 0; if (libre) ty = libre; else { const x = wx - gx * .8 >> 1, y = wy - gy * .8 >> 1, z = wz - gz * .8 >> 1; if (x >= 0 && z >= 0 && y >= 0 && x < AX && z < AX && y < AY) ty = alt[y * AX * AX + z * AX + x]; }
-    MO[q] = ty === BRUT || ty === BRULE ? 255 : 0; MO[q + 1] = ty === BRULE ? 255 : 0; MO[q + 2] = ty === GLACE ? 255 : 0; MO[q + 3] = ty === CRISTAL ? 255 : 0; if (ty === OR) PO[q + 3] = 32000; nv++;
-  } lien[k * WH + j * W + W - 1] = -1; }
-  const f = (a, b, c, d, inv) => { a = lien[a]; b = lien[b]; c = lien[c]; d = lien[d]; if (a < 0 || b < 0 || c < 0 || d < 0) return; if (inv) { IX[ni++] = a; IX[ni++] = c; IX[ni++] = b; IX[ni++] = b; IX[ni++] = c; IX[ni++] = d; } else { IX[ni++] = a; IX[ni++] = b; IX[ni++] = c; IX[ni++] = b; IX[ni++] = d; IX[ni++] = c; } };
-  for (let k = 1; k < P - 1; k++) for (let j = 1; j < H - 1; j++) { let o = k * WH + j * W + 1; for (let i = 1; i < W - 1; i++, o++) { const s = tampon[o] > 128;
-    if (s !== tampon[o + 1] > 128) f(o - W - WH, o - WH, o - W, o, !s); if (s !== tampon[o + W] > 128) f(o - 1 - WH, o - 1, o - WH, o, !s); if (s !== tampon[o + WH] > 128) f(o - 1 - W, o - W, o - 1, o, !s); if (ni > 359000) break; } }
-  if (!ni) return null; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(PO.slice(0, nv * 4), 4)); g.setAttribute('aN', new THREE.BufferAttribute(NO.slice(0, nv * 4), 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(MO.slice(0, nv * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(IX.slice(0, ni), 1)); return g;
-}
+// ---------- maillage : dans la page quand ça presse, sinon chez des ouvriers à côté ----------
+const ALT = { d: alt, x: 0, y: 0, z: 0, sx: AX, sy: AY, sz: AX };
+function forme(r) { if (!r) return null; const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(r.p, 4)); g.setAttribute('aN', new THREE.BufferAttribute(r.n, 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(r.m, 4, true)); g.setIndex(new THREE.BufferAttribute(r.i, 1)); if (r.l) { const l = g.leger = new THREE.BufferGeometry; for (const a in g.attributes) l.setAttribute(a, g.attributes[a]); l.setIndex(new THREE.BufferAttribute(r.l, 1)); } return g; }
+const ouvriers = [], voyages = new Map; let numero = 0; export const chantier = { max: 0, enCours: 0 };
+export function embaucher(nb = 2) { for (let i = 0; i < nb; i++) try { const w = new Worker(new URL('./ouvrier.js', import.meta.url), { type: 'module' }); w.n = 0; // s'il ne répond pas, la page fait tout elle-même, comme avant
+  w.onmessage = ({ data: o }) => { if (o.pret) { ouvriers.push(w); chantier.max += 2; return; } const v = voyages.get(o.id); voyages.delete(o.id); w.n--; chantier.enCours--; v?.(forme(o.g)); };
+  w.onerror = () => { chantier.enCours -= w.n; w.n = 0; for (const b of blocs) { if (b.part) { b.part = false; b.sale = true; } for (const t of b.t) for (const f of [0, 1]) if (t.part[f]) { t.part[f] = false; t.sale[f] = true; } } const k = ouvriers.indexOf(w); if (k >= 0) { ouvriers.splice(k, 1); chantier.max -= 2; } w.terminate(); }; w.postMessage({ pret: 1 }); } catch { return; } }
+function confier(ox, oy, oz, nx, ny, nz, pas, marge, leger, suite) { // il ne reçoit que son coin de roche, avec de quoi voir autour
+  const w = ouvriers.reduce((a, b) => b.n < a.n ? b : a), b = (1 + marge) * pas + 6, lo = (v, d) => Math.max(0, v - d) & ~1, x0 = lo(ox, b), y0 = lo(oy, b), z0 = lo(oz, b), hi = (v, n, m) => Math.min(m, (v + n * pas + b + 1) & ~1), x1 = hi(ox, nx, NX), y1 = Math.min(NY, hi(oy, ny, NY) + 10), z1 = hi(oz, nz, NX), sx = x1 - x0, sy = y1 - y0, sz = z1 - z0, B = new Uint8Array(sx * sy * sz), ax = sx >> 1, ay = sy >> 1, az = sz >> 1, A = new Uint8Array(ax * ay * az); let o = 0;
+  for (let y = y0; y < y1; y++) for (let z = z0, q = y * N2 + z0 * NX + x0; z < z1; z++, q += NX, o += sx) B.set(D.subarray(q, q + sx), o); o = 0; for (let y = 0; y < ay; y++) for (let z = 0, q = ((y0 >> 1) + y) * AX * AX + (z0 >> 1) * AX + (x0 >> 1); z < az; z++, q += AX, o += ax) A.set(alt.subarray(q, q + ax), o);
+  const id = ++numero; voyages.set(id, suite); w.n++; chantier.enCours++; w.postMessage({ id, D: B, a: [sx, sy, sz, ox - x0, oy - y0, oz - z0, nx, ny, nz, pas, marge, true, 0], al: { d: A, x: 0, y: 0, z: 0, sx: ax, sy: ay, sz: az }, leger }, [B.buffer, A.buffer]); }
 
 // ---------- matière ----------
 const matRoche = corps => matiere({
@@ -75,10 +58,10 @@ const matRoche = corps => matiere({
     void main(){
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=normalize(vN); float ao=vA.x, plat=smoothstep(.55,.80,N.y);
       vec4 big=texture(uBruit,vQ.xz*.0061), moy=texture(uBruit,vQ.xz*.037+vQ.y*.01);
-      vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(70.,330.,dist))*(1.-uSimple);
+      vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(70.,330.,dist/uFin))*(1.-uSimple);
       // roche
       if(plat<.999||vM.x>.01){ if(pres>.01) biplan(vQ*.17,dx*.17,dy*.17,N,8.,c,d,a); a=mix(.8,a,min(pres*4.,1.)); c=mix(vec3(.47),c,.25+.45*pres); c*=c;
-        if(dist<34.&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vQ*.72,dx*.72,dy*.72,N,8.,c2,d2,a2); float k2=1.-smoothstep(14.,34.,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62); }
+        if(dist<34.*uFin&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vQ*.72,dx*.72,dy*.72,N,8.,c2,d2,a2); float k2=1.-smoothstep(14.*uFin,34.*uFin,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62); }
       vec3 dm=vec3(0.); float loi=smoothstep(26.,110.,dist)*(1.-uSimple); if(loi>.01&&plat<.98){ vec3 c3; float a3; biplan(vQ*.026,dx*.026,dy*.026,N,8.,c3,dm,a3); vec3 c4,d4; float a4=1.; dm*=loi*(1.-smoothstep(500.,1500.,dist)*.5); c*=mix(1.,.42+c3.g*1.45,loi); a*=mix(1.,a3*a3,loi*.85); } // les montagnes gardent leur relief de loin
       vec3 m=normalize(N+d*mix(.25,.95,pres)+dm*1.05);
       float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; vec3 roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
@@ -91,13 +74,13 @@ const matRoche = corps => matiere({
       vec2 us0=vP.xz/MONDE+.5, us=us0; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.3)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
       vec3 alb=roche; float mouil=0.;
       if(v>.01){ vec2 q=vQ.xz; vec3 g1=vec3(.36,.44,.20), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85);
-        if(dist<190.&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
-        float sec=smoothstep(.40,.68,big.r); vec3 herbe=mix(mix(g1*g1,g1*.30,.62)*vec3(.80,.95,.46)*1.25,vec3(.110,.150,.046)*(.6+moy.r*.9),smoothstep(60.,190.,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.70+.65*moy.r;
+        if(dist<190.*uFin&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
+        float sec=smoothstep(.40,.68,big.r); vec3 herbe=mix(mix(g1*g1,g1*.30,.62)*vec3(.80,.95,.46)*1.25,vec3(.110,.150,.046)*(.6+moy.r*.9),smoothstep(60.*uFin,190.*uFin,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.70+.65*moy.r;
         vec3 te=g2*g2*vec3(1.25,.98,.72)*1.5; float ch=smoothstep(.30,.62,et.r+(moy.g-.5)*.35); vec3 cu=mix(te*.75,vec3(.46,.40,.10)*(.6+g1.g),smoothstep(.5,.62,et.g)); 
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
-        alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.,130.,dist))),v)); a=mix(a,gn.z,v); }
+        alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); }
       // chaleur des impacts récents, glace, cristal, or
       vec3 em=vec3(0.); if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTemps*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
       float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
@@ -130,30 +113,36 @@ const matRoche = corps => matiere({
 const tuiles = [], blocs = [], VIDE = new THREE.BufferGeometry; let scene, mat; VIDE.setAttribute('position', new THREE.BufferAttribute(new Int16Array(4), 4)); VIDE.setIndex([]);
 const BC = 4, NB = NCX / BC, T5 = T4 * BC;
 class Tuile {
-  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = [null, null]; this.sale = [true, true]; this.fait = [false, false]; this.pres = false; }
-  faire(f) { // f : 0 fin, 1 moyen
-    const pas = f ? 2 : 1, n = C / pas, g = mailler(D, NX, NY, NX, this.i * C, this.j * C, this.k * C, n, n, n, pas, f, true); let m = this.m[f];
-    if (!m && g) { m = this.m[f] = ombreur(new THREE.Mesh(g, mat), 0); m.name = f ? 'loin' : 'pres'; m.position.set(X0 + this.i * T4, Y0 + this.j * T4, X0 + this.k * T4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); }
-    else if (m) { if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = g || VIDE; }
-    if (g) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(T4 / 2, T4 / 2, T4 / 2), T4 * .92); if (m) m.visible = !!g; this.sale[f] = false; this.fait[f] = true; this.calques();
+  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = [null, null]; this.sale = [true, true]; this.fait = [false, false]; this.part = [false, false]; this.no = [0, 0]; this.r = null; this.pres = false; }
+  faire(f, loin) { // f : 0 fin, 1 moyen
+    const pas = f ? 2 : 1, n = C / pas; this.sale[f] = false; const no = this.no[f] = ++numero;
+    if (loin) { this.part[f] = true; confier(this.i * C, this.j * C, this.k * C, n, n, n, pas, f, f, g => { if (this.no[f] !== no) return; this.poser(f, g); etatRelief.neuf = true; }); } else this.poser(f, forme(mailler(D, NX, NY, NX, this.i * C, this.j * C, this.k * C, n, n, n, pas, f, true, 0, ALT, f)));
   }
-  oublier() { for (const f of [0, 1]) { const m = this.m[f]; if (m && m.geometry !== VIDE) { m.geometry.dispose(); m.geometry = VIDE; m.visible = false; } this.sale[f] = true; this.fait[f] = false; } this.pres = false; }
-  calques() { const v = this.b.proche, p = v && this.pres && this.fait[0]; if (this.m[0]) this.m[0].layers.mask = p ? VUE | OMB_A | OMB_B : 0; if (this.m[1]) this.m[1].layers.mask = !v ? 0 : p ? REFL : 1 | OMB_A | OMB_B; }
+  poser(f, g) { let m = this.m[f]; this.part[f] = false;
+    if (!m && g) { const neuf = (g, nom) => { const m = ombreur(new THREE.Mesh(g, mat), 0); m.name = nom; m.position.set(X0 + this.i * T4, Y0 + this.j * T4, X0 + this.k * T4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); return m; }; m = this.m[f] = neuf(g, f ? 'loin' : 'pres'); if (f) this.r = neuf(g.leger, 'loin-reflet'); }
+    else if (m) { if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = g || VIDE; if (f) { if (this.r.geometry !== VIDE) this.r.geometry.dispose(); this.r.geometry = g?.leger || VIDE; } }
+    if (g) { g.boundingSphere = new THREE.Sphere(new THREE.Vector3(T4 / 2, T4 / 2, T4 / 2), T4 * .92); if (g.leger) g.leger.boundingSphere = g.boundingSphere; } if (m) { m.visible = !!g; if (f) this.r.visible = !!g; } this.fait[f] = true; this.calques();
+  }
+  oublier() { for (const f of [0, 1]) { const m = this.m[f]; if (m && m.geometry !== VIDE) { m.geometry.dispose(); m.geometry = VIDE; m.visible = false; if (f) { this.r.geometry.dispose(); this.r.geometry = VIDE; this.r.visible = false; } } this.sale[f] = true; this.fait[f] = this.part[f] = false; this.no[f] = 0; } this.pres = false; }
+  calques() { const v = this.b.proche, p = v && this.pres && this.fait[0]; if (this.m[0]) this.m[0].layers.mask = p ? VUE | OMB_A | OMB_B : 0; if (this.m[1]) { this.m[1].layers.mask = !v || p ? 0 : VUE | OMB_A | OMB_B; this.r.layers.mask = v ? REFL : 0; } }
 }
 class Bloc { // 4×3×4 tuiles vues de loin, d'un seul tenant
   constructor(i, k) { this.i = i; this.k = k; this.x = X0 + (i + .5) * T5; this.z = X0 + (k + .5) * T5; this.t = []; this.proche = false; this.sale = true; this.m = null; this.charge = false; }
-  faire() { const g = mailler(D, NX, NY, NX, this.i * BC * C, 0, this.k * BC * C, C, NY / 4, C, 4, 1, true); if (!this.m) { const m = this.m = ombreur(new THREE.Mesh(VIDE, mat), 1); m.name = 'horizon'; m.position.set(X0 + this.i * T5, Y0, X0 + this.k * T5); m.scale.setScalar(4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); } const m = this.m; if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = g || VIDE; if (g) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 18, 24), 42); this.sale = false; m.visible = !!g && !this.proche; }
+  faire(f, loin) { const a = [this.i * BC * C, 0, this.k * BC * C, C, NY / 4, C, 4, 1]; this.sale = false; const no = this.no = ++numero; if (loin) { this.part = true; confier(...a, 1, g => { if (this.no === no) this.poser(g); }); } else this.poser(forme(mailler(D, NX, NY, NX, ...a, true, 0, ALT, 1))); }
+  poser(g) { this.part = false; if (!this.m) { const neuf = (nom, calque) => { const m = ombreur(new THREE.Mesh(VIDE, mat), calque); m.name = nom; m.position.set(X0 + this.i * T5, Y0, X0 + this.k * T5); m.scale.setScalar(4); m.updateMatrix(); m.matrixAutoUpdate = false; scene.add(m); return m; }; this.m = neuf('horizon', VUE); this.r = neuf('horizon-reflet', REFL); }
+    for (const [m, G] of [[this.m, g], [this.r, g?.leger]]) { if (m.geometry !== VIDE) m.geometry.dispose(); m.geometry = G || VIDE; if (G) G.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 18, 24), 42); } this.voir(); }
+  voir() { if (!this.m) return; const v = this.r.visible = this.m.geometry !== VIDE && !this.proche, loin = this.d > etatRelief.fin; this.m.visible = v && !loin; this.r.layers.mask = loin ? 1 : REFL; } // au bout du monde, la version légère sert aussi à l'image
 }
-export const etatRelief = { portee: 100, moyen: 250, neuf: false };
+export const etatRelief = { fin: 420, portee: 100, moyen: 250, neuf: false };
 const V = new THREE.Vector3, liste = [];
 export function majTuiles(cam, budget = 5) {
   const t0 = performance.now(), o = file[0]; liste.length = 0; if (o) o.t0 ||= t0; const enCours = o && t0 - o.t0 < 350 ? t => (t.i + 1) * C >= o.x0 - 4 && t.i * C <= o.x1 + 4 && (t.k + 1) * C >= o.z0 - 4 && t.k * C <= o.z1 + 4 : () => false; // un endroit encore en train de changer attend d'être fini : on ne le redessine qu'une fois
-  for (const b of blocs) { const d = b.d = Math.hypot(Math.max(0, Math.abs(cam.x - b.x) - T5 / 2), Math.max(0, Math.abs(cam.z - b.z) - T5 / 2)); if (b.sale && !(b.proche && b.m && o)) liste.push([b, 2, d + (b.proche ? 900 : b.m ? 40 : -50)]);
-    const veut = d < etatRelief.moyen + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; if (b.m) b.m.visible = b.m.geometry !== VIDE; for (const t of b.t) t.calques(); } if (b.charge && d > etatRelief.moyen + 190) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
-    b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } const att = (t.sale[0] || t.sale[1]) && enCours(t); if (t.sale[1] && !(att && t.fait[1])) { liste.push([t, 1, e + (p && t.fait[1] ? 60 : 0)]); if (!t.fait[1]) pret = false; } if (p && t.sale[0] && !(att && t.fait[0])) liste.push([t, 0, e - (t.fait[0] ? 40 : 0)]); }
-    if (pret && !b.proche) { b.proche = true; if (b.m) b.m.visible = false; for (const t of b.t) t.calques(); etatRelief.neuf = true; } }
-  if (!liste.length) return 0; liste.sort((a, b) => a[2] - b[2]); let n = 0;
-  for (const [t, f] of liste) { t.faire(f); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return liste.length - n;
+  for (const b of blocs) { const d = b.d = Math.hypot(Math.max(0, Math.abs(cam.x - b.x) - T5 / 2), Math.max(0, Math.abs(cam.z - b.z) - T5 / 2)); b.voir(); if (b.sale && !b.part && !(b.proche && b.m && o)) liste.push([b, 2, d + (b.proche ? 900 : b.m ? 40 : -50)]);
+    const veut = d < etatRelief.moyen + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; b.voir(); for (const t of b.t) t.calques(); } if (b.charge && d > etatRelief.moyen + 190) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
+    b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } const att = (t.sale[0] || t.sale[1]) && enCours(t); if (!t.fait[1]) pret = false; if (t.sale[1] && !t.part[1] && !(att && t.fait[1])) liste.push([t, 1, e + (p && t.fait[1] ? 60 : 0)]); if (p && t.sale[0] && !t.part[0] && !(att && t.fait[0])) liste.push([t, 0, e - (t.fait[0] ? 40 : 0)]); }
+    if (pret && !b.proche) { b.proche = true; b.voir(); for (const t of b.t) t.calques(); etatRelief.neuf = true; } }
+  if (!liste.length) return 0; liste.sort((a, b) => a[2] - b[2]); let n = 0; const loin = budget < 30 && chantier.max; if (loin) budget = 1.2;
+  for (const [t, f] of liste) { if (loin && chantier.enCours >= chantier.max) break; t.faire(f, loin); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return liste.length - n;
 }
 const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, NCX - 1), b = v => serre(v / C | 0, 0, NCY - 1); for (let k = a(z0 - 4); k <= a(z1 + 4); k++) for (let i = a(x0 - 4); i <= a(x1 + 4); i++) { blocs[(k / BC | 0) * NB + (i / BC | 0)].sale = true; for (let j = b(y0 - 3); j <= b(y1 + 3); j++) { const t = tuiles[(j * NCX + k) * NCX + i]; t.sale[0] = t.sale[1] = true; } } };
 // avant d'abîmer un cube de 32 cellules, on en garde copie : l'île se répare sans tout garder en double
@@ -188,7 +177,7 @@ export const corps = [];
 class Corps { // un morceau du monde devenu objet
   constructor(S, sx, sy, sz, ox, oy, oz, nb) {
     const c = [sx * VX / 2, sy * VX / 2, sz * VX / 2]; this.s = S; this.dim = [sx, sy, sz]; this.nb = nb; this.r = Math.cbrt(nb * VX ** 3 / 4.19) + .5; this.p = new THREE.Vector3(X0 + ox * VX + c[0], Y0 + oy * VX + c[1], X0 + oz * VX + c[2]); this.v = new THREE.Vector3; this.w = new THREE.Vector3; this.q = new THREE.Quaternion; this.g = new THREE.Group; this.age = 0; this.libre = true;
-    const pts = []; for (let z = 0; z < sz; z += 32) for (let y = 0; y < sy; y += 32) for (let x = 0; x < sx; x += 32) { const nx = Math.min(32, sx - x), ny = Math.min(32, sy - y), nz = Math.min(32, sz - z), g = mailler(S, sx, sy, sz, x, y, z, nx, ny, nz, 1, 0, false, BRUT); if (!g) continue; const M = matRoche(true); M.uniforms.uOrig.value.set(X0 + (ox + x) * VX, Y0 + (oy + y) * VX, X0 + (oz + z) * VX); if (M.userData.ombre) M.userData.ombre.uniforms = M.uniforms;
+    const pts = []; for (let z = 0; z < sz; z += 32) for (let y = 0; y < sy; y += 32) for (let x = 0; x < sx; x += 32) { const nx = Math.min(32, sx - x), ny = Math.min(32, sy - y), nz = Math.min(32, sz - z), g = forme(mailler(S, sx, sy, sz, x, y, z, nx, ny, nz, 1, 0, false, BRUT)); if (!g) continue; const M = matRoche(true); M.uniforms.uOrig.value.set(X0 + (ox + x) * VX, Y0 + (oy + y) * VX, X0 + (oz + z) * VX); if (M.userData.ombre) M.userData.ombre.uniforms = M.uniforms;
       const m = ombreur(new THREE.Mesh(g, M), 1 | OMB_A | OMB_B); m.position.set(x * VX - c[0], y * VX - c[1], z * VX - c[2]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(24, 24, 24), 44); this.g.add(m); const a = g.attributes.position.array; for (let i = 0; i < 10; i++) { const k = (Math.random() * a.length / 4 | 0) * 4; pts.push(new THREE.Vector3(a[k] / 512 + m.position.x, a[k + 1] / 512 + m.position.y, a[k + 2] / 512 + m.position.z)); } }
     this.pts = pts; scene.add(this.g); this.g.position.copy(this.p); corps.push(this);
   }
