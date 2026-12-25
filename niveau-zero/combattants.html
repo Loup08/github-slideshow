@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Haute-Tension</title>
-<meta name="claude:search" content="Niveau Zéro, jeu 3D en monde ouvert : on joue un mage qui commence nul et finit dieu. Des centaines de pouvoirs, un décor entièrement destructible, des villages, des boss démons et archanges, un monde sous-marin à explorer. Au doigt en paysage ou au clavier.">
+<meta name="claude:search" content="Haute-Tension, jeu de combat 3D : vingt combattants originaux se battent dans une ville cyberpunk entièrement destructible, sous la pluie et les néons. Contre l’ordinateur ou un ami en direct, au doigt en paysage ou au clavier.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Niveau Zéro">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="img/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Haute-Tension">
+<link rel="manifest" href="manifest-ht.json">
+<link rel="apple-touch-icon" href="img/ht-180.png">
 <link rel="stylesheet" href="polices.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tension.css">
 </head>
 <body class="charge">
 <div id="jeu">
@@ -65,7 +66,7 @@
 <section id="titre" class="ecran">
   <div class="pied">
     <h1>Haute-Tension</h1>
-    <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
+    <p></p>
     <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
     <div id="modes" hidden><button id="libre" class="grand second"><span>Mode libre</span></button><button id="deux" class="grand second"><span>Duel</span></button></div>
     <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
@@ -111,7 +112,7 @@
 </section>
 
 <section id="carte" class="ecran" hidden>
-  <div id="c-monde"><div><img src="img/carte.jpg" alt="Carte du monde" draggable="false"><div id="c-points"></div></div></div>
+  <div id="c-monde"><div><img alt="Carte du monde" draggable="false"><div id="c-points"></div></div></div>
   <aside>
     <header><h2>Carte</h2><button id="c-zoom" class="petit clair">Agrandir</button><button id="c-fermer" class="petit">Fermer</button></header>
     <div id="c-fiche"></div>

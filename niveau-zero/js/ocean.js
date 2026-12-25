@@ -161,6 +161,7 @@ export function citeEngloutie() { const [x, z] = LIEUX.cite, L = [['temple', 0, 
 
 // ---------- ce que le jeu appelle ----------
 export function heurter(p, r) { // la coque de l'épave arrête le nageur
+  if (!epave) return false;
   if (Math.hypot(p.x - epave.position.x, p.z - epave.position.z) > 24) return false; W.copy(p).applyMatrix4(epave.inv); const demi = 3.9 * Math.sqrt(Math.max(0, 1 - ((W.x + .5) / 14.5) ** 2)) * serre((W.y + 3.2) / 3, .3, 1), hy = W.x < -6 ? 8.2 : W.x > 7 ? 6 : 4.4; if (demi < .2 || W.y > hy || W.y < -3 || Math.abs(W.z) > demi + r) return false; const a = demi + r - Math.abs(W.z), b = hy - W.y; if (b < a) W.y = hy; else W.z = Math.sign(W.z || 1) * (demi + r); p.copy(W.applyMatrix4(epave.matrix)); return true; }
 export const tresor = { ouvert: null, pris: () => false }; // branché par le jeu
 export async function chargerOcean(gr, souffle) { groupe = gr; const mv = matVegetal(), mr = matRocher(); let k = 0; for (const n in ESPECES) { lotir(n, n === 'roche' ? mr : mv); if (++k % 4 === 0) await souffle(); } faireBancs(); await souffle(); faireMeduses(); faireGrands(); faireLieux(); fairePlancton(); }
