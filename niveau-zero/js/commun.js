@@ -113,6 +113,7 @@ const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = (
 export async function texImage(src, aniso = 4) {
   const t = new THREE.Texture(await image(src)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
+export function texCanvas(c, aniso = 4) { const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; return t; }
 export async function couches(src, cote, col, nb, aniso = 2) { // planche → tableau de textures raccordables
   const i = await image(src), c = document.createElement('canvas'); c.width = c.height = cote; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(cote * cote * 4 * nb);
   for (let k = 0; k < nb; k++) { g.drawImage(i, (k % col) * cote, (k / col | 0) * cote, cote, cote, 0, 0, cote, cote); d.set(g.getImageData(0, 0, cote, cote).data, k * cote * cote * 4); }
