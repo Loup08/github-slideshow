@@ -18,13 +18,10 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 - **Mana** (`js/jeu.js`, `manaMax` et `souffleMana`) : grandit avec le niveau, presque sans fin au niveau 999 ; en duel elle est comptée pour tout le monde. L’arme n’en coûte pas et chaque coup en rend.
 
 - **Ultis** (`js/ultis.js`, `js/ultis-scenes.js`) : quatorze scènes, chacune en deux versions (mortelle, ou un membre et la moitié de la vie : gardien, mage à plus de 60 % de vie). Valables en solo, contre l’ordinateur (qui en lance aussi) et à deux. En ajouter une : un bloc de plus dans `ultis-scenes.js`.
+- **Ailes et éveil** (`js/ailes.js`, `js/eveil.js`), demandés le 25 décembre 2026 pour le jeu normal (solo, duel, ami) : six natures originales. À reprendre comme transformation des combattants. Essais : `ev.js` (remplacer `@QUOI` par des numéros), `d6.js` à deux.
 - **Organes** (`js/organes.js`, `organeEn` et `sortir` dans `js/gore.js`, `percerMage` et `trouerE` dans `js/blessures.js`).
 
-## À faire maintenant : les ailes et l’éveil
-
-Demande de l’utilisateur (25 décembre 2026) : en vol, des ailes « à la Meliodas » ; et un pouvoir passif qui transforme en démon, en ange ou autre, dans l’esprit de Black Clover ou de Bleach. Dessin original, pas de copie d’un vrai personnage. Ailes d’énergie qui poussent, battent et se replient ; plusieurs éveils au choix (ailes, cornes ou halo, marques, aura, bonus), visibles aussi chez l’autre joueur et chez l’ordinateur. Précisé par lui : c’est pour le jeu normal (solo sur l’île, duel, partie avec un ami), pas seulement pour le mode Combattants.
-
-## Ensuite : le mode Combattants
+## À faire maintenant : le mode Combattants
 
 Demandes de l’utilisateur, dans ses termes :
 
