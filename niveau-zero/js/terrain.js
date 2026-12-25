@@ -54,6 +54,7 @@ const SOL_HT = /* glsl */`
         #define TX(k,l) textureGrad(uTC,vec3(q*(k),l),dq*(k),eq*(k)).rgb
         #define TN(k,l) (textureGrad(uTN,vec3(q*(k),l),dq*(k),eq*(k)).xyz*2.-1.)
         if(w>.01&&uSimple<.5){
+          if(ty>.5&&ty<2.5) w*=smoothstep(7.2,8.2,vP.y); // au fond d'un trou, plus de rue : de la roche
           if(ty>.5&&ty<1.5){ on=1.; vec2 c=mod(q+39.,78.)-39., bl=floor((q+39.)/78.); vec2 e=abs(c)-30.; float ex=e.x, ez=e.y, mx=max(ex,ez), hb=fract(sin(dot(bl,vec2(12.99,78.23)))*43758.5);
             if(mx<=0.){ vec3 t=TX(.22,hb<.5?2.:1.); A=t*t*mix(vec3(1.5,1.42,1.30),vec3(1.05,1.12,1.14),hb); nn=TN(.22,hb<.5?2.:1.); R=.72; float g=smoothstep(fw+.05,.05,abs(max(abs(c.x),abs(c.y))-21.)); A=mix(A,A*.45,g); }
             else if(mx<3.2){ vec3 t=TX(.26,1.); A=t*t*vec3(1.42,1.38,1.32); nn=TN(.26,1.); R=.76; float bo=smoothstep(2.86-fw,2.86,mx); A=mix(A,vec3(.42,.41,.39),bo); float li=smoothstep(.055+fw,.055,abs(mx-2.72)); float qc=fract(sin(dot(bl,vec2(27.1,61.7)))*917.3); vec3 lc=qc<.34?vec3(.08,1.75,2.25):qc<.62?vec3(2.5,.16,1.15):qc<.8?vec3(1.9,1.75,.10):vec3(1.05,.26,2.6); float s=ex>ez?q.y:q.x; emHT+=lc*li*(.10+uNuit*1.15)*(.55+2.4*pow(.5+.5*sin(s*.11-pul*3.+bl.x*2.+bl.y),12.)); } // le fil de lumière court le long du trottoir
@@ -190,6 +191,7 @@ function colonnes(x0, z0, x1, z1, haute = NY - 1) { for (let z = z0; z <= z1; z+
 const file = []; export const evts = { creuse: null, chute: null }; let guet = null;
 // f(x,y,z) en mètres : positif dedans. mode 0 creuse, 1 ajoute. Les gros volumes s'étalent sur plusieurs images.
 export function modifier(x0, y0, z0, x1, y1, z1, f, mode, nature, fini) {
+  if (COMBAT && !mode && Math.abs(x0 + x1) < 620 && Math.abs(z0 + z1) < 620) { y0 = Math.max(y0, 4.4); y1 = Math.max(y1, y0 + 2); } // sous la ville, une dalle que rien ne perce : la mer est juste dessous
   const a = v => serre(Math.floor(vers(v)), 1, NX - 2), b = v => serre(Math.floor(versY(v)), 1, NY - 2), o = { x0: a(x0), x1: a(x1) + 1, y0: b(y0), y1: b(y1) + 1, z0: a(z0), z1: a(z1) + 1, f, mode, nature, fini, vol: 0 }; o.z = o.z0; file.push(o); return o;
 }
 export function majMatiere(budget = 260000) {

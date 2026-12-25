@@ -1,4 +1,5 @@
 // Les missions : une seule est active à la fois, les autres attendent à l'étape où on les a laissées.
+import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
 import MONDE from './lieu.js';
 import { graine, serre } from './commun.js';
@@ -58,7 +59,7 @@ const avancer = (e, k = 1) => { e.n += k; if (M.m) M.cours[M.m.id].n = e.n; CB.c
 // ---------- les personnages ----------
 function personne(nom, p, v, ech, teinte) { const g = { esp: 'villageois', fixe: 1, nom, p: p.clone(), v: new V3, h0: v, cap: 0, dir0: Math.atan2(v.x - p.x, v.z - p.z) || 0, ech, t: Math.random() * 9, g: Math.random(), pas: 0, al: 0, but: 0, dit: 0, teinte }; G.gens.push(g); return g; }
 const oterGens = g => { const i = G.gens.indexOf(g); if (i >= 0) G.gens.splice(i, 1); }, trouver = n => M.pnj.find(p => p.nom === n);
-export function installer() { // à refaire à chaque fois que le monde se repeuple
+export function installer() { if (COMBAT) return; // à refaire à chaque fois que le monde se repeuple
   M.pnj = []; const T = [[1.5, .9, .5], [.6, 1.1, 1.5], [1.4, .7, 1.2], [.8, 1.4, .7], [1.4, 1.3, .6]]; for (const v of MONDE.villages) { const L = [ANCIENS[v.nom], ...ANNEXES.filter(a => a.ou === v.nom && a.qui !== ANCIENS[v.nom]).map(a => a.qui)]; L.forEach((nom, i) => { const a = i * 2.1 + v.x * .01, d = i ? v.r * .42 : 5, p = place(v.x + Math.sin(a) * d, v.z + Math.cos(a) * d); M.pnj.push({ nom, v, g: personne(nom, p, v, i ? 1.04 : 1.2, i ? T[(i + v.nom.length) % 5] : [1.7, 1.35, .7]) }); }); } }
 export const suite = () => HISTOIRE.find(m => !M.faites.has(m.id)), niveauVu = () => G.affiche(), permise = m => niveauVu() >= m.niv - (m.id[0] === 'a' ? 6 : 0);
 const donneur = m => m.qui || ANCIENS[m.ou];
@@ -78,11 +79,11 @@ export function activer(id) { lacher(); const m = TOUTES.find(q => q.id === id),
 function entrer() { const c = M.cours[M.m.id]; M.pas = c.e; M.etape = M.m.etapes[c.e]; M.e = { n: c.n }; ETAPES[M.etape.t].debut(M.etape, M.m, M.e); CB.change?.(); }
 function etapeFinie() { const m = M.m, c = M.cours[m.id]; lacher(); c.e++; c.n = 0; if (c.e < m.etapes.length) { M.m = m; entrer(); ev.son?.('niveau', 1); return; }
   delete M.cours[m.id]; M.faites.add(m.id); M.active = null; if (m.rel) { J.rel = { ...J.rel, [m.rel]: 1 }; } G.niveaux(m.gain); CB.finie?.(m, m.rel && RELIQUES[m.rel]); CB.change?.(); const s = suite(); setTimeout(() => CB.parole?.(donneur(m), m.fin, [['Continuer', null]], null, true), m.rel ? 4200 : 2200); if (m.id === 'h7') setTimeout(() => ev.fin?.(), 9000); return s; }
-let tv = 0; export function maj(dt) { if (!J.joue) return; entretenir(); if (M.m) { if (ETAPES[M.etape.t].maj(M.etape, M.m, M.e, dt)) etapeFinie(); }
+let tv = 0; export function maj(dt) { if (!J.joue || COMBAT) return; entretenir(); if (M.m) { if (ETAPES[M.etape.t].maj(M.etape, M.m, M.e, dt)) etapeFinie(); }
   if ((tv -= dt) < 0) { tv = .5; for (const v of MONDE.villages) if (!M.villages.has(v.nom) && dist(v, J.p) < v.r + 6) { M.villages.add(v.nom); CB.village?.(v); } } }
 ev.tue = q => { if (M.m) ETAPES[M.etape.t].tue?.(M.etape, M.m, M.e, q); }; ev.close = f => { if (M.m) ETAPES[M.etape.t].ferme?.(M.etape, M.m, M.e, f); };
 export function but() { if (M.m) return ETAPES[M.etape.t].but(M.etape, M.e); const s = suite(); return s && permise(s) ? trouver(donneur(s))?.g.p : null; }
-export function resume() { // ce qu'affiche le suivi de mission
+export function resume() { if (COMBAT) return null; // ce qu'affiche le suivi de mission
   if (M.m) { const s = M.etape, E = ETAPES[s.t]; return { nom: M.m.nom, texte: s.dit, compte: E.compte ? E.compte(s) : s.n > 1 ? `${Math.min(M.e.n, s.n)} / ${s.n}` : '', aide: !E.but(s, M.e) && E.aide && !F.faille ? E.aide(s) : '', histoire: M.m.id[0] === 'h' }; }
   const s = suite(); if (!s) return null; return permise(s) ? { nom: s.nom, texte: `Va parler à ${donneur(s)}, à ${s.ou}`, compte: '', histoire: true } : { nom: s.nom, texte: `Atteins le niveau ${s.niv}`, compte: `${niveauVu()} / ${s.niv}`, aide: 'Aide les villages ou ferme des failles', histoire: true }; }
 export const donnees = () => ({ faites: [...M.faites], cours: M.cours, active: M.active, villages: [...M.villages], rel: J.rel || {} });

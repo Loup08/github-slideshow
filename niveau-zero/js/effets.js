@@ -1,4 +1,5 @@
 // La magie à l'écran : particules, lueurs, sphères, colonnes, cercles, éclairs, lames, roches. Tout part en lots, dessinés d'un coup.
+import { COMBAT } from './quel.js';
 import { X, MAGES, sous, natif } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, U, texImage, NB_LUEURS, ombreur, VUE, OMB_A, graine } from './commun.js';
@@ -13,19 +14,20 @@ export const FLAMME = 0, FUMEE = 1, ETINCELLE = 2, ORBE = 3, PETALE = 4, ECLAT =
 class Particules { // anneau de N particules ; leur vol se calcule sur la carte graphique
   constructor(N) { this.N = N; this.k = 0; this.d = N; this.f = 0; const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = N;
     this.a = ['aP', 'aV', 'aI', 'aC'].map(n => { const b = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; }); for (let i = 0; i < N; i++) this.a[0].array[i * 4 + 3] = -99;
-    const m = new THREE.Mesh(g, matiere({ ...PRE, vert: /* glsl */`attribute vec4 aP,aV,aI,aC; varying vec2 vU; varying float vT,vK,vG; varying vec3 vP,vC;
+    const m = new THREE.Mesh(g, matiere({ ...PRE, vert: /* glsl */`attribute vec4 aP,aV,aI,aC; varying vec2 vU; varying float vT,vK,vG,vS; varying vec3 vP,vC;
       void main(){ float age=uTemps-aP.w-(aP.w<uGel.x?uGel.y:0.), t=age/aV.w; // ce qui volait quand le temps s'est arrêté reste en l'air
         vT=t; vK=aI.x; vG=aI.z; vU=position.xy; vC=aC.rgb; if(t<0.||t>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         float K=aI.x, fr=aC.w; float e=fr>.01?(1.-exp(-fr*age))/fr:age; vec3 p=aP.xyz+aV.xyz*e; p.y+=aI.w*age*age*.5;
         if(K==4.||K==6.) p+=vec3(sin(age*2.5+vG*40.),cos(age*2.+vG*20.)*.4,cos(age*2.2+vG*30.))*min(age,1.)*.5;
-        float s=aI.y*(K==0.?mix(.35,1.,pow(t,.6))*(1.-t*.25):K==1.?mix(.35,1.35,sqrt(t)):K==2.?1.-t*.7:K==3.?1.-t*t*.8:K==5.?min(1.,(1.-t)*4.):K==6.?sin(t*3.14):1.); vP=p; vec4 q=viewMatrix*vec4(p,1.);
+        float s=aI.y*(K==0.?mix(.35,1.,pow(t,.6))*(1.-t*.25):K==1.?mix(.35,1.35,sqrt(t)):K==2.?1.-t*.7:K==3.?1.-t*t*.8:K==5.?min(1.,(1.-t)*4.):K==6.?sin(t*3.14):1.); vS=s; vP=p; vec4 q=viewMatrix*vec4(p,1.);
         if(K==2.||K==7.){ vec3 v=aV.xyz*exp(-fr*age); v.y+=aI.w*age; vec3 w=(viewMatrix*vec4(v,0.)).xyz; float l=length(w.xy)+.001; vec2 d=w.xy/l; q.xy+=d*position.y*(s*.5+min(l*.022,s*9.))+vec2(-d.y,d.x)*position.x*s*.35; }
         else { float a=vG*6.28+age*(vG-.5)*(K==5.?14.:K==4.?6.:1.6); vec2 o=position.xy; if(K==4.) o.x*=.35+.65*abs(cos(age*3.+vG*9.)); q.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*o*s; }
         gl_Position=projectionMatrix*q; }`,
-      frag: /* glsl */`varying vec2 vU; varying float vT,vK,vG; varying vec3 vP,vC;
+      frag: /* glsl */`varying vec2 vU; varying float vT,vK,vG,vS; varying vec3 vP,vC;
       void main(){ float r=length(vU); float d=1.-r; float cam=smoothstep(.4,2.2,distance(vP,cameraPosition));
         if(vK<.5){ if(r>1.) discard; vec4 n=texture(uBruit,vU*.13+vec2(vG*7.,vG*3.-vT*.18)); float f=smoothstep(.0,.55,d*1.15+(n.r-.5)*2.1-vT*.8); vec3 c=mix(vC*1.5+vec3(.9,.7,.25)*dot(vC,vec3(.10)),vC*.9,smoothstep(.0,.35,vT)); c=mix(vC*vec3(.75,.45,.35),c,smoothstep(.1,.8,f)); c=mix(c,vC*.12,smoothstep(.45,.95,vT)); gl_FragColor=vec4(c*f*(1.-vT)*.50,f*smoothstep(.35,.9,vT)*(1.-vT)*.5)*cam; }
-        else if(vK<1.5){ if(r>1.) discard; vec4 n=texture(uBruit,vU*.16+vec2(vG*7.,vG*3.-vT*.05)); float f=smoothstep(.0,.65,d+(n.r-.5)*1.2)*pow(1.-vT,1.3)*.72; vec3 N=normalize(vec3(vU.x,vU.y,.6)+vec3(n.b-.5,n.a-.5,0.)*2.); vec3 w=normalize((vec4(N,0.)*viewMatrix).xyz); vec3 c=vC*(ambiance(w)*1.3+jourSoleil()*(max(dot(w,uSoleil),0.)*.65+.10)+lueurs(vP,w)*.8); gl_FragColor=vec4(brume(c,vP)*f,f)*cam; }
+        else if(vK<1.5){ if(r>1.) discard; cam*=smoothstep(vS*.2,vS*1.15+.6,distance(vP,cameraPosition)); // un gros nuage ne bouche pas la vue de celui qui est dedans
+         vec4 n=texture(uBruit,vU*.16+vec2(vG*7.,vG*3.-vT*.05)); float f=smoothstep(.0,.65,d+(n.r-.5)*1.2)*pow(1.-vT,1.3)*.72; vec3 N=normalize(vec3(vU.x,vU.y,.6)+vec3(n.b-.5,n.a-.5,0.)*2.); vec3 w=normalize((vec4(N,0.)*viewMatrix).xyz); vec3 c=vC*(ambiance(w)*1.3+jourSoleil()*(max(dot(w,uSoleil),0.)*.65+.10)+lueurs(vP,w)*${COMBAT ? '.30' : '.8'}); ${COMBAT ? 'c*=.55;' : ''} gl_FragColor=vec4(brume(c,vP)*f,f)*cam; }
         else if(vK<2.5||vK>6.5){ float e=exp(-vU.x*vU.x*6.)*(1.-vU.y*vU.y); if(vK>6.5){ vec3 c=vC*(ambiance(vec3(0.,1.,0.))*1.6+jourSoleil()*.35); gl_FragColor=vec4(c,1.)*e*.7*(1.-vT); } else gl_FragColor=vec4(vC*e*1.8*(1.-vT*vT),0.); }
         else if(vK<3.5){ if(r>1.) discard; gl_FragColor=vec4((vC*exp(-r*r*5.)*1.3+vec3(1.)*exp(-r*r*40.)*dot(vC,vec3(.4)))*smoothstep(0.,.1,vT)*(1.-vT),0.)*cam; }
         else if(vK<4.5){ float q=length(vU*vec2(1.7,1.)); if(q>1.) discard; vec3 c=vC*(ambiance(vec3(0.,1.,0.))*1.4+jourSoleil()*.4)*(.7+.5*abs(vU.x)); float a=min(1.,(1.-vT)*4.); gl_FragColor=vec4(brume(c,vP)*a,a); }

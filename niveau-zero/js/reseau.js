@@ -16,7 +16,8 @@ import { ORGANES } from './gore.js';
 import { entrer } from './salle-directe.js';
 import * as Ul from './ultis.js';
 import * as Ev from './eveil.js';
-const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = 6, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
+import { COMBAT } from './quel.js';
+const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = COMBAT ? 106 : 6, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
 const dansClaude = () => !!globalThis.claude?.use; export const possible = () => dansClaude() || !!globalThis.RTCPeerConnection; // dans Claude, une salle de Claude ; ailleurs, une liaison directe
 const elements = () => ['', ...Object.keys(S.EL)], n1 = v => Math.round(v * 10) / 10, n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, num = (v, a, b, d = 0) => Number.isFinite(v) ? serre(v, a, b) : d; // rien de ce qui arrive n'est cru sur parole
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -28,7 +29,7 @@ export class Reseau {
   // ---------- se trouver ----------
   async ouvrir() { const r = dansClaude() ? await Promise.race([globalThis.claude.use('room'), pause(20000)]) : possible() ? { join: () => entrer(this.code, this.hote) } : null; if (!r) throw Error('Le jeu à deux n’est pas disponible ici. Ouvre le jeu depuis Claude, connecté à ton compte.'); if (this.fini) return; this.lobby = r;
     if (this.hote) this.code = Array.from({ length: 4 }, () => LETTRES[natif() * LETTRES.length | 0]).join(''); if (!/^[A-Z0-9]{4}$/.test(this.code)) throw Error('Ce code n’est pas bon : quatre lettres ou chiffres.');
-    try { this.salle = await r.join('nz-' + this.code.toLowerCase()); } catch (e) { throw Error(e?.clair ? e.message : e?.code === 'not_permitted' || e?.code === 'not_granted' ? 'Ton compte n’a pas le droit de jouer à deux ici. Le propriétaire du jeu doit te donner l’accès « Contributeur ».' : 'La connexion n’a pas marché. Réessaie dans un instant.'); }
+    try { this.salle = await r.join((COMBAT ? 'ht-' : 'nz-') + this.code.toLowerCase()); } catch (e) { throw Error(e?.clair ? e.message : e?.code === 'not_permitted' || e?.code === 'not_granted' ? 'Ton compte n’a pas le droit de jouer à deux ici. Le propriétaire du jeu doit te donner l’accès « Contributeur ».' : 'La connexion n’a pas marché. Réessaie dans un instant.'); }
     if (this.fini) { this.salle.leave(); return; } this.salle.on('c', m => { if (!m.sameTab && !this.fini) try { this.recevoir(m); } catch (e) { console.error(e); } }, () => this.perdre('La connexion s’est coupée.'));
     this.salle.onPeers(c => { if (this.pair) this.parti = !c.peers.some(p => p.peer === this.pair); }); this.boucle(); return this.code; }
   dire(k, d = {}) { return this.salle?.emit('c', { k, ...d }).catch(e => { if (e?.code === 'not_permitted') this.perdre('Ton compte peut regarder mais pas jouer. Le propriétaire du jeu doit te donner l’accès « Contributeur ».'); }); }
