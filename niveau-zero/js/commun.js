@@ -88,7 +88,7 @@ export const CIELS = { //   zénith            milieu            horizon        
   vert:   [v3(.010,.055,.045), v3(.045,.19,.12), v3(.30,.58,.26), v3(.55,.95,.35), v3(1.7,2.3,1.15), v3(.18,.34,.24), v3(.09,.15,.07), .6, .6],
 };
 export const U = {
-  uTemps: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
+  uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uTemps: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
@@ -125,8 +125,12 @@ export const GLSL = /* glsl */`
 uniform float uBrume,uMouille,uArc,uTemps,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
 uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
+uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
+uniform vec4 uPiece,uPieceR; // pièce la plus proche : numéro, plafond, demi-largeur, demi-profondeur ; centre, cosinus, sinus
 uniform vec4 uImpact[6]; uniform float uImpT[6]; uniform vec3 uImpC[6];
 #define MONDE ${TAILLE.toFixed(1)}
+// qui = numéro du bâtiment ; dehors : 1 façade et toit, 0 murs de la pièce, -1 meubles. On retire net ce qui est entre la caméra et le mage.
+bool ouvrirVue(vec3 p,float g,float qui,float genre){ if(uCoupe.w<.02||abs(qui-uPiece.x)>1e-5||p.y<uCoupe.y-.72) return false; if(genre>.5||p.y>uPiece.y-.42&&cameraPosition.y>uPiece.y-.42) return g<uCoupe.w; vec3 v=cameraPosition-uCoupe.xyz, q=p-uCoupe.xyz; v.y*=.35; v=normalize(v); float a=dot(q,v); if(genre<-.5) return a>.5&&length(q-v*a)<1.1*uCoupe.w; return a>.6&&g<uCoupe.w; }
 precision highp sampler2DShadow; precision highp sampler2DArray;
 uniform highp sampler2DShadow uOmbA,uOmbB; uniform mat4 uMatA,uMatB; uniform vec2 uPixA,uPixB;
 #ifdef SIMPLE

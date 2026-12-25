@@ -28,7 +28,7 @@ export const matHeros = (c, n, os, d, contour) => matiere({ side: contour ? THRE
       float so=soleilVu(vP,g*sign(dot(g,uSoleil)+.2)), nl=dot(n,uSoleil), nv=clamp(dot(n,V),0.,1.), dv=max(dot(-V,uSoleil),0.); if(m<8.) so=mix(so,1.,.35);
       // l'ombre dessinée : une frontière nette mais pas dure, une teinte chaude sur la peau, froide sur l'étoffe
       float bo=peau?.10:.07, l1=smoothstep(.02-bo,.02+bo,nl)*so, l2=smoothstep(.45,.85,nl)*so; vec3 om=peau?vec3(1.02,.66,.58):chev?vec3(.52,.46,.56):vec3(.50,.52,.66);
-      vec3 sol=jourSoleil(), amb=ambiance(mix(n,vec3(0.,.35,0.),.45)); vec3 c=t*(sol*(l1*.74+l2*.16+(peau?.05*(1.-l1):0.)*1.)+amb*mix(om,vec3(1.),l1)*(peau?1.62:1.6)+lueurs(vP,n)*1.1);
+      vec3 sol=jourSoleil(), amb=ambiance(mix(n,vec3(0.,.35,0.),.45))*(1.-.5*uCoupe.w); vec3 c=t*(sol*(l1*.74+l2*.16+(peau?.05*(1.-l1):0.)*1.)+amb*mix(om,vec3(1.),l1)*(peau?1.62:1.6)+lueurs(vP,n)*1.1);
       if(peau) c+=t*vec3(1.,.22,.12)*sol*so*smoothstep(-.30,.02,nl)*(1.-smoothstep(.02,.22,nl))*.16; // la limite de l'ombre rougit
       if(oeil||m==6.){ c=t*(sol*.42*mix(so,1.,.4)+ambiance(vec3(0.,.3,0.))*1.5+lueurs(vP,g)); if(m==4.) c=vec3(1.)*(sol*.8+ambiance(vec3(0.,1.,0.))); if(m==3.) c+=vec3(.35,1.1,2.8)*smoothstep(.03,.30,dot(brut,vec3(.33)))*(.05+min(1.4,vEt.z)*1.25); }
       if(m==10.){ float re=q.z*(.35+.65*l1)*pow(clamp(dot(n,normalize(V+vec3(0.,.55,0.)))*.5+.5,0.,1.),3.); c+=(uChev*3.2+.035)*re*(sol*.55+amb*.8)*(1.-smoothstep(20.,50.,dc)); }

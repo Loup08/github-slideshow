@@ -4,6 +4,7 @@ import MONDE from './monde.js';
 import { batis } from './decor.js';
 import * as Q from './missions.js';
 import * as G from './jeu.js';
+import { lieuProche, utiliser } from './maisons.js';
 
 const $ = i => document.getElementById(i), { J, F, ev } = G, { M, CB } = Q, V = new THREE.Vector3, W = new THREE.Vector3;
 const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -37,10 +38,10 @@ export function maj(dt) { if (!marques[0].parentNode) $('signes').append(...marq
   // la faille d'abord, puis l'objectif
   let f = null; if (F.faille && !J.calme) { let m = null, s = 1e9; for (const e of G.ennemis) if (!e.mort && !e.D.fixe) { const d = e.c.distanceTo(J.p); if (d < s) { s = d; m = e.c; } } f = m && !F.faille.l.length ? m : W.set(F.faille.x, F.faille.y + 3, F.faille.z); if (m && s < 26) f = null; } if (f) pointer($('cap'), f); else $('cap').style.opacity = 0;
   const b = !D && Q.but(); if (b && Math.hypot(b.x - J.p.x, b.z - J.p.z) > 4) pointer($('but'), W.set(b.x, (b.y ?? G.J.p.y) + 2.8, b.z), .74); else $('but').style.opacity = 0;
-  if ((tR -= dt) < 0) { tR = .2; visibles = M.pnj.filter(p => !p.g.loin && p.g.p.distanceTo(J.p) < 90).map(p => [p, Q.signe(p)]).filter(p => p[1]).slice(0, 6); qui = D ? null : Q.voisin(); const bt = $('b-parler'); bt.hidden = !qui; if (qui && bt.q !== qui) { bt.children[0].textContent = `Parler à ${qui.nom}`; } bt.q = qui; peindreTemps(); if (Q.ETAPES[M.etape?.t]?.compte) peindreSuivi(); }
+  if ((tR -= dt) < 0) { tR = .2; visibles = M.pnj.filter(p => !p.g.loin && p.g.p.distanceTo(J.p) < 90).map(p => [p, Q.signe(p)]).filter(p => p[1]).slice(0, 6); qui = D ? null : Q.voisin() || lieuProche(J); const bt = $('b-parler'); bt.hidden = !qui; if (qui && bt.q !== qui) { bt.children[0].textContent = qui.texte || `Parler à ${qui.nom}`; } bt.q = qui; peindreTemps(); if (Q.ETAPES[M.etape?.t]?.compte) peindreSuivi(); }
   const [L, H] = ctx.taille(); marques.forEach((s, i) => { const v = visibles[i]; if (!v) { s.style.opacity = 0; return; } V.copy(v[0].g.p); V.y += 2.6; V.project(ctx.cam); if (V.z > 1 || Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05) { s.style.opacity = 0; return; } if (s.textContent !== v[1]) s.textContent = v[1]; s.style.opacity = 1; s.style.transform = `translate(${((V.x * .5 + .5) * L).toFixed(1)}px,${((.5 - V.y * .5) * H).toFixed(1)}px)`; }); }
 function peindreTemps() { const c = $('chrono'); c.hidden = !(M.temps > 0); if (M.temps > 0) c.textContent = M.temps.toFixed(0) + ' s'; }
-export function agir() { if (!qui || ctx.mode() !== 'jeu') return false; const p = qui; $('b-parler').hidden = true; Q.parler(p); return true; }
+export function agir() { if (!qui || ctx.mode() !== 'jeu') return false; const p = qui; $('b-parler').hidden = true; if (p.lieu) utiliser(p, ctx); else Q.parler(p); return true; }
 
 // ---------- carte ----------
 let choix = null, grand = false; const pc = v => ((v + 768) / 1536 * 100).toFixed(2) + '%';
