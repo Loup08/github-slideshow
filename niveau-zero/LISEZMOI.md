@@ -1,0 +1,57 @@
+# Niveau Zéro
+
+Un mage commence au niveau 0 avec une étincelle et finit au niveau 999, capable d'effacer le monde. Jeu 3D en monde ouvert, au navigateur, pour téléphone en paysage (tenu debout, l'image se tourne toute seule) et pour ordinateur.
+
+## Jouer
+- Pouce gauche : marcher. Pouce droit : regarder. Étoile : attaquer, ou jeter ce que l'on porte.
+- Huit cercles : les pouvoirs équipés. Quatre decks enregistrés, le rond numéroté (ou B) passe de l'un à l'autre. Livre : choisir parmi les 1 082, par niveau, par élément ou par nom.
+- Corps à corps : onze armes, chacune avec sa garde, ses enchaînements et ses effets. Le bouton d'arme (touche X) passe de la magie à l'arme, V prend la suivante.
+- Fusions : deux éléments lancés coup sur coup en créent un troisième, 40 en tout, à découvrir. Quatorze secrets s'obtiennent en résolvant une énigme (page Deck).
+- Clavier : ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
+- Histoire en 8 chapitres, 20 missions annexes, sept boss, voyage rapide depuis la carte.
+- Le relief et les villages détruits reviennent quand on relance le jeu, ou avec « reconstruire » dans la pause.
+
+- Ciel vivant : le jour, la nuit, la pluie, l'orage et l'arc-en-ciel se suivent tout seuls.
+
+## Le monde sous la mer
+
+Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. On nage là où l'on regarde ; saut remonte, C descend. `js/fond.js` tient le relief du fond (une hauteur tous les 3 m, creusée elle aussi par les sorts), `js/abysse.js` le dessine et `js/ocean.js` le peuple : coraux, algues, bancs de poissons, méduses, requins, raies, baleine, cité engloutie, épave, fumeurs noirs, douze coffres. Rien n'en est dessiné tant qu'on est à l'air libre. `atelier/marins.py` fabrique `js/marins.js`.
+
+## Les chemins des ennemis
+
+`js/chemins.js` tient une petite carte de 76 × 76 cases d'un mètre autour du mage, relue par bandes en continu (le monde se casse, rien ne peut être calculé d'avance). Les ennemis à pied la descendent pour contourner maisons, rochers et eau profonde.
+
+## Les scènes de cinéma
+
+`js/cine.js` filme avec le moteur du jeu, rien n'est précalculé. L'ouverture (13 plans) se lance à la première partie et se revoit depuis le menu pause ; chaque gardien a son arrivée en trois plans. Une touche, Échap ou « Passer » coupe la scène et rend la partie telle qu'elle était. Le flou d'arrière-plan n'existe que pendant ces scènes : il ne coûte rien en jeu.
+
+## Sauvegarde
+`js/sauvegarde.js` garde la partie sur l'appareil et, si la page est ouverte dans Claude avec un compte, dans l'espace privé de ce compte : la plus récente des deux gagne. Hors de Claude, la partie reste sur l'appareil.
+
+## Fichiers
+- `js/terrain.js` : le monde en voxels, creusé, coupé, arraché et retriangulé en direct. `js/ciel.js` : ciel, nuages, mer, lave.
+- `js/eau.js` : l'eau qui coule, remplit et s'infiltre, les traces de feu, de gel et d'eau, les rides. `js/nature.js` : ce que les sorts et les pas font au monde. `js/faune.js` : oiseaux, papillons, poissons.
+- `js/son.js` : bruitages, ambiances et musique lus dans `sons/`, fabriqués par `atelier/sons.py`.
+- `js/deck.js` : page « Mon deck » : les huit sorts du combat, les quatre decks, les armes, les fusions, les secrets.
+- `js/armes.js` + `js/corps-armes.js` : les armes, leurs coups et leurs traînées. `js/fusions.js` : fusions, sorts secrets et façon de les gagner (ajouter à la fin des listes : les parties gardent les numéros).
+- `js/decor.js` : pose et dessin des maisons, arbres, herbe, gravats. `js/pieces.js` : la forme des bâtiments, dont la collection où piochent au hasard les sorts de construction. `js/solides.js` et `js/murs.js` : murs, planchers et toits solides.
+- Ajouter un modèle à la collection : une ligne dans `COLLECTION` (`js/pieces.js`), son nom dans `FAMILLE` (`js/sorts.js`), puis `node atelier/formes.mjs <dossier>` et `python atelier/occlusion.py <dossier>` pour ses ombres douces.
+- Fluidité : `cadrerChamp` (`js/commun.js`) dit ce qui est dans le champ, rien d'autre n'est envoyé à la carte graphique ; `Carreaux` n'envoie que les bouts de cartes qui ont changé. Ne jamais relire la carte graphique (`getParameter`, `readPixels`) pendant le jeu : elle fait attendre tout le téléphone. `js/troupe.js` + `js/creatures.js` : créatures et animations.
+- Relief : `js/ouvrier.js` (un ou deux ouvriers à côté du jeu) retriangule le sol cassé avec `js/mailler.js` ; sans ouvriers, le jeu le fait lui-même. `js/allege.js` : versions légères des bâtiments et des créatures pour le lointain, le reflet et les ombres, écrites par `atelier/alleger.mjs` (à relancer si un modèle change).
+- `js/animaux.js` + `js/betes.js` : cerfs, renards, chevaux, sangliers, moutons, vaches (sculptés par `atelier/animaux.py`), leur pelage et leur vie. `js/maisons.js` : intérieurs meublés, portes et vue en coupe.
+- `js/corps.js` + `js/mouvements.js` : les vrais mouvements joués par le mage.
+- `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
+- `js/pouvoirs.js` : les 200 premiers pouvoirs ; `js/pouvoirs2.js` : les 100 d'au-delà du niveau 200, joués par `js/legendes.js` (formes) et `js/prodiges.js` (matières) ; `js/pouvoirs3.js` : un sort par niveau de 200 à 998, une ligne chacun, `js/pouvoirs4.js` : leurs réglages, gestes et couleurs, `js/formes3.js` : vingt formes de plus. `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.
+- `js/recits.js` : textes. `js/missions.js` : moteur des missions. `js/journal.js` : dialogues, suivi, carte.
+- `js/jeu.js` : héros, ennemis, failles. `js/effets.js` : particules. `js/main.js` : écran et commandes.
+- `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros à partir d’un modèle VRoid. `atelier/combattants.py` fait de même pour Naël, Aube et Nyx, sur le même squelette.
+- `js/gore.js` (ce qu’on voit : sang, morceaux, moignons, lances plantées) et `js/blessures.js` (ce que ça change). Le membre touché est celui qui se trouve sous le viseur ; à chaque coup il a une chance d’être amoché, arraché ou d’éclater. Une main en moins : plus de sorts à deux mains. Une jambe en moins : on boite ; aucune : on rampe. Un soin ou du repos fait repousser. Réglage « Sang » dans la pause.
+- `js/salle-directe.js` : jouer à deux hors de Claude, par liaison directe entre appareils (PeerJS, licence MIT, `lib/peerjs.min.js`). `js/installe.js`, `service.js`, `manifest.json` : installation sur l’écran d’accueil et jeu sans réseau, hors de Claude seulement.
+- `js/mages.js`, `js/duel.js`, `js/machine.js`, `js/reseau.js`, `js/salon.js` : le duel. Plusieurs mages dans le même moteur, les règles, l’ordinateur, la partie en direct, les menus.
+
+## Version d'essai
+`bash atelier/essai.sh <dossier>` écrit une copie du jeu qui démarre au niveau 999, tous les pouvoirs ouverts, avec un panneau pour les passer en revue (`js/mode.js`, `js/bac.js`).
+
+Pas d'étape de construction : servir le dossier avec n'importe quel serveur statique. `index.html?essai` expose `window.B` pour les tests.
+
+three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Rochers, fougères, buissons, fleurs, souches et troncs : modèles scannés de Poly Haven (CC0), allégés par `atelier/plantes.py`. Baleine, requin, raie, épave et coffres : modèles scannés de Poly Haven (CC0), repris par `atelier/marins.py`. Pierre, herbe, terre, bois, toits et écorce : surfaces scannées de Poly Haven (CC0), assemblées par `atelier/matieres.py`. Héros : base « AvatarSample_C » du projet VRoid de pixiv (libre : modification, partage et usage commercial autorisés, crédit facultatif), rhabillée par `atelier/heros.py`. Arbres : scans Poly Haven (CC0 : jacaranda_tree, island_tree_01 et 02, tree_small_02, fir_sapling_medium), allégés par `atelier/arbres_scans.py` et `atelier/rameaux.py`. Meubles des maisons : Poly Haven (CC0). Mouvements du mage : Quaternius Universal Animation Library 1 et 2 (CC0), KayKit (CC0) et la base de Carnegie Mellon (via le jeu de données `Sanami/open-vrma`), recadrés par `atelier/cuire_mouvements.py`. « The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. » Allures des animaux : tirées du cheval des « Farm Animals » de Quaternius (CC0). Tout le reste (modèles, textures) est fabriqué par le code. Naël : modèle « guy » du paquet npm `@thewulf7/openclaw-avatarcam` (licence VRoid Hub, usage et modification libres). Aube et Nyx : AvatarSample_A et AvatarSample_B du projet VRoid (usage, modification et partage libres).
