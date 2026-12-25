@@ -2,134 +2,19 @@
 import * as THREE from '../lib/three.module.min.js';
 import { graine, matiere, U, serre, mel, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B, OMBREURS as OMB, CHAMP, dansChamp } from './commun.js';
 import { hauteur, dens, sol0, etatSol, NX, X0, VX } from './terrain.js';
-import OCC from './occlusion.js';
-import { PORTE, CREUX, SOLIDES } from './murs.js';
+import OCC0 from './occlusion.js';
+import OCC2 from './occlusion2.js';
+import { CREUX, SOLIDES } from './murs.js';
+import { PIECES, COLLECTION } from './pieces.js';
 import DEDANS from './interieurs.js';
 import { razSousBois } from './sousbois.js';
 import ARBRES from './arbres.js';
 import MONDE from './monde.js';
 
-// Matières : les huit premières couches de img/mat-*.webp.
-const TUILE = 0, BOIS = 1, SHOJI = 2, CREPI = 3, PIERRE = 4, LAQUE = 5, LAITON = 6, PAPIER = 7;
-
-// ---------- petit modeleur ----------
-class Modele {
-  constructor(fin = 1) { this.fin = fin; this.p = []; this.n = []; this.u = []; this.i = []; }
-  som(p, n, u, v, c) { this.p.push(...p); this.n.push(...n); this.u.push(u, v, c); return this.p.length / 3 - 1; }
-  quad(a, b, c, d, couche, ech = 4, lum) { // a b c d dans le sens direct
-    const e1 = b.map((v, i) => v - a[i]), e2 = d.map((v, i) => v - a[i]);
-    const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...n) || 1; n.forEach((v, i) => n[i] = v / l);
-    let U = Math.hypot(...e1) / ech, V = Math.hypot(...e2) / ech; if (lum) { U = Math.max(1, Math.round(U)); V = 1; }
-    const o = this.som(a, n, 0, 0, couche); this.som(b, n, U, 0, couche); this.som(c, n, U, V, couche); this.som(d, n, 0, V, couche);
-    this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
-  }
-  boite(x, y, z, w, h, d, c, faces = 'xXzZyY', ech) { // y : la base
-    const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, H = y + h, l = c === SHOJI;
-    if (faces.includes('Z')) this.quad([a, y, f], [b, y, f], [b, H, f], [a, H, f], c, ech, l);
-    if (faces.includes('z')) this.quad([b, y, e], [a, y, e], [a, H, e], [b, H, e], c, ech, l);
-    if (faces.includes('X')) this.quad([b, y, f], [b, y, e], [b, H, e], [b, H, f], c, ech, l);
-    if (faces.includes('x')) this.quad([a, y, e], [a, y, f], [a, H, f], [a, H, e], c, ech, l);
-    if (faces.includes('Y')) this.quad([a, H, f], [b, H, f], [b, H, e], [a, H, e], c, ech);
-    if (faces.includes('y')) this.quad([a, y, e], [b, y, e], [b, y, f], [a, y, f], c, ech);
-  }
-  tour(x, y, z, prof, c, seg = 10, ech = 4) { // solide de révolution, prof = [[r,y],...]
-    const o = this.p.length / 3, m = prof.length;
-    prof.forEach(([r, h], j) => { const q = prof[Math.min(j + 1, m - 1)], s = prof[Math.max(j - 1, 0)], dr = q[0] - s[0], dh = q[1] - s[1], l = Math.hypot(dr, dh) || 1;
-      for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832, u = Math.cos(a), v = Math.sin(a); this.som([x + u * r, y + h, z + v * r], [u * dh / l, -dr / l, v * dh / l], i / seg * (c === PAPIER ? 1 : Math.max(1, Math.round(r * 6.28 / ech))), c === PAPIER ? j / (m - 1) : h / ech, c); } });
-    for (let j = 0; j < m - 1; j++) for (let i = 0; i < seg; i++) { const a = o + j * (seg + 1) + i, b = a + 1, d = a + seg + 1, e = d + 1; this.i.push(a, d, b, b, d, e); }
-  }
-  poutre(a, b, e, c) { // section carrée entre deux points
-    const t = b.map((v, i) => v - a[i]), l = Math.hypot(...t); t.forEach((v, i) => t[i] /= l);
-    let s = Math.abs(t[1]) > .9 ? [1, 0, 0] : [t[2], 0, -t[0]]; const sl = Math.hypot(...s); s = s.map(v => v / sl * e / 2);
-    const h = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]];
-    const P = (o, i, j) => o.map((v, k) => v + s[k] * i + h[k] * j), co = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    for (let k = 0; k < 4; k++) { const A = co[k], B = co[(k + 1) % 4]; this.quad(P(a, ...B), P(a, ...A), P(b, ...A), P(b, ...B), c); }
-  }
-  toit(x, y, z, w, d, tw, td, h, lev, c = TUILE) { // quatre pans incurvés, coins relevés
-    const nu = 8, nv = 4, eave = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
-    const pt = (k, u, v, ep) => {
-      const A = eave[k], B = eave[(k + 1) % 4], ex = mel(A[0], B[0], u), ez = mel(A[1], B[1], u), s = Math.pow(Math.abs(u * 2 - 1), 3);
-      return [x + mel(ex * w / 2 * (1 + .03 * s * lev), ex * tw / 2, v), y + h * (v * .42 + v * v * .58) + lev * s * Math.pow(1 - v, 2) - ep, z + mel(ez * d / 2 * (1 + .03 * s * lev), ez * td / 2, v)];
-    };
-    for (let k = 0; k < 4; k++) for (const ep of [0, .32]) {
-      const o = this.p.length / 3, long = (k % 2 ? d : w), haut = Math.hypot(h, (k % 2 ? w - tw : d - td) / 2);
-      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-        const u = i / nu, v = j / nv, a = pt(k, u, v, ep), e = 1e-2, b = pt(k, u + e, Math.min(v, .98), ep), b0 = pt(k, u - e, Math.min(v, .98), ep), q = pt(k, u, v + e, ep), q0 = pt(k, u, v - e, ep);
-        const t1 = b.map((m, i) => m - b0[i]), t2 = q.map((m, i) => m - q0[i]); let n = [t1[1] * t2[2] - t1[2] * t2[1], t1[2] * t2[0] - t1[0] * t2[2], t1[0] * t2[1] - t1[1] * t2[0]]; const l = Math.hypot(...n) || 1; n = n.map(m => (ep ? -m : m) / l);
-        this.som(a, n, (u - .5) * mel(long, k % 2 ? td : tw, v) / 4 , v * haut / 4, ep ? BOIS : c);
-      }
-      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = o + j * (nu + 1) + i, b = a + 1, e = a + nu + 1, f = e + 1; ep ? this.i.push(a, e, b, b, e, f) : this.i.push(a, b, e, b, f, e); }
-      if (!ep) { // tranche de l'avant-toit et arêtier
-        for (let i = 0; i < nu; i++) { const a = pt(k, i / nu, 0, .32), b = pt(k, (i + 1) / nu, 0, .32), e = pt(k, (i + 1) / nu, 0, -.05), f = pt(k, i / nu, 0, -.05); this.quad(a, b, e, f, LAQUE); }
-        for (let j = 0; j < nv; j++) this.poutre(pt(k, 0, j / nv, -.12), pt(k, 0, (j + 1) / nv, -.12), .42, TUILE);
-      }
-    }
-    if (this.fin && w > 5) for (let k = 0; k < 4; k++) { const L = k % 2 ? d : w, n = Math.round(L / 1.05); for (let i = 1; i < n; i++) { const u = i / n, q = Math.abs(u - .5) > .42 ? .16 : .40; this.poutre(pt(k, u, .015, .43), pt(k, u, q, .43), .19, BOIS); }
-      for (let i = 0; i < nu; i++) this.poutre(pt(k, i / nu, .03, .30), pt(k, (i + 1) / nu, .03, .30), .26, BOIS); // sablière
-      const c0 = pt(k, 0, 0, .1), c1 = pt(k, 0, .05, .1); this.poutre([c0[0] + (c0[0] - c1[0]) * .5, c0[1] + .28, c0[2] + (c0[2] - c1[2]) * .5], c1, .5, LAITON); }
-    if (tw > .5 && td < .5) { this.boite(x, y + h - .15, z, tw + .9, .75, .6, TUILE); for (const s of [-1, 1]) this.boite(x + s * (tw / 2 + .5), y + h + .1, z, .35, 1.25, .8, LAITON); }
-  }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(this.u, 3)); g.setIndex(this.i); return g; }
-}
-
-// ---------- les pièces ----------
-function corps(M, w, d, y, h, ouvert = 1, creux = null) { // murs : crépi, fenêtres de papier, poteaux, lisses et consoles
-  const G = creux && M.fin ? creux.porte : 0; // creux : une vraie porte dans la façade, l'intérieur vient de interieurs.js
-  if (!G) M.boite(0, y, 0, w, h, d, CREPI, 'xXzZ'); else { const l = w / 2 - G; M.boite(0, y, 0, w, h, d, CREPI, 'xXz'); for (const s of [-1, 1]) { M.boite(s * (G + l / 2), y, 0, l, h, d, CREPI, 'Z'); M.boite(s * (G + .11), y, d / 2 - .02, .22, creux.haut + .1, .56, LAQUE); } M.boite(0, y + creux.haut, 0, G * 2, h - creux.haut, d, CREPI, 'Z'); M.boite(0, y + creux.haut, d / 2, G * 2 + .7, .22, .66, LAQUE); }
-  const f = (axe, L, D) => { const n = Math.max(1, Math.round(L / 3.4)), p = L / n; for (let i = 0; i <= n; i++) { const c = -L / 2 + (i + .5) * p, e = -L / 2 + i * p;
-    if (M.fin) for (const s of [-1, 1]) { if (G && !axe && s > 0 && Math.abs(e) < G + .3) continue; const pose = (o, Y, w1, h1, d1, m) => axe ? M.boite(s * (D / 2 + d1 / 2 - .02), Y, o, d1, h1, w1, m) : M.boite(o, Y, s * (D / 2 + d1 / 2 - .02), w1, h1, d1, m); pose(e, y, .26, h, .16, BOIS); pose(e, y + h - .62, .55, .24, .62, ouvert > 1 ? LAQUE : BOIS); pose(e, y + h - .36, .95, .26, .95, ouvert > 1 ? LAQUE : BOIS); }
-    if (i === n || (i * 7 + (axe ? 1 : 0) + Math.round(w)) % 4 === 3 && ouvert < 2) continue;
-    for (const s of [-1, 1]) { let cc = c, l = p * .78; if (G && !axe && s > 0) { let a = c - l / 2, b = c + l / 2; if (b > -G - .3 && a < G + .3) { if (c < -.1) b = -G - .3; else if (c > .1) a = G + .3; else continue; if (b - a < .7) continue; cc = (a + b) / 2; l = b - a; } } // la porte rogne les fenêtres voisines
-      axe ? M.boite(s * (D / 2 + .06), y + h * .14, c, .14, h * .66, l, SHOJI, s > 0 ? 'X' : 'x', 3) : M.boite(cc, y + h * .14, s * (D / 2 + .06), l, h * .66, .14, SHOJI, s > 0 ? 'Z' : 'z', 3);
-      if (M.fin) for (const [Y, H] of [[.10, .18], [.80, .16]]) axe ? M.boite(s * (D / 2 + .13), y + h * Y, c, .30, H, p * .86, BOIS) : M.boite(cc, y + h * Y, s * (D / 2 + .13), l * 1.1, H, .30, BOIS); } } };
-  f(0, w, d); f(1, d, w);
-  if (M.fin) for (const [Y, H] of [[0, .22], [h * .90, .2]]) for (const s of [-1, 1]) { if (G && s > 0 && !Y) for (const t of [-1, 1]) M.boite(t * (G + w / 2 + .15) / 2, y, d / 2 + .09, w / 2 + .15 - G, H, .2, BOIS); else M.boite(0, y + Y, s * (d / 2 + .09), w + .3, H, .2, BOIS); M.boite(s * (w / 2 + .09), y + Y, 0, .2, H, d + .3, BOIS); }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.boite(sx * w / 2, y, sz * d / 2, .42, h, .42, BOIS, 'xXzZ');
-}
-function bazar(M, w, d, y) { // vie de quartier : tonneaux, caisses, rideau d'entrée, auvent
-  if (!M.fin) return; const to = (x, z, r, h) => M.tour(x, y, z, [[r * .82, 0], [r, h * .3], [r, h * .7], [r * .84, h], [.02, h]], BOIS, 9, 2);
-  to(w / 2 + 1, d / 2 - .4, .52, 1.2); to(w / 2 + 1.1, d / 2 - 1.6, .46, 1.05); M.boite(-w / 2 - .9, y, d / 2 - .8, 1, .9, 1.1, BOIS); M.boite(-w / 2 - .9, y + .9, d / 2 - .9, .7, .6, .7, BOIS); M.boite(-w / 2 - 1, y, d / 2 - 2.2, .8, .7, .9, BOIS);
-  for (const s of [-1, 1]) for (let i = -1; i < 2; i++) M.quad([i * 1.02 - .48, y + 2.45, s * (d / 2 + .46)], [i * 1.02 + .48, y + 2.45, s * (d / 2 + .46)], [i * 1.02 + .48, y + 3.35, s * (d / 2 + .40)], [i * 1.02 - .48, y + 3.35, s * (d / 2 + .40)], LAQUE, 1);
-  for (const s of [-1, 1]) M.boite(0, y + 3.35, s * (d / 2 + .42), 3.5, .1, .1, BOIS);
-}
-function balustrade(M, w, d, y, c = LAQUE, porte = 0) { // porte : passage au milieu de la façade, sans changer le nombre de sommets
-  const g = porte ? PORTE(w) : 0, l = w / 2 - g;
-  for (const s of [-1, 1]) { if (porte && s > 0) { M.boite(-g - l / 2, y + .95, d / 2, l, .13, .16, c); M.boite(g + l / 2, y + .95, d / 2, l, .13, .16, c); } else { M.boite(0, y + .95, s * d / 2, w, .13, .16, c); M.boite(0, y + .5, s * d / 2, w, .09, .1, c); } M.boite(s * w / 2, y + .95, 0, .16, .13, d, c); M.boite(s * w / 2, y + .5, 0, .1, .09, d, c);
-    for (let i = 0, n = Math.round(w / 2.2); i <= n; i++) { let x = -w / 2 + i * w / n; if (porte && s > 0 && Math.abs(x) < g - .01) x = x < -.01 ? -g : g; M.boite(x, y, s * d / 2, .15, 1.15, .15, c, 'xXzZ'); } }
-}
-function socle(M, w, d, y) { // ponton sur pilotis
-  M.boite(0, y - .4, 0, w, .4, d, BOIS); for (let i = 0, n = Math.max(1, Math.round(w / 5)); i <= n; i++) for (const s of [-1, 1]) M.boite(-w / 2 + .5 + i * (w - 1) / n, -6, s * (d / 2 - .5), .5, y + 5.7, .5, BOIS, 'xXzZ');
-}
-function marches(M, z, y, n, l = 1.8, p = .9) { if (M.fin) for (let i = 0; i < n; i++) { const h = y - .48 * (i + 1); M.boite(0, -6, z + (i + .5) * p, l * 2, h + 6, p, PIERRE, 'xXZ'); M.boite(0, h - .1, z + (i + .5) * p + .04, l * 2 + .16, .12, p + .1, PIERRE); } } // perron
-export const PIECES = {
-  maison(fin) { const M = new Modele(fin); socle(M, 14, 12, 2.4); marches(M, 6, 2.4, 9); balustrade(M, 13.4, 11.4, 2.4, BOIS, 1); corps(M, 10, 8, 2.4, 4, 1, CREUX.maison); bazar(M, 10, 8, 2.4); M.toit(0, 6.1, 0, 14, 12, 7, 0, 4.4, 1); return M; },
-  auberge(fin) { const M = new Modele(fin); socle(M, 18, 14, 2.4); marches(M, 7, 2.4, 9); balustrade(M, 17.4, 13.4, 2.4, LAQUE, 1); corps(M, 14, 10, 2.4, 4.2, 1, CREUX.auberge); bazar(M, 14, 10, 2.4); M.toit(0, 6.3, 0, 18.5, 14.5, 12.4, 8.4, 2, 1.1); balustrade(M, 13, 9, 8.1); corps(M, 11, 7, 8, 3.8); M.toit(0, 11.5, 0, 15.5, 11.5, 7.5, 0, 4.4, 1.2); return M; },
-  tourelle(fin) { const M = new Modele(fin); socle(M, 11, 11, 2.4); marches(M, 5.5, 2.4, 9); corps(M, 8, 8, 2.4, 4, 1, CREUX.tourelle); bazar(M, 8, 8, 2.4); M.toit(0, 6.1, 0, 12, 12, 7, 7, 1.8, 1); corps(M, 6.6, 6.6, 7.6, 3.8); M.toit(0, 11.1, 0, 10.6, 10.6, 5.6, 5.6, 1.8, 1); corps(M, 5.2, 5.2, 12.6, 3.6); M.toit(0, 15.9, 0, 9.4, 9.4, .4, .4, 4.2, 1.1); M.tour(0, 20, 0, [[.3, 0], [.5, .5], [.12, 1.1], [.05, 2.6]], LAITON, 6); return M; },
-  pagode(fin) { const M = new Modele(fin); M.boite(0, -5, 0, 27, 7, 27, PIERRE); M.boite(0, 2, 0, 23, 1.2, 23, PIERRE); marches(M, 13.5, 2, 8, 2.6); marches(M, 11.5, 3.2, 2, 2.6, .8); balustrade(M, 22, 22, 3.2, LAQUE, 1); let y = 3.2, w = 15;
-    for (let i = 0; i < 5; i++) { corps(M, w, w, y, 5.2, 2, i ? null : CREUX.pagode); M.toit(0, y + 4.9, 0, w + 8.5, w + 8.5, i < 4 ? w - 1.5 : .5, i < 4 ? w - 1.5 : .5, i < 4 ? 2.7 : 6, 1.7); if (i < 4) balustrade(M, w - .3, w - .3, y + 7.4); y += 7.4; w -= 1.7; }
-    M.tour(0, y + 3, 0, [[.55, 0], [.45, 2], [1.1, 2.3], [.3, 2.7], [.95, 3.2], [.28, 3.6], [.8, 4.2], [.25, 4.6], [.65, 5.2], [.2, 5.6], [.5, 6.2], [.15, 6.6], [.08, 10]], LAITON, 10); return M; },
-  temple(fin) { const M = new Modele(fin); M.boite(0, -9, 0, 30, 11, 22, PIERRE); for (let i = 0; i < 5; i++) M.boite(0, -3 + i, 13.4 - i * 1.1, 9, 1, 2.2, PIERRE); balustrade(M, 28, 20, 2, LAQUE, 1); corps(M, 21, 13, 2, 6, 2, CREUX.temple); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) M.tour(-11.5 + i * 4.6, 2, s * 8, [[.42, 0], [.42, 6]], LAQUE, 8); M.toit(0, 7.8, 0, 31, 23, 19, 10, 3.2, 1.9); M.boite(0, 10.4, 0, 17, 2.2, 8, CREPI, 'xXzZ'); M.toit(0, 12, 0, 23.5, 15, 13, 0, 6.2, 1.7); return M; },
-  torii(fin) { const M = new Modele(fin); for (const s of [-1, 1]) { M.tour(s * 13, -8, 0, [[2.1, 0], [2.1, 9.5]], PIERRE, 14); M.tour(s * 13, 1.5, 0, [[1.55, 0], [1.25, 25]], LAQUE, 16); M.tour(s * 13, 1.5, 0, [[1.75, 0], [1.75, 1.6], [1.5, 1.8]], TUILE, 16); }
-    M.boite(0, 18.5, 0, 33, 2, 1.3, LAQUE); M.boite(0, 20.5, 0, 2.6, 4.6, .9, LAITON); const c = i => [i * 21, 25.2 + Math.pow(Math.abs(i), 3) * 2.6, 0];
-    for (let i = -6; i < 6; i++) { const a = c(i / 6), b = c((i + 1) / 6); M.poutre(a, b, 2.3, LAQUE); a[1] += 1.7; b[1] += 1.7; M.poutre(a, b, 2.9, TUILE); }
-    for (let i = -5; i <= 5; i++) if (i) M.poutre([i * 2, 18.4, .9], [i * 2 + .3, 16.6 - (i & 1) * .6, .9], .34, CREPI); return M; },
-  brasier(fin) { const M = new Modele(fin); M.boite(0, -10, 0, 13, 11, 13, PIERRE); M.boite(0, 1, 0, 9.5, 1.3, 9.5, PIERRE); M.boite(0, 2.3, 0, 6.5, 1.2, 6.5, PIERRE); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) M.poutre([x * 2.6, 3.4, z * 2.6], [x * 1.5, 8.4, z * 1.5], .55, LAITON);
-    M.tour(0, 7.4, 0, [[.6, 0], [2.6, .8], [3.7, 2.2], [4, 3.4], [4.3, 3.5], [4.25, 3.9], [3.7, 3.7], [2.9, 2.6], [.1, 2.2]], LAITON, 20); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { M.boite(x * 5.4, 1, z * 5.4, 1, 3.2, 1, PIERRE); M.boite(x * 5.4, 4.2, z * 5.4, 1.7, .4, 1.7, PIERRE); } return M; },
-  toro(fin) { const M = new Modele(fin); M.boite(0, -1, 0, 1.6, 1.5, 1.6, PIERRE); M.tour(0, .5, 0, [[.38, 0], [.32, 1.8]], PIERRE, 8); M.boite(0, 2.3, 0, 1.3, .3, 1.3, PIERRE); M.boite(0, 2.6, 0, .86, .9, .86, SHOJI, 'xXzZ', 1); M.toit(0, 3.5, 0, 2.1, 2.1, .2, .2, .8, .22, PIERRE); return M; },
-  barque(fin) { const M = new Modele(fin), n = 9, S = i => { const t = i / n * 2 - 1; return { z: t * 5.2, w: 1.25 * Math.pow(1 - Math.pow(Math.abs(t), 2.6), .6) + .08, y: .15 + Math.pow(Math.abs(t), 3) * 1.25 }; };
-    for (let i = 0; i < n; i++) { const a = S(i), b = S(i + 1); for (const s of [-1, 1]) { const A = [s * a.w, a.y + .6, a.z], B = [s * b.w, b.y + .6, b.z], C = [s * b.w * .55, b.y - .5, b.z], D = [s * a.w * .55, a.y - .5, a.z]; s > 0 ? (M.quad(B, A, D, C, BOIS), M.quad(A, B, C, D, BOIS)) : (M.quad(A, B, C, D, BOIS), M.quad(B, A, D, C, BOIS)); } M.quad([-a.w * .8, a.y - .05, a.z], [a.w * .8, a.y - .05, a.z].map(v => v), [b.w * .8, b.y - .05, b.z], [-b.w * .8, b.y - .05, b.z], BOIS); M.quad([-b.w * .8, b.y - .05, b.z], [b.w * .8, b.y - .05, b.z], [a.w * .8, a.y - .05, a.z], [-a.w * .8, a.y - .05, a.z], BOIS); }
-    M.toit(0, 2.2, -.6, 3.2, 4.4, 2.4, 0, .9, .15, BOIS); for (const x of [-1, 1]) for (const z of [-2.2, 1]) M.boite(x, .5, z, .12, 1.9, .12, BOIS, 'xXzZ'); M.poutre([0, 1.6, 4.3], [0, 4, 5], .12, BOIS); M.tour(0, 2.7, 5, [[.14, 0], [.42, .2], [.5, .55], [.42, .9], [.14, 1.1]], PAPIER, 10); return M; },
-  pont(fin) { const M = new Modele(fin), n = 16, L = 27, f = i => { const t = i / n * 2 - 1; return [t * L, 3 + (1 - t * t) * 9, 0]; };
-    for (let i = 0; i < n; i++) { const a = f(i), b = f(i + 1); for (const [h, q, inv] of [[0, 3, 0], [-.6, 3, 1]]) { const A = [a[0], a[1] + h, q], B = [b[0], b[1] + h, q], C = [b[0], b[1] + h, -q], D = [a[0], a[1] + h, -q]; inv ? M.quad(D, C, B, A, BOIS) : M.quad(A, B, C, D, BOIS); }
-      for (const s of [-1, 1]) { const u = p => [p[0], p[1] - .25, s * 3.05], v = p => [p[0], p[1] + 1.35, s * 3.05]; M.poutre(u(a), u(b), .7, LAQUE); M.poutre(v(a), v(b), .26, LAQUE); M.poutre([a[0], a[1], s * 3.05], v(a), .22, LAQUE); if (i % 4 === 0) { M.boite(a[0], a[1] + 1.3, s * 3.05, .5, .5, .5, LAITON); if (i) M.boite(a[0], -7, s * 2.4, .7, a[1] + 6.6, .7, LAQUE, 'xXzZ'); } } } return M; },
-  lampion(fin) { const M = new Modele(fin); M.tour(0, -1.45, 0, [[.30, 0], [.62, .2], [.82, .65], [.62, 1.1], [.30, 1.3]], PAPIER, 10); M.tour(0, -.17, 0, [[.34, 0], [.34, .14], [.05, .17]], LAQUE, 8); M.tour(0, -1.6, 0, [[.05, 0], [.32, .04], [.32, .16]], LAQUE, 8); M.boite(0, -2.35, 0, .12, .8, .12, LAITON, 'xXzZ'); return M; },
-  ciel(fin) { const M = new Modele(fin); M.tour(0, 0, 0, [[.75, 0], [1.05, .9], [1.1, 1.9], [.8, 2.5], [.05, 2.7]], PAPIER, 10); return M; },
-};
-
 const matVille = (mode = 0) => matiere({
   defines: { MODE: mode }, ombre: true,
   vert: /* glsl */`
-    attribute vec3 aUV; attribute float aAO; attribute vec4 aVar; varying vec3 vP,vN,vU; varying float vE,vS; varying vec4 vV;
+    attribute vec3 aUV; attribute float aAO; attribute vec4 aVar; varying vec3 vP,vN,vU; varying float vE,vS; varying vec4 vV; flat varying vec4 vTe;
     void main(){
       vec4 q=vec4(position,1.); q.y*=min(1.,aVar.z);
       vec3 org=vec3(instanceMatrix[3]);
@@ -140,10 +25,10 @@ const matVille = (mode = 0) => matiere({
       #endif
       vE=uNuit;
       vec4 p=instanceMatrix*q;
-      vP=p.xyz; vN=mat3(instanceMatrix)*normal; vU=aUV; vV=aVar; vS=aAO;
+      vP=p.xyz; vN=mat3(instanceMatrix)*normal; vU=aUV; vV=aVar; vS=aAO; vTe=fract(sin(vec4(aVar.x*7.1+.3,aVar.x*13.7+.1,aVar.x*5.3+.7,aVar.x*3.1)*91.17)*437.585); vTe.w=aVar.y; // teintes de ce bâtiment-ci
       gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`
-    varying vec3 vP,vN,vU; varying float vE,vS; varying vec4 vV;
+    varying vec3 vP,vN,vU; varying float vE,vS; varying vec4 vV; flat varying vec4 vTe;
     float hz(float x){ return fract(sin(x*91.17)*43758.5453); }
     void main(){
       float dc=distance(vP,cameraPosition);
@@ -152,8 +37,11 @@ const matVille = (mode = 0) => matiere({
       #endif
       float L=floor(vU.z+.5); vec2 u=vU.xy; if(L==2.||L==3.) u.y=1.-u.y; vec3 t=texture(uMatC,vec3(u,L)).rgb; float lu=dot(t,vec3(.33)); t*=t; vec3 q=texture(uMatN,vec3(u,L)).xyz;
       vec3 n=normalize(vN),T,B; repere(vP,u,n,T,B); float pres=(1.-smoothstep(140.,460.,dc))*(1.-uSimple); vec3 m=normalize(n+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*pres*1.05); float ao=vS*mix(1.,q.z,.75*pres);
-      if(L<.5) t*=mix(vec3(.85,1.,1.15),mix(vec3(.60,1.30,1.15),vec3(1.9,.92,.66),step(.72,vV.y)),step(.45,vV.y))*1.25;
-      vec4 sa=texture(uBruit,vP.xz*.045+vP.y*.03); float us=smoothstep(.45,.75,sa.r); if(L!=2.&&L!=7.) t*=mix(1.12,.62,us); // patine, coulures, mousse
+      if(L<.5){ vec3 c=vTe.w<.20?vec3(.85,1.,1.15):vTe.w<.36?vec3(.60,1.30,1.15):vTe.w<.60?vec3(1.9,.92,.66):vTe.w<.69?vec3(.46,.48,.55):vTe.w<.90?vec3(1.85,1.32,.70):vec3(.66,.84,1.30); t*=c*1.25; } // chaque toit a sa couleur, chaque laque et chaque crépi aussi
+      else if(L==5.){ float k=vTe.x; if(k>.62) t=dot(t,vec3(.75,.2,.05))*(k<.74?vec3(.16,.62,.34):k<.85?vec3(.20,.15,.13):k<.94?vec3(.16,.30,.95):vec3(1.25,.80,.22)); }
+      else if(L==3.){ float k=vTe.y; t*=k<.42?vec3(1.):k<.62?vec3(1.12,.92,.64):k<.80?vec3(1.10,.84,.74):vec3(.76,.88,1.02); }
+      else if(L==1.) t*=mix(vec3(.72,.70,.72),vec3(1.30,1.16,1.02),vTe.z);
+      vec4 sa=texture(uBruit,vP.xz*.045+vP.y*.03); float us=smoothstep(.45,.75,sa.r); if(L==6.) t=mix(t,vec3(.76,.36,.045)*(.5+lu),.78)*mix(1.12,.88,us); else if(L!=2.&&L!=7.) t*=mix(1.12,.62,us); // patine, coulures, mousse
       if(L==4.||L<.5) t=mix(t,vec3(.045,.075,.026),smoothstep(.55,.78,sa.r+n.y*.12)*(L<.5?.45:.7));
       vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.30+.70*uMouille, bas=1.; t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,.6,vP.y)); t*=mix(1.,.12,vV.w); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,smoothstep(.3,.7,ba.x))*smoothstep(.35,.7,n.y); t=mix(t,vec3(.86,.91,.98),nei);
       float so=soleilVu(vP,n), nl=max(dot(m,uSoleil),0.); vec3 am=ambiance(m), la=lueurs(vP,m);
@@ -252,23 +140,25 @@ class Semis { // une essence : trois lots (proche, moyen, loin) refaits au fil d
 
 // ---------- bâtis ----------
 export const RAYON = { maison: 7, auberge: 9, tourelle: 6, pagode: 11, temple: 14, torii: 9, toro: 1.2, barque: 4, brasier: 6 }, HAUT = { maison: 10, auberge: 16, tourelle: 20, pagode: 46, temple: 18, torii: 27, toro: 4, barque: 3, brasier: 9 };
+const OCC = { ...OCC0, ...OCC2 }, PIECE_LUE = new Map; export const BASE = t => COLLECTION[t]?.[0] ?? t; for (const t in COLLECTION) { RAYON[t] = COLLECTION[t][1]; HAUT[t] = COLLECTION[t][2]; }
 export const batis = [], arbres = [], gravats = []; let scene, matB, matBarque, matI = null, lots = {}, O = new THREE.Object3D, mauvais = true; const PTS = new THREE.Vector3;
 export const evts = { ruine: null, arbre: null, feu: null };
 class Lot { // une pièce : version détaillée de près, simple au loin
-  constructor(t) { this.t = t; const G = [1, 0].map(f => { const g = PIECES[t](f).geo(), n = g.attributes.position.count, k = OCC[t + f] && new Uint8Array(oct(OCC[t + f])), a = k && k.length === n ? k : new Uint8Array(n).fill(255); g.setAttribute('aAO', new THREE.BufferAttribute(a, 1, true)); return g; }); this.g0 = G[1]; this.cap = t === 'toro' ? 130 : 72; this.pres = DEDANS[t] ? 42 : 62; const mt = t === 'barque' ? matBarque : matB;
+  constructor(t) { this.t = t; const G = [1, 0].map(f => { const g = PIECES[t](f).geo(), n = g.attributes.position.count, k = OCC[t + f] && new Uint8Array(oct(OCC[t + f])), a = k && k.length === n ? k : new Uint8Array(n).fill(255); g.setAttribute('aAO', new THREE.BufferAttribute(a, 1, true)); return g; }); this.g0 = G[1]; this.cap = t === 'toro' ? 130 : COLLECTION[t] ? 40 : 72; this.pres = DEDANS[t] ? 42 : 62; const mt = t === 'barque' ? matBarque : matB;
     this.m = G.map((g0, f) => { const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); g.setAttribute('aVar', v); const m = new THREE.InstancedMesh(g, mt, this.cap); m.count = 0; m.frustumCulled = false; m.name = 'bati'; m.matrixAutoUpdate = false; scene.add(ombreur(m, f ? 1 : VUE)); m.userData.v = v; return m; });
     this.o = G.map((g0, f) => { const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); g.setAttribute('aVar', v); const m = new THREE.InstancedMesh(g, mt, this.cap); m.count = 0; m.frustumCulled = false; m.name = 'bati-ombre'; m.matrixAutoUpdate = false; scene.add(ombreur(m, f ? OMB_B : OMB_A)); m.userData.v = v; return m; }); // ombres : détaillées de près, simples au loin
-    if (DEDANS[t]) { const g = lirePiece(DEDANS[t]); g.setAttribute('aVar', this.m[0].userData.v); const m = new THREE.InstancedMesh(g, matI ||= matPiece(), 1); m.instanceMatrix = this.m[0].instanceMatrix; m.count = 0; m.frustumCulled = false; m.name = 'dedans'; m.matrixAutoUpdate = false; scene.add(ombreur(m, VUE)); this.d = m; } } // même place que la façade détaillée
+    if (DEDANS[t]) { let g0 = PIECE_LUE.get(DEDANS[t]); if (!g0) PIECE_LUE.set(DEDANS[t], g0 = lirePiece(DEDANS[t])); const g = new THREE.BufferGeometry; g.index = g0.index; for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); g.setAttribute('aVar', this.m[0].userData.v); const m = new THREE.InstancedMesh(g, matI ||= matPiece(), 1); m.instanceMatrix = this.m[0].instanceMatrix; m.count = 0; m.frustumCulled = false; m.name = 'dedans'; m.matrixAutoUpdate = false; scene.add(ombreur(m, VUE)); this.d = m; } } // même place que la façade détaillée
   maj(cam, ombres) { const n = [0, 0], k = [0, 0], loin = this.t === 'toro' ? 260 : 620; const met = (m, i, b) => { m.setMatrixAt(i, O.matrix); m.userData.v.setXYZW(i, b.a, b.b, b.pousse, b.brule || 0); };
     for (const b of batis) { if (b.t !== this.t || b.mort) continue; const e = Math.hypot(b.x - cam.x, b.y - cam.y, b.z - cam.z), f = e < this.pres ? 0 : 1, vu = e < loin && n[f] < this.cap && dansChamp(b.x, b.z, b.r * 1.5 + 4), oa = ombres && e < 66 + b.r && k[0] < this.cap, ob = ombres && e < (this.t === 'toro' ? 110 : 350) && k[1] < this.cap; if (!vu && !oa && !ob) continue;
       O.position.set(b.x, b.y, b.z); O.rotation.set(0, b.ry, 0); O.scale.setScalar(b.s); O.updateMatrix(); if (vu) met(this.m[f], n[f]++, b); if (oa) met(this.o[0], k[0]++, b); if (ob) met(this.o[1], k[1]++, b); }
     const fin = (L, n) => L.forEach((m, f) => { m.count = n[f]; m.visible = n[f] > 0; if (n[f]) for (const a of [m.instanceMatrix, m.userData.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, n[f] * a.itemSize); a.needsUpdate = true; } }); fin(this.m, n); if (ombres) fin(this.o, k); if (this.d) { this.d.count = n[0]; this.d.visible = n[0] > 0; } }
 }
-export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.length >= 900) return null; const b = { t, x, y, z, ry, s, a: Math.random(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'pagode' || t === 'temple' ? 520 : 300, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
+const rouge = () => { for (;;) { const a = Math.random(), k = Math.sin((a * 7.1 + .3) * 91.17) * 437.585; if (k - Math.floor(k) < .6) return a; } }; // les villages de l'île gardent leur laque rouge
+export function batir(t, x, y, z, ry, s, pousse = 0) { if (!lots[t]) lots[t] = new Lot(t); if (batis.length >= 900) return null; const b = { t, x, y, z, ry, s, a: pousse ? Math.random() : rouge(), b: Math.random(), pousse: pousse ? .02 : 1, r: RAYON[t] * s, h: HAUT[t] * s, vie: t === 'toro' ? 10 : t === 'etal' || t === 'puits' ? 60 : /pagode|temple/.test(BASE(t)) ? 520 : 300, neuf: !!pousse }; batis.push(b); mauvais = true; return b; }
 const eclats = {}; // la pièce brisée en morceaux, poutre par poutre
 function briser(t) { if (eclats[t]) return eclats[t]; const g = lots[t].g0, P = g.attributes.position.array, I = g.index.array, n = P.length / 3, p = Int32Array.from({ length: n }, (_, i) => i), rac = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const a = rac(I[i]); p[rac(I[i + 1])] = a; p[rac(I[i + 2])] = a; }
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[i * 3 + c]); hi[c] = Math.max(hi[c], P[i * 3 + c]); } lo[1] = Math.max(lo[1], -1);
-  const NB = t === 'toro' ? 3 : t === 'pagode' ? 16 : 11, r = graine(8), gr = Array.from({ length: NB }, () => ({ c: lo.map((l, i) => mel(l, hi[i], .12 + .76 * r())), t: [] })); for (let i = 0; i < I.length; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += P[I[i + k] * 3] / 3; y += P[I[i + k] * 3 + 1] / 3; z += P[I[i + k] * 3 + 2] / 3; } let b = 0, m = 1e9; gr.forEach((q, k) => { const d = (q.c[0] - x) ** 2 + (q.c[1] - y) ** 2 + (q.c[2] - z) ** 2; if (d < m) { m = d; b = k; } }); gr[b].t.push(I[i], I[i + 1], I[i + 2]); }
+  const NB = t === 'toro' ? 3 : BASE(t) === 'pagode' ? 16 : 11, r = graine(8), gr = Array.from({ length: NB }, () => ({ c: lo.map((l, i) => mel(l, hi[i], .12 + .76 * r())), t: [] })); for (let i = 0; i < I.length; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += P[I[i + k] * 3] / 3; y += P[I[i + k] * 3 + 1] / 3; z += P[I[i + k] * 3 + 2] / 3; } let b = 0, m = 1e9; gr.forEach((q, k) => { const d = (q.c[0] - x) ** 2 + (q.c[1] - y) ** 2 + (q.c[2] - z) ** 2; if (d < m) { m = d; b = k; } }); gr[b].t.push(I[i], I[i + 1], I[i + 2]); }
   return eclats[t] = gr.filter(q => q.t.length).map(q => { const vu = new Map, ix = [], o = { position: [], normal: [], aUV: [], aAO: [] }, c = [0, 0, 0]; let nb = 0; for (const i of q.t) { if (!vu.has(i)) { vu.set(i, nb++); for (const a in o) { const A = g.attributes[a]; for (let k = 0; k < A.itemSize; k++) o[a].push(A.array[i * A.itemSize + k]); } for (let k = 0; k < 3; k++) c[k] += P[i * 3 + k]; } ix.push(vu.get(i)); } for (let k = 0; k < 3; k++) c[k] /= nb; let R = 0; for (let i = 0; i < nb; i++) { let d = 0; for (let k = 0; k < 3; k++) { o.position[i * 3 + k] -= c[k]; d += o.position[i * 3 + k] ** 2; } R = Math.max(R, d); }
     const h = new THREE.BufferGeometry; h.setAttribute('position', new THREE.Float32BufferAttribute(o.position, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(o.normal, 3)); h.setAttribute('aUV', new THREE.Float32BufferAttribute(o.aUV, 3)); h.setAttribute('aAO', new THREE.BufferAttribute(new Uint8Array(o.aAO), 1, true)); h.setIndex(ix); return { g: h, c, r: Math.sqrt(R) }; }); }
 export function ruiner(b, ox, oy, oz, force = 12, brule = 0) { if (b.mort) return; b.mort = true; mauvais = true; const c = Math.cos(b.ry), s = Math.sin(b.ry); batis.splice(batis.indexOf(b), 1);
@@ -335,6 +225,7 @@ function gene(x, z) { for (const b of batis) { const q = CREUX[b.t]; if (!q) con
 let ecarte = false; function ecarter() { const T = MONDE.batis.filter(b => CREUX[b[0]]), r = b => Math.max(CREUX[b[0]].w, CREUX[b[0]].d) / 2 * b[5]; for (const b of T) if (/pagode|temple/.test(b[0]) && b[5] < .6) b[5] = .6;
   T.sort((a, b) => r(b) - r(a)); T.forEach((b, i) => { for (let tour = 0; tour < 4; tour++) { let bouge = false; for (let k = 0; k < i; k++) { const o = T[k], dx = b[1] - o[1], dz = b[3] - o[3], d = Math.hypot(dx, dz) || .01, m = r(b) + r(o) * .92 + 1.4; if (d < m) { const x = b[1] + dx / d * (m - d), z = b[3] + dz / d * (m - d), h = hauteur(x, z); if (h > .8 && Math.abs(h - hauteur(b[1], b[3])) < 2.5) { b[1] = x; b[3] = z; b[2] = Math.min(h, b[2] + 1.5); bouge = true; } } } if (!bouge) break; } }); }
 async function peupler(souffle) { if (!ecarte) { ecarte = true; ecarter(); } for (const [t, x, y0, z, ry0, s] of MONDE.batis) { const neuf = !lots[t], [y, ry] = CREUX[t] ? asseoir(t, x, y0, z, ry0, s) : [y0, ry0]; batir(t, x, y, z, ry, s); if (neuf) await souffle(); } }
+export async function preparerCollection(souffle) { for (const t in COLLECTION) if (!lots[t]) { lots[t] = new Lot(t); await souffle(); } } // tout est prêt avant le premier sort
 export async function refaireDecor() { for (const b of batis.splice(0)) b.mort = true; const vus = new Set; for (const S of semis) for (const q of S.l) { q.mort = false; q.feu = 0; if (!q.neuf) vus.add(q); else q.mort = true; } razSousBois(); arbres.length = 0; arbres.push(...vus); foretSale = mauvais = true; await peupler(async () => {}); }
 export function touches(x, y, z, r) { return batis.filter(b => Math.hypot(b.x - x, b.z - z) < r + b.r * .75 && y - r < b.y + b.h && y + r > b.y - 1); } // bâtis atteints par une boule
 export function arbresPres(x, y, z, r) { return arbres.filter(q => Math.abs(q.x - x) < r && Math.abs(q.z - z) < r && Math.hypot(q.x - x, q.z - z) < r && y - r < q.y0 + 9 * q.s && y + r > q.y0); }

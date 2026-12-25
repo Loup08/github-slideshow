@@ -66,9 +66,11 @@ export class Rendu {
     this.leger = !!leger.type; this.eauVue = 30; this.v3 = new THREE.Vector3(); this.av = new THREE.Vector3(); this.n = 0; this.neuf = true;
   }
   sonder() { // la carte graphique dit si un bout d'eau est à l'image : sans eau, pas de reflet à calculer
-    const m = REFLET.mer, gl = this.r.getContext(), Q = [...Array(4)].map(() => ({ q: gl.createQuery(), pris: false })); let en = null; this.sonde = true;
-    m.onBeforeRender = (r, s, c) => { if (c !== this.camV || en) return; for (const o of Q) if (o.pris && gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) { o.pris = false; if (gl.getQueryParameter(o.q, gl.QUERY_RESULT)) this.eauVue = 24; } en = Q.find(o => !o.pris) || null; if (en) { gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, en.q); en.pris = true; } };
-    m.onAfterRender = () => { if (en) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); en = null; } }; }
+    const m = REFLET.mer, gl = this.r.getContext(), q = gl.createQuery(); let en = false, pose = -1; this.eauVue = 30; if (!m) return; this.sonde = true;
+    m.onBeforeRender = (r, s, c) => { if (c !== this.camV) return; // une question toutes les 10 images, la réponse lue 5 images plus tard : on n'attend jamais la carte graphique
+      if (pose >= 0 && this.n - pose >= 5 && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { if (gl.getQueryParameter(q, gl.QUERY_RESULT)) this.eauVue = 14; pose = -1; }
+      if (pose < 0 && this.n % 10 === 0) { gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, q); en = true; pose = this.n; } };
+    m.onAfterRender = () => { if (en) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); en = false; } }; }
   ombresTaille(k) { if (k === this.kOmb) return; this.neuf = true; this.kOmb = k; for (const c of this.casc) { c.rt?.dispose(); const w = c.W * k | 0, h = c.H * k | 0; c.rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); const d = c.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; U[c.cle].value = d; c.px.set(1 / w, 1 / h); c.c.set(1e9, 0, 0); } }
   taille(w, h, dpr) {
     const k = Math.min(dpr, 2) * this.q.ech; if (this.scene.samples && this.scene.samples !== this.q.msaa) { this.scene.dispose(); this.scene.samples = this.q.msaa; } const f = this.q.air < 1 ? 3 : 2; this.W = Math.max(8, Math.round(w * k)); this.H = Math.max(8, Math.round(h * k));

@@ -30,7 +30,9 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 - `js/son.js` : bruitages, ambiances et musique lus dans `sons/`, fabriqués par `atelier/sons.py`.
 - `js/deck.js` : page « Mon deck » : les huit sorts du combat, les quatre decks, les armes, les fusions, les secrets.
 - `js/armes.js` + `js/corps-armes.js` : les armes, leurs coups et leurs traînées. `js/fusions.js` : fusions, sorts secrets et façon de les gagner (ajouter à la fin des listes : les parties gardent les numéros).
-- `js/decor.js` : maisons, arbres, herbe, gravats. `js/murs.js` : murs, planchers et toits solides. `js/troupe.js` + `js/creatures.js` : créatures et animations.
+- `js/decor.js` : pose et dessin des maisons, arbres, herbe, gravats. `js/pieces.js` : la forme des bâtiments, dont la collection où piochent au hasard les sorts de construction. `js/solides.js` et `js/murs.js` : murs, planchers et toits solides.
+- Ajouter un modèle à la collection : une ligne dans `COLLECTION` (`js/pieces.js`), son nom dans `FAMILLE` (`js/sorts.js`), puis `node atelier/formes.mjs <dossier>` et `python atelier/occlusion.py <dossier>` pour ses ombres douces.
+- Fluidité : `cadrerChamp` (`js/commun.js`) dit ce qui est dans le champ, rien d'autre n'est envoyé à la carte graphique ; `Carreaux` n'envoie que les bouts de cartes qui ont changé. Ne jamais relire la carte graphique (`getParameter`, `readPixels`) pendant le jeu : elle fait attendre tout le téléphone. `js/troupe.js` + `js/creatures.js` : créatures et animations.
 - `js/animaux.js` + `js/betes.js` : cerfs, renards, chevaux, sangliers, moutons, vaches (sculptés par `atelier/animaux.py`), leur pelage et leur vie. `js/maisons.js` : intérieurs meublés, portes et vue en coupe.
 - `js/corps.js` + `js/mouvements.js` : les vrais mouvements joués par le mage.
 - `js/boss.js` + `js/corps-*.js` : les sept boss, leurs déplacements et leurs attaques.
