@@ -12,7 +12,7 @@ export function lieuProche(J) { const b = J.dedans; if (!b || J.vol) return null
 let dort = false;
 export async function utiliser(o, ctx) { const J = G.J, b = o.b;
   if (o.lieu === 'coffre') { b.vide = true; const [x, z] = place(b, DEDANS[b.t].lieux.coffre), y = J.p.y + .5; ctx.son.joue('rang', .6); lueur(x, y + .3, z, 7, [2.6, 1.7, .5], 1.2, 1.1); for (let i = 0; i < 26; i++) jet(ETOILE, x + va(-.3, .3), y, z + va(-.3, .3), va(-.9, .9), va(1.4, 3.4), va(-.9, .9), va(.6, 1.2), va(.04, .10), [2.6, 1.7, .5]);
-    if (J.niv < 100) { G.niveaux(.5); ctx.annonce('Un vieux grimoire', 'Tu apprends plus vite que prévu.'); } else ctx.annonce('Un vieux grimoire', 'Tu l’as déjà lu. Deux fois.'); ctx.sauver(true); return; }
+    if (J.niv < G.NMAX) { G.niveaux(.5); ctx.annonce('Un vieux grimoire', 'Tu apprends plus vite que prévu.'); } else ctx.annonce('Un vieux grimoire', 'Tu l’as déjà lu. Deux fois.'); ctx.sauver(true); return; }
   if (dort) return; if (G.F.actuel || G.ennemis.some(e => !e.mort && e.c.distanceTo(J.p) < 40)) return ctx.dire('Pas maintenant : il y a des monstres tout près.');
   dort = true; ctx.relacher(); const v = $('voile'), n = nuit(); v.style.transitionDuration = '.9s'; v.style.opacity = 1; J.joue = false; J.inv = 6; await new Promise(r => setTimeout(r, 1500));
   J.vie = 1; J.mana = G.manaMax(); if (climat.vivant) { climat.h = n ? 1000 : 700; climat.v = null; } J.joue = true; v.style.opacity = ''; setTimeout(() => { v.style.transitionDuration = ''; }, 1200); dort = false; ctx.annonce(n || !climat.vivant ? 'Bien reposé' : 'La nuit est tombée', 'Vie et mana au maximum'); ctx.sauver(true); }

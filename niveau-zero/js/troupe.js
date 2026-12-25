@@ -84,7 +84,7 @@ export const GRANDS = ['vorn', 'azgarod', 'serael', 'morkhaim', 'ithuriel', 'our
 export function chargerBoss(nom, garder = 2) { // les grands corps pèsent lourd : on n'en garde que deux en mémoire
   if (TROUPES[nom]) return Promise.resolve(true); if (enRoute[nom]) return enRoute[nom];
   return enRoute[nom] = Promise.all([import(`./corps-${nom}.js`), texImage(`img/${nom}-c.webp`), texImage(`img/${nom}-n.webp`)]).then(([d, c, n]) => { while (ordre.length >= garder) { const v = ordre.shift(); TROUPES[v]?.liberer(); delete TROUPES[v]; } TROUPES[nom] = new Espece(SCENE, nom, 3, c, n, d.default); ordre.push(nom); delete enRoute[nom]; return true; }).catch(e => { console.error(e); delete enRoute[nom]; return false; }); }
-export async function chargerTroupes(scene, souffle) { const M = { heros: 6, villageois: 60, poule: 48, rodeur: 34, molosse: 22, veilleur: 14, colosse: 8, demon: 6, ophanim: 3, archange: 6 };
+export async function chargerTroupes(scene, souffle) { const M = { heros: 18, villageois: 60, poule: 48, rodeur: 34, molosse: 22, veilleur: 14, colosse: 8, demon: 6, ophanim: 3, archange: 6 };
   await Promise.all(Object.entries(M).map(async ([n, max]) => { const [c, t] = await Promise.all([texImage(`img/${n}-c.webp`), texImage(`img/${n}-n.webp`)]); TROUPES[n] = new Espece(scene, n, max, c, t, n === 'heros' ? CORPS_H : null); })); reperes(TROUPES.heros, CORPS_H.ax); await souffle(); SCENE = scene; }
 
 // ---------- animations : chacune écrit les angles des os ----------

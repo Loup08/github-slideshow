@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { matiere, U, texImage, NB_LUEURS, ombreur, VUE, OMB_A, graine } from './commun.js';
 import { dens } from './terrain.js';
 import { chargerMagie, BRU, LUMI } from './magie.js';
+import { chargerProdiges } from './prodiges.js';
 
 const PRE = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide };
 let scene, Pt; const alea = Math.random;
@@ -113,7 +114,7 @@ function caillou(n = 1, gr = 5) { const g = new THREE.IcosahedronGeometry(1, n),
 
 export async function chargerEffets(sc) { scene = sc; TEX.value = await texImage('img/cercles.webp'); Pt = new Particules(5200);
   const lot = (n, g, f, m) => { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); LOTS[n] = new LotFx(n, g, f, m ?? f.max); LOTS[n].op = f === 4 || !!f.opaque; LOTS[n].mod = typeof f === 'object'; };
-  chargerMagie(lot);
+  chargerMagie(lot); chargerProdiges(lot);
   lot('sphere', new THREE.SphereGeometry(1, 40, 26), 0, 60); lot('disque', new THREE.PlaneGeometry(2, 2), 1, 90); { const g = new THREE.CylinderGeometry(1, 1, 1, 26, 12, true); g.translate(0, .5, 0); lot('tube', g, 2, 60); } { const g = new THREE.CylinderGeometry(1, .16, 1, 30, 18, true); g.translate(0, .5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = .35 + .65 * y * y; const a = Math.atan2(p.getZ(i), p.getX(i)), r = .10 + .90 * k * y; p.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r); } g.computeVertexNormals(); lot('entonnoir', g, 2, 16); }
   { const p = [], u = [], ix = [], n = 28; for (let i = 0; i <= n; i++) { const t = i / n, a = (t - .5) * 2.5; for (const s of [0, 1]) { const r = 1 - s * .42 * Math.sin(t * Math.PI); p.push(Math.sin(a) * r, 0, Math.cos(a) * r - .35 + s * -.0); u.push(t, s); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k, k - 1, k + 1); } } const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); lot('croissant', g, 3, 40); }
   { let g = new THREE.ConeGeometry(.5, 1, 6, 1); g.translate(0, .5, 0); g = g.toNonIndexed(); g.computeVertexNormals(); lot('pic', g, 4, 160); }
