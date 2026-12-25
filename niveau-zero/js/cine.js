@@ -27,7 +27,7 @@ export function majCine(c, dt) { // après la simulation : pose la caméra du pl
   if (attente > 0) { attente--; C.noir = 1; lien.decor?.(cam); if (attente === 0) lien.neuf?.(); }
 }
 // la caméra respire toujours un peu, comme portée à l'épaule
-function poser(p, l, fov, tr = 1) { const t = U.uTemps.value, c = J.choc * .35; cam.position.copy(p); cam.position.x += (S(t * .7) * .02 + S(t * 1.9) * .006) * tr + va(-c, c); cam.position.y += (S(t * .9 + 1) * .018 + S(t * 2.3) * .005) * tr + va(-c, c); cam.lookAt(l); cam.rotateZ(S(t * .45) * .004 * tr); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } }
+export function poser(p, l, fov, tr = 1, roul = 0) { const t = U.uTemps.value, c = J.choc * .35; cam.position.copy(p); cam.position.x += (S(t * .7) * .02 + S(t * 1.9) * .006) * tr + va(-c, c); cam.position.y += (S(t * .9 + 1) * .018 + S(t * 2.3) * .005) * tr + va(-c, c); cam.lookAt(l); cam.rotateZ(roul + S(t * .45) * .004 * tr); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } }
 const degage = (l, p) => { D.copy(p).sub(l); const d = D.length(); D.divideScalar(d); const r = T.rayon(l.x, l.y, l.z, D.x, D.y, D.z, d + .6); if (r < d + .5) p.copy(l).addScaledVector(D, Math.max(r - .7, d * .3)); return p; }; // rien entre la caméra et ce qu'elle filme
 const chemin = pts => { const c = new THREE.CatmullRomCurve3(pts.map(p => new V3(...p)), false, 'centripetal'); return (u, v) => c.getPoint(serre(u, 0, 1), v); };
 const survol = (a, b, f0, f1, o = {}) => { const x = chemin(a), y = chemin(b); return u => { const k = o.lisse ? doux(u) : u; x(k, A); y(k, B); if (o.sol) { A.y += sol(A.x, A.z); B.y += sol(B.x, B.z); } poser(A, B, mel(f0, f1, u), o.tr); }; };

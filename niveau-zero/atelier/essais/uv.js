@@ -1,0 +1,6 @@
+// l'écran : le bouton d'ulti (vide, plein), la page de choix ; puis deux gros plans
+const {J,G,T,Ul}=B; B.commencer(false,true); J.niv=200; J.calme=true; J.p.set(-60,T.hauteur(-60,114)+.05,114); B.peindreCases(); J.ulti=.4; pas(.5); B.dessiner(); await ecran('uv_a'); J.ulti=1; pas(.3); B.dessiner(); await ecran('uv_b');
+B.ouvrirLivre(); document.querySelector('[data-e="@ultis"]').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:0})); await ecran('uv_c'); const g=document.querySelector('#l-grille [data-u="coeur"]'); g.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:0})); document.getElementById('l-agir').click(); await ecran('uv_d'); B.fermerLivre(); const o={choisi:Ul.choisie().id,garde:localStorage.getItem('niveau-zero-ulti')};
+const e=()=>{ G.ennemis.length=0; const x=J.p.x+Math.sin(J.cap)*5,z=J.p.z+Math.cos(J.cap)*5; return G.naitre('rodeur',x,T.hauteur(x,z),z,{ne:2}); };
+for(const [n,t] of [[1,[3.3]],[2,[3.6]]]){ const s=Ul.forcer(Ul.ULTIS[n],e(),true); for(const x of t){ while(Ul.S&&s.t<x) B.simuler(1/45); if(n==1&&x>3) await ecran('uv_e'); B.T.majTuiles(B.cam.position,30); B.dessiner(); await ecran('uv_'+n+'_'+x); } while(Ul.S) B.simuler(1/45); }
+return o;

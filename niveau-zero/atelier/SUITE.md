@@ -17,19 +17,12 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 - **Membres** (`js/gore.js`, `js/blessures.js`) : c’est le membre visé qui prend, jamais un autre. À chaque coup il a une chance d’être amoché, arraché ou d’éclater. Vaut pour les mages, les monstres et les boss. Un petit soin répare un membre amoché, un bon soin en fait repousser un, un très grand soin rend le corps entier. Le torse visé peut être percé de part en part (`percer`, `trouer`) : on perd du sang et la mana revient moins vite jusqu’au soin. Tout se voit pareil chez les deux joueurs.
 - **Mana** (`js/jeu.js`, `manaMax` et `souffleMana`) : grandit avec le niveau, presque sans fin au niveau 999 ; en duel elle est comptée pour tout le monde. L’arme n’en coûte pas et chaque coup en rend.
 
-## À faire en premier : les ultis en cinématique
+- **Ultis** (`js/ultis.js`, `js/ultis-scenes.js`) : quatorze scènes, chacune en deux versions (mortelle, ou un membre et la moitié de la vie : gardien, mage à plus de 60 % de vie). Valables en solo, contre l’ordinateur (qui en lance aussi) et à deux. En ajouter une : un bloc de plus dans `ultis-scenes.js`.
+- **Organes** (`js/organes.js`, `organeEn` et `sortir` dans `js/gore.js`, `percerMage` et `trouerE` dans `js/blessures.js`).
 
-Demande de l’utilisateur : des attaques spéciales « un peu à la Mortal Kombat » ou comme dans les jeux de combat d’animé. On lance l’ulti ; **si elle touche**, une cinématique démarre et montre l’attaque de près. Exemple donné : il attrape le bras de l’adversaire et l’arrache, on voit l’os ressortir et le sang couler ; il peut arracher la tête. Prendre 10 à 15 des sorts les plus stylés et les plus gore parmi les 1 082, chacun avec sa cinématique. L’ulti tue, ou amoche très fort.
+## À faire maintenant : les ailes et l’éveil
 
-Avec, demandé en même temps : **les organes**. Un trou dans le torse a une chance d’arracher le cœur, et là c’est la mort instantanée ; pareil pour les autres organes, avec chacun son effet, « un truc stylé à mort, avec des belles animations ». Aujourd’hui `trouer` donne la place du trou (`u`, `v` : part de la largeur et de la hauteur du torse), donc de quoi savoir quel organe est touché. Idées : cœur (mort ; sur un boss, gros dégâts), poumon (souffle court, mana lente), foie ou ventre (saigne plus vite) ; l’organe sort en vrai objet 3D, le cœur bat encore. À deux, celui qui est touché décide et l’autre page le montre.
-
-Piste :
-
-- Une jauge d’ulti qui se remplit en frappant et en encaissant, un bouton à part, un coup d’amorce qu’on peut esquiver. Raté : rien ne démarre.
-- Une cinématique = une suite de plans (caméra, geste du lanceur, geste de la victime, moment où ça lâche), écrite en données. `js/cine.js` a déjà la caméra des arrivées de boss, `js/bras.js` tient les bras sur une cible, `js/mouvements.js` et `js/gestes.js` ont les gestes, `js/gore.js` sait détacher, faire éclater, percer (`percer`) et montrer l’os.
-- Mêmes ultis sur les mages, les monstres et les boss (adapter à la taille ; sur un boss, un membre plutôt que la mort).
-- À deux : l’attaquant décide que ça touche, les deux pages jouent la même cinématique en même temps, puis la victime applique le résultat. Prévoir la coupure de connexion en plein milieu.
-- Deux à cinq secondes, passable d’un toucher en solo. Respecter le réglage « Sang : Non ».
+Demande de l’utilisateur (25 décembre 2026) : en vol, des ailes « à la Meliodas » ; et un pouvoir passif qui transforme en démon, en ange ou autre, dans l’esprit de Black Clover ou de Bleach. Dessin original, pas de copie d’un vrai personnage. Ailes d’énergie qui poussent, battent et se replient ; plusieurs éveils au choix (ailes, cornes ou halo, marques, aura, bonus), visibles aussi chez l’autre joueur et chez l’ordinateur. Précisé par lui : c’est pour le jeu normal (solo sur l’île, duel, partie avec un ami), pas seulement pour le mode Combattants.
 
 ## Ensuite : le mode Combattants
 
@@ -59,8 +52,9 @@ Tout est dans `atelier/essais/`. Les résultats vont dans `$S` (`/tmp/essais` pa
 - `bash lot.sh ui2 bl2 entz0 …` : plusieurs scripts, trois à la fois, pas plus.
 - `TPS=200 bash mis.sh h0 h3 a0` : missions.
 - `node deux.mjs ./d2.js` (et `./d4.js` pour le torse) : deux joueurs sur la même île (plus de deux minutes : à lancer en fond).
+- Ultis : `bash ul.sh rodeur 1 0,1,2,3,4 5,6,7,8,9 10,11,12,13` (ou `mage`, `azgarod`, et 0 pour la version non mortelle) écrit une planche d’images par ulti dans `$S/v/pl_*.jpg`. `uo.js` : lancer, rater, esquiver, organes. `uv.js` : bouton et page de choix. `node deux.mjs ./d5.js` : à deux, coupure comprise.
 - `S=/tmp/essais node fin.mjs` : ouvre le jeu et la version d’essai comme un joueur.
-- Série complète : `go7 go10 man ui2 bl2 entz0 entz1 entz2 entz3 tact save boss_0 boss_4 casse cin2 chm hab ma0 ma1 gp_a gp_b gp_c vues ec_t tri2 vieux dk8 deck3 dk9 dbl du1`, puis `mis.sh`, `d2.js`, `fin.mjs`.
+- Série complète : `go7 go10 man ui2 bl2 entz0 entz1 entz2 entz3 tact save boss_0 boss_4 casse cin2 chm hab ma0 ma1 gp_a gp_b gp_c vues ec_t tri2 vieux uo uv go10 go11 dk8 deck3 dk9 dbl du1`, puis `mis.sh`, `d2.js`, `fin.mjs`.
 - Pour travailler pendant un test : copier le jeu dans `$S/gel/niveau-zero` et passer `PAGE=/s/gel/niveau-zero/index.html` (`PRE=/s/gel` pour `deux.mjs`).
 - Sans carte graphique ici : la fluidité réelle sur iPhone ne se mesure pas. Le chargement prend environ 50 s.
 - Ne pas afficher `creatures.js`, `interieurs.js`, `mouvements.js`, `corps*.js` : ce sont des données, très longues.
@@ -74,6 +68,6 @@ Deux artefacts privés, à mettre à jour ensemble avec `publish_files`, en n’
 
 La version d’essai ne diffère que par `index.html` (titre, description, h1 « Banc d’essai », texte d’accueil) et `js/mode.js`. Ne jamais lui envoyer ces deux fichiers du jeu principal. `atelier/` et `LISEZMOI.md` ne vont pas dans les artefacts. `room` est déclaré sur les deux, pour jouer à deux.
 
-Troisième endroit : le site GitHub (`https://loup08.github.io/github-slideshow/niveau-zero/`), servi depuis la branche `main`, public. L’utilisateur veut l’y installer sur son téléphone. N’y pousser qu’avec son accord. Là-bas le jeu à deux passe par `js/salle-directe.js` (PeerJS, sans compte) et la partie se garde dans l’appareil. Essais : `DIRECT=1 node deux.mjs ./d2.js` et `node horsligne.mjs`.
+Troisième endroit : le site GitHub (`https://loup08.github.io/github-slideshow/niveau-zero/`), servi depuis la branche `main`, public. L’utilisateur veut l’y installer sur son téléphone. Accord donné une fois pour toutes par l’utilisateur (25 décembre 2026) : à chaque étape finie et testée, y pousser aussi le jeu, sans redemander. Seulement le dossier `niveau-zero/`, jamais une étape à moitié faite. Là-bas le jeu à deux passe par `js/salle-directe.js` (PeerJS, sans compte) et la partie se garde dans l’appareil. Essais : `DIRECT=1 node deux.mjs ./d2.js` et `node horsligne.mjs`.
 
 Git : tout est sur la branche `claude/loving-heisenberg-obxpfb`. Pas de demande de fusion sans que l’utilisateur la demande.

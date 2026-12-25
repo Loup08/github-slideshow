@@ -9,6 +9,7 @@ import * as S from './sorts.js';
 import * as A from './armes.js';
 import { elanDe } from './duel.js';
 import { forme } from './legendes.js';
+import * as Ul from './ultis.js';
 const { J, ennemis, corpsMage, angle } = G, va = (a, b) => a + (b - a) * natif();
 //               écart de visée, vitesse du regard, entre deux sorts, chance d'esquiver, réflexe, rafales
 export const FORCES = [
@@ -31,6 +32,8 @@ export function penser(M, dt) { const N = FORCES[M.force] || FORCES[1], c = J.ca
   if (J.fige > 0 || J.arret || J.lentT > 0 && J.lentK < .3) return;
   // au corps à corps
   if (mele && loin < 5.5 + J.ech && Math.abs(q.c.y - J.p.y) < 4) { if (J.arme !== M.arme) A.equiper(M.arme); if ((M.tB -= dt) < 0) { M.tB = va(.02, .16) + N.r * .4; A.frapper(); } } else if (J.arme && loin > 14 && !(corpsMage.ge?.g.arme)) A.ranger();
+  // l'ulti : dès que la jauge est pleine et que l'autre est à portée ; les plus forts attendent qu'il soit occupé
+  if (J.amorce) return; if (Ul.pleine() && D < 17 && !corpsMage.ge?.g.arme && (M.tU = (M.tU ?? va(.4, 1.6)) - dt) < 0) { M.tU = va(1.2, 4) * (el || M.force < 2 ? 1 : .6); if (Ul.lancer(Ul.ULTIS[natif() * Ul.ULTIS.length | 0])) return; }
   // lancer
   if ((M.tS -= dt) < 0 && !corpsMage.ge?.g.arme && D < 95) { const p = choisir(M, D); if (p) { if (S.lancer(p) !== false) { M.cd.set(p.i, p.cd * .9); J.mana = Math.max(0, J.mana - p.m); } M.tS = va(...N.s); return; } M.tS = .3; }
   if (!J.arme && D < 60 && (M.tE -= dt) < 0) { if (natif() < N.b) { S.lancer(S.traitDeBase()); M.tE = va(.28, .5); } else M.tE = va(.5, 1.6); } }
