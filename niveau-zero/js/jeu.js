@@ -13,6 +13,7 @@ import MONDE from './monde.js';
 import { jouer, majGeste, mouvement } from './gestes.js';
 import { niveau, gele, courant } from './eau.js';
 import { pasDuMage } from './nature.js';
+import { heurter as coque } from './ocean.js';
 import { majChemins, versMage, etat } from './chemins.js';
 const COUR = { x: 0, z: 0 }, VOIE = { x: 0, z: 0 };
 
@@ -60,12 +61,12 @@ export function majMage(dt) {
   if (J.ruee > 0) { J.ruee -= dt; J.v.x = J.rx; J.v.z = J.rz; if (J.ry !== undefined) J.v.y = J.ry; if (J.ruee <= 0) { J.v.x *= .25; J.v.z *= .25; } } else if (corpsMage.ge?.g.arme && J.sol) { const k = Math.exp(-dt * 7); J.v.x *= k; J.v.z *= k; }
   const pas = Math.max(1, Math.ceil(J.v.length() * dt / (.5 * J.ech))), h = dt / pas; let porte = 0; J.sol = false; for (let i = 0; i < pas; i++) { J.p.addScaledVector(J.v, h); const r = .42 * J.ech, y0 = J.p.y; if (J.ech < 5) ajuster(J.p, r, 1.8 * J.ech); else { const g = sol(J.p.x, J.p.y + 2, J.p.z, 6); if (J.p.y < g) J.p.y = g; }
     if (J.v.y <= .5) { const d = dens(J.p.x, J.p.y - .06, J.p.z); if (d < .10 && pente(J.p.x, J.p.y, J.p.z, H).y > .42 || J.p.y > y0 + 1e-4 && J.v.y < 0) { if (J.v.y < -15 && J.ech > 1.5) { boum(J.p.clone(), 3 * J.ech, EL.terre, base(J.niv) * 3, { trou: J.ech > 3 ? .5 : 0, moi: true }); } else if (J.v.y < -9 && (J.v.y > -14 || jouer(corpsMage, mouvement('chute')) || 1)) gerbe(FUMEE, 7, J.p.x, J.p.y, J.p.z, .5, 2, .7, .9 * J.ech, [.5, .45, .38], { ky: .2 }); J.sol = true; J.saut = 0; J.v.y = Math.max(J.v.y, -1); } }
-    { const vx = J.v.x, vz = J.v.z, e = heurter(J.p, r, 1.8 * J.ech, J.v.y, h); porte = e & 1; if (e & 1) { if (J.vol && J.v.y < 0) J.v.y = 0; if (J.v.y <= 0) { J.v.y = 0; J.sol = true; J.saut = 0; } } if (CHOC.plafond && J.v.y > 0) J.v.y = 0; if (e & 2) { if (CHOC.mur && (J.ech > 2.4 || J.dash > 0 && J.niv > 40)) ruiner(CHOC.b, J.p.x, J.p.y, J.p.z, 14); else { const k = Math.min(0, vx * CHOC.x + vz * CHOC.z); J.v.x -= CHOC.x * k; J.v.z -= CHOC.z * k; } } }
+    if (J.plonge) coque(J.p, r); { const vx = J.v.x, vz = J.v.z, e = heurter(J.p, r, 1.8 * J.ech, J.v.y, h); porte = e & 1; if (e & 1) { if (J.vol && J.v.y < 0) J.v.y = 0; if (J.v.y <= 0) { J.v.y = 0; J.sol = true; J.saut = 0; } } if (CHOC.plafond && J.v.y > 0) J.v.y = 0; if (e & 2) { if (CHOC.mur && (J.ech > 2.4 || J.dash > 0 && J.niv > 40)) ruiner(CHOC.b, J.p.x, J.p.y, J.p.z, 14); else { const k = Math.min(0, vx * CHOC.x + vz * CHOC.z); J.v.x -= CHOC.x * k; J.v.z -= CHOC.z * k; } } }
     if (J.sol && !porte && !J.vol && J.v.y <= 0) { const g = dens(J.p.x, J.p.y - .35, J.p.z); if (g > 0 && dens(J.p.x, J.p.y - .7, J.p.z) < 0) J.p.y -= Math.min(.3, g); } }
   if (J.plonge) J.sol = false;
   if (glace && mouille && J.v.y <= 0 && J.p.y < nv + .04 && J.p.y > nv - 1.6) { J.p.y = nv; J.sol = true; J.saut = 0; if (J.v.y < 0) J.v.y = 0; if (J.vol && J.monte < 0) J.vol = false; }
   if (J.v.y > 0 && dens(J.p.x, J.p.y + 1.95 * J.ech, J.p.z) < .1) J.v.y = 0;
-  const L = 762; J.p.x = serre(J.p.x, -L, L); J.p.z = serre(J.p.z, -L, L); { const fo = hauteur(J.p.x, J.p.z) - 2.5; if (J.p.y < -11 && J.p.y < fo) { J.p.y = fo + 2.5; J.v.y = Math.max(0, J.v.y); } } if (J.p.y > 190) J.p.y = 190;
+  const L = 762; for (const a of ['x', 'z']) { const d = Math.abs(J.p[a]) - 735; if (d > 0) J.v[a] -= Math.sign(J.p[a]) * d * 9 * Math.min(dt, .05); } J.p.x = serre(J.p.x, -L, L); J.p.z = serre(J.p.z, -L, L); { const fo = hauteur(J.p.x, J.p.z) - 2.5; if (J.p.y < -11 && J.p.y < fo) { J.p.y = fo + 2.5; J.v.y = Math.max(0, J.v.y); } } if (J.p.y > 190) J.p.y = 190;
   for (const [x, y, z, r] of MONDE.laves) if (J.p.y < y + .75 && J.p.y > y - 4 && Math.hypot(J.p.x - x, J.p.z - z) < r * 1.5) { blesserMage(.10); if (J.v.y < 6) J.v.y = 8; J.sol = false; gerbe(FLAMME, 10, J.p.x, J.p.y, J.p.z, .6, 3, .8, 1.2, [2.6, .8, .15]); } else if (alea() < dt * 1.5 && Math.hypot(J.p.x - x, J.p.z - z) < 90) { const a = alea() * TAU, d = r * alea(); gerbe(ETINCELLE, 3, x + Math.sin(a) * d, y + .8, z + Math.cos(a) * d, .3, 4, 1.4, .16, [3, 1, .2], { haut: 1 }); }
   if ((J.tReg = (J.tReg || 0) + dt) > .5) { J.tReg = 0; const r = region(J.p.x, J.p.z); if (r !== J.region) { J.region = climat.region = r; ev.region?.(r); } }
   J.auVillage = MONDE.villages.some(v => Math.hypot(v.x - J.p.x, v.z - J.p.z) < v.r + 8);

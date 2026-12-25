@@ -1,6 +1,7 @@
 // Le monde sous la mer. Rien n'est dessiné tant que la caméra est à l'air libre.
 import * as THREE from '../lib/three.module.min.js';
 import { U, matiere, serre, graine, Carreaux } from './commun.js';
+import { chargerOcean, majOcean, quitterOcean } from './ocean.js';
 import { NF, VF, XF, FO, RIVE, change, fondEn, rive } from './fond.js';
 
 const V3 = THREE.Vector3, FD = { uFond: { value: null } }, HF = new Uint16Array(NF * NF * 2), demi = THREE.DataUtils.toHalfFloat; let carreaux, groupe;
@@ -24,7 +25,7 @@ function faireSol() {
       vec4 pe=vec4(textureGrad(uMatC,vec3(q*.22,11.),dx*.22,dy*.22).rgb,1.); float ca=smoothstep(.56,.70,b.b+(c.r-.5)*.4); sab=mix(sab,pe.rgb*pe.rgb*1.35,ca*.8);
       vec3 col=sab, n=normalize(N+vec3(rn.x,0.,rn.y)); float ao=1.;
       if(roc>.01){ vec3 r,dn; float a; biplan(vP*.15,dFdx(vP)*.15,dFdy(vP)*.15,N,8.,r,dn,a); vec3 r2,d2; float a2; biplan(vP*.6,dFdx(vP)*.6,dFdy(vP)*.6,N,8.,r2,d2,a2); r*=r*(.5+r2.g*1.2)*vec3(1.05,.95,.86);
-        float enc=smoothstep(.42,.62,texture(uBruit,vP.xz*.09+vP.y*.13).g)*smoothstep(-.1,.6,N.y+.35), qui=texture(uBruit,vP.xz*.021+vP.y*.03+.4).r; vec3 cr=qui<.42?vec3(.42,.10,.20):qui<.5?vec3(.50,.22,.07):qui<.57?vec3(.23,.13,.40):vec3(.10,.26,.16); r=mix(r,cr*(.45+r2.g*1.5),enc*.75*(1.-noir)); // algues et éponges collées à la pierre
+        vec3 w3=N*N; w3/=w3.x+w3.y+w3.z; vec3 q3=vP*.083; float e1=texture(uBruit,q3.zy).g*w3.x+texture(uBruit,q3.xz).g*w3.y+texture(uBruit,q3.xy).g*w3.z; q3=vP*.019+.4; float qui=texture(uBruit,q3.zy).r*w3.x+texture(uBruit,q3.xz).r*w3.y+texture(uBruit,q3.xy).r*w3.z, enc=smoothstep(.44,.60,e1)*smoothstep(-.1,.6,N.y+.35); vec3 cr=mix(mix(vec3(.40,.09,.17),vec3(.48,.21,.07),smoothstep(.41,.46,qui)),mix(vec3(.22,.12,.30),vec3(.10,.24,.14),smoothstep(.55,.60,qui)),smoothstep(.49,.53,qui)); r=mix(r,cr*(.45+r2.g*1.5),enc*.75*(1.-noir)); // algues et éponges collées à la pierre
         col=mix(col,r,roc); n=normalize(mix(n,normalize(N+dn*.8+d2*.5),roc)); ao=mix(1.,a*a2,roc*.8); }
       col*=mix(1.,.42,noir);
       float nl=max(dot(n,normalize(uSoleil+vec3(0.,.8,0.))),0.), so=prof<24.?mix(soleilVu(vP,N),1.,smoothstep(14.,24.,prof)):1.; float k=caustique(vP);
@@ -41,6 +42,6 @@ function majSol(cam) { const R = 135, x0 = Math.floor((cam.position.x - R) / PF)
 
 export async function chargerAbysse(scene, souffle) {
   groupe = new THREE.Group; groupe.name = 'abysse'; scene.add(groupe); coder(0, 0, NF - 1, NF - 1); change.x1 = -1; change.x0 = change.z0 = 1e9; const t = FD.uFond.value = new THREE.DataTexture(HF, NF, NF, THREE.RGFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; carreaux = new Carreaux(t, HF, NF, 32, 'hf2');
-  faireSol(); groupe.traverse(m => m.layers.set(1)); await souffle();
+  faireSol(); await chargerOcean(groupe, souffle); groupe.traverse(m => m.layers.set(1)); await souffle();
 }
-export function majAbysse(dt, cam) { const on = U.uSous.value > .5; if (groupe.visible = on) { FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); majSol(cam); } }
+export function majAbysse(dt, cam, mage) { const on = U.uSous.value > .5; if (groupe.visible = on) { FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); majSol(cam); majOcean(dt, cam, FR, mage); } else quitterOcean(); }

@@ -99,6 +99,7 @@ const matRoche = corps => matiere({
       float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uMouille*.62*(1.-v*.55)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.74,uMouille);
       float flaq=uMouille*smoothstep(.955,.992,N.y)*smoothstep(.55,.63,moy.g*.6+big.g*.4+uMouille*.05)*step(dist,160.)*(1.-nei)*(1.-gi); if(flaq>.01){ hum=max(hum,flaq); alb*=mix(1.,.55,flaq); vec2 rp=(texture(uBruit,vQ.xz*.5+uTemps*vec2(.10,.07)).ba-.5)*(.03+.16*uOrage); m=normalize(mix(m,normalize(vec3(rp.x,1.,rp.y)),flaq)); } // les flaques gardent le ciel
       float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTemps*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*2.6*smoothstep(.03,.4,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
+      if(uSous>.5){ float ks=smoothstep(.4,5.,uNivS-vP.y)*v; vec3 sm=vec3(.56,.47,.335)*(.62+.62*moy.g); alb=mix(alb,sm*(alb/max(vec3(dot(alb,vec3(.33))),vec3(.02))*.35+.65)*(1.+caustique(vP)*1.7*exp(-(uNivS-vP.y)*.045)),ks*.9); m=normalize(mix(m,N,ks*.7)); hum*=1.-ks; } // vue du dessous, la plage descend jusqu'au fond
       ao*=mix(1.,a,.35+.5*pres);
       float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
