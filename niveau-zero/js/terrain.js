@@ -67,16 +67,17 @@ const matRoche = corps => matiere({
       vec3 m=normalize(N+d*mix(.25,.95,pres)+dm*1.05);
       float strate=texture(uBruit,vec2(vQ.y*.045+big.r*.35,.37)).r; vec3 roche=c*mix(vec3(.80,.88,1.0),vec3(1.36,1.14,.86),smoothstep(.35,.65,strate))*1.15;
       float cou=texture(uBruit,vec2(vQ.x+vQ.z,vQ.y*.07)*.06).r; roche*=mix(1.,.74,smoothstep(.52,.74,cou)*(1.-plat)*(1.-vM.x));
-      vec3 ba,bb2; biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*9.,ba,bb2);
+      vec3 ba,bb2; biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*4.,ba,bb2);
       { float st=texture(uBruit,vec2(vQ.y*.085+big.r*.22+moy.r*.05,.71)).r, lum=dot(c,vec3(.4)); vec3 can=mix(vec3(.42,.135,.055),mix(vec3(.60,.27,.11),vec3(.70,.46,.27),smoothstep(.55,.72,st)),smoothstep(.36,.52,st))*(.35+lum*1.7); roche=mix(roche,can,ba.y); // grès rayé
         roche=mix(roche,roche*vec3(.20,.18,.19),ba.z); roche=mix(roche,roche*vec3(.80,.94,1.12),ba.x); roche=mix(roche,roche*vec3(.78,.72,1.10),bb2.x*.8); roche=mix(roche,mix(roche*vec3(.75,.80,.68),vec3(.05,.085,.025)*(.4+moy.r*1.3),smoothstep(.35,.6,moy.g+N.y*.35)*.75),bb2.y); roche=mix(roche,(roche*.5+.18)*vec3(1.05,1.0,.90),bb2.z*.7); }
       vec3 terre=mix(vec3(.20),mix(vec3(dot(c,vec3(.33))),c,.5),.62)*vec3(.86,.60,.41); roche=mix(roche,mix(terre,roche*1.15,smoothstep(.42,.58,moy.g*.5+big.g*.5)),vM.x*(1.-vM.y));
       // sol vivant
-      vec2 us0=vP.xz/MONDE+.5, us=us0; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.55+(big.r-.5)*.3)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
+      vec2 us0=vP.xz/MONDE+.5, us=us0; vec4 et=texture(uEtat,us); float v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.28+(big.r-.5)*.16)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
       vec3 alb=roche; float mouil=0.;
       if(v>.01){ vec2 q=vQ.xz; vec3 g1=vec3(.36,.44,.20), g2=vec3(.42,.36,.28), gn=vec3(.5,.5,.85);
         if(dist<190.*uFin&&uSimple<.5){ g1=textureGrad(uMatC,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).rgb; g2=textureGrad(uMatC,vec3(q*.17,10.),dx.xz*.17,dy.xz*.17).rgb; gn=textureGrad(uMatN,vec3(q*.34,9.),dx.xz*.34,dy.xz*.34).xyz; }
-        float sec=smoothstep(.40,.68,big.r); vec3 herbe=mix(mix(g1*g1,g1*.30,.62)*vec3(.80,.95,.46)*1.25,vec3(.110,.150,.046)*(.6+moy.r*.9),smoothstep(60.*uFin,190.*uFin,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.70+.65*moy.r;
+        float sec=smoothstep(.30,.78,big.r)*.55; // taches larges et peu marquées : vues en rasant, elles s'aplatissent et feraient des bandes sombres en travers de l'écran
+         vec3 herbe=mix(mix(g1*g1,g1*.30,.62)*vec3(.80,.95,.46)*1.25,vec3(.110,.150,.046)*(.86+moy.r*.38),smoothstep(60.*uFin,190.*uFin,dist)*.75); herbe=mix(herbe,herbe*vec3(1.75,1.30,.75),sec*.6); herbe*=.88+.29*moy.r;
         vec3 te=g2*g2*vec3(1.25,.98,.72)*1.5; float ch=smoothstep(.30,.62,et.r+(moy.g-.5)*.35); vec3 cu=mix(te*.75,vec3(.46,.40,.10)*(.6+g1.g),smoothstep(.5,.62,et.g)); 
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);

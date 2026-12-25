@@ -10,6 +10,7 @@ import * as G from './jeu.js';
 import * as Bl from './blessures.js';
 import * as Go from './gore.js';
 import * as Ci from './cine.js';
+import * as Ev from './eveil.js';
 import * as A from './armes.js';
 import { TROUPES } from './troupe.js';
 import { jouer, lire } from './gestes.js';
@@ -36,7 +37,8 @@ export function lancer(u = choisie()) { if (!u || S || attend || J.amorce || J.k
 function amorcer(u, faux) { J.amorce = { u, t: 0, ph: 0, faux }; const E = EL[u.el]; jouer(corpsMage, { ...lire(`${ELAN * .5} lo ds P l|${ELAN} lo ds P l|.3 av av P f|.3 av av p f`), libre: true }); corpsMage.elan = ELAN; corpsMage.elt = E; ev.son?.('faille', .6, J.p.x, J.p.z); ev.son?.('el-' + (E.vers || E.id), 1, J.p.x, J.p.z); fx('disque', { p: [J.p.x, J.p.y + .15, J.p.z], dir: UP, s: .1, mode: 7, a: E.a, b: E.b, vie: .7, f: (o, dt, u) => { o.s.setScalar(2.6 * J.ech * Math.sqrt(u)); o.w += dt * 6; } }); if (X.m) lien.dire?.('Ulti ! Esquive !', 1); }
 function avancer(dt) { const a = J.amorce; if (!a) return; if (J.ko > 0 || J.fige > 0 || S) { J.amorce = null; return; } const E = EL[a.u.el], c = G.centre(W); a.t += dt; J.attT = Math.max(J.attT, .1);
   for (let i = natif() + dt * 70; i > 1; i--) { const an = natif() * TAU, r = va(1, 2) * J.ech; if (a.ph) jet(natif() < .5 ? ORBE : ETINCELLE, c.x + va(-.5, .5), c.y + va(-.8, .8), c.z + va(-.5, .5), 0, va(0, 1), 0, .5, .3 * J.ech, natif() < .5 ? E.a : E.b); else jet(ETOILE, c.x + Math.sin(an) * r, c.y + va(-1, 1), c.z + Math.cos(an) * r, -Math.sin(an) * r / .3, 0, -Math.cos(an) * r / .3, .3, .22, E.b, .001, 0); } lueur(c.x, c.y, c.z, 9, E.a, 1, .08);
-  if (!a.ph) { const q = a.cib = cible(); const d = q ? H.copy(q.c).sub(c) : G.regard(H); J.capV = Math.atan2(d.x, d.z); if (a.t < ELAN) return; a.ph = 1; const l = d.length() || 1, L = q ? l : 20; if (J.vol || q && Math.abs(d.y) > 1) J.ry = d.y / l * 46 + (d.y > 0 ? 3 : 0); else J.ry = 1.2; J.ruee = a.faux ? 0 : Math.min(BOND, L / 46 + .06); a.fin = a.t + (a.faux ? BOND : J.ruee) + .05; J.rx = d.x / l * 46; J.rz = d.z / l * 46; J.sol = false; ev.son?.('elan', 1, J.p.x, J.p.z); ev.son?.('siffle-l', 1, J.p.x, J.p.z); return; }
+  if (!a.ph) { const q = a.cib = cible(); const d = q ? H.copy(q.c).sub(c) : G.regard(H); J.capV = Math.atan2(d.x, d.z); if (a.t < ELAN) return; a.ph = 1; const l = d.length() || 1, L = q ? l : 20; if (J.vol || q && Math.abs(d.y) > 1) J.ry = d.y / l * 46 + (d.y > 0 ? 3 : 0); else J.ry = 1.2; J.ruee = a.faux ? 0 : Math.min(BOND, L / 46 + .14); a.fin = a.t + (a.faux ? BOND : J.ruee) + .05; J.rx = d.x / l * 46; J.rz = d.z / l * 46; J.sol = false; ev.son?.('elan', 1, J.p.x, J.p.z); ev.son?.('siffle-l', 1, J.p.x, J.p.z); return; }
+  if (!a.faux && a.cib && !a.cib.mort && J.ruee > 0) { const d = H.copy(a.cib.c).sub(c), l = d.length() || 1; J.ry = d.y / l * 46 + (Math.abs(d.y) < 1.5 ? 2 : 0); let da = Math.atan2(d.x, d.z) - Math.atan2(J.rx, J.rz); da = Math.atan2(Math.sin(da), Math.cos(da)); const m = 1.6 * dt; if (Math.abs(da) < 1.2) { const q = Math.atan2(J.rx, J.rz) + serre(da, -m, m), h = Math.max(20, Math.hypot(d.x, d.z) / l * 46); J.rx = Math.sin(q) * h; J.rz = Math.cos(q) * h; } } // il suit un peu sa proie, pas assez pour rattraper une esquive
   if (!a.faux) for (const e of ennemis) if (prenable(e) && e.c.distanceTo(c) < e.r * 1.05 + 1.5 * J.ech + .3) { J.amorce = null; J.ruee = 0; J.v.set(0, 0, 0); J.ulti = 0; return toucher(a.u, e); }
   if (a.t > a.fin) { J.amorce = null; if (!a.faux) { J.ulti = .5; if (!X.m) ev.dire?.(null, 'Raté. La jauge retombe à moitié.'); } } }
 G.crochet.amorce = avancer;
@@ -54,10 +56,10 @@ export function recevoir(d) { const u = ULTIS[d.n | 0], f = Number.isFinite; if 
   const p = d.p; sous(1, () => { J.amorce = null; }); attend = { u, a: 1, e: MAGES[0].e, O: new V3(serre(p[0], -760, 760), serre(p[1], -60, 400), serre(p[2], -760, 760)), cap: d.c, mortel: !!d.m, k: tailleDe(MAGES[0].e) }; }
 export function forcer(u, e, mortel) { toucher(u, e); if (attend && mortel !== undefined) attend.mortel = mortel; preparer(); return S; } // pour les essais et la version d'essai
 const tailleDe = e => serre((e.mage ? 1.85 * (etat(e.M.i).ech || 1) : e.h) / 1.85, .95, 8.5);
-export const occupe = () => !!(S || attend);
+export const occupe = () => !!(S || attend || Ev.film);
 
 // ---------- la scène ----------
-export function preparer() { if (!attend || S) return; const p = attend; attend = null; if (p.e.mort || p.e.mage && etat(p.e.M.i).ko > 0) return; S = new Scene(p); S.debut(); }
+export function preparer() { if (!attend || S) return; if (Ev.film) Ci.arreter(); const p = attend; attend = null; if (p.e.mort || p.e.mage && etat(p.e.M.i).ko > 0) return; S = new Scene(p); S.debut(); }
 class Acteur { constructor(s, i, e) { this.s = s; this.i = i; this.e = e; this.mage = i >= 0; this.pos = { f: 0, r: 0, h: 0, c: 0, t: 0, z: 0 }; this.tw = null; this.ech = 1; this.spasme = 0; this.gele = false; this.mains = {}; }
   get c() { return this.mage ? corps(this.i) : this.e; } get j() { return this.mage ? etat(this.i) : null; } get E() { const c = this.c; return c.skin && TROUPES[c.skin] || TROUPES[c.esp]; }
   dans(f) { return this.mage ? sous(this.i, () => f(corpsMage, this.E, J)) : f(this.e, this.E, null); }
@@ -117,5 +119,5 @@ class Scene { constructor(p) { Object.assign(this, p); this.t = 0; this.E = EL[p
     const e = v.e; e.s.pause = 1.6; e.fait = 1; e.dern = { r: .5, el: this.u.el, kx: this.f.x, kz: this.f.z, k: 2 }; if (mortel) { e.vie = 0; if (e.perdus >= 1 << 20) e.fonte = 1; G.tuer(e, { kx: 0, kz: 0 }); } else { e.vie -= e.vmax * .22; e.faible = Math.min(e.faible || 1, .8); if (e.vie <= 0) G.tuer(e, {}); else { e.fait = 0; e.cd = Math.max(e.cd, 1.4); } } J.stop = 0; } }
 export function maj(dt) { S?.maj(dt); }
 export const vitesse = () => S ? S.v : 1;
-export function passer() { if (S && S.t > .4 && !D().net) { Ci.arreter(); return true; } return false; }
-export function abandonner() { attend = null; if (S) { S.perdu = 1; Ci.arreter(); } }
+export function passer() { if (Ev.film) { if (Ev.film.t > .4 && !D().net) { Ci.arreter(); return true; } return false; } if (S && S.t > .4 && !D().net) { Ci.arreter(); return true; } return false; }
+export function abandonner() { attend = null; Ev.couper(); if (S) { S.perdu = 1; Ci.arreter(); } }
