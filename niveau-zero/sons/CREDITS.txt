@@ -1,0 +1,13 @@
+Musiques et sons de Niveau Zéro
+
+Ces fichiers sont adaptés d'enregistrements libres : découpés, superposés, filtrés, ralentis ou accélérés (voir atelier/sons.py).
+Ils restent sous licence Creative Commons Attribution - Partage dans les mêmes conditions 3.0 (CC BY-SA 3.0).
+https://creativecommons.org/licenses/by-sa/3.0/deed.fr
+
+- 0 A.D., (c) 2010 Wildfire Games et ses contributeurs, CC BY-SA 3.0 : https://play0ad.com
+  Musiques : Highland Mist, As Seasons Change, Eastern Dreams, Tavern in the Mist, Mountain Idyll, Midwinter, Sands of Time,
+  Peaks of Atlas, Water's Edge, Elysian Fields, Albian Nocturne, Taiko 1, Taiko 2, Hill of Sorrows, Sunrise, You are Victorious!
+  Bruitages : pas, armes, impacts, animaux, eau, météo, effondrements.
+- Flare, (c) 2011-2021 Clint Bellanger et ses contributeurs, CC BY-SA 3.0 : https://flarerpg.org
+  Musiques : forest theme, magical theme, battle theme, boss theme. Bruitages : sorts, monstres, inventaire, ambiances.
+- Sonic Pi, échantillons du domaine public (CC0) : https://sonic-pi.net

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Niveau Zéro</title>
+<meta name="claude:search" content="Niveau Zéro, jeu 3D en monde ouvert : on joue un mage qui commence nul et finit dieu. Des centaines de pouvoirs, un décor entièrement destructible, des villages, des boss démons et archanges, un monde sous-marin à explorer. Au doigt en paysage ou au clavier.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Niveau Zéro">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="stylesheet" href="polices.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="charge">
+<div id="jeu">
+<canvas id="vue" aria-label="Vue du jeu"></canvas>
+<div id="touche"></div>
+
+<div id="hud" aria-hidden="true">
+  <div id="etat"><div id="niv"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle id="a-xp" cx="32" cy="32" r="28" pathLength="100"/></svg><b>0</b></div>
+    <div id="jauges"><span id="rang">Novice</span><div class="jauge vie"><i></i></div><div class="jauge mana"><i></i></div></div>
+    <svg id="membres" viewBox="0 0 40 64" hidden aria-hidden="true"><path data-b="256" d="M20 2a6 6 0 010 12 6 6 0 010-12"/><path data-b="512" d="M13 16h14l-2 19H15z"/><path data-b="8" d="M11 16l-4 12"/><path data-b="4" d="M6 31L4 43"/><path data-b="2" d="M29 16l4 12"/><path data-b="1" d="M34 31l2 12"/><path data-b="128" d="M16 37l-1 11"/><path data-b="64" d="M15 51l-1 11"/><path data-b="32" d="M24 37l1 11"/><path data-b="16" d="M25 51l1 11"/></svg></div>
+  <div id="chef" hidden><span></span><div><i></i></div></div>
+  <div id="score" hidden><b></b><i></i><b></b></div>
+  <div id="compte"></div>
+  <div id="menace"></div>
+  <div id="but"><i></i><span></span></div>
+  <div id="cap"><i></i><span></span></div>
+  <div id="signes"></div>
+  <div id="chrono" hidden></div>
+  <div id="lieu"></div>
+  <div id="cible"><i></i><div><b></b></div><em></em></div>
+  <div id="combo"></div>
+  <div id="chiffres"></div>
+  <div id="bulle"></div>
+  <div id="dire"></div>
+  <div id="monte"><b></b><span></span></div>
+  <div id="sang"></div>
+</div>
+<div id="gauche"><button id="suivi" hidden aria-label="Mission suivie"></button><div id="recus"></div></div>
+
+<div id="mains">
+  <div id="manche"><i></i></div>
+  <button id="b-att" aria-label="Attaquer"><svg viewBox="0 0 24 24"><path d="M12 2l2.400 7.600L22 12l-7.600 2.400L12 22l-2.400-7.600L2 12l7.600-2.400z"/></svg></button>
+  <button id="b-saut" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M12 4l7 8h-4v7H9v-7H5z"/></svg></button>
+  <button id="b-elan" aria-label="Esquiver"><svg viewBox="0 0 24 24"><path d="M3 6l7 6-7 6zM11 6l7 6-7 6zM19 6h2v12h-2z"/></svg></button>
+  <button id="b-arme" aria-label="Sortir ou ranger mon arme"></button>
+  <button id="b-vol" aria-label="Voler" hidden><svg viewBox="0 0 24 24"><path d="M2 8c5 0 7 2 10 6 3-4 5-6 10-6-2 6-6 9-10 12C8 17 4 14 2 8z"/></svg></button>
+  <div id="cases"></div>
+  <button id="b-parler" hidden><span></span><kbd>R</kbd></button>
+</div>
+<div id="outils">
+  <button id="b-carte" aria-label="Carte et missions"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+  <button id="b-livre" aria-label="Deck : choisir mes sorts"><svg viewBox="0 0 24 24"><path d="M8 6l9-2.500 4 13.500-9 2.500zM8 6.500L3 8.500l4.500 11.500 4-1.500"/></svg><b>Deck</b><span></span></button>
+  <button id="b-tour" aria-label="Passer au deck suivant" hidden></button>
+  <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+
+<section id="titre" class="ecran">
+  <div class="pied">
+    <h1>Niveau Zéro</h1>
+    <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
+    <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
+    <button id="deux" class="grand second" hidden><span>Duel</span></button>
+    <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
+  </div>
+</section>
+
+<section id="salon" class="ecran" hidden>
+  <div class="feuille">
+    <header><h2>Duel</h2><button id="d-fermer" class="petit clair">Retour</button></header>
+    <div class="choix"><span>Contre</span><div role="group" id="d-qui"><button data-v="machine">L’ordinateur</button><button data-v="ami">Un ami en direct</button></div></div>
+    <div class="choix"><span>Mon personnage</span><div role="group" id="d-perso"><button data-v="zero">Zéro</button><button data-v="nael">Naël</button><button data-v="aube">Aube</button><button data-v="nyx">Nyx</button></div></div>
+    <div class="choix" data-pour="ami"><span>Partie</span><div role="group" id="d-genre"><button data-v="duel">Combat</button><button data-v="balade">Balade ensemble</button></div></div>
+    <div class="choix" data-pour="machine"><span>Force</span><div role="group" id="d-force"><button data-v="0">Tranquille</button><button data-v="1">Sérieux</button><button data-v="2">Redoutable</button><button data-v="3">Cauchemar</button></div></div>
+    <div class="choix" data-pour="combat"><span>Victoire en</span><div role="group" id="d-but"><button data-v="1">1 manche</button><button data-v="2">2 manches</button><button data-v="3">3 manches</button></div></div>
+    <div class="choix"><span>Pouvoirs</span><div role="group" id="d-niv"><button data-v="tous">Niveau 999, tous les sorts</button><button data-v="mien">Mon mage à moi</button></div></div>
+    <div id="d-ami" data-pour="ami"><div><button id="d-creer" class="petit">Créer une partie</button><span id="d-code"></span></div><form id="d-joindre"><input id="d-saisie" maxlength="4" placeholder="Code" aria-label="Code de la partie" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="petit clair">Rejoindre</button></form></div>
+    <p id="d-etat" aria-live="polite"></p>
+    <button id="d-go" class="grand" data-pour="machine"><span>Combattre</span></button>
+  </div>
+</section>
+
+<section id="issue" class="ecran" hidden>
+  <div class="pied">
+    <h2></h2>
+    <p></p>
+    <button id="i-encore" class="grand"><span>Revanche</span></button>
+    <button id="i-fin" class="lien">Quitter le duel</button>
+  </div>
+</section>
+
+<section id="livre" class="ecran" hidden>
+  <header><div id="l-decks" role="group" aria-label="Mes decks"></div><span id="l-compte"></span><p id="l-aide" aria-live="polite"></p><button id="l-retour" class="petit" hidden>Annuler</button><button id="l-auto" class="petit clair">Remplir pour moi</button><button id="l-fermer" class="petit">Jouer</button></header>
+  <div id="l-cases"></div>
+  <div id="l-barre"><input id="l-cherche" type="search" placeholder="Chercher un sort" aria-label="Chercher un sort" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><nav id="l-filtres"></nav></div>
+  <div id="l-grille"></div>
+  <aside><div id="l-fiche"></div><button id="l-agir" class="petit"></button></aside>
+  <div id="l-fantome" hidden></div>
+</section>
+
+<section id="parole" hidden>
+  <div><b></b><p></p><em></em><nav></nav></div>
+</section>
+
+<section id="carte" class="ecran" hidden>
+  <div id="c-monde"><div><img src="img/carte.jpg" alt="Carte du monde" draggable="false"><div id="c-points"></div></div></div>
+  <aside>
+    <header><h2>Carte</h2><button id="c-zoom" class="petit clair">Agrandir</button><button id="c-fermer" class="petit">Fermer</button></header>
+    <div id="c-fiche"></div>
+    <div id="c-liste"></div>
+  </aside>
+</section>
+
+<section id="pause" class="ecran" hidden>
+  <div class="feuille">
+    <h2>Pause</h2>
+    <div class="deux">
+      <div>
+        <button id="reprendre" class="grand"><span>Reprendre</span></button>
+        <button id="lacher" class="ligne" hidden>Quitter le duel</button>
+        <button id="refaire" class="ligne">Reconstruire le monde</button>
+        <button id="film" class="ligne">Revoir l’ouverture</button>
+        <button id="triche" class="ligne">Tout débloquer (niveau 999)</button>
+        <button id="zero" class="ligne">Recommencer au niveau 0</button>
+      </div>
+      <div>
+        <div class="choix"><span>Monstres</span><div role="group" id="r-monstres"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Ciel</span><div role="group" id="r-ciel"><button data-v="vivant">Vivant</button><button data-v="jour">Jour</button><button data-v="soir">Soir</button><button data-v="nuit">Nuit</button></div></div>
+        <div class="choix"><span>Image</span><div role="group" id="r-image"><button data-v="auto">Auto</button><button data-v="belle">Belle</button><button data-v="legere">Légère</button></div></div>
+        <div class="choix"><span>Personnage</span><div role="group" id="r-perso"><button data-v="zero">Zéro</button><button data-v="nael">Naël</button><button data-v="aube">Aube</button><button data-v="nyx">Nyx</button></div></div>
+        <div class="choix"><span>Cheveux</span><div role="group" id="r-cheveux"><button data-v="chatain">Châtains</button><button data-v="noir">Noirs</button><button data-v="blond">Blonds</button><button data-v="roux">Roux</button><button data-v="blanc">Blancs</button></div></div>
+        <div class="choix"><span>Sang</span><div role="group" id="r-sang"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Regard</span><div role="group" id="r-sens"><button data-v="lent">Lent</button><button data-v="moyen">Moyen</button><button data-v="vif">Vif</button></div></div>
+        <div class="choix"><span>Son</span><div role="group" id="r-son"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+      </div>
+    </div>
+    <dl class="touches"></dl>
+    <p id="fluide"></p>
+    <p id="s-etat"></p>
+    <p id="credits">Musique et sons adaptés de 0 A.D. (Wildfire Games) et de Flare (Clint Bellanger et contributeurs), licence CC BY-SA 3.0, et de Sonic Pi (CC0).</p>
+  </div>
+</section>
+
+<section id="fin" class="ecran" hidden>
+  <div class="pied">
+    <h2>Il n’y a plus personne au-dessus de toi</h2>
+    <p id="bilan"></p>
+    <button id="continuer" class="grand"><span>Rester et tout casser</span></button>
+  </div>
+</section>
+<div id="cine" hidden><i></i><i></i><p id="cine-dit"></p><div id="cine-nom"></div><button aria-label="Passer la scène">Passer</button></div>
+<p id="panne" hidden></p>
+<div id="voile"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
