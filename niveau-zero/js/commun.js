@@ -1,9 +1,10 @@
 // Ce que tous les matériaux partagent : lumière, ciel, brume, bruit, lueurs des sorts.
 import * as THREE from '../lib/three.module.min.js';
+import { COMBAT } from './quel.js';
 
 export const TAILLE = 1536;          // côté du monde, en mètres
 export const NB_LUEURS = 8;
-export const SOLEIL = new THREE.Vector3(-.50, .56, -.62).normalize();
+export const SOLEIL = (COMBAT ? new THREE.Vector3(-.66, .44, -.52) : new THREE.Vector3(-.50, .56, -.62)).normalize();
 
 // ---------- hasard et bruit reproductibles ----------
 export function graine(s) {
@@ -87,7 +88,15 @@ export const CIELS = { //   zénith            milieu            horizon        
   hiver:  [v3(.24,.33,.46), v3(.42,.51,.62), v3(.72,.79,.86), v3(.35,.33,.30), v3(1.7,1.75,1.85), v3(.48,.56,.70), v3(.30,.33,.38), .9, 0],
   vert:   [v3(.010,.055,.045), v3(.045,.19,.12), v3(.30,.58,.26), v3(.55,.95,.35), v3(1.7,2.3,1.15), v3(.18,.34,.24), v3(.09,.15,.07), .6, .6],
 };
+// le ciel de Haute-Tension : pétrole et cuivre, un soleil bas qui rase les façades
+if (COMBAT) Object.assign(CIELS, {
+  jour:  [v3(.040,.15,.37), v3(.15,.36,.60), v3(.56,.69,.74), v3(1.15,.72,.36), v3(4.1,2.95,1.85), v3(.44,.60,.82), v3(.36,.33,.29), .10, 0],
+  soir:  [v3(.030,.095,.20), v3(.13,.23,.33), v3(1.05,.52,.22), v3(1.9,.72,.22), v3(3.3,1.45,.58), v3(.25,.36,.48), v3(.23,.17,.14), .30, .3],
+  aube:  [v3(.05,.14,.28), v3(.24,.36,.46), v3(1.10,.74,.50), v3(1.5,.85,.48), v3(3.0,2.0,1.30), v3(.36,.46,.60), v3(.27,.24,.23), .20, .3],
+  nuit:  [v3(.006,.018,.034), v3(.016,.042,.066), v3(.115,.105,.090), v3(.10,.13,.17), v3(.32,.46,.62), v3(.055,.090,.125), v3(.050,.046,.044), .30, .9],
+});
 export const U = {
+  ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null } } : {}),
   uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
@@ -148,7 +157,12 @@ const float uSimple=0.;
 #endif
 uniform highp sampler2DArray uMatC,uMatN;
 
-vec3 ciel(vec3 d){
+${COMBAT ? `#define HT 1
+uniform sampler2D uLampes; // la ville vue de dessus : RVB, la lumière des rues et des enseignes ; A, la part de ciel visible entre les tours
+vec4 quartier(vec3 p){ vec2 u=p.xz/600.+.5; if(max(abs(u.x-.5),abs(u.y-.5))>.495) return vec4(0.,0.,0.,1.); return textureLod(uLampes,u,0.); }
+float cielVu(vec3 p){ return mix(quartier(p).a,1.,smoothstep(6.,95.,p.y-9.)); }
+vec3 lampes(vec3 p,vec3 n){ return quartier(p).rgb*exp(-abs(p.y-10.5)*.11)*(.55+.45*n.y*n.y+.35*max(-n.y,0.))*(.10+1.35*uNuit); }
+` : ''}vec3 ciel(vec3 d){
   float h=max(d.y,0.), s=max(dot(d,uSoleil),0.);
   vec3 c=mix(uPal[2],uPal[1],smoothstep(0.,.22,h)); c=mix(c,uPal[0],smoothstep(.12,.80,h));
   c+=uPal[3]*(pow(s,5.)*.22*exp(-h*1.6)+pow(s,26.)*.42);
@@ -158,6 +172,7 @@ vec3 ciel(vec3 d){
 vec3 lueurs(vec3 p,vec3 n){
   vec3 c=vec3(0.);
   for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-p; float d2=dot(l,l), r=uLum[i].w, a=1.-d2/(r*r); if(a>0.) c+=uLumC[i]*a*a*(.28+.72*max(dot(n,l)*inversesqrt(d2+.01),0.)); }
+  ${COMBAT ? 'c+=lampes(p,n);' : ''}
   return c;
 }
 vec3 ambiance(vec3 n){

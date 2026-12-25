@@ -40,6 +40,14 @@ Demandes de l’utilisateur, dans ses termes :
 
 Décidé et déjà expliqué à l’utilisateur : on ne copie pas de vrais personnages d’animés (nom, apparence, panoplie de pouvoirs), même pour un usage privé, ni « le même avec une lettre changée ». Les combattants sont **originaux**, avec leur nom, leur look et leurs pouvoirs ; on peut s’inspirer du genre. L’utilisateur peut changer lui-même noms, cheveux et couleurs.
 
+**En cours : « Haute-Tension », un jeu à part** (l’utilisateur préfère deux jeux). Page `combattants.html` (copie d’`index.html` avec `data-jeu="combattants"`, à refaire si `index.html` change) ; `js/quel.js` dit quel jeu la page ouvre (`COMBAT`), `js/lieu.js` donne le bon monde. Le reste du code est commun. À garder vrai : avec `COMBAT` faux, rien ne change pour l’île.
+
+- `js/monde2.js` : relief, routes, plan des sols, neuf lieux autour de la ville (port, spatioport, dunes et paraboles, fonderie, canyon de serveurs, serres, casse, belvédère). `js/ville.js` : 83 immeubles en cellules de 6 × 4 × 6 m, façades et pièces calculées dans le nuanceur (`matVille`), lumière des rues (`eclairer`). `js/mobilier.js` : capsules volantes, réclames, lampadaires, toits, pylône, anneau, tous dessinés par le code (`Forme`).
+- **Direction voulue par l’utilisateur (25 décembre)** : « une vibe de cyberpunk, hyper lumineux, robotique et futuriste ». Donc nuit par défaut, sol mouillé qui reflète, néons partout (cyan, rose vif, jaune acide, orange), hologrammes géants, écrans sur des façades entières, robots (drones, androïdes, géants), traînées de lumière. Vrai monde ouvert dans ce style, pas seulement la ville.
+- Reste : ce passage néon ; collisions et destruction des cellules (idée : Rapier pour les morceaux qui tombent), entrer dans les pièces, choix des combattants avec portraits, duel, les autres lieux, musique, puis les autres combattants et l’histoire.
+- Règles d’impact retenues : petit coup sans arrêt, coup normal 0,05 s, gros coup 0,10 à 0,15 s, un seul maître du temps ; secousse = force au carré, qui décroît ; réglage pour réduire secousses et flashs.
+- Voir une vue : `/tmp/essais/vv.sh` (éphémère) lance `j.mjs` avec `PAGE=/niveau-zero/combattants.html` et place la caméra.
+
 Piste :
 
 1. Garder le même jeu : le menu de départ propose « Aventure », « Duel », « Combattants ». Le moteur (terrain, sorts, sang, réseau, rendu) sert tel quel.

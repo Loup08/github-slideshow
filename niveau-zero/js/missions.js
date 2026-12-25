@@ -1,6 +1,6 @@
 // Les missions : une seule est active à la fois, les autres attendent à l'étape où on les a laissées.
 import * as THREE from '../lib/three.module.min.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 import { graine, serre } from './commun.js';
 import { dens, hauteur, boule } from './terrain.js';
 import { batis } from './decor.js';

@@ -10,7 +10,7 @@ import { PIECES, COLLECTION } from './pieces.js';
 import DEDANS from './interieurs.js';
 import { razSousBois } from './sousbois.js';
 import ARBRES from './arbres.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 
 const matVille = (mode = 0) => matiere({
   defines: { MODE: mode }, ombre: true,

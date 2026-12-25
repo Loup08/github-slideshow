@@ -10,7 +10,7 @@ import { TROUPES, animer, chargerBoss } from './troupe.js';
 import { ATTAQUES, choisir, obligee } from './boss.js';
 import { gerbe, jet, fx, lueur, eclatRoche, impact, eclair, FLAMME, FUMEE, ETINCELLE, ORBE, ECLAT, ETOILE, PETALE } from './effets.js';
 import { EL, tir, boum, act } from './sorts.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 import { jouer, majGeste, mouvement } from './gestes.js';
 import { niveau, gele, courant } from './eau.js';
 import { pasDuMage } from './nature.js';
@@ -61,7 +61,7 @@ export function minuteries(dt) { // ce qui s'écoule tout seul, où que le mage 
 export function majMage(dt) {
   const c = J.cam, b = J.buff; minuteries(dt);
   J.mana = Math.min(manaMax(), J.mana + dt * (b.mana ? J.duel ? 90 : 9999 : souffleMana())); if (J.dernier > (J.duel ? 7 : 4)) J.vie = Math.min(1, J.vie + dt * (J.duel ? .02 : J.auVillage ? .20 : .06)); if (J.duel) { if (b.tI > 3) b.tI = 3; if (J.inv > 3) J.inv = 3; if (J.bouclier > .45) J.bouclier = .45; if (J.lentT > 0) J.lentT -= dt; if (J.fige > 0) J.fige -= dt; if (J.figeR > 0) J.figeR -= dt; }
-  if (J.ko > 0) { J.ko -= dt; J.v.set(0, Math.min(0, J.v.y) - 9 * dt, 0); if (J.ko <= 0 && J.reveil) { J.vie = 1; J.mana = manaMax(); J.inv = 3; J.v.set(0, 0, 0); Bl.entier(); J.reveil(); } else if (J.ko <= 0) { const v = MONDE.villages.reduce((a, q) => Math.hypot(q.x - J.p.x, q.z - J.p.z) < Math.hypot(a.x - J.p.x, a.z - J.p.z) ? q : a); J.p.set(v.x, Math.max(hauteur(v.x, v.z), 0) + 1, v.z); J.vie = 1; J.mana = manaMax(); J.inv = 3; J.v.set(0, 0, 0); Bl.entier(); for (const e of ennemis) e.cib = null; } }
+  if (J.ko > 0) { J.ko -= dt; J.v.set(0, Math.min(0, J.v.y) - 9 * dt, 0); if (J.ko <= 0 && J.reveil) { J.vie = 1; J.mana = manaMax(); J.inv = 3; J.v.set(0, 0, 0); Bl.entier(); J.reveil(); } else if (J.ko <= 0) { const v = MONDE.villages.reduce((a, q) => Math.hypot(q.x - J.p.x, q.z - J.p.z) < Math.hypot(a.x - J.p.x, a.z - J.p.z) ? q : a, MONDE.villages[0] || MONDE.arene); J.p.set(v.x, Math.max(hauteur(v.x, v.z), 0) + 1, v.z); J.vie = 1; J.mana = manaMax(); J.inv = 3; J.v.set(0, 0, 0); Bl.entier(); for (const e of ennemis) e.cib = null; } }
   const mg = Math.min(1, Math.hypot(J.mx, J.mz)), S = Math.sin(c.l), K = Math.cos(c.l), gx = S * J.mz - K * J.mx, gz = K * J.mz + S * J.mx, vm = (5.6 + Math.min(J.niv, 60) * .09) * b.vit * (J.evB?.vit || 1) * (J.vol ? (2.3 + J.nc * .012) * (J.rel?.ithuriel ? 1.5 : 1) : 1) * (.4 + .6 * J.ech) * (J.dash > 0 ? 3.6 : 1) * Bl.allant() * (J.fige > 0 || J.arret ? 0 : J.lentT > 0 ? J.lentK ?? .5 : 1);
   const nv = niveau(J.p.x, J.p.z), glace = gele(J.p.x, J.p.z), mouille = nv > -50 && J.p.y > hauteur(J.p.x, J.p.z) - 1.5; if (mouille && !glace && !J.vol && J.sol) { const k = 1 - .45 * serre((nv - J.p.y) / 1.1, 0, 1); J.v.x *= Math.pow(k, dt * 14); J.v.z *= Math.pow(k, dt * 14); }
   const eau = mouille && !glace && J.p.y < nv - .85 * J.ech && dens(J.p.x, J.p.y, J.p.z) > 0; J.eau = eau;

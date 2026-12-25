@@ -2,7 +2,9 @@
 import { X as QUI, sous } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux } from './commun.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
+import { COMBAT } from './quel.js';
+import * as HT from './monde2.js';
 import { mailler } from './mailler.js';
 import { fondEn, rive, modeler, sculpter, refaireFond } from './fond.js';
 
@@ -45,8 +47,28 @@ function confier(ox, oy, oz, nx, ny, nz, pas, marge, leger, suite) { // il ne re
   const id = ++numero; voyages.set(id, suite); w.n++; chantier.enCours++; w.postMessage({ id, D: B, a: [sx, sy, sz, ox - x0, oy - y0, oz - z0, nx, ny, nz, pas, marge, true, 0], al: { d: A, x: 0, y: 0, z: 0, sx: ax, sy: ay, sz: az }, leger }, [B.buffer, A.buffer]); }
 
 // ---------- matière ----------
+// Haute-Tension : rues, trottoirs, dalles, pistes et grandes routes. Tout est tracé par le calcul, donc net de près.
+const SOL_HT = /* glsl */`
+      vec3 emHT=vec3(0.); float maHT=0.,rugHT=.8; { vec4 pl=texture(uPlan,us0+.5/1024.); float ty=floor(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.+.5), rd=pl.r*32.; float w=smoothstep(.86,.95,N.y)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w); vec2 q=vP.xz; vec3 A=vec3(.3), nn=vec3(0.,0.,1.); float R=.8, on=0., fw=dist*.0014+.004, pul=uTemps*.55; vec2 dq=dx.xz, eq=dy.xz;
+        #define TX(k,l) textureGrad(uTC,vec3(q*(k),l),dq*(k),eq*(k)).rgb
+        #define TN(k,l) (textureGrad(uTN,vec3(q*(k),l),dq*(k),eq*(k)).xyz*2.-1.)
+        if(w>.01&&uSimple<.5){
+          if(ty>.5&&ty<1.5){ on=1.; vec2 c=mod(q+39.,78.)-39., bl=floor((q+39.)/78.); vec2 e=abs(c)-30.; float ex=e.x, ez=e.y, mx=max(ex,ez), hb=fract(sin(dot(bl,vec2(12.99,78.23)))*43758.5);
+            if(mx<=0.){ vec3 t=TX(.22,hb<.5?2.:1.); A=t*t*mix(vec3(1.5,1.42,1.30),vec3(1.05,1.12,1.14),hb); nn=TN(.22,hb<.5?2.:1.); R=.72; float g=smoothstep(fw+.05,.05,abs(max(abs(c.x),abs(c.y))-21.)); A=mix(A,A*.45,g); }
+            else if(mx<3.2){ vec3 t=TX(.26,1.); A=t*t*vec3(1.42,1.38,1.32); nn=TN(.26,1.); R=.76; float bo=smoothstep(2.86-fw,2.86,mx); A=mix(A,vec3(.42,.41,.39),bo); float li=smoothstep(.055+fw,.055,abs(mx-2.72)); vec3 lc=mod(bl.x+bl.y,2.)<.5?vec3(1.9,.62,.12):vec3(.18,1.25,1.15); float s=ex>ez?q.y:q.x; emHT+=lc*li*(.10+uNuit*.75)*(.45+1.8*pow(.5+.5*sin(s*.11-pul*3.+bl.x*2.+bl.y),12.)); } // le fil de lumière court le long du trottoir
+            else { vec3 t=TX(.19,0.); A=t*t*vec3(.50,.51,.53)*(.8+.45*moy.r); nn=TN(.19,0.); R=.60; bool crois=min(ex,ez)>0.; float s=ex>ez?c.y:c.x, l=9.-(ex>ez?ex:ez), pas=30.-abs(s); float us=smoothstep(.35,.62,texture(uBruit,q*.13).r+.12), pe=0.;
+              if(!crois){ pe=max(pe,smoothstep(.09+fw,.09,abs(l))*step(fract(s/6.),.55)*step(4.6,pas)); pe=max(pe,step(.7,pas)*step(pas,3.4)*step(fract(l/1.05+.25),.5)); pe=max(pe,smoothstep(.16+fw,.16,abs(pas-4.3))*step(l,5.8)); }
+              A=mix(A,vec3(.62,.60,.54),pe*(.35+.65*us)); float gr=length(fract((q+vec2(0.,13.))/26.)*26.-13.); A*=mix(.4,1.,smoothstep(.42,.46,abs(gr))); } }
+          else if(rd<7.4){ on=smoothstep(7.4,6.9,rd); vec3 t=TX(.19,0.); float an=pl.g*3.14159, s=dot(q,vec2(cos(an),sin(an))), us=smoothstep(.30,.6,texture(uBruit,q*.13).r+.12); A=t*t*vec3(.52,.53,.55)*(.8+.45*moy.r); nn=TN(.19,0.); R=.62; float pe=max(smoothstep(.10+fw,.10,abs(rd-5.0)),smoothstep(.09+fw,.09,abs(rd-.16))*step(.5,fract(s*.0833))); A=mix(A,vec3(.66,.52,.20),pe*(.4+.6*us)); if(rd>5.7){ vec3 k=TX(.26,3.); A=k*k*1.5; R=.85; float li=smoothstep(.06+fw,.06,abs(rd-6.2)); emHT+=vec3(1.9,.62,.12)*li*(.12+uNuit*.8)*(.4+2.*pow(.5+.5*sin(s*.10-pul*4.),16.)); } }
+          else if(ty>1.5&&ty<2.5){ on=1.; vec3 t=TX(.12,1.); A=t*t*vec3(1.15,1.12,1.06)*(.75+.5*big.r); nn=TN(.12,1.); R=.8; vec2 j=abs(fract(q/12.)-.5)*12.; float jo=smoothstep(5.94-fw,5.97,max(j.x,j.y)); A*=1.-.5*jo; vec2 h=floor(q/24.); float hz=fract(sin(dot(h,vec2(41.3,17.7)))*9731.3); if(hz>.72){ vec2 k=abs(fract(q/24.)-.5)*24.; float b=max(k.x,k.y); float z=step(8.2,b)*step(b,8.8); A=mix(A,mix(vec3(.05),vec3(.74,.42,.08),step(.5,fract((q.x+q.y)*.55))),z*(.55+.35*moy.r)); } }
+          else if(ty>2.5&&ty<3.5){ on=1.; vec3 t=TX(.085,3.); A=t*t*vec3(1.05,1.04,1.0)*(.7+.55*big.r); nn=TN(.085,3.); R=.82; vec2 j=abs(fract(q/15.)-.5)*15.; A*=1.-.45*smoothstep(7.42-fw,7.46,max(j.x,j.y)); vec2 c=q-vec2(462.,-372.); float d=length(c), an=atan(c.y,c.x); vec2 pc=vec2(cos(floor(an/1.5708+.5)*1.5708),sin(floor(an/1.5708+.5)*1.5708))*92.; float dp=length(c-pc); float pe=smoothstep(.35+fw,.35,abs(dp-24.))+smoothstep(.2+fw,.2,abs(dp-19.))*step(.5,fract(atan(c.y-pc.y,c.x-pc.x)*3.8197)); A=mix(A,vec3(.75,.30,.06),clamp(pe,0.,1.)*(.5+.4*moy.r)); A=mix(A,vec3(.035,.032,.03),smoothstep(17.,4.,dp)*smoothstep(.25,.6,moy.r+.12)); emHT+=vec3(.2,1.5,1.35)*smoothstep(.12+fw,.12,abs(dp-24.8))*step(.86,fract(atan(c.y-pc.y,c.x-pc.x)*5.0929))*(.25+1.6*uNuit); }
+          else if(ty>3.5&&ty<4.5){ on=1.; vec3 t=TX(.30,6.); A=t*t*vec3(.62,.56,.52); nn=TN(.30,6.); R=.5; float tr=smoothstep(.16,.09,t.r); emHT+=vec3(2.6,.55,.06)*tr*(.35+.65*smoothstep(.4,.7,texture(uBruit,q*.02+uTemps*.01).r))*(.5+uNuit); }
+          else if(ty>5.5&&ty<6.5){ on=.92; vec3 t=TX(.12,0.); A=t*t*vec3(.42,.38,.37)*(.5+moy.r); nn=TN(.12,0.); R=.9; A=mix(A,vec3(.14,.055,.03)*(.6+t.r),smoothstep(.55,.72,big.g*.6+moy.g*.5)); }
+          else if(ty>6.5){ float d=length(q-vec2(-400.,440.)), k=(d-34.)/23., f=fract(k); on=step(k,5.)*max(smoothstep(.86,.90,f),smoothstep(-.2,-.25,k)); vec3 t=TX(.26,1.); A=t*t*1.3; nn=TN(.26,1.); R=.75; }
+          maHT=on*w; A*=.86+.3*big.r; alb=mix(alb,A,maHT); float pz=(1.-smoothstep(50.*uFin,150.*uFin,dist)); m=normalize(mix(m,normalize(N+vec3(nn.x,0.,nn.y)*.55*pz),maHT)); a=mix(a,1.,maHT); v*=1.-maHT; rugHT=R; emHT*=w; }
+        else if(w>.01&&ty>.5&&ty!=5.&&ty<6.5){ maHT=w; alb=mix(alb,vec3(.19,.19,.185),w); v*=1.-w; } }`;
 const matRoche = corps => matiere({
-  ombre: true, defines: corps ? { CORPS: 1 } : {}, uniforms: corps ? { uOrig: { value: new THREE.Vector3 } } : {},
+  ombre: true, defines: corps ? { CORPS: 1 } : {}, uniforms: { ...(corps ? { uOrig: { value: new THREE.Vector3 } } : {}), ...(COMBAT ? HT.TECH : {}) },
   vert: /* glsl */`attribute vec4 aN,aM; varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA; uniform vec3 uOrig;
     void main(){ vec3 l=position.xyz/512.; vec4 p=modelMatrix*vec4(l,1.); vP=p.xyz; vN=mat3(modelMatrix)*aN.xyz; vM=aM; vA=vec2(aN.w,0.);
       #ifdef CORPS
@@ -55,7 +77,7 @@ const matRoche = corps => matiere({
         vQ=p.xyz;
       #endif
       gl_Position=projectionMatrix*viewMatrix*p; }`,
-  frag: /* glsl */`varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA;
+  frag: /* glsl */`${COMBAT ? 'uniform sampler2D uPlan; uniform highp sampler2DArray uTC,uTN;' : ''} varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA;
     vec4 cellules(vec3 p){ vec3 i=floor(p), f=p-i, id=vec3(0.); float d1=9.,d2=9.; for(int z=-1;z<2;z++) for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec3 g=vec3(x,y,z), c=i+g; vec3 h=fract(sin(vec3(dot(c,vec3(12.7,31.1,7.4)),dot(c,vec3(26.9,18.3,24.6)),dot(c,vec3(11.3,27.1,9.2))))*4375.5); vec3 r=g+h*.9-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=h; } else if(d<d2) d2=d; } return vec4(id,sqrt(d2)-sqrt(d1)); }
     void main(){
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=normalize(vN); float ao=vA.x, plat=smoothstep(.55,.80,N.y);
@@ -84,8 +106,9 @@ const matRoche = corps => matiere({
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
         alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); }
+${COMBAT ? SOL_HT : ''}
       // chaleur des impacts récents, glace, cristal, or
-      vec3 em=vec3(0.); if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTemps*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
+      vec3 em=${COMBAT ? 'emHT' : 'vec3(0.)'}; if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTemps*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
       float fis=1.-smoothstep(.0,.34,texture(uMatN,vec3(vQ.xz*.09+vQ.y*.07,8.)).z-.35);
       alb*=mix(1.,.16+.25*moy.r,vM.y);
       // traces du monde vivant : cendre et braises, givre, terre mouillée, fond sous l'eau
@@ -104,7 +127,7 @@ const matRoche = corps => matiere({
       float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTemps*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*2.6*smoothstep(.03,.4,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
       if(uSous>.5){ float ks=smoothstep(.4,5.,uNivS-vP.y)*v; vec3 sm=vec3(.56,.47,.335)*(.62+.62*moy.g); alb=mix(alb,sm*(alb/max(vec3(dot(alb,vec3(.33))),vec3(.02))*.35+.65)*(1.+caustique(vP)*1.7*exp(-(uNivS-vP.y)*.045)),ks*.9); m=normalize(mix(m,N,ks*.7)); hum*=1.-ks; } // vue du dessous, la plage descend jusqu'au fond
       ao*=mix(1.,a,.35+.5*pres);
-      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);
+      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
       col+=alb*jourSoleil()*(1.-so)*.045*ao;
       float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
@@ -218,6 +241,7 @@ export function majCorps(dt) { for (const b of [...corps]) sous(b.mage, () => b.
 
 // ---------- cartes de surface ----------
 const MT = new Uint16Array(N2 * 2), OH = new Float32Array(N2), demi = THREE.DataUtils.toHalfFloat; let tMap = 0, rang = -1;
+export let toits = null; export const couvrir = t => { toits = t; mapSale = true; }; // hauteur des immeubles, pour leur ombre au loin
 const aire = { a0: 0, a1: 0, b0: 0, b1: 0, g: 1, h: 0 };
 export function majCartes(force) { // l'ombre portée court dans l'axe du soleil, ligne après ligne : on part de ce qui a changé et on s'arrête quand plus rien ne bouge
   const sx = SOLEIL.x, sz = SOLEIL.z, m = Math.max(Math.abs(sx), Math.abs(sz)), px = sx / m, pz = sz / m, ta = SOLEIL.y / m * VX, enZ = Math.abs(sz) >= Math.abs(sx), A = aire, inv = enZ ? pz >= 0 : px >= 0;
@@ -225,7 +249,7 @@ export function majCartes(force) { // l'ombre portée court dans l'axe du soleil
   if (rang < 0) { if (!mapSale || (!force && performance.now() - tMap < 160)) return; tMap = performance.now(); mapSale = false; const M = NX - 1, Z = zoneS, a0 = serre(enZ ? Z.z0 : Z.x0, 0, M), a1 = serre(enZ ? Z.z1 : Z.x1, 0, M); if (force) Object.assign(A, { a0: 0, a1: M, b0: 0, b1: M }); else Object.assign(A, { a0: inv ? M - a1 : a0, a1: inv ? M - a0 : a1, b0: serre(enZ ? Z.x0 : Z.z0, 0, M), b1: serre(enZ ? Z.x1 : Z.z1, 0, M) }); A.g = A.b1; A.h = A.b0; rang = A.a0; }
   let budget = force ? 1e12 : 45000, a = rang;
   for (; a < NX && budget > 0; a++) { const dans = a <= A.a1, r0 = Math.max(0, Math.min(dans ? A.b0 : NX, A.g - 2)), r1 = Math.min(NX - 1, Math.max(dans ? A.b1 : -1, A.h + 2)); if (r1 < r0 || !dans && A.h < A.g) { a = NX; break; } budget -= r1 - r0 + 8; let g = NX, d = -1;
-    for (let b = r0; b <= r1; b++) { const z = enZ ? (inv ? NX - 1 - a : a) : b, x = enZ ? b : (inv ? NX - 1 - a : a), q = z * NX + x, fx = x + px, fz = z + pz, X = Math.floor(fx), Z = Math.floor(fz); let s = -30; if (X >= 0 && Z >= 0 && X < NX - 1 && Z < NX - 1) { const u = enZ ? fx - X : fz - Z, k = Z * NX + X, k2 = enZ ? k + 1 : k + NX; s = (Math.max(OH[k], haut[k]) * (1 - u) + Math.max(OH[k2], haut[k2]) * u) - ta; }
+    for (let b = r0; b <= r1; b++) { const z = enZ ? (inv ? NX - 1 - a : a) : b, x = enZ ? b : (inv ? NX - 1 - a : a), q = z * NX + x, fx = x + px, fz = z + pz, X = Math.floor(fx), Z = Math.floor(fz); let s = -30; if (X >= 0 && Z >= 0 && X < NX - 1 && Z < NX - 1) { const u = enZ ? fx - X : fz - Z, k = Z * NX + X, k2 = enZ ? k + 1 : k + NX; s = toits ? (Math.max(OH[k], haut[k], toits[k]) * (1 - u) + Math.max(OH[k2], haut[k2], toits[k2]) * u) - ta : (Math.max(OH[k], haut[k]) * (1 - u) + Math.max(OH[k2], haut[k2]) * u) - ta; }
       if (Math.abs(s - OH[q]) > .004) { if (b < g) g = b; if (b > d) d = b; } else if (!dans) continue; OH[q] = s; MT[q * 2] = demi(haut[q]); MT[q * 2 + 1] = demi(s); }
     if (dans) { g = Math.min(g, A.b0); d = Math.max(d, A.b1); } A.g = g; A.h = d; if (d >= g) { const l = inv ? NX - 1 - a : a; if (enZ) cMap.marquer(g, l, d, l); else cMap.marquer(l, g, l, d); } }
   rang = a >= NX ? -1 : a; }
@@ -241,17 +265,17 @@ function crateres() { // un bassin pour chaque lac de lave, au niveau du bord le
 function ouvrirMer() { // là où il n'y avait qu'une dalle plate, on retire les cellules : le fond de la mer prend la suite
   const S = -13.4; modeler(haut, NX, VX, X0, S); for (let k = 0; k < NX; k++) for (let i = 0; i < NX; i++) { const q = k * NX + i; if (haut[q] >= S) continue; const x = X0 + i * VX, z = X0 + k * VX; if (rive(x, z) > 3.5) for (let y = 0, o = q; y < 5; y++, o += N2) D[o] = 0; haut[q] = Math.max(haut[q] < -13.9 ? -99 : haut[q], fondEn(x, z)); } }
 export async function charger(sc, souffle) {
-  scene = sc; mat = matRoche(false); { const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }), ims = [0, 1, 2, 3].map(q => image(`img/monde${q}.webp`));
+  scene = sc; mat = matRoche(false); if (COMBAT) await HT.batirRelief(D, haut, { NX, NY, VX, X0, Y0, N2 }, souffle); else { const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }), ims = [0, 1, 2, 3].map(q => image(`img/monde${q}.webp`));
     for (let q = 0; q < 4; q++) { const im = await ims[q], ox = q % 2 * 512, oz = (q >> 1) * 512; for (let l = 0; l < 4; l++) { g.drawImage(im, 0, -l * 512); const d = g.getImageData(0, 0, 4096, 512).data; for (let t = 0; t < 8; t++) for (let h = 0; h < 3; h++) { const s = (l * 8 + t) * 3 + h; for (let z = 0; z < 512; z++) { let o = s * N2 + (oz + z) * NX + ox, p = (z * 4096 + t * 512) * 4 + h; for (let x = 0; x < 512; x++, p += 4) D[o++] = d[p]; } } await souffle(); } } c.width = 1; }
   const lireImage = async (src, w, h) => { const im = await image(src), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return new Uint8Array(g.getImageData(0, 0, w, h).data.buffer); };
-  etat = await lireImage('img/sol.webp', NX, NX); sol0 = etat.slice(); biome = await lireImage('img/biome.webp', 512, 256); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
+  if (COMBAT) { const q = HT.surfaces(haut, NX, VX, X0); etat = q.etat; biome = q.biome; U.uPlan.value = q.plan; } else { etat = await lireImage('img/sol.webp', NX, NX); biome = await lireImage('img/biome.webp', 512, 256); } sol0 = etat.slice(); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
   mapTex = new THREE.DataTexture(MT, NX, NX, THREE.RGFormat, THREE.HalfFloatType); mapTex.minFilter = mapTex.magFilter = THREE.LinearFilter; U.uMap.value = mapTex; etatTex = new THREE.DataTexture(etat, NX, NX); etatTex.minFilter = etatTex.magFilter = THREE.LinearFilter; U.uEtat.value = etatTex; etatTex.needsUpdate = mapTex.needsUpdate = true; cMap = new Carreaux(mapTex, MT, NX, 32, 'hf2'); cEtat = new Carreaux(etatTex, etat, NX, 32, 'ub4');
-  crateres(); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } ouvrirMer(); await souffle();
+  if (!COMBAT || MONDE.laves.length) crateres(); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } ouvrirMer(); await souffle();
   teindre(); mapSale = true; majCartes(true); await souffle(); for (let k = 0; k < NB; k++) for (let i = 0; i < NB; i++) blocs.push(new Bloc(i, k)); for (let j = 0; j < NCY; j++) for (let k = 0; k < NCX; k++) for (let i = 0; i < NCX; i++) { const t = new Tuile(i, j, k), b = blocs[(k / BC | 0) * NB + (i / BC | 0)]; t.b = b; b.t.push(t); tuiles.push(t); }
   for (let i = 0; i < blocs.length; i++) { blocs[i].faire(); if (i % 4 === 3) await souffle(); }
 }
 let biome; const RG = ['givre', 'canyon', 'volcan', 'cristal', 'foret', 'lagune'];
-export function region(x, z) { const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
+export function region(x, z) { if (COMBAT) return HT.region(x, z); const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
 export function refaire() { // la carte redevient neuve
   for (const [c, S] of copies) { const i = c % NCX, k = (c / NCX | 0) % NCX, j = c / (NCX * NCX) | 0; let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i * C); o += C; } } const l = [...copies.keys()]; copies.clear();
   etatRelief.gen++; versions.clear(); refaireFond(); alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); cEtat.marquer(0, 0, NX, NX); apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }

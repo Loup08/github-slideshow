@@ -1,6 +1,6 @@
 // L'interface des missions : dialogues, suivi, repères dans le monde, carte et voyage.
 import * as THREE from '../lib/three.module.min.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 import { batis } from './decor.js';
 import * as Q from './missions.js';
 import * as G from './jeu.js';

@@ -7,7 +7,7 @@ import { hauteur, region, etatSol, NX, X0, VX } from './terrain.js';
 import { dansBati } from './murs.js';
 import * as Ea from './eau.js';
 import { J, ennemis, betes, ev } from './jeu.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 const alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, S = Math.sin, V3 = THREE.Vector3, COUCHES = 9;
 // v : pas et galop (m/s) ; f : longueur de foulée (pas, galop) ; b : cou et tête pour brouter ; p : poil (longueur, bas, haut, début de la tête, œil) ; peur : distance de fuite
 const FICHE = {

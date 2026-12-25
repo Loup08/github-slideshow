@@ -5,7 +5,9 @@ import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE,
 import { hauteur, dens, sol, etatSol, region, NX, X0, VX } from './terrain.js';
 import { niveau, trace } from './eau.js';
 import { batis, HERBE } from './decor.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
+import { COMBAT } from './quel.js';
+import { nu } from './monde2.js';
 import MODELES from './plantes.js';
 
 const PL = { c: { value: null }, n: { value: null } }, ROCS = ['roc0', 'roc1', 'roc2', 'roc3', 'roc4', 'roc5', 'roc6', 'roc7'], DURS = [...ROCS, 'souche', 'tronc', 'branche'];
@@ -81,7 +83,7 @@ function semer(ix, iz, G, gros) {
   const L = [], r = graine((ix * 73856093 ^ iz * 19349663 ^ (gros ? 83492791 : 0)) >>> 0), c = G.cote, x0 = ix * c, z0 = iz * c, pres = batis.filter(b => Math.abs(b.x - x0) < b.r + c * 2 && Math.abs(b.z - z0) < b.r + c * 2), vil = MONDE.villages.some(v => Math.hypot(v.x - x0, v.z - z0) < v.r * .95);
   L.cx = ix; L.cz = iz;
   const mettre = (k, x, z, s, n) => { const y = hauteur(x, z), cle = `${gros ? 'g' : 'p'}${ix},${iz},${n}`; if (y < -13 || morts.has(cle)) return null; if (pres.some(b => Math.hypot(b.x - x, b.z - z) < b.r * 1.05 + s)) return null; const i = item(k, x, z, y, s, r() * 6.283, r(), region(x, z), cle); L.push(i); return i; };
-  for (let n = 0; n < G.n; n++) { const x = x0 + r() * c, z = z0 + r() * c, u = r(), w = r(), e = r(), y = hauteur(x, z), n0 = niveau(x, z), eau = n0 > -50 ? n0 - y : -9; if (y < -1) continue; const reg = region(x, z), masse = bruit(x * .035 + 9, 3.1, z * .035); // les plantes vont par taches
+  for (let n = 0; n < G.n; n++) { const x = x0 + r() * c, z = z0 + r() * c, u = r(), w = r(), e = r(), y = hauteur(x, z), n0 = niveau(x, z), eau = n0 > -50 ? n0 - y : -9; if (y < -1 || COMBAT && nu(x, z)) continue; const reg = region(x, z), masse = bruit(x * .035 + 9, 3.1, z * .035); // les plantes vont par taches
     if (!gros && eau > -.12 && eau < .75 && (reg === 'valbrume' || reg === 'foret' || reg === 'lagune') && bruit(x * .05, 7.7, z * .05) > .08) { if (u < .85) mettre('roseau', x, z, .75 + e * .5, n * 10); continue; }
     if (eau > -.05 || y < .9) { if (gros && y > -.6 && u < .22) { const k = choix([['roc3', 3], ['roc4', 3], ['roc5', 4]], w); mettre(k, x, z, .5 + e * e * 1.9, n * 10); } continue; }
     const pt = Math.hypot(hauteur(x + 1.5, z) - hauteur(x - 1.5, z), hauteur(x, z + 1.5) - hauteur(x, z - 1.5)) / 3; if (etatEn(x, z, 0) > 80 || etatEn(x, z, 1) > 110) continue; const T = (gros ? MASSE : FLORE)[reg]; if (!T) continue;
