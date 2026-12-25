@@ -67,7 +67,7 @@ function vitesses(c, dt) {
     for (let s = 0; s < 2; s++) { const A = s ? VV : VU, F = s ? FV : FU, r = q + (s ? NX : 1); if (s ? z >= NX - 1 : x >= NX - 1) { F[q] = 0; continue; }
       const pr = P[r], hr = haut[r], Lr = hr + pr; let v = A[q];
       if (p <= EPS && pr <= EPS || p <= EPS && h >= Lr || pr <= EPS && hr >= L || gel || T[r * 4 + 1] > 130) { A[q] = 0; F[q] = 0; continue; }
-      v -= g * (Lr - L); const d = v > 0 ? p : pr; v /= 1 + dt * (.12 + .035 * Math.abs(v) / (d + .03)); if (v > VMAX) v = VMAX; else if (v < -VMAX) v = -VMAX; let f = v * d * kx; const m = d * .24; if (f > m) f = m; else if (f < -m) f = -m; if (d <= EPS) f = 0; A[q] = v; F[q] = f; const e = f < 0 ? -f : f; if (e > agite) agite = e;
+      v -= g * (Lr - L); const d = v > 0 ? p : pr; v /= 1 + dt * (.12 + .035 * Math.abs(v) / (d + .03)); if (v > VMAX) v = VMAX; else if (v < -VMAX) v = -VMAX; const dd = d > 14 ? 14 : d; let f = v * dd * kx; const m = dd * .24; if (f > m) f = m; else if (f < -m) f = -m; if (d <= EPS) f = 0; A[q] = v; F[q] = f; const e = f < 0 ? -f : f; if (e > agite) agite = e;
       if (e > 2e-4) { if (s ? z === z0 + C - 1 : x === x0 + C - 1) eveilV(c + (s ? NC : 1)); } }
     if (p > EPS) { if (x === x0 && x > 0 && L > haut[q - 1] + P[q - 1] + .01) eveilV(c - 1); if (z === z0 && z > 0 && L > haut[q - NX] + P[q - NX] + .01) eveilV(c - NC); }
   } return agite;

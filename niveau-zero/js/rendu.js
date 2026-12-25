@@ -34,6 +34,11 @@ export class Rendu {
           vec3 n=normalize(cross(e,f)); if(dot(n,r)>0.) n=-n; float R=1.1+d*.020, s=0.; vec2 k=vec2(px.x/px.y,1.)*min(R*foc/d*.5,.16);
           for(int i=0;i<9;i++){ float q=(float(i)+g)/9., a=float(i)*2.39996+g*6.2832; vec3 w=lieu(v+vec2(cos(a),sin(a))*k*(.12+.88*q))-P; float l=dot(w,w); s+=max(0.,dot(w,n)-.012*d*.12-.03)/(l+.05*R)*smoothstep(R*R*4.,0.,l)*R; }
           ao=mix(clamp(1.-s*.30,0.,1.),1.,smoothstep(45.,240.,d)); }
+        if(uSous>.5){ // sous l'eau : des rais de lumière découpés par les vagues, qui faiblissent en descendant
+          float L=min(d,75.), c=max(dot(r,uSoleil),0.); vec3 so=vec3(0.); vec2 inc=uSoleil.xz/max(uSoleil.y,.35);
+          for(int i=0;i<10;i++){ float q=(float(i)+g)/10., t=L*q; vec3 p=oeil+r*t; float pr=uNivS-p.y; if(pr<0.) break; vec2 s=p.xz+inc*pr; float n=texture(uBruit,s*.021+uTemps*vec2(.0052,.0031)).g, m=texture(uBruit,s*.047-uTemps*vec2(.0040,-.0061)).r; so+=pow(smoothstep(.40,.74,n*.62+m*.42),2.)*exp(-pr*vec3(.055,.030,.026)-t*vec3(.060,.034,.028))*L*.1; }
+          vec3 la=vec3(0.); for(int i=0;i<uNbL;i++){ vec3 o=uLum[i].xyz-oeil; float b=dot(o,r), h2=max(dot(o,o)-b*b,0.), h=sqrt(h2+uLum[i].w*uLum[i].w*.0012+.02), R=uLum[i].w; float e=clamp(1.-h/R,0.,1.); la+=uLumC[i]*e*e*(atan((d-b)/h)+atan(b/h))/h; }
+          gl_FragColor=vec4(jourSoleil()*so*(.20+.9*pow(c,3.))*vec3(.35,.85,.95)*.035+la*.07,mix(1.,ao,exp(-d*.045))); return; }
         float L=min(d,260.), c=max(dot(r,uSoleil),0.), ph=.07+.55*pow(c,3.)+.9*pow(c,24.); vec3 so=vec3(0.);
         for(int i=0;i<9;i++){ float q=(float(i)+g)/9.; q*=q; float t=L*q, dt=L*2.*sqrt(q)/9.; vec3 p=oeil+r*t; if(p.y<0.) break; float nu=texture(uBruit,p.xz*.0065+vec2(uTemps*.006,p.y*.012)).r*.65+texture(uBruit,p.zx*.021-vec2(uTemps*.011,p.y*.03)).g*.35; float den=exp(-max(p.y-8.,0.)*.018)*mix(.30,1.85,smoothstep(.32,.66,nu)); // la brume roule par nappes
           vec3 b=(uMatB*vec4(p,1.)).xyz; vec3 eb=abs(b-.5); float vu=max(eb.x,max(eb.y,eb.z))<.49?texture(uOmbB,b):soleilLoin(p); so+=vu*den*dt*exp(-t*.004); }

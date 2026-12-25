@@ -40,7 +40,7 @@ export function faireCiel(scene, L = 1536) {
       vec4 pano(sampler2D t,vec2 u){ vec2 e=vec2(.62/1536.,.62/512.); return (textureLod(t,u+e*vec2(1.,.4),0.)+textureLod(t,u+e*vec2(-.4,1.),0.)+textureLod(t,u+e*vec2(-1.,-.4),0.)+textureLod(t,u+e*vec2(.4,-1.),0.))*.25; }
       float hs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       void main(){
-        vec3 d=normalize(vD); float s=max(dot(d,uSoleil),0.); vec3 c=ciel(d);
+        vec3 d=normalize(vD); if(uSous>.5){ gl_FragColor=vec4(diffusEau(d,max(uNivS-cameraPosition.y,0.)),1.); return; } float s=max(dot(d,uSoleil),0.); vec3 c=ciel(d);
         vec3 q=d*170.; vec3 iq=floor(q); float st=step(.9925,hs(iq))*smoothstep(.42,.0,length(fract(q)-.5));
         c+=vec3(.9,.95,1.1)*st*smoothstep(.12,.5,d.y)*(.6+.4*sin(uTemps*2.+hs(iq+3.)*60.))*uEtoiles;
         if(uArc>.01){ float an=degrees(acos(clamp(dot(d,-normalize(uSoleil*vec3(1.,.35,1.))),-1.,1.))), q=(an-39.)/4.; vec3 ar=clamp(1.-abs(vec3(q-.85,q-.5,q-.18))*3.2,0.,1.); float q2=(56.-an)/5.; ar+=.35*clamp(1.-abs(vec3(q2-.85,q2-.5,q2-.18))*3.2,0.,1.); c+=ar*uArc*(.30*uPal[2]+.05*uPal[4])*smoothstep(-.02,.10,d.y); } // arc-en-ciel double, dos au soleil
@@ -93,6 +93,10 @@ export function faireMer(scene) { // la mer et toutes les eaux : un seul maillag
         // pente de la nappe, puis rides fines des pas et des gouttes
         float ax=1./1024.; vec4 gx=eauEn(ue+vec2(ax,0.))-eauEn(ue-vec2(ax,0.)), gz=eauEn(ue+vec2(0.,ax))-eauEn(ue-vec2(0.,ax)); vec2 gr=vec2(gx.x+gx.y,gz.x+gz.y)/3.; float gl=length(gr); if(!hors) on-=gr*min(1.,.9/(gl+.001))*smoothstep(.0,.25,dep);
         vec2 ur=(p-uRidesO.xy)/uRidesO.z+.5; vec2 rb=abs(ur-.5); float ri=0.; if(max(rb.x,rb.y)<.49&&gel<.5){ float o=1./256.; vec2 rg=vec2(texture(uRides,ur+vec2(o,0.)).r-texture(uRides,ur-vec2(o,0.)).r,texture(uRides,ur+vec2(0.,o)).r-texture(uRides,ur-vec2(0.,o)).r); ri=texture(uRides,ur).r; on-=clamp(rg*3.2,-1.4,1.4); }
+        if(cameraPosition.y<vP.y){ // vue d'en dessous : le ciel tient dans un rond au-dessus de la tête, le reste renvoie le bleu
+          vec3 nb=normalize(vec3(on.x,-1.,on.y)); float cb=max(dot(V,nb),.001), k=1.-1.77*(1.-cb*cb), fr=smoothstep(.02,.45,k); vec3 rf=refract(-V,nb,1.33), rl=reflect(-V,nb); float so=soleilVu(vec3(p.x,vP.y+.3,p.y),vec3(0.,1.,0.));
+          vec3 dedans=diffusEau(rl,1.5)*(1.15+.5*ho.x*mer)+jourSoleil()*so*pow(max(dot(normalize(-V+vec3(on.x,0.,on.y)*.9),uSoleil),0.),14.)*.30, dehors=k>0.?ciel(rf)*1.15+jourSoleil()*so*(pow(max(dot(rf,uSoleil),0.),340.)*14.+pow(max(dot(rf,uSoleil),0.),26.)*.55):dedans; vec3 c=mix(dedans,dehors,fr);
+          c+=jourSoleil()*so*.22*caustique(vec3(p.x,uNivS,p.y))*(.35+.65*fr); if(gel>.01) c=mix(c,vec3(.34,.62,.74)*(ambiance(vec3(0.,1.,0.))+jourSoleil()*so*.2),gel*.85); gl_FragColor=vec4(brume(c,vP),1.); return; }
         float sil=0.; vec2 sg=vec2(0.);
         if(d<420.&&mer>.5) for(int i=0;i<12;i++){ vec4 w=uSillage[i]; if(w.w<=0.) continue; vec2 q=p-w.xy; float r=length(q), R=w.z; float k=exp(-pow((r-R)/(1.6+R*.10),2.))*w.w; sil+=k; sg+=q/(r+.1)*k*sin((r-R)*1.4); }
         on+=sg*.55; on=mix(on,(w2.xy*.10+w3.xy*.12),gel); vec3 n=normalize(vec3(on.x,1.,on.y));

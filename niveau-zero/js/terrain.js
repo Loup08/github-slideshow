@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux } from './commun.js';
 import MONDE from './monde.js';
+import { fondEn, rive, modeler, sculpter, refaireFond } from './fond.js';
 
 export const NX = 1024, NY = 96, VX = 1.5, Y0 = -18, X0 = -768, C = 32;
 const N2 = NX * NX, NCX = NX / C, NCY = NY / C, T4 = C * VX;
@@ -15,13 +16,13 @@ const vers = v => (v - X0) / VX, versY = v => (v - Y0) / VX;
 
 // ---------- lecture ----------
 export function dens(x, y, z) { // distance à la surface, en mètres : négative dans la roche
-  const a = vers(x), b = versY(y), c = vers(z); if (b >= NY - 1.01) return 6; if (b < 0) return -3; if (a < 0 || c < 0 || a >= NX - 1.01 || c >= NX - 1.01) return serre(y + 14, -3, 6);
+  const a = vers(x), b = versY(y), c = vers(z); if (b >= NY - 1.01) return 6; const fo = y < -7 ? serre((y - fondEn(x, z)) * .85, -3, 6) : 6; if (b < 0 || a < 0 || c < 0 || a >= NX - 1.01 || c >= NX - 1.01) return fo;
   const i = a | 0, j = b | 0, k = c | 0, u = a - i, v = b - j, w = c - k, q = j * N2 + k * NX + i;
   const e = (D[q] * (1 - u) + D[q + 1] * u) * (1 - w) + (D[q + NX] * (1 - u) + D[q + NX + 1] * u) * w, f = (D[q + N2] * (1 - u) + D[q + N2 + 1] * u) * (1 - w) + (D[q + N2 + NX] * (1 - u) + D[q + N2 + NX + 1] * u) * w;
-  return (128 - e - (f - e) * v) * (VX / 32);
+  const d = (128 - e - (f - e) * v) * (VX / 32); return d < fo ? d : fo;
 }
 export function pente(x, y, z, o) { const e = .8; o.set(dens(x + e, y, z) - dens(x - e, y, z), dens(x, y + e, z) - dens(x, y - e, z), dens(x, y, z + e) - dens(x, y, z - e)); const l = o.length(); return l > 1e-4 ? o.multiplyScalar(1 / l) : o.set(0, 1, 0); }
-export function hauteur(x, z) { const a = vers(x), c = vers(z); if (a < 0 || c < 0 || a >= NX - 1.01 || c >= NX - 1.01) return -14; const i = a | 0, k = c | 0, u = a - i, w = c - k, q = k * NX + i; return (haut[q] * (1 - u) + haut[q + 1] * u) * (1 - w) + (haut[q + NX] * (1 - u) + haut[q + NX + 1] * u) * w; }
+export function hauteur(x, z) { const a = vers(x), c = vers(z); if (a < 0 || c < 0 || a >= NX - 1.01 || c >= NX - 1.01) return fondEn(x, z); const i = a | 0, k = c | 0, u = a - i, w = c - k, q = k * NX + i; return (haut[q] * (1 - u) + haut[q + 1] * u) * (1 - w) + (haut[q + NX] * (1 - u) + haut[q + NX + 1] * u) * w; }
 export function sol(x, y, z, bas = 90) { // premier sol sous le point
   let d = dens(x, y, z), y0 = y; if (d < 0) { for (let i = 0; i < 80 && d < 0; i++) { y += 1; d = dens(x, y, z); } }
   while (d > .03 && y0 - y < bas) { y -= Math.max(d * .8, .12); d = dens(x, y, z); } return y;
@@ -34,9 +35,9 @@ const COIN = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], 
 // n cellules par côté, pas en cellules du champ, lire(x,y,z) en coordonnées du champ ; origine ox,oy,oz ; marge : débord qui cache les raccords
 function mailler(src, sx, sy, sz, ox, oy, oz, nx, ny, nz, pas, marge, plein, libre) {
   const m0 = 1 + marge, W = nx + 2 + 2 * marge, H = ny + 2 + 2 * marge, P = nz + 2 + 2 * marge, WH = W * H; let mn = 255, mx = 0;
-  for (let k = 0; k < P; k++) { const z = oz + (k - m0) * pas; for (let j = 0; j < H; j++) { const y = oy + (j - m0) * pas; let o = k * WH + j * W;
-    if (y < 0) { tampon.fill(plein ? 255 : 0, o, o + W); mx = 255; continue; } if (y >= sy || z < 0 || z >= sz) { const v = plein && y < 3 ? 255 : 0; tampon.fill(v, o, o + W); if (v < mn) mn = v; if (v > mx) mx = v; continue; }
-    const b = y * sx * sz + z * sx; for (let i = 0; i < W; i++) { const x = ox + (i - m0) * pas, v = x < 0 || x >= sx ? (plein && y < 3 ? 255 : 0) : src[b + x]; tampon[o++] = v; if (v < mn) mn = v; if (v > mx) mx = v; } } }
+  for (let k = 0; k < P; k++) { const z = oz + (k - m0) * pas; for (let j = 0; j < H; j++) { const y = Math.max(plein ? 0 : -9, oy + (j - m0) * pas); let o = k * WH + j * W; // sous la première couche, la roche des îles continue et la mer reste ouverte
+    if (y < 0 || y >= sy || z < 0 || z >= sz) { tampon.fill(0, o, o + W); mn = 0; continue; }
+    const b = y * sx * sz + z * sx; for (let i = 0; i < W; i++) { const x = ox + (i - m0) * pas, v = x < 0 || x >= sx ? 0 : src[b + x]; tampon[o++] = v; if (v < mn) mn = v; if (v > mx) mx = v; } } }
   if (mx <= 128 || mn > 128) return null;
   let nv = 0, ni = 0; const dec = [0, 1, W, W + 1, WH, WH + 1, WH + W, WH + W + 1], v8 = [0, 0, 0, 0, 0, 0, 0, 0], ech = VX * Math.min(pas, 2) * 512 / (pas > 2 ? 2 : 1);
   for (let k = 0; k < P - 1; k++) for (let j = 0; j < H - 1; j++) { let o = k * WH + j * W; for (let i = 0; i < W - 1; i++, o++) {
@@ -158,7 +159,7 @@ const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, N
 // avant d'abîmer un cube de 32 cellules, on en garde copie : l'île se répare sans tout garder en double
 const copies = new Map;
 function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0, m); for (let j = a(y0, NCY - 1); j <= a(y1, NCY - 1); j++) for (let k = a(z0, NCX - 1); k <= a(z1, NCX - 1); k++) for (let i = a(x0, NCX - 1); i <= a(x1, NCX - 1); i++) { const c = (j * NCX + k) * NCX + i; if (copies.has(c)) continue; const S = new Uint8Array(C * C * C); let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { const q = y * N2 + z * NX + i * C; S.set(D.subarray(q, q + C), o); o += C; } copies.set(c, S); } }
-function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -18; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } const Q = z * NX + x, L = liquide.P; if (L && h > haut[Q]) L[Q] = Math.max(0, L[Q] - (h - haut[Q])); haut[Q] = h; } liquide.eveil?.(x0, z0, x1, z1); salirCarte(x0, z0, x1, z1); }
+function colonnes(x0, z0, x1, z1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let q = (NY - 1) * N2 + z * NX + x, h = -99; for (let y = NY - 1; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } if (h < -13) h = Math.max(h, fondEn(X0 + x * VX, X0 + z * VX)); const Q = z * NX + x, L = liquide.P; if (L && h > haut[Q]) L[Q] = Math.max(0, L[Q] - (h - haut[Q])); haut[Q] = h; } liquide.eveil?.(x0, z0, x1, z1); salirCarte(x0, z0, x1, z1); }
 
 // ---------- modifier la matière ----------
 const file = []; export const evts = { creuse: null, chute: null }; let guet = null;
@@ -172,6 +173,7 @@ export function majMatiere(budget = 260000) {
     for (let z = za; z <= zf; z++) { const wz = X0 + z * VX; for (let y = o.y0; y <= o.y1; y++) { const wy = Y0 + y * VX; let q = y * N2 + z * NX + o.x0; for (let x = o.x0; x <= o.x1; x++, q++) { const d = o.f(X0 + x * VX, wy, wz); if (d < -6) continue; const v = D[q];
       if (o.mode === 0) { const n = 128 - d * (32 / VX); if (n < v) { const m = n < 0 ? 0 : n; D[q] = m; if (v > 128 && m <= 128) o.vol++; } if (d > -3.2) alt[(y >> 1) * AX * AX + (z >> 1) * AX + (x >> 1)] = o.nature; }
       else { const n = 128 + d * (32 / VX); if (n > v) { D[q] = n > 255 ? 255 : n; if (v <= 128 && n > 128) o.vol++; if (d > -1.6) alt[(y >> 1) * AX * AX + (z >> 1) * AX + (x >> 1)] = o.nature; } } } } }
+    if (za === o.z0 && Y0 + o.y0 * VX < -9) sculpter(X0 + o.x0 * VX, X0 + o.z0 * VX, X0 + o.x1 * VX, X0 + o.z1 * VX, o.f, o.mode);
     colonnes(o.x0, za, o.x1, zf); salir(o.x0, o.y0, za, o.x1, o.y1, zf); if (o.nature !== 0 || o.mode) brulerSol(o, za, zf);
     if (zf >= o.z1) { file.shift(); o.fini?.(o.vol * VX ** 3); if (o.mode === 0) guet = { t: .12, o: guet ? { x0: Math.min(guet.o.x0, o.x0), x1: Math.max(guet.o.x1, o.x1), y0: Math.min(guet.o.y0, o.y0), y1: Math.max(guet.o.y1, o.y1), z0: Math.min(guet.o.z0, o.z0), z1: Math.max(guet.o.z1, o.z1) } : o }; } else o.z = zf + 1; }
   return file.length;
@@ -241,13 +243,15 @@ function crateres() { // un bassin pour chaque lac de lave, au niveau du bord le
   const col = (x, z) => { const q = (vers(z) | 0) * NX + (vers(x) | 0); for (let y = NY - 2; y > 0; y--) if (D[y * N2 + q] > 128) return Y0 + y * VX; return 0; };
   for (const l of MONDE.laves) { const [x, , z, r] = l, R = r * 1.5; let m = 1e9; for (let i = 0; i < 24; i++) m = Math.min(m, col(x + Math.cos(i * .2618) * R * 1.1, z + Math.sin(i * .2618) * R * 1.1)); l[1] = m - .9; const cy = l[1] + R * .55, q = Math.hypot(R, R * .55), n = Math.ceil(q / VX) + 2, i0 = vers(x) | 0, k0 = vers(z) | 0, j0 = (cy - Y0) / VX | 0;
     for (let j = Math.max(1, j0 - n); j <= Math.min(NY - 1, j0 + n); j++) for (let k = k0 - n; k <= k0 + n; k++) for (let i = i0 - n; i <= i0 + n; i++) { const X = X0 + i * VX, Z = X0 + k * VX, d = q - Math.hypot(X - x, (Y0 + j * VX - cy), Z - z) + Math.sin(X * .7) * Math.sin(Z * .8) * .7; if (d < -4) continue; const o = j * N2 + k * NX + i, v = serre(128 - d / VX * 32, 0, 255); if (v < D[o]) D[o] = v; } } }
+function ouvrirMer() { // là où il n'y avait qu'une dalle plate, on retire les cellules : le fond de la mer prend la suite
+  const S = -13.4; modeler(haut, NX, VX, X0, S); for (let k = 0; k < NX; k++) for (let i = 0; i < NX; i++) { const q = k * NX + i; if (haut[q] >= S) continue; const x = X0 + i * VX, z = X0 + k * VX; if (rive(x, z) > 3.5) for (let y = 0, o = q; y < 5; y++, o += N2) D[o] = 0; haut[q] = Math.max(haut[q] < -13.9 ? -99 : haut[q], fondEn(x, z)); } }
 export async function charger(sc, souffle) {
   scene = sc; mat = matRoche(false); { const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }), ims = [0, 1, 2, 3].map(q => image(`img/monde${q}.webp`));
     for (let q = 0; q < 4; q++) { const im = await ims[q], ox = q % 2 * 512, oz = (q >> 1) * 512; for (let l = 0; l < 4; l++) { g.drawImage(im, 0, -l * 512); const d = g.getImageData(0, 0, 4096, 512).data; for (let t = 0; t < 8; t++) for (let h = 0; h < 3; h++) { const s = (l * 8 + t) * 3 + h; for (let z = 0; z < 512; z++) { let o = s * N2 + (oz + z) * NX + ox, p = (z * 4096 + t * 512) * 4 + h; for (let x = 0; x < 512; x++, p += 4) D[o++] = d[p]; } } await souffle(); } } c.width = 1; }
   const lireImage = async (src, w, h) => { const im = await image(src), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return new Uint8Array(g.getImageData(0, 0, w, h).data.buffer); };
   etat = await lireImage('img/sol.webp', NX, NX); sol0 = etat.slice(); biome = await lireImage('img/biome.webp', 512, 256); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
   mapTex = new THREE.DataTexture(MT, NX, NX, THREE.RGFormat, THREE.HalfFloatType); mapTex.minFilter = mapTex.magFilter = THREE.LinearFilter; U.uMap.value = mapTex; etatTex = new THREE.DataTexture(etat, NX, NX); etatTex.minFilter = etatTex.magFilter = THREE.LinearFilter; U.uEtat.value = etatTex; etatTex.needsUpdate = mapTex.needsUpdate = true; cMap = new Carreaux(mapTex, MT, NX, 32, 'hf2'); cEtat = new Carreaux(etatTex, etat, NX, 32, 'ub4');
-  crateres(); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } for (let q = 0; q < N2; q++) if (haut[q] === -99) haut[q] = -18;
+  crateres(); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } ouvrirMer(); await souffle();
   teindre(); mapSale = true; majCartes(true); await souffle(); for (let k = 0; k < NB; k++) for (let i = 0; i < NB; i++) blocs.push(new Bloc(i, k)); for (let j = 0; j < NCY; j++) for (let k = 0; k < NCX; k++) for (let i = 0; i < NCX; i++) { const t = new Tuile(i, j, k), b = blocs[(k / BC | 0) * NB + (i / BC | 0)]; t.b = b; b.t.push(t); tuiles.push(t); }
   for (let i = 0; i < blocs.length; i++) { blocs[i].faire(); if (i % 4 === 3) await souffle(); }
 }
@@ -255,7 +259,7 @@ let biome; const RG = ['givre', 'canyon', 'volcan', 'cristal', 'foret', 'lagune'
 export function region(x, z) { const i = serre((x - X0) / (NX * VX) * 256 | 0, 0, 255), k = serre((z - X0) / (NX * VX) * 256 | 0, 0, 255), p = (k * 512 + i) * 4; let m = 'valbrume', v = 110; for (let c = 0; c < 6; c++) { const w = biome[p + (c > 2 ? 1024 : 0) + c % 3]; if (w > v) { v = w; m = RG[c]; } } if (m === 'valbrume') { const [cx, cz, r] = MONDE.regions.celeste; if (Math.hypot(x - cx, z - cz) < r * .85) m = 'celeste'; } return m; }
 export function refaire() { // la carte redevient neuve
   for (const [c, S] of copies) { const i = c % NCX, k = (c / NCX | 0) % NCX, j = c / (NCX * NCX) | 0; let o = 0; for (let y = j * C; y < j * C + C; y++) for (let z = k * C; z < k * C + C; z++) { D.set(S.subarray(o, o + C), y * N2 + z * NX + i * C); o += C; } } const l = [...copies.keys()]; copies.clear();
-  alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); cEtat.marquer(0, 0, NX, NX); apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }
+  refaireFond(); alt.fill(0); teindre(); file.length = 0; guet = null; for (const b of [...corps]) b.finir(); for (const a of ancres) a.vie = 1; etat.set(sol0); cEtat.marquer(0, 0, NX, NX); apres = () => liquide.raz?.(); for (const c of l) { const i = c % NCX * C, k = (c / NCX | 0) % NCX * C, j = (c / (NCX * NCX) | 0) * C; colonnes(i, k, i + C - 1, k + C - 1); salir(i, j, k, i + C, j + C, k + C); } apres(); }
 let apres = null;
 export function echantillon() { const S = new Uint8Array(512); for (const i of [219, 220, 227, 228, 283, 284, 291, 292]) S[i] = 255; const c = new Corps(S, 8, 8, 8, 200, 90, 200, 8); c.libre = false; return () => c.finir(); }
 export const triTuiles = () => tuiles;

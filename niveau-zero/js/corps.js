@@ -26,7 +26,7 @@ export function allure(e, id) { preparer(e, id); const b = M.boucles, r = 1 - e.
   const sa = e.air * (1 - vo) * (1 - na); if (sa > .01) { const mo = e.monte || 0; f('air', e.t * 30); melange(X, Y, sa * (1 - .35 * Math.max(0, mo))); f('ninja', e.t * 26); melange(X, Y, sa * .75 * Math.max(0, -mo)); h *= 1 - sa; }
   if (na > .01) { const n = Math.min(1, a * 2.2); f('flotte', e.t * 30); Z.set(Y); f('nage', e.t * 40); melange(Z, Y, n); melange(X, Z, na * (1 - vo)); h *= 1 - na; }
   const w = 1 - vo; melange(e.q, X, w); // le vol garde ses poses à lui
-  const inc = (k, x, z) => { versQ(x, 0, z, t4, 0); fois(e.q, k * 4, t4, 0, t5, 0); e.q.set(t5, k * 4); }, vi = e.vire || 0, ac = e.acc || 0, g = r * w * (1 - na); if (g > .01) { inc(O.bassin, (ac * .20 + sp * .08) * g, -vi * .42 * g); inc(O.buste, ac * .06 * g, -vi * .18 * g); inc(O.tete, -sp * .10 * g, vi * .25 * g); }
+  const inc = (k, x, z) => { versQ(x, 0, z, t4, 0); fois(e.q, k * 4, t4, 0, t5, 0); e.q.set(t5, k * 4); }, vi = e.vire || 0, ac = e.acc || 0, g = r * w * (1 - na); if (na > .01 && e.pique) inc(O.bassin, e.pique * na * w, 0); if (g > .01) { inc(O.bassin, (ac * .20 + sp * .08) * g, -vi * .42 * g); inc(O.buste, ac * .06 * g, -vi * .18 * g); inc(O.tete, -sp * .10 * g, vi * .25 * g); }
   return h * w; }
 export function sur(e, n, x, y, z, w) { versQ(x, y, z, t4, 0); fondre(e.q, O[n] * 4, t4, 0, w); }
 export function garde(e, w) { image(M.boucles.garde[0], e.t * 30, Y, true); for (const k of [O.bassin, ...HAUTS.slice(0, 2), ...BASS]) fondre(e.q, k * 4, Y, k * 4, w); }

@@ -2,8 +2,20 @@
 // cases[i] : numéro du sort rangé dans la case i (-1 : vide)   fixe[i] : le joueur a choisi cette case, le jeu n'y touche plus
 const $ = i => document.getElementById(i);
 const ATTAQUE = new Set(['trait', 'rayon', 'nova', 'pluie', 'chaine', 'foudre', 'pics', 'zone', 'tornade', 'trou_noir', 'meteore', 'lame', 'arsenal', 'colonne', 'vague', 'orbital', 'dragon', 'seisme', 'domaine', 'execution']);
+// Un deck tiré au sort, mais qui tient debout : de quoi frapper sans attendre, un gros coup, une défense, un coup de main, et le reste au gré du thème.
+// Le thème vient d'un ou deux éléments, ou d'aucun. Les sorts puissants sortent plus souvent ; ceux des derniers tirages, presque jamais.
+const SOUTIEN = new Set(['invocation', 'relever', 'avatar']), FUITE = new Set(['teleport', 'controle', 'temps', 'mur', 'buff']), GROS = new Set(['fin', 'combo', 'genese', 'ruptures', 'montagnes', 'meteore', 'domaine', 'dragon', 'execution', 'trou_noir', 'seisme']);
+export function tirerDeck(L, n, avant = [], hasard = Math.random) {
+  const haut = Math.max(1, ...L.map(p => p.niv)), els = p => p.de || [p.el], tous = [...new Set(L.flatMap(els))], un = l => l[hasard() * l.length | 0], theme = new Set(hasard() < .72 ? [un(tous), un(tous)] : []), usure = new Map, pris = [];
+  avant.forEach((d, k) => { for (const i of d) if (i >= 0) usure.set(i, Math.max(usure.get(i) || 0, (k + 1) / avant.length)); });
+  const poids = p => (.12 + (p.niv / haut) ** 1.6) * (els(p).some(e => theme.has(e)) ? 5 : 1) * (p.fus || p.sec ? .7 : 1) * (p.f === 'drole' ? .35 : 1) * (1 - .97 * (usure.get(p.i) || 0)) * (pris.some(q => q.f === p.f) ? .12 : 1);
+  const prendre = f => { const l = L.filter(p => !pris.includes(p) && f(p)); let t = 0; for (const p of l) t += p.pds = poids(p); t *= hasard(); for (const p of l) if ((t -= p.pds) <= 0) { pris.push(p); return p; } const p = l.pop(); if (p) pris.push(p); return p; };
+  const att = p => ATTAQUE.has(p.f); prendre(p => att(p) && p.cd <= 3); prendre(p => att(p) && p.cd <= 6); prendre(att); prendre(p => GROS.has(p.f) || att(p) && p.cd >= 7);
+  prendre(p => p.f === 'soin' || p.f === 'bouclier'); prendre(p => SOUTIEN.has(p.f)); prendre(p => FUITE.has(p.f)); while (pris.length < Math.min(n, L.length)) prendre(() => true);
+  return pris.slice(0, n);
+}
 export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, DECKS, changerDeck, sauver, neufs, ouvert, rond, xy, peindreCases, A, prendreArme }) {
-  let filtre = '', choisi = -1, avant = null, tire = null, glisse = false, ouverte = 0;
+  const sortis = []; let filtre = '', choisi = -1, avant = null, tire = null, glisse = false, ouverte = 0;
   const filtres = $('l-filtres'), grille = $('l-grille'), deck = $('l-cases');
   filtres.innerHTML = '<button data-e="">Tous</button><button data-e="@armes" style="--c:#ffcf7a">Armes</button><button data-e="@fus" style="--c:#f08cff">Fusions</button><button data-e="@sec" style="--c:#8affd0">Secrets</button>' + Object.entries(EL).map(([k, e]) => `<button data-e="${k}" style="--c:${e.css}">${e.nom}</button>`).join('');
   const place = () => cases.indexOf(choisi), aPlacer = () => choisi >= 0 && ouvert(choisi) && place() < 0;
@@ -29,7 +41,7 @@ export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, DECKS,
     $('l-aide').textContent = !p ? 'Touche un sort de la liste pour l\'ajouter, ou la croix d\'une case pour l\'enlever.' : !ouvert(choisi) ? p.fus ? 'Lance ces deux éléments l\'un juste après l\'autre pour découvrir ce qui en sort.' : p.sec ? 'Personne ne te dira comment. Relis bien l\'énigme.' : `${p.nom} se débloque au niveau ${G.affiche(p.niv)}.` : !pose ? plein ? 'La croix enlève un sort. Glisse-le pour changer sa place.' : POUVOIRS.some(q => ouvert(q.i) && !cases.includes(q.i)) ? 'Touche un sort de la liste pour remplir une case libre.' : 'Monte de niveau pour gagner d\'autres sorts.' : plein ? 'Deck plein : touche ici le sort à remplacer.' : 'Touche « Ajouter », ou une case libre.';
     $('livre').classList.toggle('remplace', pose && plein);
     deck.innerHTML = cases.map((k, i) => `<button data-c="${i}" class="${k < 0 ? 'vide' : ''} ${k === choisi && k >= 0 ? 'vise' : ''}" aria-label="Case ${i + 1} : ${k < 0 ? 'vide' : POUVOIRS[k].nom}">${k < 0 ? '<span class="ic" style="--c:#8a93a8"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span>' : rond(POUVOIRS[k])}<i>${i + 1}</i>${k < 0 ? '' : '<u data-x></u>'}<span>${k < 0 ? 'Libre' : POUVOIRS[k].nom}</span></button>`).join('');
-    $('l-auto').textContent = avant ? 'Annuler' : 'Remplir pour moi'; if (filtre === '@armes') return peindreArmes();
+    $('l-auto').textContent = avant ? 'Autre idée' : 'Remplir pour moi'; $('l-retour').hidden = !avant; if (filtre === '@armes') return peindreArmes();
     for (const b of grille.children) { const i = +b.dataset.i, r = cases.indexOf(i); b.setAttribute('aria-pressed', i === choisi); b.classList.toggle('neuf', neufs().has(i)); b.classList.toggle('pris', r >= 0); b.children[1].textContent = r >= 0 ? r + 1 : ''; }
     const genre = p && (p.fus ? p.de.map(e => EL[e].nom).join(' et ') : p.sec ? 'Sort secret' : `${EL[p.el].nom}, ${FAMILLES[p.f].toLowerCase()}`);
     $('l-fiche').innerHTML = p && cache(p) ? `<header>${mystere(p)}<div><b>${p.fus ? 'Fusion inconnue' : 'Sort secret'}</b><em style="--c:${EL[p.el].css}">${genre}</em></div></header><p>${p.sec ? p.enigme : 'Deux éléments, un pouvoir que tu n\'as encore jamais vu.'}</p>` : p ? `<header>${rond(p)}<div><b>${p.nom}</b><em style="--c:${EL[p.el].css}">${genre}</em></div></header><p>${p.dit}</p><small>${ouvert(choisi) ? `${p.m} mana, attente ${String(p.cd).replace('.', ',')} s` : `Niveau ${G.affiche(p.niv)}`}</small>` : '';
@@ -42,13 +54,11 @@ export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, DECKS,
   function voir(i) { choisi = i; neufs().delete(i); maj(); }
 
   function remplir() {
-    if (avant) { avant.cases.forEach((k, i) => { cases[i] = k; fixe[i] = avant.fixe[i]; }); avant = null; peindreCases(); return maj(); }
-    const garde = { cases: [...cases], fixe: [...fixe] }, L = POUVOIRS.filter(p => ouvert(p.i) && !p.fus && !p.sec).reverse(), pris = [], prendre = f => { const p = L.find(q => !pris.includes(q) && f(q)); if (p) pris.push(p); }, vu = p => pris.some(q => q.f === p.f), att = p => ATTAQUE.has(p.f) && !vu(p);
-    prendre(p => att(p) && p.cd <= 3); for (let k = 0; k < 3; k++) prendre(att); // de quoi frapper souvent, puis fort
-    prendre(p => p.f === 'soin' || p.f === 'bouclier'); prendre(p => ['invocation', 'relever', 'avatar', 'teleport'].includes(p.f));
-    while (pris.length < cases.length && pris.length < L.length) prendre(() => true);
-    cases.forEach((_, i) => { cases[i] = pris[i]?.i ?? -1; fixe[i] = false; }); avant = garde; peindreCases(); maj();
+    if (!avant) avant = { cases: [...cases], fixe: [...fixe] };
+    const pris = tirerDeck(POUVOIRS.filter(p => ouvert(p.i)), cases.length, [...sortis, cases]); sortis.push(pris.map(p => p.i)); if (sortis.length > 3) sortis.shift();
+    cases.forEach((_, i) => { cases[i] = pris[i]?.i ?? -1; fixe[i] = false; }); if (choisi >= 0 && !cases.includes(choisi)) choisi = cases[0]; peindreCases(); maj();
   }
+  function annuler() { if (!avant) return; avant.cases.forEach((k, i) => { cases[i] = k; fixe[i] = avant.fixe[i]; }); avant = null; if (!cases.includes(choisi)) choisi = cases.find(k => k >= 0) ?? -1; peindreCases(); maj(); }
 
   // au doigt comme à la souris, on agit au relâcher et non au clic : Safari perd le clic d'un bouton redessiné entre-temps. Le clic ne sert plus qu'au clavier
   const appui = (zone, f) => { let q = null; zone.addEventListener('pointerdown', e => { const b = e.target.closest('button'); q = b && e.isPrimary && !(e.button > 0) ? { b, x: e.clientX, y: e.clientY } : null; }); zone.addEventListener('pointerup', e => { const p = q; q = null; if (p && !glisse && performance.now() - ouverte > 300 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 14) f(p.b.dataset); }); zone.addEventListener('pointercancel', () => { q = null; }); zone.onclick = e => { const b = e.target.closest('button'); if (b && !e.detail) f(b.dataset); }; };
@@ -59,7 +69,7 @@ export function brancherDeck({ J, G, EL, POUVOIRS, FAMILLES, cases, fixe, DECKS,
   deck.onclick = e => { const b = e.target.closest('button'); if (b && !e.detail) toucher(+b.dataset.c); }; // clavier ; doigt et souris : lacher()
   $('livre').addEventListener('click', e => { if (e.detail && performance.now() - ouverte < 300) e.stopPropagation(); }, true); // l'appui qui ouvre la page ne doit rien toucher dedans
   $('l-agir').onclick = () => { if (filtre === '@armes') { if (A.acquis(A.parId(arme))) prendreArme(arme); return maj(); } const c = place(); if (c >= 0) oter(c); else if (aPlacer()) { const v = cases.indexOf(-1); if (v >= 0) poser(choisi, v); } };
-  $('l-auto').onclick = remplir;
+  $('l-auto').onclick = remplir; $('l-retour').onclick = annuler;
 
   // glisser : une case vers une autre, ou à la souris un sort de la liste vers une case
   const fantome = $('l-fantome'), sous = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#l-cases button');
