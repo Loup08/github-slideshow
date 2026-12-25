@@ -1,0 +1,6 @@
+// la transformation filmée, en images : UNE nature par numéro (@QUOI), VOL=1 en l'air, RIVAL=1 celle de l'adversaire
+const o={},er=[]; console.error=(...a)=>er.push(String(a[0]?.stack||a[0]).slice(0,300)); const {J,G,T,Ev}=B, VOL=@VOL, RIVAL=@RIVAL; B.commencer(false,true); J.niv=210; J.calme=true; B.n?.(3); J.p.set(-60,T.hauteur(-60,114)+.05,114); J.v.set(0,0,0); pas(.4); if(RIVAL){ B.salon.partir({force:0,nom:'Rival',perso:'nael'}); pas(4); B.Du.R.etat='combat'; }
+const T0=[.7,1.1,1.32,1.8,2.3,2.7,3.0,3.8];
+for(const n of [@QUOI]){ const e=Ev.EVEILS[n]; const go=()=>{ J.evC=e.id; J.evR=0; if(J.eveil) Ev.eteindre(); J.evR=0; return Ev.eveiller(); }; if(VOL){ J.p.y+=6; J.vol=true; pas(.5); } const ok=RIVAL?B.Mg.sous(1,go):go(); B.simuler(1/45); o[e.id]=[ok,!!Ev.film]; let k=0; for(const x of T0){ if(x<(Ev.film?.t||0)) continue; for(let g=0;g<400&&Ev.film&&Ev.film.t<x;g++) B.simuler(1/45); if(!Ev.film) break; B.T.majTuiles(B.cam.position,30); B.dessiner(); await cap(`evf_${n}${VOL?'v':''}${RIVAL?'r':''}_${k++}`); }
+ for(let g=0;g<400&&Ev.film;g++) B.simuler(1/45); const q=RIVAL?B.Mg.MAGES[1].sacs[B.Mg.X.iJ]:J; o[e.id].push(!!Ev.film,B.Ci.C.on,!!q.eveil,+(q.eveil?.reste||0).toFixed(1),q.vol,q.scene); pas(.5); B.dessiner(); await cap(`evf_${n}_fin`); }
+return {o,er:[...new Set(er)].slice(0,6)};

@@ -10,6 +10,7 @@ import * as G from './jeu.js';
 import * as Bl from './blessures.js';
 import * as Go from './gore.js';
 import * as Ci from './cine.js';
+import * as Ev from './eveil.js';
 import * as A from './armes.js';
 import { TROUPES } from './troupe.js';
 import { jouer, lire } from './gestes.js';
@@ -55,10 +56,10 @@ export function recevoir(d) { const u = ULTIS[d.n | 0], f = Number.isFinite; if 
   const p = d.p; sous(1, () => { J.amorce = null; }); attend = { u, a: 1, e: MAGES[0].e, O: new V3(serre(p[0], -760, 760), serre(p[1], -60, 400), serre(p[2], -760, 760)), cap: d.c, mortel: !!d.m, k: tailleDe(MAGES[0].e) }; }
 export function forcer(u, e, mortel) { toucher(u, e); if (attend && mortel !== undefined) attend.mortel = mortel; preparer(); return S; } // pour les essais et la version d'essai
 const tailleDe = e => serre((e.mage ? 1.85 * (etat(e.M.i).ech || 1) : e.h) / 1.85, .95, 8.5);
-export const occupe = () => !!(S || attend);
+export const occupe = () => !!(S || attend || Ev.film);
 
 // ---------- la scène ----------
-export function preparer() { if (!attend || S) return; const p = attend; attend = null; if (p.e.mort || p.e.mage && etat(p.e.M.i).ko > 0) return; S = new Scene(p); S.debut(); }
+export function preparer() { if (!attend || S) return; if (Ev.film) Ci.arreter(); const p = attend; attend = null; if (p.e.mort || p.e.mage && etat(p.e.M.i).ko > 0) return; S = new Scene(p); S.debut(); }
 class Acteur { constructor(s, i, e) { this.s = s; this.i = i; this.e = e; this.mage = i >= 0; this.pos = { f: 0, r: 0, h: 0, c: 0, t: 0, z: 0 }; this.tw = null; this.ech = 1; this.spasme = 0; this.gele = false; this.mains = {}; }
   get c() { return this.mage ? corps(this.i) : this.e; } get j() { return this.mage ? etat(this.i) : null; } get E() { const c = this.c; return c.skin && TROUPES[c.skin] || TROUPES[c.esp]; }
   dans(f) { return this.mage ? sous(this.i, () => f(corpsMage, this.E, J)) : f(this.e, this.E, null); }
@@ -118,5 +119,5 @@ class Scene { constructor(p) { Object.assign(this, p); this.t = 0; this.E = EL[p
     const e = v.e; e.s.pause = 1.6; e.fait = 1; e.dern = { r: .5, el: this.u.el, kx: this.f.x, kz: this.f.z, k: 2 }; if (mortel) { e.vie = 0; if (e.perdus >= 1 << 20) e.fonte = 1; G.tuer(e, { kx: 0, kz: 0 }); } else { e.vie -= e.vmax * .22; e.faible = Math.min(e.faible || 1, .8); if (e.vie <= 0) G.tuer(e, {}); else { e.fait = 0; e.cd = Math.max(e.cd, 1.4); } } J.stop = 0; } }
 export function maj(dt) { S?.maj(dt); }
 export const vitesse = () => S ? S.v : 1;
-export function passer() { if (S && S.t > .4 && !D().net) { Ci.arreter(); return true; } return false; }
-export function abandonner() { attend = null; if (S) { S.perdu = 1; Ci.arreter(); } }
+export function passer() { if (Ev.film) { if (Ev.film.t > .4 && !D().net) { Ci.arreter(); return true; } return false; } if (S && S.t > .4 && !D().net) { Ci.arreter(); return true; } return false; }
+export function abandonner() { attend = null; Ev.couper(); if (S) { S.perdu = 1; Ci.arreter(); } }

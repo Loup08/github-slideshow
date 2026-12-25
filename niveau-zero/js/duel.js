@@ -22,7 +22,7 @@ const { J, F, ennemis, allies, duel, corpsMage } = G, V3 = THREE.Vector3, W = ne
 // de quoi ne jamais confondre les deux mages
 export const TENUES = [{ manteau: [.16, .012, .016], haut: [.05, .045, .05], bas: [.014, .012, .014], eclat: [2.8, .45, .18] }, { manteau: [.42, .40, .36], haut: [.05, .06, .10], bas: [.05, .05, .07], eclat: [2.6, 1.7, .4] }, { manteau: [.05, .018, .11], haut: [.36, .34, .40], bas: [.016, .012, .03], eclat: [1.7, .5, 2.8] }, { manteau: [.018, .075, .055], haut: [.45, .43, .36], bas: [.02, .025, .02], eclat: [.4, 2.4, 1.2] }];
 export const R = { on: false, etat: '', t: 0, manche: 0, but: 3, score: [0, 0], paix: false, net: null, moi: null, lui: null, lieu: null, o: null, compte: 0 };
-Ul.lien.duel = R; export const lien = {}; // ce que main.js prête : annonces, son, réglages du deck
+Ul.lien.duel = Ev.lien.duel = R; export const lien = {}; // ce que main.js prête : annonces, son, réglages du deck
 
 // ---------- être touché ----------
 const corpsVise = M => ({ mage: 1, M, esp: 'heros', D: { v: 1, k: 1, x: 0, d: 0, po: 2, cd: 9 }, p: new V3, p0: new V3, v: new V3, c: new V3, s: {}, cap: 0, ech: 1, h: 1.8, r: .62, vie: 1, vmax: 1, t: 0, ne: 9, g: .5, camp: 1, niv: 0, mort: 0, coup: 0, air: 0 });

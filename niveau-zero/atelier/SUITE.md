@@ -18,7 +18,8 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 - **Mana** (`js/jeu.js`, `manaMax` et `souffleMana`) : grandit avec le niveau, presque sans fin au niveau 999 ; en duel elle est comptée pour tout le monde. L’arme n’en coûte pas et chaque coup en rend.
 
 - **Ultis** (`js/ultis.js`, `js/ultis-scenes.js`) : quatorze scènes, chacune en deux versions (mortelle, ou un membre et la moitié de la vie : gardien, mage à plus de 60 % de vie). Valables en solo, contre l’ordinateur (qui en lance aussi) et à deux. En ajouter une : un bloc de plus dans `ultis-scenes.js`.
-- **Ailes et éveil** (`js/ailes.js`, `js/eveil.js`), demandés le 25 décembre 2026 pour le jeu normal (solo, duel, ami) : six natures originales. À reprendre comme transformation des combattants. Essais : `ev.js` (remplacer `@QUOI` par des numéros), `d6.js` à deux.
+- **Ailes et éveil** (`js/ailes.js`, `js/eveil.js`), demandés le 25 décembre 2026 pour le jeu normal (solo, duel, ami) : six natures originales. À reprendre comme transformation des combattants. La transformation est filmée (fin de `js/eveil.js`, demandé le 25 décembre) : quatre plans, 4 s, le monde s’arrête, un appui la passe ; plus courte pour l’adversaire et à deux. Essais : `ev.js`, `evf.js` (images ; remplacer `@QUOI`, `@VOL`, `@RIVAL`), `evr.js` (cas délicats), `d6.js` à deux.
+- **Bandes sombres au sol** : c’étaient les grandes taches de teinte du sol, aplaties par la vue rasante (`js/terrain.js`, `sec`, `moy`). Garder leur contraste faible.
 - **Organes** (`js/organes.js`, `organeEn` et `sortir` dans `js/gore.js`, `percerMage` et `trouerE` dans `js/blessures.js`).
 
 ## À faire maintenant : le mode Combattants
