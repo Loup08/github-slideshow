@@ -11,7 +11,7 @@ import { gerbe, jet, fx, lueur, eclair, eclatRoche, FLAMME, FUMEE, ETINCELLE, OR
 import { EL, act, boum, tir, FORMES } from './sorts.js';
 import { marquer } from './nature.js';
 import { liens } from './blessures.js';
-import { J, manaMax, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main } from './jeu.js';
+import { J, manaMax, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main, crochet } from './jeu.js';
 const V3 = THREE.Vector3, alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, UP = new V3(0, 1, 0), mel = (a, b, t) => a + (b - a) * t, S = Math.sin, K = Math.cos;
 
 // un coup : [geste, portée, ouverture, force, options]. Dans le geste, « * » marque l'instant où la lame touche et « b » l'inclinaison de la lame dans la main.
@@ -163,7 +163,7 @@ export function frapper() { const w = corpsMage.arme; if (!w || J.ko > 0) return
   if (t) J.capV = Math.atan2(t.c.x - J.p.x, t.c.z - J.p.z); else J.capV = Math.abs(J.mx) + Math.abs(J.mz) > .2 ? Math.atan2(S(J.cam.l) * J.mz - K(J.cam.l) * J.mx, K(J.cam.l) * J.mz + S(J.cam.l) * J.mx) : J.cam.l; J.attT = g.T * .8; J.a2 = false; jouer(e, g); e.elan = 0;
   const D = t ? Math.max(0, Math.hypot(t.c.x - J.p.x, t.c.z - J.p.z) - t.r - m[1] * .45) : Math.max(0, o.el || 0) * .6, l = Math.min(D, (o.el || .6) + (t ? 2.5 : 0)), T = Math.max(.08, g.d); if (l > .15 && !C.chute) { J.ruee = T; J.rx = S(J.capV) * l / T; J.rz = K(J.capV) * l / T; J.ry = J.vol && t ? serre(t.c.y - J.p.y - 1, -5, 5) / T : undefined; }
   if (C.chute) { J.v.y = 5; plus(.14, () => { if (!J.sol) { J.v.y = -36; J.v.x = S(J.capV) * Math.min(14, D * 3); J.v.z = K(J.capV) * Math.min(14, D * 3); } }); }
-  if ((o.f || w.D > 1.4) && J.nc > 6) lueur(J.p.x, J.p.y + 1.5, J.p.z, 9 * J.ech, w.E.a, .5, g.d); return true; }
+  crochet.frappe?.(Math.max(.06, g.d), o.f || w.D > 1.4); if ((o.f || w.D > 1.4) && J.nc > 6) lueur(J.p.x, J.p.y + 1.5, J.p.z, 9 * J.ech, w.E.a, .5, g.d); return true; }
 export function esquiver() { C.m = null; C.t = 1; C.pret = 0; C.trace = 0; C.chute = false; }
 function touche(w, m, n) { const o = m[4], r = m[1] * J.ech * (1 + J.nc * .003), a = m[2] / 2, E = w.E, f = force(w, m[3]), p = J.p; let nb = 0; const d = dire3();
   for (const e of [...ennemis]) { if (e.mort) continue; const dx = e.c.x - p.x, dz = e.c.z - p.z, l = Math.hypot(dx, dz); if (l - e.r > r || Math.abs(e.c.y - p.y - 1) > e.h * .6 + 2.2 * J.ech) continue; if (l > e.r + .6 && a < 3.1 && Math.abs(angle(0, Math.atan2(dx, dz) - J.capV, 1)) > a + Math.min(.6, e.r / l)) continue; nb++;

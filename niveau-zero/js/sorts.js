@@ -11,7 +11,7 @@ import { batir, planter, batis, arbres, refaireDecor, abattre, ruiner, RAYON, BA
 import * as Bl from './blessures.js';
 import { nettoyerGore } from './gore.js';
 import { gerbe, jet, fx, versDir, lueur, eclair, eclatRoche, impact, vider, FLAMME, FUMEE, ETINCELLE, ORBE, PETALE, ECLAT, ETOILE, GOUTTE } from './effets.js';
-import { J, F, ev, ennemis, allies, gens, poules, depouilles, naitre, blesser, tuer, degats, casser, pres, onde, base, centre, main, regard, viser, manaMax, peupler, fermer, corpsMage } from './jeu.js';
+import { J, F, crochet, ev, ennemis, allies, gens, poules, depouilles, naitre, blesser, tuer, degats, casser, pres, onde, base, centre, main, regard, viser, manaMax, peupler, fermer, corpsMage } from './jeu.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), alea = Math.random, TAU = Math.PI * 2, va = (a, b) => a + (b - a) * alea(), Qa = new THREE.Quaternion, Ea = new THREE.Euler, W = new V3;
 export const EL = {
@@ -207,7 +207,7 @@ export const FORMES = {
 };
 // chaque sort d'après le niveau 200 a son signe : deux figures, un nombre de traits, une façon de s'ouvrir
 function signer([a, b, n, m], E, T) { const k = J.ech, d = plat(regard()), v = T + .35; for (let i = 0; i <= n; i++) { const r = (m === 2 ? 1.3 : 1) * (1.05 + i * .45) * k, s = i % 2 ? -1 : 1; fx('disque', { p: J.p.clone(), dir: m === 1 ? UP : d, s: .1, mode: i % 2 ? b : a, a: i % 2 ? E.b : E.a, b: E.b, vie: v, k: .75, fondu: .25, f: (o, dt, u) => { const t = Math.min(1, u * 3.2), z = m === 0 ? -1.1 - i * .15 : m === 3 ? 1.5 + i * .7 : m === 4 ? -.9 : 0; o.p.set(J.p.x + d.x * z * k, J.p.y + (m === 1 ? .2 + i * .75 * t : m === 2 ? 2.6 + i * .2 : 1.2) * k, J.p.z + d.z * z * k); o.w += dt * s * (2 + i); o.s.setScalar(r * (1 - Math.pow(1 - t, 3)) * (u > .8 ? 1 + (u - .8) * 1.5 : 1)); } }); } }
-export const traitDeBase = () => { const n = 1 + (J.nc / 14 | 0); return { el: J.niv < 5 ? 'arcane' : ['arcane', 'lumiere', 'foudre'][J.tir3 = ((J.tir3 || 0) + 1) % 3 && J.niv > 70 ? 1 : 0], f: 'trait', p: { n: Math.min(n, 7), r: 1 + J.niv * .022, t: .26 + J.niv * .002, v: 58, suit: 3, even: .10, trou: J.niv > 45 ? .5 : 0 }, D: .85 + J.niv * .03, rg: 0 }; }; // l'attaque de l'étoile
+export const traitDeBase = () => { const q = crochet.trait?.(); if (q) return q; const n = 1 + (J.nc / 14 | 0); return { el: J.niv < 5 ? 'arcane' : ['arcane', 'lumiere', 'foudre'][J.tir3 = ((J.tir3 || 0) + 1) % 3 && J.niv > 70 ? 1 : 0], f: 'trait', p: { n: Math.min(n, 7), r: 1 + J.niv * .022, t: .26 + J.niv * .002, v: 58, suit: 3, even: .10, trou: J.niv > 45 ? .5 : 0 }, D: .85 + J.niv * .03, rg: 0 }; }; // l'attaque de l'étoile
 // ce que le joueur lance de sa main : à deux, le même sort part chez l'autre, avec le même hasard
 export const envoi = { f: null, jet: null, arme: null };
 export function jeter(P, k = 1) { if (k !== 1) { const q = { ...P, D: P.D * k }; return jeter2(q, k); } return jeter2(P, 1); }
