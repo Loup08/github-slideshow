@@ -2,44 +2,32 @@
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, oct, texImage, ombreur, VUE, REFL, OMB_A, OMB_B } from './commun.js';
 import DEF from './creatures.js';
+import CORPS_H from './corps-heros.js';
 import { poserGeste } from './gestes.js';
 import { POSES, ATTAQUES } from './boss.js';
 
-export const TEINTES = { chatain: [.150, .080, .046], noir: [.012, .013, .019], blond: [.42, .27, .11], blanc: [.62, .64, .70], roux: [.30, .075, .022] }, CHEVEUX = new THREE.Vector3(...TEINTES.chatain); // la couleur des cheveux du héros se règle
+import { matHeros, habiller, vivre, doigts } from './heros.js';
+import { articuler, reperes } from './bras.js';
+export { TEINTES, CHEVEUX } from './heros.js';
 const matPeau = (c, n, os, nb, bord = .8765) => matiere({
   ombre: `varying float vT; varying vec3 vL; float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } void main(){ if(vT>0.&&hh(vL*14.)<vT) discard; gl_FragColor=vec4(1.); }`, side: THREE.DoubleSide,
-  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os }, uChev: { value: CHEVEUX } }, defines: { NB: nb, BORD: bord.toFixed(4), ...(bord < .87 ? { HEROS: 1 } : {}) },
+  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os } }, defines: { NB: nb, BORD: bord.toFixed(4) },
   vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT;
     mat4 os(float b){ int x=int(b+.5)*3,y=int(aEt.w+.5); vec4 a=texelFetch(uOs,ivec2(x,y),0),c=texelFetch(uOs,ivec2(x+1,y),0),d=texelFetch(uOs,ivec2(x+2,y),0); return transpose(mat4(a,c,d,vec4(0.,0.,0.,1.))); }
     void main(){ mat4 M=os(aOs.x)*aPd.x; if(aPd.y>0.) M+=os(aOs.y)*aPd.y; if(aPd.z>0.) M+=os(aOs.z)*aPd.z; if(aPd.w>0.) M+=os(aOs.w)*aPd.w; vec4 p=M*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(M)*normal; vX=normalize(M[0].xyz); vY=normalize(M[1].xyz); vZ=normalize(M[2].xyz); vU=aUv; vTe=aTe; vEt=aEt; vT=aEt.y; gl_Position=projectionMatrix*viewMatrix*p; }`,
-  frag: /* glsl */`uniform sampler2D uC,uN; uniform vec3 uChev; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
+  frag: /* glsl */`uniform sampler2D uC,uN; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
     float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); }
     void main(){ float dc=distance(vP,cameraPosition); if(dc<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc)) discard; float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25; if(vT>0.&&h<vT) discard;
       float toile=step(BORD,vU.y); vec2 uq=vU;
-      #ifdef HEROS
-        // au-dessus de BORD : la doublure étoilée du manteau
-      #endif
       vec3 t=texture(uC,uq).rgb, q=texture(uN,vU).xyz*2.-1., n; vec3 V=normalize(cameraPosition-vP); vec3 g=normalize(vN);
       if(toile>.5){ n=g; if(dot(n,V)<0.) n=-n; } else { q=normalize(q); n=normalize(vX*q.x+vY*q.y+vZ*q.z); }
       float em=smoothstep(.89,.97,max(t.r,max(t.g,t.b)))*(1.-toile); vec3 brut=t;
-      #ifdef HEROS
-        float hautT=max(t.r,max(t.g,t.b)), chev=smoothstep(.03,.22,(min(t.r,t.b)-t.g)/(hautT+.01))*(1.-toile);
-        chev=max(chev,step(1.60,vL.y)*step(vL.z,.050)*max(1.-smoothstep(.10,.22,hautT),smoothstep(1.680,1.695,vL.y))*(1.-toile)); // sous les mèches, tout ce qui est sombre est du cheveu
-        em=toile>.5?smoothstep(.40,.75,t.g)*step(t.r,t.g)*(.30+vEt.z*.5)*(.7+.3*sin(uTemps*1.6+vU.x*19.+vU.y*160.)):0.;
-        if(chev>0.) t=mix(t,uChev*(.35+1.25*t.r),chev);
-      #endif
       t*=t;
       // la matière se lit dans la couleur : or et bronze, peau, étoffe, le reste (cuir, corne, os)
       float sa=(max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b)))/(max(t.r,max(t.g,t.b))+.02), rb=t.b/(t.r+.01), or=smoothstep(.55,.30,rb)*smoothstep(.10,.28,t.r)*step(t.b,t.g)*smoothstep(.36,.50,t.g/(t.r+.01))*(1.-em), peau=smoothstep(.12,.30,t.r)*smoothstep(.22,.34,rb)*smoothstep(.80,.60,rb)*(1.-or)*(1.-em)*step(t.g,t.r), etoffe=max(toile,smoothstep(1.2,2.2,t.b/(t.r+.01))*(1.-em));
-      #ifdef HEROS
-        or=0.; peau*=1.-chev; etoffe=max(toile,(1.-peau)*(1.-chev)*(1.-em));
-      #endif
      
       float fin=(1.-smoothstep(3.,11.,dc))*(1.-uSimple); if(fin>.01){ vec4 gr=texture(uBruit,vU*vec2(13.,13.)), gt=texture(uBruit,vU*41.); vec2 w=(gr.ba-.5)*.42+(gt.ba-.5)*.30; n=normalize(n+(vX*w.x+vZ*w.y)*fin*mix(1.,.55,or)); t*=mix(1.,.80+.42*gr.r,fin); }
       float rug=mix(mix(.62,.86,etoffe),.30,or); rug=mix(rug,.46,peau);
-      #ifdef HEROS
-        rug=mix(mix(rug,.66,peau),.72,chev);
-      #endif
       rug=clamp(rug+(texture(uBruit,vU*5.).g-.5)*.34,.2,.95); rug=mix(rug,.26,uMouille*.6*smoothstep(-.2,.7,n.y));
       if(vTe.w>.5){ float l=dot(t,vec3(.33)); t=mix(vec3(.012,.010,.030),vTe.rgb*.35,l*2.); } else t*=vTe.rgb; // armée d'ombre
       float so=soleilVu(vP,g*sign(dot(g,uSoleil)+.2)), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.); float li=mix(max(nl,0.),abs(nl)*.55+.25,toile);
@@ -47,20 +35,11 @@ const matPeau = (c, n, os, nb, bord = .8765) => matiere({
       vec3 sous=mix(vec3(0.),vec3(1.,.34,.20),peau)+vec3(.55,.42,.40)*(1.-peau)*(1.-or)*.35; float en=clamp((nl+.45)/1.45,0.,1.); // la lumière entre dans la peau et ressort plus rouge
       vec3 c=t*(1.-or*.75)*(jourSoleil()*(li+toile*pow(dv,3.)*1.2+sous*max(en-max(nl,0.),0.)*.95)*mix(so,1.,peau*.12)*1.15+ambiance(n)*1.45+lueurs(vP,n)*1.1);
       vec3 Rf=reflect(-V,n), env=mix(ciel(vec3(Rf.x,abs(Rf.y),Rf.z)),ambiance(Rf),smoothstep(.25,.8,rug)+step(Rf.y,-.1)*.4*(1.-smoothstep(.25,.8,rug)));
-      float tenu=1.;
-      #ifdef HEROS
-        tenu=1.-.8*chev; // les cheveux ne renvoient pas le ciel comme du plastique
-      #endif
-      vec3 F=(f0+(max(vec3(1.-rug),f0)-f0)*pow(1.-nv,5.))*dos*tenu; c+=jourSoleil()*so*reflet(n,V,rug)*F*1.35*(1.-toile*.8)+env*F*mix(.75,1.5,or)*(1.-toile*.6)+lueurs(vP,Rf)*F*1.6;
-      #ifdef HEROS
-        if(chev>0.){ vec3 T=normalize(vY-n*dot(vY,n)+vX*(texture(uBruit,vU*vec2(9.,9.)).g-.5)*.5), Hh=normalize(V+uSoleil); float th=dot(T,Hh); c+=chev*(jourSoleil()*so*(pow(max(1.-th*th,0.),22.)*.16)+ambiance(n)*pow(max(1.-pow(dot(T,V),2.),0.),6.)*.10)*(uChev*2.5+.05); } // reflet qui court le long des mèches
-      #endif
+      
+      vec3 F=(f0+(max(vec3(1.-rug),f0)-f0)*pow(1.-nv,5.))*dos; c+=jourSoleil()*so*reflet(n,V,rug)*F*1.35*(1.-toile*.8)+env*F*mix(.75,1.5,or)*(1.-toile*.6)+lueurs(vP,Rf)*F*1.6;
       c+=etoffe*t*(ambiance(n)*1.6+jourSoleil()*so*.5)*pow(1.-nv,2.5)*dos*.75; // duvet de l'étoffe
       c+=(jourSoleil()*so*(.05+.38*pow(dv,2.))+ciel(vec3(0.,.35,0.))*.13)*fr*(1.-smoothstep(12.,60.,dc)*.6); // liseré de contre-jour
       
-      #ifdef HEROS
-        { float oe=smoothstep(1.06,1.30,brut.b/(brut.r+.02))*step(1.645,vL.y)*step(vL.y,1.685)*step(.055,vL.z)*(1.-toile)*(1.-chev); c+=vec3(.5,1.4,3.2)*oe*min(1.,vEt.z)*2.2; } // ses yeux s'allument quand il lance un sort
-      #endif
       vec3 lu=vTe.w>.5?vTe.rgb*2.2:brut*brut; c+=lu*em*(1.6+vEt.z*2.5); c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
       c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
       gl_FragColor=vec4(brume(c,vP),1.); }`,
@@ -72,7 +51,7 @@ export class Espece {
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('aUv', new THREE.BufferAttribute(new Uint16Array(oct(d.u)), 2, true)); g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(oct(d.b)), 4)); g.setAttribute('aPd', new THREE.BufferAttribute(new Uint8Array(oct(d.w)), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1));
     this.te = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.et = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTe', this.te); g.setAttribute('aEt', this.et); g.instanceCount = 0;
     this.T = new Float32Array(this.nb * 12 * max); this.tex = new THREE.DataTexture(this.T, this.nb * 3, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.m = ombreur(new THREE.Mesh(g, matPeau(c, n, this.tex, this.nb, d.t)), 1 | OMB_A | OMB_B); this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
+    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d) : matPeau(c, n, this.tex, this.nb, d.t)), 1 | OMB_A | OMB_B); if (d.m) { habiller(g, d); this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; this.wr = new Float32Array(this.nb * 9); this.wp = new Float32Array(this.nb * 3);
   }
   debut() { this.k = 0; }
   // e : { p, cap, tang, roul, ech, r (angles des os), teinte, ombre, coup, fonte, lueur }
@@ -84,15 +63,13 @@ export class Espece {
       const q = o0 + i * 12; for (let r = 0; r < 3; r++) { const u = R[i9 + r * 3] * s, v = R[i9 + r * 3 + 1] * s, w = R[i9 + r * 3 + 2] * s; T[q + r * 4] = u; T[q + r * 4 + 1] = v; T[q + r * 4 + 2] = w; T[q + r * 4 + 3] = P[i3 + r] - u * o[2] - v * o[3] - w * o[4]; } }
     const t = e.teinte || BL; this.te.setXYZW(k, t[0], t[1], t[2], e.ombre ? 1 : 0); this.et.setXYZW(k, e.coup || 0, e.fonte || 0, e.lueur || 0, k); }
   poseM(p, R, s, e) { if (this.k >= this.max) return; const k = this.k++, o = k * this.nb * 12, T = this.T; for (let r = 0; r < 3; r++) { T[o + r * 4] = R[r * 3] * s; T[o + r * 4 + 1] = R[r * 3 + 1] * s; T[o + r * 4 + 2] = R[r * 3 + 2] * s; T[o + r * 4 + 3] = r ? r > 1 ? p.z : p.y : p.x; } const t = e.teinte || BL; this.te.setXYZW(k, t[0], t[1], t[2], e.ombre ? 1 : 0); this.et.setXYZW(k, e.coup || 0, e.fonte || 0, e.lueur || 0, k); }
-  attraper(c, b, w, s) { // deux os : épaule et coude tournent au plus court pour que la main c atteigne b
-    const I = [this.id['bras' + c], this.id['avant' + c], this.id['main' + c]], P = this.wp, R = this.wr, k = this.k - 1, pt = i => vA[i].set(P[I[i] * 3], P[I[i] * 3 + 1], P[I[i] * 3 + 2]), [a, m, h] = [pt(0), pt(1), pt(2)]; vB.copy(b).sub(h).multiplyScalar(w).add(h); const l1 = a.distanceTo(m), l2 = m.distanceTo(h), D = vC.copy(vB).sub(a), L0 = D.length(), l = Math.min(L0, (l1 + l2) * .995); if (l < .05) return; D.divideScalar(L0); const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = vD.copy(m).sub(a); n.addScaledVector(D, -n.dot(D)); if (n.lengthSq() < 1e-6) n.set(0, -1, 0).addScaledVector(D, D.y); n.normalize(); const e = vE.copy(a).addScaledVector(D, x).addScaledVector(n, y), g = vF.copy(a).addScaledVector(D, l);
-    const T = this.T, tour = (q, i, p) => { mQ.makeRotationFromQuaternion(q); const M = mQ.elements, j = i * 9, u = R.slice(j, j + 9), o = this.os[i], z = k * this.nb * 12 + i * 12; for (let r = 0; r < 3; r++) { for (let C = 0; C < 3; C++) R[j + r * 3 + C] = M[r] * u[C] + M[4 + r] * u[3 + C] + M[8 + r] * u[6 + C]; const X = R[j + r * 3] * s, Y = R[j + r * 3 + 1] * s, Z = R[j + r * 3 + 2] * s, w0 = r ? r > 1 ? p.z : p.y : p.x; P[i * 3 + r] = w0; T[z + r * 4] = X; T[z + r * 4 + 1] = Y; T[z + r * 4 + 2] = Z; T[z + r * 4 + 3] = w0 - X * o[2] - Y * o[3] - Z * o[4]; } };
-    const u1 = m.clone().sub(a).normalize(), v1 = e.clone().sub(a).normalize(), q1 = qA.setFromUnitVectors(u1, v1), u2 = h.clone().sub(m).normalize().applyQuaternion(q1), q2 = qB.setFromUnitVectors(u2, g.clone().sub(e).normalize()).multiply(q1); tour(q1, I[0], a.clone()); tour(q2, I[1], e.clone()); tour(q2, I[2], g.clone()); }
+  suite(i) { this.des ||= this.os.map((_, r) => this.os.map((_, j) => j).filter(j => { for (let k = j; k >= 0; k = this.os[k][1]) if (k === r) return true; return false; })); return this.des[i]; } // un os et tout ce qu'il porte
+  ecrire(i, s) { const R = this.wr, P = this.wp, T = this.T, o = this.os[i], j = i * 9, z = ((this.k - 1) * this.nb + i) * 12; for (let r = 0; r < 3; r++) { const u = R[j + r * 3] * s, v = R[j + r * 3 + 1] * s, w = R[j + r * 3 + 2] * s; T[z + r * 4] = u; T[z + r * 4 + 1] = v; T[z + r * 4 + 2] = w; T[z + r * 4 + 3] = P[i * 3 + r] - u * o[2] - v * o[3] - w * o[4]; } } // après avoir changé wr ou wp
   lieu(nom, v) { const i = this.id[nom] * 3; return v.set(this.wp[i], this.wp[i + 1], this.wp[i + 2]); } // juste après pose()
   liberer() { this.m.removeFromParent(); this.m.geometry.dispose(); this.m.material.dispose(); this.tex.dispose(); this.im.forEach(t => t.dispose()); }
   fin() { const g = this.m.geometry; g.instanceCount = this.k; this.m.visible = this.k > 0; if (!this.k) return; this.tex.needsUpdate = this.te.needsUpdate = this.et.needsUpdate = true; }
 }
-const lo = new Float32Array(9), BL = [1, 1, 1], vA = [0, 0, 0].map(() => new THREE.Vector3), [vB, vC, vD, vE, vF] = [0, 0, 0, 0, 0].map(() => new THREE.Vector3), mQ = new THREE.Matrix4, qA = new THREE.Quaternion, qB = new THREE.Quaternion;
+const lo = new Float32Array(9), BL = [1, 1, 1];
 function euler(x, y, z, m, o) { const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z); // Y·X·Z
   m[o] = c * e + d * b * f; m[o + 1] = -c * f + d * b * e; m[o + 2] = d * a; m[o + 3] = a * f; m[o + 4] = a * e; m[o + 5] = -b; m[o + 6] = -d * e + c * b * f; m[o + 7] = d * f + c * b * e; m[o + 8] = c * a; }
 export const TROUPES = {}; let SCENE = null; const enRoute = {}, ordre = [];
@@ -101,7 +78,7 @@ export function chargerBoss(nom, garder = 2) { // les grands corps pèsent lourd
   if (TROUPES[nom]) return Promise.resolve(true); if (enRoute[nom]) return enRoute[nom];
   return enRoute[nom] = Promise.all([import(`./corps-${nom}.js`), texImage(`img/${nom}-c.webp`), texImage(`img/${nom}-n.webp`)]).then(([d, c, n]) => { while (ordre.length >= garder) { const v = ordre.shift(); TROUPES[v]?.liberer(); delete TROUPES[v]; } TROUPES[nom] = new Espece(SCENE, nom, 3, c, n, d.default); ordre.push(nom); delete enRoute[nom]; return true; }).catch(e => { console.error(e); delete enRoute[nom]; return false; }); }
 export async function chargerTroupes(scene, souffle) { const M = { heros: 6, villageois: 60, poule: 48, rodeur: 34, molosse: 22, veilleur: 14, colosse: 8, demon: 6, ophanim: 3, archange: 6 };
-  await Promise.all(Object.entries(M).map(async ([n, max]) => { const [c, t] = await Promise.all([texImage(`img/${n}-c.webp`), texImage(`img/${n}-n.webp`)]); TROUPES[n] = new Espece(scene, n, max, c, t); })); await souffle(); SCENE = scene; }
+  await Promise.all(Object.entries(M).map(async ([n, max]) => { const [c, t] = await Promise.all([texImage(`img/${n}-c.webp`), texImage(`img/${n}-n.webp`)]); TROUPES[n] = new Espece(scene, n, max, c, t, n === 'heros' ? CORPS_H : null); })); reperes(TROUPES.heros, CORPS_H.ax); await souffle(); SCENE = scene; }
 
 // ---------- animations : chacune écrit les angles des os ----------
 const S = Math.sin, K = Math.cos, L = (a, b, t) => a + (b - a) * t, B = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -123,7 +100,7 @@ export const ANIM = {
     const nb = S(t * 3.2) * na, w = (.42 + ru * .55) * c * (1 - sp), sr = sp, os = S(2 * p) * .07 * sr; let xD = -s * w + br + ru * .10 + sr * (.78 + os) + sa * (-.55 * mt - .30) + ho * (.10 + fl * .10) + f * L(-2.95, .30, fus) + na * (-1.3 + nb * .6), xG = s * w + br + ru * .10 + sr * (.86 - os) + sa * (.25 * mt - .45) + ho * (-.12 - fl * .10) + f * .32 + na * (-1.3 + nb * .6);
     let zD = .22 - ru * .06 - sr * .42 - sa * (.75 + ds * .75) - ho * (.70 + fl2 * .10) + f * L(.42, -.22, fus) + na * (.1 - nb * .7), zG = -.22 + ru * .06 + sr * .42 + sa * (.95 + ds * .55) + ho * (.86 - fl2 * .10) + f * .22 - na * (.1 - nb * .7), eD = -.30 - 1.25 * ru * (1 - sr) - .30 * Math.max(0, s) * ru * (1 - sr) + sr * .12 - ho * .42 - sa * .35 + f * .30, eG = -.30 - 1.25 * ru * (1 - sr) - .30 * Math.max(0, -s) * ru * (1 - sr) + sr * .12 - ho * .55 - sa * .35 + f * .12;
     o('brasD', L(xD, -2.75, d), s * .16 * ru, L(zD, .45, d)); o('avantD', L(eD, -.12, d), 0, .1 * (1 - d)); o('mainD', -d * .8 - ho * .75 + sr * .3, 0, 0); o('brasG', L(xG, -2.75, d), s * .16 * ru, L(zG, -.45, d)); o('avantG', L(eG, -.12, d), 0, -.1 * (1 - d)); o('mainG', -d * .8 - ho * .75 + sr * .3, 0, 0);
-    const v = e.traine, fo = S(p * 2 + .6) * .10 * ru; o('cape1', .12 + v * .55 + fo + S(t * 2.1) * .03 - f * .50 - sp * .18, S(t * 1.3) * .03 + vi * .3 - s * .05 * c, 0); o('cape2', v * .40 + fo * .8 + S(t * 3.1 + 1) * (.03 + v * .12), 0, S(t * 2.3) * .03 + vi * .2 + s * .05 * c); o('cape3', v * .15 + S(p * 2 - .6) * .14 * ru + S(t * 4.6 + 2) * (.04 + v * .19), 0, S(t * 2.9) * (.05 + .06 * v)); o('cape4', -v * .1 + S(p * 2 - 1.8) * .20 * ru + S(t * 6.1 + 3) * (.06 + v * .28), 0, S(t * 3.7) * (.06 + .08 * v));
+    const v = e.traine * (1 - .80 * f), fo = S(p * 2 + .6) * .10 * ru; o('cape1', .12 + v * .55 + fo + S(t * 2.1) * .03 - f * .16 - sp * .18, S(t * 1.3) * .03 + vi * .3 - s * .05 * c, 0); o('cape2', v * .40 + fo * .8 + S(t * 3.1 + 1) * (.03 + v * .12), 0, S(t * 2.3) * .03 + vi * .2 + s * .05 * c); o('cape3', v * .15 + S(p * 2 - .6) * .14 * ru + S(t * 4.6 + 2) * (.04 + v * .19), 0, S(t * 2.9) * (.05 + .06 * v)); o('cape4', -v * .1 + S(p * 2 - 1.8) * .20 * ru + S(t * 6.1 + 3) * (.06 + v * .28), 0, S(t * 3.7) * (.06 + .08 * v));
     e.dyA = (k2 * .055 - .035) * ru + (K(2 * p + 2.7) * .018 - .012) * c * (1 - ru) - sp * .10 + ho * S(t * 1.6) * .07;
     // deux poses de plus, fondues par-dessus : le freinage en glissade, et la garde arme à la main
     const id = TROUPES.heros.id, O = e.os, mx = (n, x, y, z, q) => { const i = id[n] * 3; O[i] += (x - O[i]) * q; O[i + 1] += (y - O[i + 1]) * q; O[i + 2] += (z - O[i + 2]) * q; };
@@ -157,4 +134,4 @@ ANIM.ouroth = (e, o) => { const t = e.t, a = Math.min(1, e.al * 1.2), n = t * (1
 ANIM.premier = (e, o) => { const t = e.t, a = Math.min(1, e.al * 1.2), l = S(t * 1.0); // il ne marche pas : il avance, et tout le reste suit
   o('bassin', a * .38, 0, S(t * .7) * .03); o('buste', l * .03 - a * .08, S(t * .43) * .06, 0); o('tete', -a * .28 + S(t * .6) * .05, S(t * .37) * .14, 0); o('halo', S(t * .5) * .04, 0, t * .22); o('halo2', 0, 0, -t * .15); o('jupe1', a * .22 + S(t * 1.2) * .05, 0, S(t * .9) * .04); o('jupe2', a * .30 + S(t * 1.2 - .8) * .09, 0, S(t * .9 - .8) * .07); o('jupe3', a * .35 + S(t * 1.2 - 1.6) * .14, 0, S(t * .9 - 1.6) * .11); o('livre', S(t * .9) * .05, 0, S(t * .7) * .04); const pg = S(t * 1.7) * .06; o('livG', 0, 0, pg); o('livD', 0, 0, -pg);
   for (let k = 0; k < 3; k++) for (const [n, s] of [['G', 1], ['D', -1]]) { const w = t * (.8 + k * .13) + k * 1.9 + (s < 0 ? 1 : 0); o('b' + k + n, S(w) * .10 + a * .25, 0, s * K(w) * .08); o('b' + k + 'b' + n, S(w - .8) * .14, s * K(w * .7) * .08, 0); o('b' + k + 'c' + n, S(w - 1.5) * .20, 0, s * K(w - 1.5) * .15); } o('baton', a * -.1, 0, S(t * .8) * .02); pendre(o, 3, t, a, 1.2); };
-export function animer(e, dt) { const E = TROUPES[e.esp]; if (!E) return null; e.dt = dt; const poseA = e.att > 0 && e.geste && POSES[e.esp]?.[e.geste], q0 = e.att; if (!e.os || e.os.length !== E.nb * 3) e.os = new Float32Array(E.nb * 3); if (poseA) e.att = 0; ANIM[e.esp](e, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] = x; e.os[i + 1] = y; e.os[i + 2] = z; }); if (poseA) { e.att = q0; poseA(q0, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] += x; e.os[i + 1] += y; e.os[i + 2] += z; }, e); } if (e.esp === 'heros') { poserGeste(e, E); e.tour0 = e.tour; } E.pose(e); if (e.apres) e.apres(e, E, dt); return E; }
+export function animer(e, dt) { const E = TROUPES[e.esp]; if (!E) return null; e.dt = dt; const poseA = e.att > 0 && e.geste && POSES[e.esp]?.[e.geste], q0 = e.att; if (!e.os || e.os.length !== E.nb * 3) e.os = new Float32Array(E.nb * 3); if (poseA) e.att = 0; ANIM[e.esp](e, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] = x; e.os[i + 1] = y; e.os[i + 2] = z; }); if (poseA) { e.att = q0; poseA(q0, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] += x; e.os[i + 1] += y; e.os[i + 2] += z; }, e); } if (e.esp === 'heros') { poserGeste(e, E); doigts(e, E, CORPS_H.ax, dt); if (e.vivant) vivre(e, dt); e.tour0 = e.tour; } E.pose(e); if (e.esp === 'heros') articuler(e, E); if (e.apres) e.apres(e, E, dt); return E; }

@@ -27,7 +27,7 @@ export const ev = { niveau: null, degats: null, coup: null, mort: null, boss: nu
 export const manaMax = () => 100 + J.niv * 9, xpFaut = n => 1.3 + n * .30; // un demi-cran de J.niv = un niveau affiché : 0 à 100 ici, 0 à 200 à l'écran
 export const affiche = (n = J.niv) => Math.round(n * 2);
 export function niveaux(n) { while (n > 0 && J.niv < 100) { gagner(xpFaut(J.niv) * Math.min(1, n)); n--; } }
-export const corpsMage = { esp: 'heros', p: J.p, cap: 0, ech: 1, t: 0, pas: 0, al: 0, att: 0, deux: 0, air: 0, pitch: 0, inc: 0, regV: 0, regH: 0, traine: 0, lat: 0, lueur: 0 };
+export const corpsMage = { esp: 'heros', vivant: true, p: J.p, cap: 0, ech: 1, t: 0, pas: 0, al: 0, att: 0, deux: 0, air: 0, pitch: 0, inc: 0, regV: 0, regH: 0, traine: 0, lat: 0, lueur: 0 };
 export const centre = (v = new V3) => v.set(J.p.x, J.p.y + 1.15 * J.ech, J.p.z); export const main = (v = new V3) => v.set(J.p.x + Math.sin(J.cap) * .75 * J.ech - Math.cos(J.cap) * .3 * J.ech, J.p.y + 1.35 * J.ech, J.p.z + Math.cos(J.cap) * .75 * J.ech + Math.sin(J.cap) * .3 * J.ech);
 export function regard(v = new V3) { const c = J.cam, k = Math.cos(c.t); return v.set(Math.sin(c.l) * k, -Math.sin(c.t), Math.cos(c.l) * k); }
 export function viser(portee = 90) { // vise l'ennemi le plus proche du centre de l'écran, sinon le décor

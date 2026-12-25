@@ -27,11 +27,11 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 - `js/pouvoirs.js` : les 200 pouvoirs. `js/sorts.js` : leurs effets. `js/gestes.js` : gestes du mage. `js/magie.js`, `js/modeles.js` : sorts modélisés.
 - `js/recits.js` : textes. `js/missions.js` : moteur des missions. `js/journal.js` : dialogues, suivi, carte.
 - `js/jeu.js` : héros, ennemis, failles. `js/effets.js` : particules. `js/main.js` : écran et commandes.
-- `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros : visage, cheveux, vêtements en tissu simulé.
+- `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros à partir d’un modèle VRoid.
 
 ## Version d'essai
 `bash atelier/essai.sh <dossier>` écrit une copie du jeu qui démarre au niveau 200, tous les pouvoirs ouverts, avec un panneau pour les passer en revue (`js/mode.js`, `js/bac.js`).
 
 Pas d'étape de construction : servir le dossier avec n'importe quel serveur statique. `index.html?essai` expose `window.B` pour les tests.
 
-three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Pierre, herbe, terre, bois, toits et écorce : surfaces scannées de Poly Haven (CC0), assemblées par `atelier/matieres.py`. Points de repère du visage : exemple de MediaPipe (Apache 2.0) repris dans @react-three/drei (MIT), remodelés. Tout le reste (modèles, textures) est fabriqué par le code.
+three.js : licence MIT (`lib/three-LICENSE.txt`). Polices : licence OFL. Musiques et sons : adaptés de 0 A.D. et de Flare (CC BY-SA 3.0) et de Sonic Pi (CC0), voir `sons/CREDITS.txt`. Pierre, herbe, terre, bois, toits et écorce : surfaces scannées de Poly Haven (CC0), assemblées par `atelier/matieres.py`. Héros : base « AvatarSample_C » du projet VRoid de pixiv (libre : modification, partage et usage commercial autorisés, crédit facultatif), rhabillée par `atelier/heros.py`.  Tout le reste (modèles, textures) est fabriqué par le code.
