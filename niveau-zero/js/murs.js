@@ -30,16 +30,16 @@ for (const t in SOLIDES) SOLIDES[t].R = Math.max(...SOLIDES[t].map(q => Math.hyp
 function dessus(q, x, z) { if (!q.t) return q.y1; const t = serre(Math.min((q.a - Math.abs(x - q.x)) / Math.max(q.a - q.tw, .01), (q.d - Math.abs(z - q.z)) / Math.max(q.d - q.td, .01)), 0, 1); return q.y + .1 + q.h * (t * .42 + t * t * .58); }
 
 // Sort un corps (pieds en p, rayon r, taille h) des bâtiments. Rend 0 : rien, 1 : posé dessus, 2 : contre un mur, plus la normale et le bâtiment dans CHOC.
-export const CHOC = { x: 0, z: 0, b: null, mur: false, plafond: false };
-export function heurter(p, r, h, vy, dt, monte = true) { let etat = 0; CHOC.b = null; CHOC.mur = CHOC.plafond = false;
-  for (const b of batis) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, dx = p.x - b.x, dz = p.z - b.z; if (dx > D || dx < -D || dz > D || dz < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry);
+export const CHOC = { x: 0, z: 0, b: null, mur: false, plafond: false, appui: 1 };
+export function heurter(p, r, h, vy, dt, monte = true, liste = batis) { let etat = 0; CHOC.b = null; CHOC.mur = CHOC.plafond = false; CHOC.appui = 1;
+  for (const b of liste) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, dx = p.x - b.x, dz = p.z - b.z; if (dx > D || dx < -D || dz > D || dz < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry);
     for (const q of S) { const y0 = b.y + q.y0 * b.pousse * s; if (p.y + h <= y0) continue; if (p.y >= b.y + q.y1 * b.pousse * s + .12) continue;
       const ex = p.x - b.x, ez = p.z - b.z, x = (c * ex - n * ez) - q.x * s, z = (n * ex + c * ez) - q.z * s, a = q.a * s, d = q.d * s, ox = a + r - Math.abs(x), oz = d + r - Math.abs(z); if (ox <= 0 || oz <= 0) continue;
       const cx = Math.abs(x) - a, cz = Math.abs(z) - d; if (cx > 0 && cz > 0 && cx * cx + cz * cz >= r * r) continue; // coins arrondis
       const haut = b.y + dessus(q, x / s + q.x, z / s + q.z) * b.pousse * s, sous = haut - p.y; if (sous <= -.12) continue;
       const dedans = q.t || q.g === 1 || cx < r * .85 && cz < r * .85; // assez au-dessus de la pièce pour y tenir
-      if (sous <= 0) { if (vy <= 0 && dedans) { p.y = haut; etat |= 1; } continue; }
-      if (monte && dedans && vy <= .5 && sous < (q.g === 1 ? .85 : q.t ? .7 : .32) * Math.max(1, h / 1.8)) { p.y += Math.min(sous, dt * 7 + Math.max(0, -vy * dt)); etat |= 1; continue; }
+      if (sous <= 0) { if (vy <= 0 && dedans) { p.y = haut; etat |= 1; if (q.g !== 1) CHOC.appui = 0; } continue; }
+      if (monte && dedans && vy <= .5 && sous < (q.g === 1 ? .85 : q.t ? .7 : .32) * Math.max(1, h / 1.8)) { p.y += Math.min(sous, dt * 7 + Math.max(0, -vy * dt)); etat |= 1; if (q.g !== 1) CHOC.appui = 0; continue; }
       if (vy > 0 && p.y < y0 && p.y + h - y0 < Math.max(.6, vy * dt * 2)) { p.y = y0 - h; CHOC.plafond = true; continue; }
       let mx = 0, mz = 0; if (cx > 0 && cz > 0) { const l = Math.hypot(cx, cz), k = (r - l) / l; mx = Math.sign(x) * cx * k; mz = Math.sign(z) * cz * k; } else if (ox < oz) mx = (x < 0 ? -1 : 1) * ox; else mz = (z < 0 ? -1 : 1) * oz;
       const l = Math.hypot(mx, mz) || 1, k = Math.min(1, .55 / l); mx *= k; mz *= k; // si une maison pousse sur quelqu'un, il en sort en douceur

@@ -13,6 +13,10 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 200, capable
 
 - Ciel vivant : le jour, la nuit, la pluie, l'orage et l'arc-en-ciel se suivent tout seuls.
 
+## Les chemins des ennemis
+
+`js/chemins.js` tient une petite carte de 76 × 76 cases d'un mètre autour du mage, relue par bandes en continu (le monde se casse, rien ne peut être calculé d'avance). Les ennemis à pied la descendent pour contourner maisons, rochers et eau profonde.
+
 ## Les scènes de cinéma
 
 `js/cine.js` filme avec le moteur du jeu, rien n'est précalculé. L'ouverture (13 plans) se lance à la première partie et se revoit depuis le menu pause ; chaque gardien a son arrivée en trois plans. Une touche, Échap ou « Passer » coupe la scène et rend la partie telle qu'elle était. Le flou d'arrière-plan n'existe que pendant ces scènes : il ne coûte rien en jeu.

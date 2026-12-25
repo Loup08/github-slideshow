@@ -19,6 +19,7 @@ import { chargerFaune, majFaune } from './faune.js';
 import * as A from './armes.js';
 import * as Fu from './fusions.js';
 import * as Ci from './cine.js';
+import * as Ch from './chemins.js';
 import { POUVOIRS, ICONES, FAMILLES } from './pouvoirs.js';
 import { Son } from './son.js';
 import { TEST } from './mode.js';
@@ -172,5 +173,5 @@ coffre.surEtat = e => { $('s-etat').textContent = { compte: 'Partie gardée dans
 coffre.surPlusRecente = v => { const b = document.createElement('button'); b.className = 'reste'; b.innerHTML = `<span><b>Partie plus récente trouvée</b><small>Niveau ${G.affiche(v.niv)}, sur ton compte. Touche pour la reprendre.</small></span>`; let pris = false; b.onclick = () => { pris = true; b.remove(); garde.ecrire('partie', v); location.reload(); }; $('recus').append(b); setTimeout(() => { if (!pris) { b.remove(); coffre.accepter(); } }, 40000); };
 construire().then(() => { $('jouer').disabled = false; $('jouer').firstChild.textContent = J.niv ? `Reprendre au niveau ${G.affiche()}` : 'Commencer'; $('jouer').onclick = () => commencer(false); surDe($('neuf'), () => commencer(true));
   if (TEST) import('./bac.js').then(b => b.brancher({ J, F, G, S, POUVOIRS, cases, attente, libre, peindreCases, caster, annonce, dire, voyage, toutDebloquer, rond, ico, climat, relacher, mode: () => mode, ouvrirLivre, fixe, hauteur: T.hauteur, lieux: Qe.M.pnj.map(p => p.v).filter((v, i, a) => a.indexOf(v) === i), surChoix }));
-  if (essai) window.B = { A, Ci, ouverture, Sb, Fu, Ea, N, Qe, Jn, coffre, voyage, libre, THREE, chargerBoss: P.chargerBoss, TROUPES: P.TROUPES, ATTAQUES, J, F, G, S, T, D, X, P, U, cam, scene, rendu, climat, son, cases, fixe, deck, attente, POUVOIRS, simuler, dessiner, commencer, caster, attaquer, recommencer, toutDebloquer, peindreCases, ouvrirLivre, fermerLivre, pause, reprendre, touches, appliquer, voler, elan, n: v => { niveau = v; appliquer(); } }; else requestAnimationFrame(boucle);
+  if (essai) window.B = { A, Ci, Ch, ouverture, Sb, Fu, Ea, N, Qe, Jn, coffre, voyage, libre, THREE, chargerBoss: P.chargerBoss, TROUPES: P.TROUPES, ATTAQUES, J, F, G, S, T, D, X, P, U, cam, scene, rendu, climat, son, cases, fixe, deck, attente, POUVOIRS, simuler, dessiner, commencer, caster, attaquer, recommencer, toutDebloquer, peindreCases, ouvrirLivre, fermerLivre, pause, reprendre, touches, appliquer, voler, elan, n: v => { niveau = v; appliquer(); } }; else requestAnimationFrame(boucle);
 }).catch(e => { console.error(e); const p = $('panne'); p.hidden = false; p.textContent = 'Le jeu n’a pas pu démarrer : il lui faut un navigateur récent avec WebGL 2.'; });
