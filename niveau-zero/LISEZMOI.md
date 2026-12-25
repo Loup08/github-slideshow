@@ -7,7 +7,9 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 999, capable
 - Huit cercles : les pouvoirs équipés. Quatre decks enregistrés, le rond numéroté (ou B) passe de l'un à l'autre. Livre : choisir parmi les 1 082, par niveau, par élément ou par nom.
 - Corps à corps : onze armes, chacune avec sa garde, ses enchaînements et ses effets. Le bouton d'arme (touche X) passe de la magie à l'arme, V prend la suivante.
 - Fusions : deux éléments lancés coup sur coup en créent un troisième, 40 en tout, à découvrir. Quatorze secrets s'obtiennent en résolvant une énigme (page Deck).
-- Clavier : ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
+- Ulti : la jauge monte quand on frappe et quand on encaisse. Pleine, on bondit ; si ça touche, une scène de quelques secondes tue ou amoche très fort. Raté, elle retombe à moitié.
+- Éveil : démon, ange, spectre, dragon, esprit ou astre, au choix dans la page Deck. Il se réveille tout seul au bord de la mort, ou quand on l’appelle : une courte scène montre la transformation (un appui la passe), puis vingt secondes de force et une minute de repos. Ses ailes sortent à chaque envol.
+- Clavier : T ulti, Y éveil, ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
 - Histoire en 8 chapitres, 20 missions annexes, sept boss, voyage rapide depuis la carte.
 - Le relief et les villages détruits reviennent quand on relance le jeu, ou avec « reconstruire » dans la pause.
 
@@ -46,6 +48,9 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/jeu.js` : héros, ennemis, failles. `js/effets.js` : particules. `js/main.js` : écran et commandes.
 - `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros à partir d’un modèle VRoid. `atelier/combattants.py` fait de même pour Naël, Aube et Nyx, sur le même squelette.
 - `js/gore.js` (ce qu’on voit : sang, morceaux, moignons, lances plantées) et `js/blessures.js` (ce que ça change). Le membre touché est celui qui se trouve sous le viseur ; à chaque coup il a une chance d’être amoché, arraché ou d’éclater. Une main en moins : plus de sorts à deux mains. Une jambe en moins : on boite ; aucune : on rampe. Un soin ou du repos fait repousser. Réglage « Sang » dans la pause.
+- `js/ultis.js` (la jauge, l’amorce qu’on esquive, le moteur des scènes) et `js/ultis-scenes.js` (les quatorze ultis, écrits en données : gestes, caméra, instants). Touche T ou grand cercle ; on choisit le sien dans la page Deck, onglet Ultis. Celui qui lance prend la taille de sa proie : une scène vaut pour un mage, un monstre ou un gardien. À deux, l’attaquant dit que ça touche, les deux pages jouent la même scène, la victime applique le résultat.
+- `js/eveil.js` : les six éveils, leurs bonus et leur déroulement, pour le joueur, l’ordinateur et l’ami en direct (`crochet.eveil` dans `js/jeu.js`). `js/ailes.js` : leurs ailes, cornes, halos et masque, dessinés par le code. Ajouter un éveil : une ligne dans `EVEILS`, et une forme dans `AILES` ou `TETES` s’il en faut une nouvelle.
+- `js/organes.js` : cœur, poumons, foie, boyaux, colonne, os, sculptés au chargement. Un trou dans le torse peut emporter l’organe qui se trouve derrière (`organeEn` dans `js/gore.js`) : cœur, mort immédiate ; poumon, souffle court et mana lente ; foie ou boyaux, on saigne plus vite ; colonne, les jambes lâchent un moment.
 - `js/salle-directe.js` : jouer à deux hors de Claude, par liaison directe entre appareils (PeerJS, licence MIT, `lib/peerjs.min.js`). `js/installe.js`, `service.js`, `manifest.json` : installation sur l’écran d’accueil et jeu sans réseau, hors de Claude seulement.
 - `js/mages.js`, `js/duel.js`, `js/machine.js`, `js/reseau.js`, `js/salon.js` : le duel. Plusieurs mages dans le même moteur, les règles, l’ordinateur, la partie en direct, les menus.
 

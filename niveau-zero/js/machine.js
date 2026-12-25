@@ -9,13 +9,15 @@ import * as S from './sorts.js';
 import * as A from './armes.js';
 import { elanDe } from './duel.js';
 import { forme } from './legendes.js';
+import * as Ul from './ultis.js';
+import { EVEILS } from './eveil.js';
 const { J, ennemis, corpsMage, angle } = G, va = (a, b) => a + (b - a) * natif();
 //               écart de visée, vitesse du regard, entre deux sorts, chance d'esquiver, réflexe, rafales
 export const FORCES = [
   { nom: 'Tranquille', e: .17, w: 3.2, s: [2.8, 4.4], d: .10, r: .34, b: .25 }, { nom: 'Sérieux', e: .085, w: 5.5, s: [1.7, 2.9], d: .34, r: .22, b: .5 },
   { nom: 'Redoutable', e: .04, w: 9, s: [1.0, 1.9], d: .62, r: .13, b: .75 }, { nom: 'Cauchemar', e: .015, w: 14, s: [.6, 1.2], d: .86, r: .07, b: .95 }];
 const JAMAIS = new Set(['soulever', 'genese', 'batir', 'fin', 'climat', 'drole', 'teleport', 'relief', 'pont', 'mur', 'zero', 'satellite', 'serieux']);
-export function armer(M, o = {}) { const L = o.deck ? o.deck.map(i => POUVOIRS[i]).filter(Boolean) : tirerDeck(POUVOIRS.filter(p => p.niv <= M.niv && !p.fus && !p.sec && !JAMAIS.has(p.f)), 9, [], natif); M.deck = L; M.cd = new Map; J.mana = G.manaMax(); const w = o.arme ?? A.ARMES[natif() * A.ARMES.length | 0].id; M.arme = w; M.style = o.style ?? (natif() < .4 ? 'pres' : 'loin'); A.chargerArme(w); M.pret = () => { M.cd.clear(); Object.assign(M, { tS: va(.6, 1.4), tP: 0, tB: 0, tE: 0, tErr: 0, ex: 0, ey: 0, px: 0, pz: 0, dv: 16, mele: 0, coince: 0, fuite: -1, elanAv: 0 }); }; M.pret(); }
+export function armer(M, o = {}) { const L = o.deck ? o.deck.map(i => POUVOIRS[i]).filter(Boolean) : tirerDeck(POUVOIRS.filter(p => p.niv <= M.niv && !p.fus && !p.sec && !JAMAIS.has(p.f)), 9, [], natif); M.deck = L; M.cd = new Map; J.mana = G.manaMax(); const w = o.arme ?? A.ARMES[natif() * A.ARMES.length | 0].id; J.evC = EVEILS[natif() * EVEILS.length | 0].id; M.arme = w; M.style = o.style ?? (natif() < .4 ? 'pres' : 'loin'); A.chargerArme(w); M.pret = () => { M.cd.clear(); Object.assign(M, { tS: va(.6, 1.4), tP: 0, tB: 0, tE: 0, tErr: 0, ex: 0, ey: 0, px: 0, pz: 0, dv: 16, mele: 0, coince: 0, fuite: -1, elanAv: 0 }); }; M.pret(); }
 export function penser(M, dt) { const N = FORCES[M.force] || FORCES[1], c = J.cam, q = ennemis.find(e => e.mage && !e.mort); for (const [k, t] of M.cd) if (t > 0) M.cd.set(k, t - dt * (J.buff.cd ? 30 : 1)); if (!q || J.ko > 0) { J.mx = J.mz = 0; return; }
   // regarder : vers là où l'autre sera, avec un peu d'erreur
   const v = MAGES[q.M.i].sacs[X.iJ]?.v, y = J.p.y + 1.7 * J.ech, dx0 = q.c.x - J.p.x, dz0 = q.c.z - J.p.z, D = Math.hypot(dx0, dz0, q.c.y - y), av = Math.min(.5, D / 60); if ((M.tErr -= dt) < 0) { M.tErr = va(.3, .8); M.ex = va(-N.e, N.e); M.ey = va(-N.e, N.e) * .6; }
@@ -31,6 +33,8 @@ export function penser(M, dt) { const N = FORCES[M.force] || FORCES[1], c = J.ca
   if (J.fige > 0 || J.arret || J.lentT > 0 && J.lentK < .3) return;
   // au corps à corps
   if (mele && loin < 5.5 + J.ech && Math.abs(q.c.y - J.p.y) < 4) { if (J.arme !== M.arme) A.equiper(M.arme); if ((M.tB -= dt) < 0) { M.tB = va(.02, .16) + N.r * .4; A.frapper(); } } else if (J.arme && loin > 14 && !(corpsMage.ge?.g.arme)) A.ranger();
+  // l'ulti : dès que la jauge est pleine et que l'autre est à portée ; les plus forts attendent qu'il soit occupé
+  if (J.amorce) return; if (Ul.pleine() && D < 17 && !corpsMage.ge?.g.arme && (M.tU = (M.tU ?? va(.4, 1.6)) - dt) < 0) { M.tU = va(1.2, 4) * (el || M.force < 2 ? 1 : .6); if (Ul.lancer(Ul.ULTIS[natif() * Ul.ULTIS.length | 0])) return; }
   // lancer
   if ((M.tS -= dt) < 0 && !corpsMage.ge?.g.arme && D < 95) { const p = choisir(M, D); if (p) { if (S.lancer(p) !== false) { M.cd.set(p.i, p.cd * .9); J.mana = Math.max(0, J.mana - p.m); } M.tS = va(...N.s); return; } M.tS = .3; }
   if (!J.arme && D < 60 && (M.tE -= dt) < 0) { if (natif() < N.b) { S.lancer(S.traitDeBase()); M.tE = va(.28, .5); } else M.tE = va(.5, 1.6); } }
