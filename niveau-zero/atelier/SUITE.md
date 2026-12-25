@@ -7,7 +7,7 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 
 - Aussi beau qu’un gros jeu, fluide sur iPhone en paysage (Safari et appli Claude) et sur Mac, le moins de bugs possible.
 - Tout se détruit, puis repousse plus tard. Chaque sort a son geste et son effet.
-- Gratuit seulement : aucun crédit payant (ne rien générer avec Higgsfield). Modèles gratuits en ligne plutôt que sculptés à la main ; sources permises : Poly Haven, ambientCG, Quaternius, Kenney, Hugging Face, npm. Noter chaque source dans `LISEZMOI.md`.
+- Gratuit seulement : aucun crédit payant (ne rien générer avec Higgsfield). Modèles gratuits en ligne plutôt que sculptés à la main ; sources permises : Poly Haven, ambientCG, Quaternius, Kenney, Hugging Face, npm, OpenGameArt (CC0). Noter chaque source dans `LISEZMOI.md`.
 - Une version d’essai à part, où l’on commence avec tout débloqué.
 
 ## Fait
@@ -66,6 +66,6 @@ Deux artefacts privés, à mettre à jour ensemble avec `publish_files`, en n’
 
 La version d’essai ne diffère que par `index.html` (titre, description, h1 « Banc d’essai », texte d’accueil) et `js/mode.js`. Ne jamais lui envoyer ces deux fichiers du jeu principal. `atelier/` et `LISEZMOI.md` ne vont pas dans les artefacts. `room` est déclaré sur les deux, pour jouer à deux.
 
-Troisième endroit : le site GitHub (`https://loup08.github.io/github-slideshow/niveau-zero/`), servi depuis la branche `main`, public. L’utilisateur veut l’y installer sur son téléphone. Accord donné une fois pour toutes par l’utilisateur (25 décembre 2026) : à chaque étape finie et testée, y pousser aussi le jeu, sans redemander. `bash atelier/site.sh "message"` le fait (seulement `niveau-zero/`, sans `atelier/`), une fois l’étape enregistrée ici. Jamais une étape à moitié faite. Là-bas le jeu à deux passe par `js/salle-directe.js` (PeerJS, sans compte) et la partie se garde dans l’appareil. Essais : `DIRECT=1 node deux.mjs ./d2.js` et `node horsligne.mjs`.
+Troisième endroit : le site GitHub (`https://loup08.github.io/github-slideshow/niveau-zero/`), servi depuis la branche `claude/intelligent-euler-lkysgj` (pas `main` : partagée avec Bagarre et le carnet, `site.sh` ne touche que `niveau-zero/`), public. L’utilisateur veut l’y installer sur son téléphone. Accord donné une fois pour toutes par l’utilisateur (25 décembre 2026) : à chaque étape finie et testée, y pousser aussi le jeu, sans redemander. `bash atelier/site.sh "message"` le fait (seulement `niveau-zero/`, sans `atelier/`), une fois l’étape enregistrée ici. Jamais une étape à moitié faite. Là-bas le jeu à deux passe par `js/salle-directe.js` (PeerJS, sans compte) et la partie se garde dans l’appareil. Essais : `DIRECT=1 node deux.mjs ./d2.js` et `node horsligne.mjs`.
 
 Git : tout est sur la branche `claude/loving-heisenberg-obxpfb`. Pas de demande de fusion sans que l’utilisateur la demande.
