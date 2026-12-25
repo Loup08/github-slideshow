@@ -46,6 +46,7 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/jeu.js` : héros, ennemis, failles. `js/effets.js` : particules. `js/main.js` : écran et commandes.
 - `atelier/` : scripts Blender (bpy) qui fabriquent créatures, boss, monde, carte et cercles. Inutiles pour jouer. `atelier/heros.py` fait le héros à partir d’un modèle VRoid. `atelier/combattants.py` fait de même pour Naël, Aube et Nyx, sur le même squelette.
 - `js/gore.js` (ce qu’on voit : sang, morceaux, moignons, lances plantées) et `js/blessures.js` (ce que ça change). Le membre touché est celui qui se trouve sous le viseur ; à chaque coup il a une chance d’être amoché, arraché ou d’éclater. Une main en moins : plus de sorts à deux mains. Une jambe en moins : on boite ; aucune : on rampe. Un soin ou du repos fait repousser. Réglage « Sang » dans la pause.
+- `js/salle-directe.js` : jouer à deux hors de Claude, par liaison directe entre appareils (PeerJS, licence MIT, `lib/peerjs.min.js`). `js/installe.js`, `service.js`, `manifest.json` : installation sur l’écran d’accueil et jeu sans réseau, hors de Claude seulement.
 - `js/mages.js`, `js/duel.js`, `js/machine.js`, `js/reseau.js`, `js/salon.js` : le duel. Plusieurs mages dans le même moteur, les règles, l’ordinateur, la partie en direct, les menus.
 
 ## Version d'essai

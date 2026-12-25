@@ -1,0 +1,3 @@
+// Hors de Claude, le jeu s'installe sur l'écran d'accueil : on garde ses fichiers dans l'appareil pour qu'il s'ouvre aussi sans réseau.
+export async function installer() { if (globalThis.claude?.use || !('serviceWorker' in navigator) || !(location.hostname.endsWith('.github.io') || location.search.includes('installe'))) return;
+  try { await navigator.serviceWorker.register('service.js'); const r = await navigator.serviceWorker.ready; r.active.postMessage([location.href.split(/[?#]/)[0], ...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)))]); navigator.storage?.persist?.(); } catch (e) { console.warn('installation', e); } }

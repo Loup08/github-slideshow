@@ -34,7 +34,7 @@ export const ev = { niveau: null, degats: null, coup: null, mort: null, boss: nu
 // La mana : de quoi lancer une dizaine de sorts d'affilée, puis il faut souffler ou frapper à l'arme, qui n'en coûte pas et en rend. Elle grandit avec le niveau ; tout en haut, elle ne finit presque plus.
 // En duel, elle est comptée pour tout le monde, quel que soit le niveau.
 const haut = n => Math.pow(n / 499.5, 8), manaSeul = () => 100 + J.niv * 3 + J.niv * J.niv * .001 + 3200 * haut(J.niv);
-export const manaMax = () => J.duel ? Math.min(manaSeul(), 480 + J.niv * .3) : manaSeul(), souffleMana = () => { const v = 3 + J.niv * .09 + 240 * haut(J.niv), calme = J.dernier > 4 && J.attT < -1.5; return (J.duel ? Math.min(v, 15) : v) * (calme ? J.duel ? 1.6 : 3.5 : 1) * (J.rel?.serael && !J.duel ? 2 : 1); };
+export const manaMax = () => J.duel ? Math.min(manaSeul(), 480 + J.niv * .3) : manaSeul(), souffleMana = () => { const v = (J.perce ? .5 : 1) * (3 + J.niv * .09 + 240 * haut(J.niv)), calme = J.dernier > 4 && J.attT < -1.5; return (J.duel ? Math.min(v, 15) : v) * (calme ? J.duel ? 1.6 : 3.5 : 1) * (J.rel?.serael && !J.duel ? 2 : 1); };
 export const xpFaut = n => 1.3 + Math.min(n, 100) * .30; // un demi-cran de J.niv = un niveau affiché : 0 à 499,5 ici, 0 à 999 à l'écran
 export const affiche = (n = J.niv) => Math.round(n * 2);
 export function niveaux(n) { while (n > 0 && J.niv < NMAX) { monter(xpFaut(J.niv) * Math.min(1, n)); n--; } }

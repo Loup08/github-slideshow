@@ -10,7 +10,7 @@ export function brancherSalon(c) {
   for (const k of ['qui', 'genre', 'force', 'but', 'niv']) $('d-' + k).onclick = e => { const v = e.target.dataset.v; if (!v) return; if (net) return dit('La partie est déjà créée. Retour pour l’annuler.'); o[k] = v; garde.ecrire('salon', o); dit(''); peindre(); };
   $('d-perso').onclick = e => { const v = e.target.dataset.v; if (!v) return; if (net) return dit('La partie est déjà créée. Retour pour l’annuler.'); $('r-perso').querySelector(`[data-v=${v}]`).click(); peindre(); };
   function ouvrir() { dep = c.mode(); $('titre').hidden = true; $('salon').hidden = false; dit(''); peindre(); if (o.qui === 'ami' && !possible()) dit(HORS); }
-  const HORS = 'Pour jouer à deux, ouvre le jeu depuis Claude, connecté à ton compte.';
+  const HORS = 'Ce navigateur ne sait pas jouer à deux.';
   function fermer() { net?.finir(); net = null; $('d-code').textContent = ''; $('salon').hidden = true; if (dep === 'titre') $('titre').hidden = false; }
   $('deux').onclick = ouvrir; $('d-fermer').onclick = fermer;
   const partir = p => { $('salon').hidden = true; c.jeu(); avant = { cases: [...cases], fixe: [...fixe] }; Du.entrer({ haut: o.niv === 'tous', but: +o.but, ...p }); };
