@@ -4,6 +4,7 @@ import { serre } from './commun.js';
 import { heurterRoche } from './sousbois.js';
 import { CREUX, SOLIDES } from './solides.js';
 export { CREUX, SOLIDES };
+export const ville = { heurter: null, dans: null, rayon: null, casser: null }; // branché par ville-casse.js quand la page ouvre Haute-Tension
 
 // Rangés par cases de 16 m, refaits quand un bâtiment naît ou tombe : on ne regarde que ceux d'ici, dans le même ordre.
 const CASE = 16, MARGE = 3, grille = new Map, AUCUN = []; let nb = -1, dernier = null;
@@ -28,11 +29,11 @@ export function heurter(p, r, h, vy, dt, monte = true, liste = ici(p.x, p.z, r))
       let mx = 0, mz = 0; if (cx > 0 && cz > 0) { const l = Math.hypot(cx, cz), k = (r - l) / l; mx = Math.sign(x) * cx * k; mz = Math.sign(z) * cz * k; } else if (ox < oz) mx = (x < 0 ? -1 : 1) * ox; else mz = (z < 0 ? -1 : 1) * oz;
       const l = Math.hypot(mx, mz) || 1, k = Math.min(1, .55 / l); mx *= k; mz *= k; // si une maison pousse sur quelqu'un, il en sort en douceur
       const wx = c * mx + n * mz, wz = -n * mx + c * mz; p.x += wx; p.z += wz; const w = Math.hypot(wx, wz) || 1; CHOC.x = wx / w; CHOC.z = wz / w; CHOC.b = b; CHOC.mur ||= !!q.m; etat |= 2; } }
-  if (r < 2.5) etat |= heurterRoche(p, r, h, vy, dt, CHOC); return etat; }
+  if (r < 2.5) etat |= heurterRoche(p, r, h, vy, dt, CHOC); if (ville.heurter) etat |= ville.heurter(p, r, h, vy, dt, CHOC); return etat; }
 
 // Le point est-il dans un bâtiment (marge r) ? Les planchers comptent si plancher est vrai.
 export function dansBati(px, py, pz, r = 0, plancher = false) { for (const b of ici(px, pz, r)) { const S = SOLIDES[b.t]; if (!S) continue; const s = b.s, D = S.R * s + r, ex = px - b.x, ez = pz - b.z; if (ex > D || ex < -D || ez > D || ez < -D) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), x = (c * ex - n * ez) / s, z = (n * ex + c * ez) / s, y = (py - b.y) / s, m = r / s;
-    for (const q of S) if ((plancher || q.g !== 1) && Math.abs(x - q.x) < q.a + m && Math.abs(z - q.z) < q.d + m && y > q.y0 - m && y < dessus(q, x, z) + m) return b; } return null; }
+    for (const q of S) if ((plancher || q.g !== 1) && Math.abs(x - q.x) < q.a + m && Math.abs(z - q.z) < q.d + m && y > q.y0 - m && y < dessus(q, x, z) + m) return b; } return ville.dans ? ville.dans(px, py, pz, r) : null; }
 
 // Dans quelle pièce est ce point ? (le bâtiment, ou rien)
 // la pièce la plus proche, pour l'herbe et la vue en coupe
@@ -41,4 +42,4 @@ export function dansPiece(p) { for (const b of batis) { const q = CREUX[b.t]; if
 
 // Première rencontre d'un rayon (direction unitaire) avec un mur ou un toit ; max s'il n'y en a pas.
 export function rayonBati(ox, oy, oz, dx, dy, dz, max, sauf) { let m = max; for (const b of batis) { const S = SOLIDES[b.t]; if (!S || b === sauf) continue; const s = b.s, ex = ox - b.x, ez = oz - b.z, R = S.R * s, w = -(ex * dx + ez * dz), D2 = ex * ex + ez * ez; if (D2 > (m + R) * (m + R) || w < -R) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), O = [(c * ex - n * ez) / s, (oy - b.y) / s, (n * ex + c * ez) / s], V = [(c * dx - n * dz) / s, dy / s, (n * dx + c * dz) / s];
-    for (const q of S) for (let f = q.t ? 1 : 0; f >= 0; f--) { if (q.g) break; const a = f ? (q.a + q.tw) / 2 : q.a, d = f ? (q.d + q.td) / 2 : q.d, L = [q.x - a, q.y0, q.z - d], H = [q.x + a, q.t ? q.y + q.h * (f ? .6 : .2) : q.y1, q.z + d]; let t0 = -1e9, t1 = 1e9; for (let i = 0; i < 3; i++) { if (Math.abs(V[i]) < 1e-7) { if (O[i] < L[i] || O[i] > H[i]) { t0 = 1e9; break; } continue; } const u = (L[i] - O[i]) / V[i], v = (H[i] - O[i]) / V[i]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t0 > 0 && t0 < t1 && t0 < m) m = t0; } } return m; }
+    for (const q of S) for (let f = q.t ? 1 : 0; f >= 0; f--) { if (q.g) break; const a = f ? (q.a + q.tw) / 2 : q.a, d = f ? (q.d + q.td) / 2 : q.d, L = [q.x - a, q.y0, q.z - d], H = [q.x + a, q.t ? q.y + q.h * (f ? .6 : .2) : q.y1, q.z + d]; let t0 = -1e9, t1 = 1e9; for (let i = 0; i < 3; i++) { if (Math.abs(V[i]) < 1e-7) { if (O[i] < L[i] || O[i] > H[i]) { t0 = 1e9; break; } continue; } const u = (L[i] - O[i]) / V[i], v = (H[i] - O[i]) / V[i]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } if (t0 > 0 && t0 < t1 && t0 < m) m = t0; } } return ville.rayon ? Math.min(m, ville.rayon(ox, oy, oz, dx, dy, dz, m)) : m; }

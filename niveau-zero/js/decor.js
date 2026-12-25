@@ -10,7 +10,7 @@ import { PIECES, COLLECTION } from './pieces.js';
 import DEDANS from './interieurs.js';
 import { razSousBois } from './sousbois.js';
 import ARBRES from './arbres.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 
 const matVille = (mode = 0) => matiere({
   defines: { MODE: mode }, ombre: true,
@@ -20,9 +20,9 @@ const matVille = (mode = 0) => matiere({
       vec4 q=vec4(position,1.); q.y*=min(1.,aVar.z);
       vec3 org=vec3(instanceMatrix[3]);
       #if MODE==1
-        float b=uTemps*.9+aVar.x*40.; float s=sin(b)*.05; q.y+=sin(b*.7)*.22; q.xy=mat2(cos(s),sin(s),-sin(s),cos(s))*q.xy;
+        float b=uTempsM*.9+aVar.x*40.; float s=sin(b)*.05; q.y+=sin(b*.7)*.22; q.xy=mat2(cos(s),sin(s),-sin(s),cos(s))*q.xy;
       #elif MODE==2
-        float b=uTemps*1.3+aVar.x*50.; float s=sin(b)*.10*(1.+uOrage); q.xy=mat2(cos(s),sin(s),-sin(s),cos(s))*q.xy;
+        float b=uTempsM*1.3+aVar.x*50.; float s=sin(b)*.10*(1.+uOrage); q.xy=mat2(cos(s),sin(s),-sin(s),cos(s))*q.xy;
       #endif
       vE=uNuit;
       vec4 p=instanceMatrix*q;
@@ -50,15 +50,15 @@ const matVille = (mode = 0) => matiere({
       float nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), li=(L<.5||L==5.||L==6.)?1.:L==4.?.4:.22; vec3 R=reflect(-V,m); vec3 en=ciel(vec3(R.x,abs(R.y),R.z)); if(L==6.) en*=vec3(1.5,1.0,.5);
       float rg=clamp(mix(.72,.24,mou*li)+(sa.r-.5)*.35,.18,.95); col+=(jourSoleil()*reflet(m,V,rg)*tranche(nv,.06,rg)*4.*so+en*(fr*.62+(L==6.?.22:.035))*ao+la*(fr*.55+.05))*mou*li;
       if(L==2.||L==7.){
-        float vac=.88+.12*sin(uTemps*(5.+vV.x*4.)+vV.x*90.), al=vE*smoothstep(0.,.35,vE-vV.w*.55)*vac; vec3 ch=mix(vec3(1.,.47,.15),vec3(1.,.66,.33),vV.y);
+        float vac=.88+.12*sin(uTempsM*(5.+vV.x*4.)+vV.x*90.), al=vE*smoothstep(0.,.35,vE-vV.w*.55)*vac; vec3 ch=mix(vec3(1.,.47,.15),vec3(1.,.66,.33),vV.y);
         float pa=smoothstep(.30,.62,lu);
         #if MODE==0
           float id=floor(vU.x)+floor(vP.y/4.4)*7.+vV.x*53.+floor(dot(n.xz,vec2(3.,7.))); ch*=mix(.30,1.,step(.20,hz(id)));
-          if(L==2.&&dc<260.&&uSimple<.5){ vec2 w=vec2(fract(vU.x),u.y); float px=.5+.26*sin(uTemps*.23*(hz(id+2.)+.4)+hz(id+4.)*40.), po=.012*sin(uTemps*1.7+id); vec2 e=w-vec2(px,.46+po); // quelqu'un derrière le papier
+          if(L==2.&&dc<260.&&uSimple<.5){ vec2 w=vec2(fract(vU.x),u.y); float px=.5+.26*sin(uTempsM*.23*(hz(id+2.)+.4)+hz(id+4.)*40.), po=.012*sin(uTempsM*1.7+id); vec2 e=w-vec2(px,.46+po); // quelqu'un derrière le papier
             float s=min(length(e*vec2(1.,1.15))-.075,max(length((e-vec2(0.,.36))*vec2(1.5,.72))-.20,-(e.y-.06))); ch*=mix(1.,mix(.30,1.,smoothstep(-.012,.05,s)),step(.62,hz(id+9.))); ch*=.72+.5*exp(-dot(w-vec2(.5,.4),w-vec2(.5,.4))*5.); }
         #endif
         col=mix(col,ch*mix(.05,1.,pa)*lu*lu*(L==7.?3.0:2.4),al*mix(.35,1.,pa)); }
-      if(vV.w>0.){ vec3 bw=abs(n); bw/=bw.x+bw.y+bw.z; vec4 b1=texture(uBruit,vP.zy*.16)*bw.x+texture(uBruit,vP.xz*.16)*bw.y+texture(uBruit,vP.xy*.16)*bw.z; vec4 b2=texture(uBruit,vP.zy*.61+.3)*bw.x+texture(uBruit,vP.xz*.61+.3)*bw.y+texture(uBruit,vP.xy*.61+.3)*bw.z; float br=smoothstep(.09,.0,abs(b2.r-.5))*smoothstep(.48,.62,b1.r); col+=vec3(2.6,.55,.07)*vV.w*br*(.7+.3*sin(uTemps*2.+b1.g*20.)); }
+      if(vV.w>0.){ vec3 bw=abs(n); bw/=bw.x+bw.y+bw.z; vec4 b1=texture(uBruit,vP.zy*.16)*bw.x+texture(uBruit,vP.xz*.16)*bw.y+texture(uBruit,vP.xy*.16)*bw.z; vec4 b2=texture(uBruit,vP.zy*.61+.3)*bw.x+texture(uBruit,vP.xz*.61+.3)*bw.y+texture(uBruit,vP.xy*.61+.3)*bw.z; float br=smoothstep(.09,.0,abs(b2.r-.5))*smoothstep(.48,.62,b1.r); col+=vec3(2.6,.55,.07)*vV.w*br*(.7+.3*sin(uTempsM*2.+b1.g*20.)); }
       gl_FragColor=vec4(brume(col,vP),1.);
     }`,
 });
@@ -75,7 +75,7 @@ const matPiece = () => matiere({ uniforms: { uMeC: MEU.c, uMeN: MEU.n }, // aC :
       float L=floor(vC.x+.5); vec3 t,q; vec2 u=vU; if(L>19.){ t=texture(uMeC,u).rgb; q=texture(uMeN,u).xyz; } else { if(L==2.||L==3.) u.y=1.-u.y; t=texture(uMatC,vec3(u,L)).rgb; q=texture(uMatN,vec3(u,L)).xyz; } float lu=dot(t,vec3(.33)); t*=t;
       vec3 n=normalize(vN),T,B; repere(vP,u,n,T,B); n=normalize(n+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*(L>19.?.9:1.)); t*=mix(1.,.12,vV.w);
       vec3 V=normalize(cameraPosition-vP); float so=soleilVu(vP,normalize(vN)), nl=max(dot(n,uSoleil),0.), jour=1.-uNuit, li=L>19.?.35:L==5.||L==6.?1.:L==1.?.45:.08;
-      float vac=.93+.07*sin(uTemps*7.+vV.x*90.)*sin(uTemps*4.3+vV.y*50.); vec3 lampe=vec3(1.,.56,.25)*vC.w*mix(4.6,4.2,jour)*vac*(1.-vV.w);
+      float vac=.93+.07*sin(uTempsM*7.+vV.x*90.)*sin(uTempsM*4.3+vV.y*50.); vec3 lampe=vec3(1.,.56,.25)*vC.w*mix(4.6,4.2,jour)*vac*(1.-vV.w);
       vec3 ciel_=(ambiance(vec3(n.x,.6,n.z))*2.4+jourSoleil()*.30)*(vC.z+.05*vC.y); // le jour entre par la porte et le papier des fenêtres
       vec3 col=t*(jourSoleil()*nl*so*1.1+ciel_+lampe+lueurs(vP,n)*(.4+.6*vC.y));
       float nv=max(dot(n,V),0.), fr=.04+.96*pow(1.-nv,5.); vec3 R=reflect(-V,n); col+=(lampe*(.35+.65*smoothstep(-.2,.8,R.y))+ciel_)*fr*li*(L==6.?2.:.8);
@@ -93,11 +93,11 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #ifdef SOL
         float loin=distance(org,cameraPosition); p.xyz*=smoothstep(150.,105.,loin);
       #endif
-      p=instanceMatrix*p; float v=uTemps*(.9+uOrage*.8), raf=.55+.45*sin(uTemps*.5+org.x*.011+org.z*.008);
+      p=instanceMatrix*p; float v=uTempsM*(.9+uOrage*.8), raf=.55+.45*sin(uTempsM*.5+org.x*.011+org.z*.008);
       vec3 ve=vec3(sin(v+org.x*.03+hy*.12),0.,cos(v*.8+org.z*.03))*hy*(.012+.020*uOrage)*raf; // le tronc plie, les rameaux frémissent
       ve+=aF.x*vec3(sin(v*2.6+p.x*.7+p.y*.9+aF.z*6.),sin(v*3.1+p.z*.9)*.5,cos(v*2.3+p.z*.7+aF.z*5.))*(.035+.065*uOrage)*raf;
-      { float ra=texture(uBruit,org.xz*.0021-uTemps*vec2(.011,.006)).r; ve+=vec3(.8,0.,.45)*hy*hy*.0016*smoothstep(.45,.75,ra)*(1.+uOrage*2.); } // rafales
-      for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=org.xz-w.xy; float l=length(q)+.1; float f=exp(-pow((l-w.z)/(5.+w.z*.2),2.))*w.w; ve+=vec3(q.x/l,-.12,q.y/l)*f*hy*(.085+.012*hy); ve+=aF.x*vec3(sin(p.x*3.+uTemps*31.),sin(p.y*3.+uTemps*37.),cos(p.z*3.+uTemps*29.))*f*.22; } // le souffle d'une explosion
+      { float ra=texture(uBruit,org.xz*.0021-uTempsM*vec2(.011,.006)).r; ve+=vec3(.8,0.,.45)*hy*hy*.0016*smoothstep(.45,.75,ra)*(1.+uOrage*2.); } // rafales
+      for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=org.xz-w.xy; float l=length(q)+.1; float f=exp(-pow((l-w.z)/(5.+w.z*.2),2.))*w.w; ve+=vec3(q.x/l,-.12,q.y/l)*f*hy*(.085+.012*hy); ve+=aF.x*vec3(sin(p.x*3.+uTempsM*31.),sin(p.y*3.+uTempsM*37.),cos(p.z*3.+uTempsM*29.))*f*.22; } // le souffle d'une explosion
       vec4 tr=textureLod(uTrace,org.xz/MONDE+.5,0.); vT=vec2(smoothstep(.15,.6,tr.g),smoothstep(.35,.72,tr.r)*.8); vB=aVar.z>0.&&aVar.z<2.?aVar.z<1.?smoothstep(0.,.08,aVar.z):2.-aVar.z:0.; vT.y=max(vT.y,aVar.z<2.?min(aVar.z,1.):3.-aVar.z); ve*=1.-vT.x*.92;
       #ifdef SOL
         ve*=2.2;
@@ -123,7 +123,7 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #endif
       vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.25))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
       c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),22.)*so*rug*(1.+uOrage)*step(0.,nl)*ao;
-      if(vB>.01){ vec4 b1=texture(uBruit,vec2(atan(vN.x,vN.z)*.09,vP.y*.045)), b2=texture(uBruit,vec2(atan(vN.x,vN.z)*.03,vP.y*.02-uTemps*.01)); float ve=smoothstep(.085,.0,abs(b1.r-.5))*smoothstep(.42,.62,b2.r); c+=vec3(3.4,.80,.10)*vB*(fe<.5?ve*(.6+.4*sin(uTemps*3.+vP.y*2.)):smoothstep(.075,.0,usee-vT.y*1.15+.02)*(.7+.3*sin(uTemps*9.+vF.z*40.))*1.1); } // braises dans l'écorce, feuilles qui rougeoient avant de tomber
+      if(vB>.01){ vec4 b1=texture(uBruit,vec2(atan(vN.x,vN.z)*.09,vP.y*.045)), b2=texture(uBruit,vec2(atan(vN.x,vN.z)*.03,vP.y*.02-uTempsM*.01)); float ve=smoothstep(.085,.0,abs(b1.r-.5))*smoothstep(.42,.62,b2.r); c+=vec3(3.4,.80,.10)*vB*(fe<.5?ve*(.6+.4*sin(uTempsM*3.+vP.y*2.)):smoothstep(.075,.0,usee-vT.y*1.15+.02)*(.7+.3*sin(uTempsM*9.+vF.z*40.))*1.1); } // braises dans l'écorce, feuilles qui rougeoient avant de tomber
       gl_FragColor=vec4(brume(c,vP),a); }` });
 class Semis { // une essence : trois lots (proche, moyen, loin) refaits au fil du vol
   constructor(scene, liste, geos, seuils, nom) {
@@ -200,7 +200,7 @@ const SECT = Math.PI / 16; function faireHerbe(n, pas, ray, haut, brins, lod) {
         { vec2 q=o-uPieceR.xy; q=vec2(uPieceR.z*q.x-uPieceR.w*q.y,uPieceR.w*q.x+uPieceR.z*q.y); vit*=step(1.,max(abs(q.x)/max(uPiece.z,.01),abs(q.y)/max(uPiece.w,.01))); } // pas d'herbe à travers le plancher
         vec4 tr=textureLod(uTrace,u+.5/1024.,0.), ee=textureLod(uEau,u+.5/1024.,0.); float pe=ee.x+ee.y-h; vit*=(1.-smoothstep(.16,.42,tr.r+(b-.5)*.2))*(1.-smoothstep(.35,.9,pe)); vG=smoothstep(.15,.5,tr.g); float cour=smoothstep(.02,.35,pe);
         float t=position.y, s=vit*(1.-smoothstep(RAY*.72,RAY,d))*${haut.toFixed(2)}*(.55+.75*a)*mix(.50,1.45,smoothstep(.30,.68,houle))*mix(.80,1.20,dens)*mix(1.,2.1,cult)*mix(.40,1.,smoothstep(.5,2.2,d)); if(s<.02||h<cameraPosition.y-60.){ gl_Position=vec4(2.,2.,2.,1.); return; }
-        vec3 p=position*vec3(1.,s,1.); float raf=smoothstep(.40,.72,texture(uBruit,o*.0062-uTemps*vec2(.034,.019)).r); vec2 ve=vec2(sin(uTemps*1.7+o.x*.32+o.y*.21),cos(uTemps*1.3+o.y*.30))*(.10+.22*uOrage)+(vec2(.62,.36)+vec2(sin(uTemps*9.+o.x*2.),cos(uTemps*8.+o.y*2.))*.10)*raf*(.75+uOrage)*(1.-vG)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; ve+=clamp(ee.zw,-3.,3.)*.55*cour;
+        vec3 p=position*vec3(1.,s,1.); float raf=smoothstep(.40,.72,texture(uBruit,o*.0062-uTempsM*vec2(.034,.019)).r); vec2 ve=vec2(sin(uTempsM*1.7+o.x*.32+o.y*.21),cos(uTempsM*1.3+o.y*.30))*(.10+.22*uOrage)+(vec2(.62,.36)+vec2(sin(uTempsM*9.+o.x*2.),cos(uTempsM*8.+o.y*2.))*.10)*raf*(.75+uOrage)*(1.-vG)+vec2(cos(aB.x),sin(aB.x))*aB.y*.55; ve+=clamp(ee.zw,-3.,3.)*.55*cour;
         for(int i=0;i<4;i++){ vec4 w=uSouffle[i]; if(w.w<=0.) continue; vec2 q=o-w.xy; float l=length(q)+.1; ve+=q/l*exp(-pow((l-w.z)/(2.+w.z*.12),2.))*w.w; }
         vec2 q=o-uPied.xz; float l=length(q)+.05; ve+=q/l*smoothstep(1.1,.2,l)*1.4*step(abs(h-uPied.y),1.5);
         p.xz+=ve*t*t*s; p.y-=dot(ve,ve)*t*t*s*.22; p+=vec3(o.x,h-.05-(1.-n.y)*.3,o.y); p.y+=dot(position.xz,vec2(-n.x,-n.z))/n.y; vB=vec3(b1.x,b2.x,b2.y); vec3 N=normalize(n+vec3(ve.x,0.,ve.y)*.30*t+vec3(sin(aB.x),0.,-cos(aB.x))*.22), V=normalize(cameraPosition-p); float so=soleilSom(p+vec3(0.,.22,0.)), nl=max(dot(N,uSoleil),0.), tv=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; vL=jourSoleil()*(nl*.8+tv*t)*so*1.15+ambiance(N)*(.48+.80*t)*1.15+lueurs(p,N)*(.3+.7*t); vF=brumeV(p); /* lumière et brume : par sommet */ vC=vec4(t,b,mo,cult+step(.90,a)*step(.2,et.g)*(1.-cult)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
@@ -229,7 +229,8 @@ let ecarte = false; function ecarter() { const T = MONDE.batis.filter(b => CREUX
   T.sort((a, b) => r(b) - r(a)); T.forEach((b, i) => { for (let tour = 0; tour < 4; tour++) { let bouge = false; for (let k = 0; k < i; k++) { const o = T[k], dx = b[1] - o[1], dz = b[3] - o[3], d = Math.hypot(dx, dz) || .01, m = r(b) + r(o) * .92 + (/pagode|temple/.test(o[0]) ? 3.4 : 1.4); if (d < m) { const x = b[1] + dx / d * (m - d), z = b[3] + dz / d * (m - d), h = hauteur(x, z); if (h > .8 && Math.abs(h - hauteur(b[1], b[3])) < 2.5) { b[1] = x; b[3] = z; b[2] = Math.min(h, b[2] + 1.5); bouge = true; } } } if (!bouge) break; } }); }
 async function peupler(souffle) { if (!ecarte) { ecarte = true; ecarter(); } for (const [t, x, y0, z, ry0, s] of MONDE.batis) { const neuf = !lots[t], [y, ry] = CREUX[t] ? asseoir(t, x, y0, z, ry0, s) : [y0, ry0]; batir(t, x, y, z, ry, s); if (neuf) await souffle(); } }
 export async function preparerCollection(souffle) { for (const t in COLLECTION) if (!lots[t]) { lots[t] = new Lot(t); await souffle(); } } // tout est prêt avant le premier sort
-export async function refaireDecor() { for (const b of batis.splice(0)) b.mort = true; const vus = new Set; for (const S of semis) for (const q of S.l) { q.mort = false; q.feu = 0; if (!q.neuf) vus.add(q); else q.mort = true; } razSousBois(); arbres.length = 0; arbres.push(...vus); foretSale = mauvais = true; await peupler(async () => {}); etatDecor.gen++; }
+export const surRefaire = { f: null };
+export async function refaireDecor() { for (const b of batis.splice(0)) b.mort = true; const vus = new Set; for (const S of semis) for (const q of S.l) { q.mort = false; q.feu = 0; if (!q.neuf) vus.add(q); else q.mort = true; } razSousBois(); arbres.length = 0; arbres.push(...vus); foretSale = mauvais = true; await peupler(async () => {}); etatDecor.gen++; surRefaire.f?.(); }
 export function touches(x, y, z, r) { return batis.filter(b => Math.hypot(b.x - x, b.z - z) < r + b.r * .75 && y - r < b.y + b.h && y + r > b.y - 1); } // bâtis atteints par une boule
 export function arbresPres(x, y, z, r) { return arbres.filter(q => Math.abs(q.x - x) < r && Math.abs(q.z - z) < r && Math.hypot(q.x - x, q.z - z) < r && y - r < q.y0 + 9 * q.s && y + r > q.y0); }
 let px = 1e9, py = 0, pz = 0, tV = 0;

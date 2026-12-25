@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { SOLEIL, U, GLSL, OMBREURS } from './commun.js';
 import { REFLET } from './ciel.js';
+import { COMBAT } from './quel.js';
 
 const VS = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const CASC = [{ l: 44, h: 32, avant: 27, recul: 240, fond: 110, W: 2048, H: 1536 }, { l: 215, h: 150, avant: 125, recul: 420, fond: 300, W: 2048, H: 1408 }];
@@ -39,11 +40,11 @@ export class Rendu {
           s*=.30*smoothstep(1.,9.,d); ao=mix(1./(1.+s*1.25),1.,smoothstep(45.,240.,d)); } // jamais noir : l'ombre se tasse en douceur
         if(uSous>.5){ // sous l'eau : des rais de lumière découpés par les vagues, qui faiblissent en descendant
           float L=min(d,75.), c=max(dot(r,uSoleil),0.); vec3 so=vec3(0.); vec2 inc=uSoleil.xz/max(uSoleil.y,.35);
-          for(int i=0;i<10;i++){ float q=(float(i)+g)/10., t=L*q; vec3 p=oeil+r*t; float pr=uNivS-p.y; if(pr<0.) break; vec2 s=p.xz+inc*pr; float n=texture(uBruit,s*.021+uTemps*vec2(.0052,.0031)).g, m=texture(uBruit,s*.047-uTemps*vec2(.0040,-.0061)).r; so+=pow(smoothstep(.40,.74,n*.62+m*.42),2.)*exp(-pr*vec3(.055,.030,.026)-t*vec3(.060,.034,.028))*L*.1; }
+          for(int i=0;i<10;i++){ float q=(float(i)+g)/10., t=L*q; vec3 p=oeil+r*t; float pr=uNivS-p.y; if(pr<0.) break; vec2 s=p.xz+inc*pr; float n=texture(uBruit,s*.021+uTempsM*vec2(.0052,.0031)).g, m=texture(uBruit,s*.047-uTempsM*vec2(.0040,-.0061)).r; so+=pow(smoothstep(.40,.74,n*.62+m*.42),2.)*exp(-pr*vec3(.055,.030,.026)-t*vec3(.060,.034,.028))*L*.1; }
           vec3 la=vec3(0.); for(int i=0;i<uNbL;i++){ vec3 o=uLum[i].xyz-oeil; float b=dot(o,r), h2=max(dot(o,o)-b*b,0.), h=sqrt(h2+uLum[i].w*uLum[i].w*.0012+.02), R=uLum[i].w; float e=clamp(1.-h/R,0.,1.); la+=uLumC[i]*e*e*(atan((d-b)/h)+atan(b/h))/h; }
           gl_FragColor=vec4(jourSoleil()*so*(.20+.9*pow(c,3.))*vec3(.35,.85,.95)*.035+la*.07,mix(1.,ao,exp(-d*.045))); return; }
         float L=min(d,260.), c=max(dot(r,uSoleil),0.), ph=.07+.55*pow(c,3.)+.9*pow(c,24.); vec3 so=vec3(0.);
-        for(int i=0;i<9;i++){ float q=(float(i)+g)/9.; q*=q; float t=L*q, dt=L*2.*sqrt(q)/9.; vec3 p=oeil+r*t; if(p.y<0.) break; float nu=texture(uBruit,p.xz*.0065+vec2(uTemps*.006,p.y*.012)).r*.65+texture(uBruit,p.zx*.021-vec2(uTemps*.011,p.y*.03)).g*.35; float den=exp(-max(p.y-8.,0.)*.018)*mix(.30,1.85,smoothstep(.32,.66,nu)); // la brume roule par nappes
+        for(int i=0;i<9;i++){ float q=(float(i)+g)/9.; q*=q; float t=L*q, dt=L*2.*sqrt(q)/9.; vec3 p=oeil+r*t; if(p.y<0.) break; float nu=texture(uBruit,p.xz*.0065+vec2(uTempsM*.006,p.y*.012)).r*.65+texture(uBruit,p.zx*.021-vec2(uTempsM*.011,p.y*.03)).g*.35; float den=exp(-max(p.y-8.,0.)*.018)*mix(.30,1.85,smoothstep(.32,.66,nu)); // la brume roule par nappes
           vec3 b=(uMatB*vec4(p,1.)).xyz; vec3 eb=abs(b-.5); float vu=max(eb.x,max(eb.y,eb.z))<.49?texture(uOmbB,b):soleilLoin(p); so+=vu*den*dt*exp(-t*.004); }
         vec3 la=vec3(0.); for(int i=0;i<uNbL;i++){ vec3 o=uLum[i].xyz-oeil; float b=dot(o,r), h2=max(dot(o,o)-b*b,0.), h=sqrt(h2+uLum[i].w*uLum[i].w*.0012+.02), R=uLum[i].w; float e=clamp(1.-h/R,0.,1.); la+=uLumC[i]*e*e*(atan((d-b)/h)+atan(b/h))/h; } // halo de chaque lueur, intégré le long du regard
         vec3 air=jourSoleil()*so*ph*(mix(.0016,.0030,max(uOrage,uNuages*.5))+uBrume*.0032)+la*.055;
@@ -101,9 +102,9 @@ export class Rendu {
   }
   reflet(scene, cam) { // caméra jumelle sous l'eau, plan de coupe oblique au ras de la surface
     const c = this.camR; cam.updateMatrixWorld(); const p = this.v3.setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements;
-    const y0 = REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
+    const rue = this.rue, y0 = rue ? 9 : REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     REFLET.uMatR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 - .25, 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
+    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 + (rue ? .16 : -.25), 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
     q.x = (Math.sign(pl.normal.x) + k[8]) / k[0]; q.y = (Math.sign(pl.normal.y) + k[9]) / k[5]; q.z = -1; q.w = (1 + k[10]) / k[14];
     const v = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); v.multiplyScalar(2 / v.dot(q)); k[2] = v.x; k[6] = v.y; k[10] = v.z + 1; k[14] = v.w;
     c.projectionMatrixInverse.copy(P).invert();
@@ -112,7 +113,7 @@ export class Rendu {
   image(scene, cam, fx) {
     if (!this.sonde && REFLET.mer) this.sonder(); const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
     this.ciel?.(r); this.vif?.(r, cam); this.ombres(scene, cam);
-    this.camV = cam; if (this.n & 1 && --this.eauVue > 0) this.reflet(scene, cam);
+    this.camV = cam; this.rue = COMBAT && Math.max(Math.abs(cam.position.x), Math.abs(cam.position.z)) < 330 && cam.position.y > 9.1 && cam.position.y < 90; if (this.n & 1 && (--this.eauVue > 0 || this.rue)) this.reflet(scene, cam); // en ville, le miroir sert à la chaussée mouillée
     this.w = Math.max(8, Math.round(this.W * this.part)); this.h = Math.max(8, Math.round(this.H * this.part)); this.scene.viewport.set(0, 0, this.w, this.h); this.e.value.set(this.w / this.W, this.h / this.H); this.bord.value.set((this.w - .5) / this.W, (this.h - .5) / this.H);
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, cam);
     const A = this.mAir.uniforms; A.inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); A.oeil.value.copy(cam.position); A.px.value.set(1 / this.w, 1 / this.h); A.foc.value = 1 / Math.tan(cam.fov * Math.PI / 360);

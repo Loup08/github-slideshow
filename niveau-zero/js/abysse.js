@@ -31,7 +31,7 @@ function faireSol() {
       float nl=max(dot(n,normalize(uSoleil+vec3(0.,.8,0.))),0.), so=prof<24.?mix(soleilVu(vP,N),1.,smoothstep(14.,24.,prof)):1.; float k=caustique(vP);
       vec3 li=jourSoleil()*nl*so*(.55+k*1.9*exp(-prof*.045))*.62+ambiance(n)*ao*1.15+lueurs(vP,n);
       vec3 o=col*li; // au plus profond, la roche luit d'elle-même par les failles
-      if(noir>.01){ float v1=abs(texture(uBruit,q*.017+c.rg*.02).r-.5), v2=abs(texture(uBruit,q*.043+.3).g-.5); float vei=smoothstep(.035,.0,v1)*smoothstep(.48,.62,b.g)+smoothstep(.02,.0,v2)*smoothstep(.10,.0,v1)*.5; o+=mix(vec3(.05,1.1,1.5),vec3(.55,.20,1.9),smoothstep(.4,.6,b.r))*vei*noir*(1.6+.7*sin(uTemps*.9+b.r*30.)); }
+      if(noir>.01){ float v1=abs(texture(uBruit,q*.017+c.rg*.02).r-.5), v2=abs(texture(uBruit,q*.043+.3).g-.5); float vei=smoothstep(.035,.0,v1)*smoothstep(.48,.62,b.g)+smoothstep(.02,.0,v2)*smoothstep(.10,.0,v1)*.5; o+=mix(vec3(.05,1.1,1.5),vec3(.55,.20,1.9),smoothstep(.4,.6,b.r))*vei*noir*(1.6+.7*sin(uTempsM*.9+b.r*30.)); }
       gl_FragColor=vec4(brume(o,vP),1.); }` });
   sols = [16, 6].map(n => { const s = new THREE.InstancedMesh(dalle(n), m, 200); s.count = 0; s.frustumCulled = false; s.name = 'fond'; s.instanceMatrix.setUsage(THREE.DynamicDrawUsage); groupe.add(s); return s; });
 }
