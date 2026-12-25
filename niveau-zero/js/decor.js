@@ -199,7 +199,7 @@ const RAM = { c: { value: null }, n: { value: null } }, FONDU = 10;
 const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] en mètres
   uniforms: { uRamC: RAM.c, uRamN: RAM.n, uBande: bande, uSouffle: HERBE.uSouffle }, side: THREE.DoubleSide, alphaToCoverage: true, defines: sol ? { SOL: 1 } : {},
   vert: /* glsl */`
-    attribute vec3 aF; attribute vec3 aVar; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD,vB; varying vec2 vT; uniform vec4 uSouffle[4];
+    attribute vec3 aF; attribute vec3 aVar; varying vec3 vP,vN,vF,vL; varying vec2 vU,vV; varying float vG,vD,vB; varying vec2 vT; uniform vec4 uSouffle[4];
     void main(){ vec3 org=instanceMatrix[3].xyz; vec4 p=vec4(position,1.); float hy=max(position.y,0.);
       #ifdef SOL
         float loin=distance(org,cameraPosition); p.xyz*=smoothstep(150.,105.,loin);
@@ -213,15 +213,16 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #ifdef SOL
         ve*=2.2;
       #endif
-      p.xyz+=ve; vP=p.xyz; vN=normalize(mat3(instanceMatrix)*normal); vU=uv; vF=aF; vV=aVar.xy; vD=distance(org,cameraPosition); vG=length(mat3(instanceMatrix)[0]); gl_Position=projectionMatrix*viewMatrix*p; }`,
+      p.xyz+=ve; vP=p.xyz; vL=(instanceMatrix*vec4(position,1.)).xyz-org; vN=normalize(mat3(instanceMatrix)*normal); vU=uv; vF=aF; vV=aVar.xy; vD=distance(org,cameraPosition); vG=length(mat3(instanceMatrix)[0]); gl_Position=projectionMatrix*viewMatrix*p; }`,
   ombre: `varying vec2 vU; uniform sampler2D uRamN; void main(){ if(vU.x>=0.&&texture(uRamN,vU).b<.42) discard; gl_FragColor=vec4(1.); }`,
   frag: /* glsl */`
-    uniform sampler2D uRamC,uRamN; uniform vec2 uBande; varying vec3 vP,vN,vF; varying vec2 vU,vV; varying float vG,vD,vB; varying vec2 vT;
+    uniform sampler2D uRamC,uRamN; uniform vec2 uBande; varying vec3 vP,vN,vF,vL; varying vec2 vU,vV; varying float vG,vD,vB; varying vec2 vT;
     void main(){ float a=1., g=grain(gl_FragCoord.xy), usee=1.; if(distance(vP,cameraPosition)<4.*g+1.2) discard; if(vD<uBande.x-${FONDU}.*g||vD>uBande.y-${FONDU}.*g) discard;
-      vec3 t, n=normalize(vN), T, B; float fe=step(0.,vU.x), rug=.06; repere(vP,vU,n,T,B);
-      if(fe<.5){ vec2 u=vU*vec2(-1.,1.); t=texture(uMatC,vec3(u,13.)).rgb; vec3 q=texture(uMatN,vec3(u,13.)).xyz; t*=t*q.z*1.3; n=normalize(n+(T*(1.-2.*q.x)+B*(q.y*2.-1.))*.9); float mo=smoothstep(.1,.6,n.y+vV.y*.5-.2); t=mix(t,vec3(.055,.085,.030),mo*.6); }
-      else { vec3 q=texture(uRamN,vU).xyz; float w=max(fwidth(q.z),.0001); a=clamp((q.z-.42)/w+.5,0.,1.); if(a<.12) discard; t=texture(uRamC,vU).rgb; t*=t;
-        n=normalize(n+(T*(q.x*2.-1.)-B*(q.y*2.-1.))*.55); if(vU.x<.5&&vU.y<.5){ t=mix(vec3(dot(t,vec3(.4))),t,1.22)*mix(vec3(1.15,.80,.92),vec3(1.32,1.10,1.12),vV.y)*(.88+.34*vF.z); } else t*=mix(vec3(.72,.88,.80),vec3(1.38,1.20,.72),vV.y*.6+vF.z*.4)*1.25; rug=.13; }
+      vec3 t, n=normalize(vN), T, B; float fe=step(0.,vU.x), rug=.06; 
+      if(fe<.5&&vU.x<-50.){ vec2 e=vec2(.62,.34); float w=smoothstep(.36,.64,abs(n.x)/(abs(n.x)+abs(n.z)+.001)); vec3 u1=vec3(vL.xy*e,13.), u2=vec3(vL.zy*e+.37,13.); t=mix(texture(uMatC,u1).rgb,texture(uMatC,u2).rgb,w); vec3 q=mix(texture(uMatN,u1).xyz,texture(uMatN,u2).xyz,w); t*=t*q.z*2.9; n=normalize(n+(mix(vec3(1.,0.,0.),vec3(0.,0.,1.),w)*(q.x*2.-1.)+vec3(0.,1.,0.)*(q.y*2.-1.))*1.0); float mo=smoothstep(.1,.6,n.y+vV.y*.5-.2+smoothstep(1.6,.0,vL.y)*.35); t=mix(t,vec3(.055,.085,.030),mo*.6); }
+      else if(fe<.5){ repere(vP,vU,n,T,B); vec2 u=vU*vec2(-1.,1.); t=texture(uMatC,vec3(u,13.)).rgb; vec3 q=texture(uMatN,vec3(u,13.)).xyz; t*=t*q.z*1.3; n=normalize(n+(T*(1.-2.*q.x)+B*(q.y*2.-1.))*.9); float mo=smoothstep(.1,.6,n.y+vV.y*.5-.2); t=mix(t,vec3(.055,.085,.030),mo*.6); }
+      else { repere(vP,vU,n,T,B); vec3 q=texture(uRamN,vU).xyz; float w=max(fwidth(q.z),.0001); a=clamp((q.z-.42)/w+.5,0.,1.); if(a<.12) discard; t=texture(uRamC,vU).rgb; t*=t;
+        n=normalize(n+(T*(q.x*2.-1.)-B*(q.y*2.-1.))*.55); if(vU.x<.5&&vU.y<.25){ t=mix(vec3(dot(t,vec3(.4))),t,1.22)*mix(vec3(1.15,.80,.92),vec3(1.32,1.10,1.12),vV.y)*(.88+.34*vF.z); } else t*=mix(vec3(.72,.88,.80),vec3(1.38,1.20,.72),vV.y*.6+vF.z*.4)*1.25; rug=.13; }
       if(vT.x>.01){ float gg=texture(uBruit,vP.xz*.13+vP.y*.09).g; t=mix(t,mix(vec3(.24,.46,.62),vec3(.80,.90,.98),smoothstep(-.2,.7,n.y)*.6+gg*.5),vT.x*.88); rug=mix(rug,.7,vT.x); }
       if(vT.y>.01){ usee=vF.z*.5+texture(uBruit,vU*5.+vF.z*7.).g*.36+texture(uBruit,vU*17.).r*.24; if(fe>.5&&usee<vT.y*1.15-.02) discard; t=mix(t,vec3(.030,.022,.016),fe>.5?smoothstep(.34,.04,usee-vT.y*1.15):smoothstep(0.,.5,vT.y)*.92); }
       vec3 V=normalize(cameraPosition-vP); float so=soleilVu(vP,n*.8), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.);
@@ -231,7 +232,7 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #else
         float ao=vF.y;
       #endif
-      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.5))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
+      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.25))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
       c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),22.)*so*rug*(1.+uOrage)*step(0.,nl)*ao;
       if(vB>.01){ vec4 b1=texture(uBruit,vec2(atan(vN.x,vN.z)*.09,vP.y*.045)), b2=texture(uBruit,vec2(atan(vN.x,vN.z)*.03,vP.y*.02-uTemps*.01)); float ve=smoothstep(.085,.0,abs(b1.r-.5))*smoothstep(.42,.62,b2.r); c+=vec3(3.4,.80,.10)*vB*(fe<.5?ve*(.6+.4*sin(uTemps*3.+vP.y*2.)):smoothstep(.075,.0,usee-vT.y*1.15+.02)*(.7+.3*sin(uTemps*9.+vF.z*40.))*1.1); } // braises dans l'écorce, feuilles qui rougeoient avant de tomber
       gl_FragColor=vec4(brume(c,vP),a); }` });
@@ -312,7 +313,7 @@ export async function poser(sc, souffle) {
   scene = sc; [RAM.c.value, RAM.n.value, MEU.c.value, MEU.n.value] = await Promise.all([texImage('img/ram-c.webp'), texImage('img/ram-n.webp'), texImage('img/meubles-c.webp'), texImage('img/meubles-n.webp')]); matB = matVille(0); matBarque = matVille(1);
   await peupler(souffle); const S = [34, 130];
   const r = graine(9), par = ESP.map(n => ARBRES[n].map(() => [])); for (const [e, x, y, z, s] of MONDE.arbres) { const a = r(), b = r(); par[e][r() * par[e].length | 0].push({ x, y: y + 5 * s, z, y0: y, s, esp: e, m: mat4(x, y, z, s, a, b), a: b, b: a }); }
-  ESP.forEach((nom, e) => ARBRES[nom].forEach((G, i) => { const l = par[e][i], cap = l.length + 40, plein = l.slice(); l.length = cap; const s = new Semis(scene, l, G.map(lirePlante), S, nom); s.l = plein; s.cap = cap; s.esp = e; semis.push(s); for (const q of plein) arbres.push(q); }));
+  ESP.forEach((nom, e) => ARBRES[nom].forEach((G, i) => { const l = par[e][i], cap = l.length + 40, plein = l.slice(); l.length = cap; const s = new Semis(scene, l, G.map(lirePlante), S, nom); for (const q of plein) q.va = i; s.l = plein; s.cap = cap; s.esp = e; semis.push(s); for (const q of plein) arbres.push(q); }));
   chute = ESP.map(nom => { const g = lirePlante(ARBRES[nom][0][1]); const av = new THREE.InstancedBufferAttribute(new Float32Array(66).fill(.5), 3); g.setAttribute('aVar', av); const m = ombreur(new THREE.InstancedMesh(g, matPlante({ value: new THREE.Vector2(-99, 1e6) }), 22), VUE | OMB_A); m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m); return { m, av, k: 0 }; }); await souffle();
   herbes = [faireHerbe(116, .42, 24, .34, 8, 0), faireHerbe(102, 1.40, 71, .40, 9, 1), faireHerbe(92, .20, 9.2, .30, 8, 2)]; // près des pieds, l'herbe est deux fois plus serrée
 }
