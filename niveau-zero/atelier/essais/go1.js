@@ -1,0 +1,6 @@
+const o={}; B.commencer(false,true); B.J.niv=200; pas(.5); const Go=await import('/niveau-zero/js/gore.js'), Bl=await import('/niveau-zero/js/blessures.js'); B.J.calme=true; const J=B.J; J.p.set(-4,B.T.hauteur(-4,214)+.3,214); J.cam.l=J.cap=0; J.cam.t=.1; J.duel=0; pas(.6);
+J.film=1; const vue=(d,a,h=1.2)=>{ const c=B.cam; const p=J.p; c.position.set(p.x+Math.sin(a)*d,p.y+h,p.z+Math.cos(a)*d); c.lookAt(p.x,p.y+.9,p.z); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); };
+const cam0=J.cam; const tir=async(n,d,a,h)=>{ vue(d,a,h); B.G.dessinerEtres(B.cam,.016); B.rendu.neuf=true; B.dessiner(); B.dessiner(); await cap(n); };
+o.deux=B.POUVOIRS?.filter?.(p=>Bl.deuxMains(p)).length; o.tot=B.POUVOIRS?.length;
+await tir('go_0',3.2,.5); Bl.perdre(8,{x:3,y:2,z:0},5); pas(.15); await tir('go_1',3.6,.5); pas(.9); await tir('go_2',3.6,.4); o.et=Go.etatGore(); J.mz=1; pas(.6); o.v1=+Math.hypot(J.v.x,J.v.z).toFixed(1);
+Bl.perdre(16,null,4); pas(.8); o.v2=+Math.hypot(J.v.x,J.v.z).toFixed(1); await tir('go_3',3.6,1.4); Bl.perdre(192,null,4); pas(1.0); o.v3=+Math.hypot(J.v.x,J.v.z).toFixed(1); await tir('go_4',3.4,1.4,1.0); pas(.2); await tir('go_5',3.4,.2,1.2); J.mz=0; o.perdus=J.perdus; Bl.perdre(1023,{x:0,y:3,z:0},8); pas(.12); await tir('go_6',5,.5); pas(1.2); await tir('go_7',6,.5,2.5); o.et2=Go.etatGore(); await ecran('go_e'); return o;

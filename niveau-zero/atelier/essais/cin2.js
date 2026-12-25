@@ -1,0 +1,1 @@
+const {J,G,F,T}=B; const er=[]; console.error=(...a)=>er.push(String(a[0]?.stack||a[0]).slice(0,400)); const C=await import('/niveau-zero/js/cine.js'); const o={}; B.commencer(false); pas(.5); B.ouverture(); pas(.8); o.on=C.C.on; for(let i=0;i<9&&C.C.on;i++){ await photo('c'+i); o.n=i; pas(2.2); } for(let k=0;k<80&&C.C.on;k++) pas(.5); o.fini=!C.C.on; return {o,er};

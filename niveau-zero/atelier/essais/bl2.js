@@ -1,0 +1,1 @@
+B.commencer(false,true); pas(.2); B.salon.partir({force:3,nom:'R'}); pas(3.4); const o={}; for(let i=0;i<3;i++){ for(let k=0;k<8;k++){ B.J.vie=1; B.Mg.MAGES[1].sacs[B.Mg.X.iJ].vie=1; pas(.25); } await photo('bl_'+i); } o.n=B.X.LOTS.sphere.l.length; o.perso=[B.G.corpsMage.skin,B.Mg.MAGES[1].skin]; return o;

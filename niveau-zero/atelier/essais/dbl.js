@@ -1,0 +1,1 @@
+const c={}; for(const p of B.POUVOIRS) (c[p.nom.toLowerCase()]||=[]).push(p.i+':'+B.G.affiche(p.niv)); const niv=new Set(B.POUVOIRS.filter(p=>!p.fus&&!p.sec).map(p=>B.G.affiche(p.niv))); let m=[]; for(let n=0;n<1000;n++) if(!niv.has(n)) m.push(n); return JSON.stringify([Object.entries(c).filter(([,v])=>v.length>1),m, B.POUVOIRS.length]);

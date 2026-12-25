@@ -1,0 +1,1 @@
+const J=B.J,G=B.G; B.commencer(false); J.joue=true; const o=[]; for(const n of [0,5,99.5,100,250,499.5]){ J.niv=n; o.push([n,G.affiche(n),G.rang(n),B.POUVOIRS.filter(p=>!p.fus&&!p.sec&&p.niv<=n).length,Math.round(G.manaMax()),G.base?.(n)]); } J.niv=499.4; J.xp=0; o.push(J.niv); return o;

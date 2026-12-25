@@ -1,0 +1,5 @@
+const {J,T,G,F}=B; B.commencer(false); F.attente=1e9; J.calme=true; B.n(1); const R=B.rendu; R.taille(466,215,.5); const out={};
+for(const [n,x,z,l] of [['depart',-60,112,3.2],['cerisiers',-225,-60,4.2],['foret',-565,40,1.2],['givre',-20,-480,2]]){ J.p.set(x,T.hauteur(x,z)+.2,z); J.cap=J.cam.l=l; J.cam.t=.05; J.cam.p.copy(J.p); J.cam.r=undefined; for(let i=0;i<40;i++) B.simuler(1/30); B.T.majTuiles(B.cam.position,2000);
+ const vus={}; const rr=R.r.renderBufferDirect; let pass=''; const cams=[[B.cam,'vue'],[R.camR,'refl'],[R.casc[0].cam,'ombA'],[R.casc[1].cam,'ombB']]; R.r.renderBufferDirect=function(c,s,g,m,o,gr){ const i=R.r.info.render,a=i.triangles; rr.call(this,c,s,g,m,o,gr); const p=cams.find(q=>q[0]===c)?.[1]||'?'; const k=o.name||(o.isInstancedMesh?'inst':'?'); ((vus[p]||={})[k]||=[0,0]); vus[p][k][0]+=i.triangles-a; vus[p][k][1]++; };
+ R.eauVue=30; R.neuf=true; B.dessiner(); B.dessiner(); R.r.renderBufferDirect=rr; const o=out[n]={}; for(const p in vus) o[p]=Object.entries(vus[p]).sort((a,b)=>b[1][0]-a[1][0]).slice(0,12).map(([k,v])=>k+' '+Math.round(v[0]/2000)+'k/'+v[1]/2).join(', '); }
+return out;

@@ -1,0 +1,9 @@
+// node j.mjs script.js [L H] [hors] : ouvre le jeu en essai, exécute le script (rend un objet), capture sur appel à cap(nom)
+import fs from 'fs'; const {S,srv,base,nav,ecoute}=await import('./prise.mjs'); const a=process.argv;
+const L=+(a[3]||932),H=+(a[4]||430); const c=await nav.newContext({viewport:{width:L,height:H},hasTouch:true,isMobile:false}); const p=await c.newPage(); globalThis.PRET=true; ecoute(p); let ko=null; p.on('pageerror',e=>{ko=String(e)}); const t0=Date.now();
+await p.goto(base+(process.env.PAGE||'/niveau-zero/index.html')+'?essai'); await Promise.race([p.waitForFunction('window.B',null,{timeout:70000,polling:200}),new Promise(r=>{const i=setInterval(()=>{if(ko){clearInterval(i);r();}},300);})]).catch(()=>console.log('PAS PRÊT')); console.log('prêt',Date.now()-t0); if(!(await p.evaluate('!!window.B'))){console.log('ARRÊT',ko);process.exit(1);}
+await p.exposeFunction('cap',async n=>{ const d=await p.evaluate(()=>document.getElementById('vue').toDataURL('image/jpeg',.9)); fs.writeFileSync(`${S}/v/${n}.jpg`,Buffer.from(d.split(',')[1],'base64')); });
+await p.exposeFunction('ecran',async n=>{ await p.screenshot({path:`${S}/v/${n}.jpg`,type:'jpeg',quality:90,timeout:60000}); });
+await p.exposeFunction('ecrire',(n,d)=>fs.writeFileSync(`${S}/v/${n}.jpg`,Buffer.from(d.split(',')[1],'base64')));
+const r=await p.evaluate(`(async()=>{ window.pas=(s,h=1/30)=>{for(let i=0;i<s/h;i++)B.simuler(h)}; window.photo=async n=>{ B.T.majTuiles(B.cam.position,3000); B.T.majCartes(true); B.rendu.neuf=true; B.dessiner(); B.dessiner(); await cap(n); }; ${fs.readFileSync(a[2],'utf8').replaceAll('/niveau-zero/js/',(process.env.PAGE||'/niveau-zero/index.html').replace('index.html','js/'))} })()`).catch(e=>String(e.stack||e).slice(0,1500));
+console.log(Date.now()-t0,typeof r==='string'?r:JSON.stringify(r)); await Promise.race([nav.close(),new Promise(r=>setTimeout(r,3000))]); process.exit(0);

@@ -1,0 +1,2 @@
+# missions : TPS=200 bash mis.sh h0 h3 a0
+cd "$(dirname "$0")"; export S=${S:-/tmp/essais}; mkdir -p $S/v; rm -f $S/lm_*.txt; i=0; for r in "$@"; do i=$((i+1)); (echo "window.PLAGE='$r'.split(',');" | cat - mi2.js > $S/mi2_$i.js; timeout -k 2 ${TPS:-150} node j.mjs $S/mi2_$i.js 320 160 > $S/lm_$i.txt 2>&1; echo "code $?" >> $S/lm_$i.txt)& done; wait; grep -hv "GL Driver" $S/lm_*.txt | cut -c1-1800

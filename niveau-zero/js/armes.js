@@ -10,7 +10,8 @@ import { coup as lireCoup, jouer } from './gestes.js';
 import { gerbe, jet, fx, lueur, eclair, eclatRoche, FLAMME, FUMEE, ETINCELLE, ORBE, PETALE, ECLAT, ETOILE, GOUTTE } from './effets.js';
 import { EL, act, boum, tir, FORMES } from './sorts.js';
 import { marquer } from './nature.js';
-import { J, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main } from './jeu.js';
+import { liens } from './blessures.js';
+import { J, manaMax, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main } from './jeu.js';
 const V3 = THREE.Vector3, alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, UP = new V3(0, 1, 0), mel = (a, b, t) => a + (b - a) * t, S = Math.sin, K = Math.cos;
 
 // un coup : [geste, portée, ouverture, force, options]. Dans le geste, « * » marque l'instant où la lame touche et « b » l'inclinaison de la lame dans la main.
@@ -80,7 +81,8 @@ export const condition = w => w.secret ? 'Arme secrète. Quelqu\'un, quelque par
 // ---------- le modèle ----------
 let SC = null, CORPS = null; const route = {};
 export async function chargerArme(id) { if (id === 'mains' || TROUPES['arme-' + id]) return true; return route[id] ||= (async () => { CORPS ||= (await import('./corps-armes.js')).default; const [c, n] = await Promise.all([texImage(`img/${id}-c.webp`), texImage(`img/${id}-n.webp`)]); TROUPES['arme-' + id] = new Espece(SC, 'arme-' + id, 3, c, n, affiner(CORPS[id], parId(id))); delete route[id]; return true; })().catch(e => { console.error(e); delete route[id]; return false; }); }
-export function equiper(id) { const w = parId(id); if (!w || !acquis(w)) return false; const neuf = J.arme !== id; J.arme = id; J.armeG = id; J.degaine = 1; chargerArme(id); corpsMage.arme = w; C.i = 0; if (neuf && J.joue) { ev.son?.(id === 'mains' ? 'cape' : 'degaine', .8); C.vu = .0; } return true; }
+export function equiper(id) { const w = parId(id); if (!w || !acquis(w) || J.perdus & 12) return false; const neuf = J.arme !== id; J.arme = id; J.armeG = id; J.degaine = 1; chargerArme(id); corpsMage.arme = w; C.i = 0; if (neuf && J.joue) { ev.son?.(id === 'mains' ? 'cape' : 'degaine', .8); C.vu = .0; } return true; }
+liens.ranger = () => ranger();
 export function ranger() { if (!J.arme) return; J.arme = null; corpsMage.arme = null; C.m = null; C.disque = null; corpsMage.garde = 0; ev.son?.('cape', .6); }
 export const basculer = () => J.arme ? (ranger(), false) : equiper(J.armeG && acquis(parId(J.armeG)) ? J.armeG : ARMES.filter(acquis).pop().id);
 
@@ -166,7 +168,7 @@ export function esquiver() { C.m = null; C.t = 1; C.pret = 0; C.trace = 0; C.chu
 function touche(w, m, n) { const o = m[4], r = m[1] * J.ech * (1 + J.nc * .003), a = m[2] / 2, E = w.E, f = force(w, m[3]), p = J.p; let nb = 0; const d = dire3();
   for (const e of [...ennemis]) { if (e.mort) continue; const dx = e.c.x - p.x, dz = e.c.z - p.z, l = Math.hypot(dx, dz); if (l - e.r > r || Math.abs(e.c.y - p.y - 1) > e.h * .6 + 2.2 * J.ech) continue; if (l > e.r + .6 && a < 3.1 && Math.abs(angle(0, Math.atan2(dx, dz) - J.capV, 1)) > a + Math.min(.6, e.r / l)) continue; nb++;
     const k = o.k ?? 5; blesser(e, f, { ...E.o, el: E.id, kx: dx / (l || 1) * Math.sign(k), kz: dz / (l || 1) * Math.sign(k), k: Math.abs(k), ky: o.ky ? o.ky : .35, ...(w.vol ? { vol: 1 } : {}) }); entaille(w, e, m, n); if (e.D?.k && !e.boss) e.s.pause = Math.max(e.s.pause || 0, .28); }
-  if (nb) { J.stop = o.f ? .085 : w.D > 1.4 ? .07 : .04; J.choc = Math.max(J.choc, o.f ? .34 : .12 + w.D * .06); ev.son?.(w.sons[1], serre(.6 + w.D * .25, .5, 1.1), p.x + d.x * 2, p.z + d.z * 2); C.hits += nb; C.tHits = 0; ev.combo?.(C.hits); if (o.f) { J.tempoV = .22; J.tempoT = .20; } if (J.mana < 1e4) J.mana += 2 + J.nc * .12; } // chaque coup rend un peu de mana : la lame nourrit les sorts
+  if (nb) { J.stop = o.f ? .085 : w.D > 1.4 ? .07 : .04; J.choc = Math.max(J.choc, o.f ? .34 : .12 + w.D * .06); ev.son?.(w.sons[1], serre(.6 + w.D * .25, .5, 1.1), p.x + d.x * 2, p.z + d.z * 2); C.hits += nb; C.tHits = 0; ev.combo?.(C.hits); if (o.f) { J.tempoV = .22; J.tempoT = .20; } if (J.mana < 1e4) J.mana = Math.min(manaMax(), J.mana + manaMax() * (J.duel ? .045 : .035)); } // chaque coup rend un peu de mana : la lame nourrit les sorts
   if (r > 0) { const c = new V3(p.x + d.x * r * .6, p.y + 1, p.z + d.z * r * .6); casser(c.x, c.y, c.z, Math.min(2.6, r * .5) * (w.D > 1.4 ? 1.2 : .9), 9, w.el === 'feu' ? 1 : 0, 0); souffle(c.x, c.z, r * .4); const y = terre(c.x, c.z); if (p.y - y < 1.6) { marquer(E.id, c.x, y, c.z, Math.min(1.5, r * .28)); if (w.D > 1.4 || n === 0 && o.f) gerbe(FUMEE, 5, c.x, y + .2, c.z, 1, 3, .7, .8, [.45, .40, .33]); } if (dens(c.x, p.y + 1, c.z) > .3) { gerbe(ETINCELLE, 9, c.x - d.x, c.y, c.z - d.z, .2, 8, .4, .07, [3, 2.2, 1]); ev.son?.('metal', .5, c.x, c.z); if (J.nc > 30) eclatRoche(c.x, c.y, c.z, 4, 6, .16); } } }
 const souffle = (x, z, r) => { const W = HERBE.uSouffle.value, i = (onde.i = ((onde.i || 0) + 1) % 4); const v = W[i]; if (!v) return; v.set(x, z, 0, .9); pendant(.5, (dt, u) => { v.z = r * 1.6 * Math.sqrt(u); v.w = u < 1 ? .9 * (1 - u) : 0; }); };
 const arc = (E, s, roul, vie = .26, h = 1.15, o = {}) => { const c = J.cap; return fx('croissant', { p: [J.p.x + S(c) * .3, J.p.y + h * J.ech, J.p.z + K(c) * .3], s: .1, a: E.a, b: E.b, vie, fondu: .5, f: (f, dt, u) => { f.q.setFromEuler(new THREE.Euler(0, c, roul, 'YXZ')); f.s.setScalar(s * J.ech * (.7 + .5 * Math.sqrt(u))); }, ...o }); };
