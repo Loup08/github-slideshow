@@ -201,3 +201,4 @@ body.bac #chef,body.bac #menace{top:calc(66px + var(--h))}body.bac #suivi,body.b
 body.duel #suivi,body.duel #but,body.duel #signes,body.duel #chrono,body.duel #menace,body.duel #b-carte,body.duel #bac,body.duel #b-parler{display:none!important}
 body.duel #refaire,body.duel #film,body.duel #zero,body.duel #triche{display:none}
 body.duel #chef{top:calc(14px + var(--h))!important}
+#modes{display:flex;gap:10px;margin-top:12px}#modes[hidden]{display:none}#modes .second{margin:0;min-width:0;flex:1;padding:0 12px;font-size:16px;white-space:nowrap}

@@ -66,7 +66,7 @@
     <h1>Niveau Zéro</h1>
     <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
     <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
-    <button id="deux" class="grand second" hidden><span>Duel</span></button>
+    <div id="modes" hidden><button id="libre" class="grand second"><span>Mode libre</span></button><button id="deux" class="grand second"><span>Duel</span></button></div>
     <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
   </div>
 </section>
@@ -124,6 +124,8 @@
       <div>
         <button id="reprendre" class="grand"><span>Reprendre</span></button>
         <button id="lacher" class="ligne" hidden>Quitter le duel</button>
+        <button id="sortir" class="ligne" hidden>Quitter le mode libre</button>
+        <button id="tir" class="ligne" hidden>Attente des sorts : aucune</button>
         <button id="refaire" class="ligne">Reconstruire le monde</button>
         <button id="film" class="ligne">Revoir l’ouverture</button>
         <button id="triche" class="ligne">Tout débloquer (niveau 999)</button>

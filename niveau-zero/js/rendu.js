@@ -31,9 +31,10 @@ export class Rendu {
         vec3 P=lieu(v), r=P-oeil; float d=length(r); r/=d; float g=grain(gl_FragCoord.xy), ao=1.;
         if(d<240.){ // disque d'échantillons autour du point, pesés contre sa normale
           vec3 e=lieu(v+vec2(px.x,0.))-P,e2=P-lieu(v-vec2(px.x,0.)),f=lieu(v+vec2(0.,px.y))-P,f2=P-lieu(v-vec2(0.,px.y)); if(dot(e2,e2)<dot(e,e)) e=e2; if(dot(f2,f2)<dot(f,f)) f=f2;
-          vec3 n=normalize(cross(e,f)); if(dot(n,r)>0.) n=-n; float R=1.1+d*.020, s=0.; vec2 k=vec2(px.x/px.y,1.)*min(R*foc/d*.5,.16);
-          for(int i=0;i<9;i++){ float q=(float(i)+g)/9., a=float(i)*2.39996+g*6.2832; vec3 w=lieu(v+vec2(cos(a),sin(a))*k*(.12+.88*q))-P; float l=dot(w,w); s+=max(0.,dot(w,n)-.012*d*.12-.03)/(l+.05*R)*smoothstep(R*R*4.,0.,l)*R; }
-          ao=mix(clamp(1.-s*.30,0.,1.),1.,smoothstep(45.,240.,d)); }
+          vec3 n=normalize(cross(e,f)); if(dot(n,r)>0.) n=-n; float R=min(1.1+d*.020,.34*d/foc), s=0.; vec2 k=vec2(px.x/px.y,1.)*min(R*foc/d*.5,.16); // tout près, le rayon se réduit avec l'image : sinon le sol noircit
+          for(int i=0;i<9;i++){ float q=(float(i)+g)/9., a=float(i)*2.39996+g*6.2832; vec2 o=v+vec2(cos(a),sin(a))*k*(.12+.88*q); vec3 w=lieu(1.-abs(1.-abs(o)))-P; // hors de l'écran il n'y a rien à voir : on replie, sinon une bande sombre longe les bords
+            float l=dot(w,w); s+=max(0.,dot(w,n)-.012*d*.12-.03)/(l+.05*R)*smoothstep(R*R*4.,0.,l)*R; }
+          s*=.30*smoothstep(1.,9.,d); ao=mix(1./(1.+s*1.25),1.,smoothstep(45.,240.,d)); } // jamais noir : l'ombre se tasse en douceur
         if(uSous>.5){ // sous l'eau : des rais de lumière découpés par les vagues, qui faiblissent en descendant
           float L=min(d,75.), c=max(dot(r,uSoleil),0.); vec3 so=vec3(0.); vec2 inc=uSoleil.xz/max(uSoleil.y,.35);
           for(int i=0;i<10;i++){ float q=(float(i)+g)/10., t=L*q; vec3 p=oeil+r*t; float pr=uNivS-p.y; if(pr<0.) break; vec2 s=p.xz+inc*pr; float n=texture(uBruit,s*.021+uTemps*vec2(.0052,.0031)).g, m=texture(uBruit,s*.047-uTemps*vec2(.0040,-.0061)).r; so+=pow(smoothstep(.40,.74,n*.62+m*.42),2.)*exp(-pr*vec3(.055,.030,.026)-t*vec3(.060,.034,.028))*L*.1; }

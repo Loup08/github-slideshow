@@ -9,6 +9,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 999, capable
 - Fusions : deux éléments lancés coup sur coup en créent un troisième, 40 en tout, à découvrir. Quatorze secrets s'obtiennent en résolvant une énigme (page Deck).
 - Ulti : la jauge monte quand on frappe et quand on encaisse. Pleine, on bondit ; si ça touche, une scène de quelques secondes tue ou amoche très fort. Raté, elle retombe à moitié.
 - Éveil : démon, ange, spectre, dragon, esprit ou astre, au choix dans la page Deck. Il se réveille tout seul au bord de la mort, ou quand on l’appelle : une courte scène montre la transformation (un appui la passe), puis vingt secondes de force et une minute de repos. Ses ailes sortent à chaque envol.
+- Mode libre : dans le menu, niveau 999 avec tous les pouvoirs, sans attente si on veut. La partie d’aventure n’y change pas.
 - Clavier : T ulti, Y éveil, ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
 - Histoire en 8 chapitres, 20 missions annexes, sept boss, voyage rapide depuis la carte.
 - Le relief et les villages détruits reviennent quand on relance le jeu, ou avec « reconstruire » dans la pause.

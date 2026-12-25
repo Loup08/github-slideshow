@@ -19,7 +19,8 @@ Répondre en français, court et simple. On dit « jeu mis à jour », jamais «
 
 - **Ultis** (`js/ultis.js`, `js/ultis-scenes.js`) : quatorze scènes, chacune en deux versions (mortelle, ou un membre et la moitié de la vie : gardien, mage à plus de 60 % de vie). Valables en solo, contre l’ordinateur (qui en lance aussi) et à deux. En ajouter une : un bloc de plus dans `ultis-scenes.js`.
 - **Ailes et éveil** (`js/ailes.js`, `js/eveil.js`), demandés le 25 décembre 2026 pour le jeu normal (solo, duel, ami) : six natures originales. À reprendre comme transformation des combattants. La transformation est filmée (fin de `js/eveil.js`, demandé le 25 décembre) : quatre plans, 4 s, le monde s’arrête, un appui la passe ; plus courte pour l’adversaire et à deux. Essais : `ev.js`, `evf.js` (images ; remplacer `@QUOI`, `@VOL`, `@RIVAL`), `evr.js` (cas délicats), `d6.js` à deux.
-- **Bandes sombres au sol** : c’étaient les grandes taches de teinte du sol, aplaties par la vue rasante (`js/terrain.js`, `sec`, `moy`). Garder leur contraste faible.
+- **Bandes sombres en bas et en haut de l’écran** : la vraie cause était l’occlusion ambiante (`mAir` dans `js/rendu.js`), qui cherchait des points hors de l’écran et noircissait trop le sol tout près. Le rayon se réduit maintenant près de la caméra et les points hors champ sont repliés. Essai : `bord.js` (moyenne par ligne, elle doit rester plate).
+- **Mode libre** (demandé le 25 décembre) : bouton du menu, niveau 999 avec tout, sans toucher à la partie (`entrerLibre`, `quitterLibre` dans `js/main.js`). Essai : `lib.js`.
 - **Organes** (`js/organes.js`, `organeEn` et `sortir` dans `js/gore.js`, `percerMage` et `trouerE` dans `js/blessures.js`).
 
 ## À faire maintenant : le mode Combattants
