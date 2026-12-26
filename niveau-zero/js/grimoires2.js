@@ -2,10 +2,10 @@
 export const LIVRES2 = `
 # patron|Le Patron|Fil|fil|1|jumelles|noeud|spectre|lumiere|cornes|Haute couture|lent:1.1,epines:.10|Tes coups laissent un fil : l’autre avance moins bien.|Relié à la main, dans tous les sens du terme.
 Aiguille lancée|tra|Enfilée du premier coup.
-Fil tendu|lam|À hauteur de cou.
+Fil tendu|fue|À hauteur de cou.
 Pelote|reb|Le chat la cherche partout.|look=orbe
-Marionnette|cni|Lève le bras. Voilà. L’autre.
-Ourlet vif|per|On passe, on tire, on coupe.
+Marionnette|grp|Lève le bras. Voilà. L’autre.
+Ourlet vif|ecl|On passe, on tire, on coupe.
 Boutonnière|sce|Un petit trou, bien net, à chaque fois.
 Tapis de fils|toi|Il te tisse dedans.
 Dé à coudre|jug|Taille grand-mère. Très grande grand-mère.
@@ -15,9 +15,9 @@ Patchwork|ech|Une case de toi, une case de sol.
 Dernier point|iai|On fait un nœud et on coupe.
 + Fil d'argent, Navette, Point de croix, Ourlet, Dernière maille
 # ossuaire|L’Ossuaire|Os|os|1|moissonneuse|bras|spectre|ombre|masque|Squelette|dur:.86|Tes os poussent en armure : tu encaisses mieux.|La reliure craque aux articulations.
-Osselets|fro|Cinq, comme à l’école.
+Osselets|sem|Cinq, comme à l’école.
 Fémur|tra|Il était à quelqu’un de grand.
-Côtes|ten|Elles se referment, c’est leur métier.
+Côtes|eta|Elles se referment, c’est leur métier.
 Colonne vertébrale|dra|Vingt-quatre vertèbres et un mauvais caractère.
 Main de squelette|poi|Elle sort du sol, toujours à minuit.
 Forêt de tibias|jai|On ne marche pas sur les morts.
@@ -32,11 +32,11 @@ Moelle|sip|Le meilleur est au milieu.
 Crochets|tra|Deux petits trous, à peine visibles.
 Nid|jai|Il ne fallait pas soulever la pierre.
 Fiole renversée|zon|Le parquet fume.
-Dard de scorpion|lan|Il l’avait gardé pour la fin.
+Dard de scorpion|fue|Il l’avait gardé pour la fin.
 Cobra dressé|dra|Il danse, tu regardes, c’est fini.
 Crapaud|reb|On l’embrasse, ou on s’en méfie.
 Nuage vert|sou|Retiens ta respiration. Plus longtemps.
-Veine noire|cha|Elle remonte jusqu’au cœur, sans se presser.
+Veine noire|ail|Elle remonte jusqu’au cœur, sans se presser.
 Bain d’acide|vag|Tout devient plus simple dedans.
 Mygales|nue|Huit pattes, et elles sont deux cents.
 Antidote, un seul|soi|Tu as gardé la dernière gorgée.
@@ -48,10 +48,10 @@ Branche en fleur|lam|Une seule branche, un seul geste.
 Ronde de mai|orn|Ils tournent autour de toi, ils coupent autour d’eux.
 Averse rose|plu|Très belle, vue de loin.
 Pivoine|fle|Elle s’ouvre avec un bruit de tonnerre.
-Chemin de fleurs|per|Il ne reste que le parfum, et la coupure.
+Chemin de fleurs|ail|Il ne reste que le parfum, et la coupure.
 Couronne de mariée|ann|Pour le pire, surtout.
 Pétales en suspens|sus|Le vent retient son souffle.
-Rosier grimpant|cni|Il a des épines, il en est fier.
+Rosier grimpant|ecl|Il a des épines, il en est fier.
 Lotus|dom|Il pousse dans la boue et n’en garde rien.
 + Verger en colère, Domaine : dernier printemps, Tulipe de fer, Roses lancées, Manège, Bouquet final
 # recif|Le Récif|Corail|corail|1|maree|gueule|sylve|sylve|bois|Barrière|epines:.24|Le corail pousse sur ta peau : qui te frappe se déchire.|Vivant. Il a déjà mangé deux signets.
@@ -69,12 +69,12 @@ Passe étroite|ten|Deux murs qui se rapprochent.
 # nordsud|Nord et Sud|Magnétisme|aimant|1|perceciel|bras|astral|lumiere|eclats|Pôle|prem:0,cd:.90,dur:.92|Les métaux tournent autour de toi : tu encaisses mieux et tes sorts reviennent plus vite.|Il colle à l’étagère. Il colle à tout.
 Ferraille aimantée|fro|Tout ce qui traînait dans la rue.
 Attraction|tro|Viens. Non, ce n’était pas une question.
-Répulsion|nov|Le même pôle, le même caractère.
+Répulsion|mng|Le même pôle, le même caractère.
 Boussole folle|cro|L’aiguille tourne, et elle est longue.
-Rail|ray|Rien n’explose. Ça part, c’est tout.
+Rail|bil|Rien n’explose. Ça part, c’est tout.
 Limaille|nue|Elle dessine de très belles lignes.
 Deux pôles|ten|Entre le nord et le sud, il y a toi.
-Grue de casse|sat|Le bouton « lâcher » est tout usé.
+Grue de casse|grp|Le bouton « lâcher » est tout usé.
 Clous volants|epe|Ils n’ont plus besoin de marteau.|look=lance
 Champ magnétique|dom|Rends ta montre, tes clés et ton épée.
 Couteaux du voisin|por|Il se demandera où ils sont passés.|look=epee
@@ -175,11 +175,11 @@ Archer|lan|Il visait le scorpion.
 Fausse croche|tra|Elle est partie toute seule.
 Accord majeur|ann|Trois notes, et on se sent mieux. Pas toi.
 Percussion|tam|En rythme, s’il te plaît.
-Contrebasse|vag|On ne l’entend pas, on tombe.
+Contrebasse|rou|On ne l’entend pas, on tombe.
 Crescendo|cas|De plus en plus fort, c’est écrit.
 Soupir|sus|Un temps de silence, puis tout l’orchestre.
 Aigu|ray|Le verre s’est brisé d’abord.
-Archet furieux|raf|Le violoniste est en sueur.
+Archet furieux|rid|Le violoniste est en sueur.
 Fugue|dan|Le thème s’enfuit, il revient, il te touche.
 Chœur d’hommes|leg|Ils chantent grave, ils marchent droit.
 Larsen|nov|Quelqu’un a approché le micro.
@@ -196,32 +196,32 @@ Galerie|mir|Laquelle est la bonne ? Aucune.
 Lame inversée|lam|Elle va de la fin vers le début.
 Passe-muraille|tel|On entre par un miroir, on sort par l’autre.
 Cent facettes|sce|Et dans chacune, un coup.
-Soleil renvoyé|ray|Il suffisait d’incliner un peu.
+Soleil renvoyé|bil|Il suffisait d’incliner un peu.
 Pluie de miroirs|plu|On se voit tomber.
 Le reflet reste|sus|Toi tu pars, lui non.
 Du pareil au même|cop|Le dernier sort de l’autre, dans l’autre sens.
 # bestiaire|Le Bestiaire|Bêtes|fauve|2|croc|gueule|dragon|cuir|bois|Meneur|vit:1.10,vol:.08|Rapide, et chaque morsure te nourrit.|Ferme-le bien. La dernière fois, il manquait le tigre.
 Morsure de loup|gue|Il n’a pas grogné avant.
 Griffes d’ours|lam|Cinq traits parallèles.
-Bœufs lâchés|vag|Quelqu’un a ouvert la barrière.
+Bœufs lâchés|cov|Quelqu’un a ouvert la barrière.
 Hirondelles|env|Elles volent bas. Mauvais temps.
 Coup de corne|per|Deux tonnes, tête baissée.
 La meute|inv|Un loup, on le voit. Les autres, non.
 Lion dressé|gar|Il n’a pas mangé depuis hier.
-Patte de chat|poi|Il joue. C’est pire.
+Patte de chat|plo|Il joue. C’est pire.
 Serre de faucon|jug|Deux cents kilomètres à l’heure, droit vers le bas.
 Fourmis rouges|nue|Elles portent mille fois leur poids. Elles porteront le tien.
 Cri de la savane|nov|Tout le monde se tait.
 Python|cni|Il serre un peu plus à chaque souffle.
 Sauterelle géante|reb|Elle cherche un champ.
-Ruade|raf|Ne passe jamais derrière.
+Ruade|eta|Ne passe jamais derrière.
 # ecailles|Le Livre des dragons|Dragons|ecaille|2|croc|cent|dragon|cuir|dragon|Vieille reine|dur:.88,degats:1.08|Des écailles sur la peau : plus dur, et plus fort.|Relié pleine peau. On préfère ne pas demander laquelle.
-Œuf lancé|tra|Il allait éclore de toute façon.|look=astre
-Coup de queue|moi|Il ne l’a pas fait exprès. Si.
+Œuf lancé|gpe|Il allait éclore de toute façon.|look=astre
+Coup de queue|fue|Il ne l’a pas fait exprès. Si.
 Souffle froid du dragon|sou|Son feu est vert, et il colle.
 Griffe de la reine|lam|La cicatrice a donné son nom à la vallée.
 Battement d’ailes|nov|Les toits suivent.
-Morsure en piqué|per|On voit l’ombre, puis plus rien.
+Morsure en piqué|plo|On voit l’ombre, puis plus rien.
 Trésor gardé|epe|Il te le jette à la figure, pièce par pièce.|look=piece
 Écailles tombantes|plu|Il mue. Reste à l’abri.
 Trois têtes|dra|Elles ne sont pas d’accord, sauf sur toi.
@@ -233,15 +233,15 @@ Bain de feu grégeois|zon|L’eau ne l’éteint pas.
 Deux dés|fro|Double six. Pour moi.
 Carte cachée|tra|Elle était dans la manche.|look=carte
 Quinte flush|epe|Elles sont toutes de la même couleur.|look=carte
-Machine à sous|sce|Cerise, cerise, crâne.
+Machine à sous|tou2|Cerise, cerise, crâne.
 Tapis|vag|Il mise tout. Toi aussi, sans le savoir.
-Pile ou face|sat|Elle retombe sur la tranche. Sur toi.
-Château de cartes|cas|On retire celle du bas.
+Pile ou face|rou|Elle retombe sur la tranche. Sur toi.|look=piece
+Château de cartes|dmn|On retire celle du bas.
 Croupier|gar|Il ne sourit jamais. Il gagne toujours.
 Pluie d’as|plu|Il y en a quarante-sept dans le paquet.|look=carte
 Joker|has|N’importe quel sort, de n’importe quel livre. Personne ne sait lequel.
 Roulette russe|cta|Un, deux, trois.
-Bonneteau|por|Où est la reine ? Trop tard.|look=carte
+Bonneteau|mng|Où est la reine ? Trop tard.|look=carte
 Banqueroute|nov|Les jetons volent, le casino aussi.
 Quitte ou double|has|Encore une page au hasard. Tu l’auras voulu.
 # flammenoire|La Flamme noire|Feu noir|flammenoire|3|croc|cent|demon|ombre|cornes|Cendre|brule:1.4,degats:1.10|Tes coups laissent un feu noir qui ne s’éteint pas.|Il brûle depuis qu’on l’a écrit. Il n’a pas perdu une page.
@@ -279,7 +279,7 @@ Premier contact|tra|Un petit morceau de soleil manque.
 Croissant noir|lam|Il a l’air mince. Il ne l’est pas.
 Anneau de feu|ann|Quatre minutes de beauté, une seconde de douleur.
 Grains de lumière|sce|Les derniers rayons passent entre les montagnes de la lune.
-Ombre à trois mille à l’heure|per|Elle traverse la mer, puis toi.
+Ombre à trois mille à l’heure|ecl|Elle traverse la mer, puis toi.
 Couronne d’or|cro|Autour du noir, il reste ça.
 Lune qui tombe devant|met|Elle a pris toute la place.
 Oiseaux qui se taisent|sus|Ils ont compris avant toi.
@@ -295,11 +295,11 @@ Coin de l’espace|lam|Le monde se plie, et le pli coupe.
 Échange standard|tel|Une seconde là-bas, une seconde ici.
 Judas|oei|Il y a quelqu’un derrière. C’est toi.
 Pli de la carte|dan|Deux points éloignés se touchent. Tu es au milieu.
-Couloir sans murs|per|Tout droit, pour toujours.
-Paquet renvoyé|por|Retour à l’expéditeur.
-Distance zéro|poi|Ma main est déjà là.
+Couloir sans murs|bil|Tout droit, pour toujours.
+Paquet renvoyé|cov|Retour à l’expéditeur.
+Distance zéro|grp|Ma main est déjà là.
 Boîte dans la boîte|cag|Tu sors, et tu es encore dedans.
-Déménagement|sat|Une île, au-dessus de toi, sans prévenir.
+Déménagement|mng|Une île, au-dessus de toi, sans prévenir.
 Clé universelle|sce|Elle ouvre tout, même ce qui n’a pas de porte.
 Vide entre les pages|tro|On y perd les marque-pages, et les gens.
 Miettes d’ailleurs|plu|Un peu de chaque endroit où je suis passé.
@@ -310,13 +310,13 @@ Fil à plomb|jug|Droit, vertical, sans discussion.
 Champ lourd|gra|Dans ce cercle, tout pèse dix fois plus. Surtout toi.
 Haut et bas échangés|gel|Le plafond, c’est par là.
 Orbite volée|com|Elle tournait autour de quelqu’un d’autre.
-Écrasement|poi|Une main qu’on ne voit pas, mais qu’on sent.
+Écrasement|eta|Une main qu’on ne voit pas, mais qu’on sent.
 Marée haute|vag|La lune tire, la terre suit.
 Pluie de lest|plu|On a coupé toutes les cordes.
 Centre de masse|tro|Tout le monde y va, c’est la loi.
 Balançoire|pen|Aller. Retour.
-Vitesse de libération|vri|Onze kilomètres par seconde, dans la paume.
-Dalle du ciel|sat|Elle était là-haut depuis le début.
+Vitesse de libération|asc|Onze kilomètres par seconde, dans la paume.
+Dalle du ciel|dmn|Elle était là-haut depuis le début.
 Tassement|sei|Le quartier perd deux étages.
 Champ lourd, sans pitié|gra|Le même, en plus grand.
 + Poids du monde, Gravité lourde, Trou noir, Lévitation
