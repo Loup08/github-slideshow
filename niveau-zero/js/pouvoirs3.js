@@ -29,8 +29,8 @@ Forge ambulante|feu|gar|Elle marche derrière toi et tape quand tu tapes.
 Dernier coup de marteau|or|mar+tam|Celui qui signe la pièce.
 # Le jardin
 Tulipe de fer|cerise|fle|Elle s'ouvre une fois.
-Graine têtue|nature|reb|Elle refuse de germer au premier endroit.
-Lierre pressé|seve|cni|Il grimpe en une demi-seconde.
+Graine têtue|nature|sem|Elle refuse de germer au premier endroit.
+Lierre pressé|seve|ecl|Il grimpe en une demi-seconde.
 Pollen|seve|nue|Atchoum, dit la montagne.
 Tuteur|nature|pic|Bien droit, bien pointu.
 Épouvantail|ombre|inv|Les corbeaux ne reviendront pas. Les autres non plus.
@@ -40,7 +40,7 @@ Taille d'automne|rouille|lam|On coupe au-dessus du deuxième bourgeon.
 Ruche renversée|or|env|Elles savent qui a fait ça.
 Compost|terre|gue|Tout y retourne, tôt ou tard.
 Rose des quatre vents|vent|cro|Quatre tiges, toutes en épines.
-Potager vertical|nature|jai|Les carottes sortent toutes seules. Trop vite.
+Potager vertical|nature|org|Les carottes sortent toutes seules. Trop vite.
 Serre chaude|vapeur|dom|Trente-huit degrés à l'ombre, sans ombre.
 Tondeuse|jade|moi|Le gazon n'avait rien demandé.
 Nénuphar|eau|fle|Il fleurit même là où il n'y a pas d'eau.
@@ -65,7 +65,7 @@ Nuage bas|vapeur|nua|Il passait. Tu es monté.
 Éclair en boule|plasma|com|Il entre par la fenêtre et fait le tour de la pièce.
 Rideau de pluie|eau|mur|On ne voit plus rien au travers. C'est le but.
 Foudre retournée|foudre|jai|Aujourd'hui, c'est la terre qui frappe le ciel.
-Coup de vent|vent|per|Tu n'as fait que passer.
+Coup de vent|vent|asc|Tu n'as fait que passer.
 Arc de tempête|tempete|iai|Une ligne blanche dans un ciel noir.
 Bourrasque en colimaçon|vent|spi|Elle tourne avant de partir.
 Tonnerre roulant|foudre|cas|Il descend la vallée marche par marche.
@@ -73,7 +73,7 @@ Cumulus|tempete|met|Il avait l'air léger.
 Ciel de plomb|argent|pgt|Il s'est rapproché. Beaucoup.
 Fourche|foudre|cro|Elle hésite entre quatre directions, puis les prend toutes.
 Air chargé|plasma|sce|Les cheveux se dressent. Ensuite, le reste.
-Rafales croisées|tempete|raf|De face, de dos, et de nulle part.
+Rafales croisées|tempete|rid|De face, de dos, et de nulle part.
 Mousson|eau|fou|Il pleut des éclairs mouillés.
 Girouette|or|tou|Elle montre le nord en y allant.
 Chat du tonnerre|foudre|inv|Il ronronne à deux mille volts.
@@ -87,8 +87,8 @@ Ancre|argent|pen|Elle balaie le pont, puis le quai.
 Harpon de brume|vapeur|lan|On ne le voit qu'en ressortant.
 Banc de sardines|argent|env|Toutes ensemble, toutes en colère.
 Ressac|eau|tam|Il revient toujours un peu plus loin.
-Filet dérivant|abysse|cag|Rien ne passe entre les mailles.
-Oursin|abysse|spi|Il lance tout ce qu'il a.
+Filet dérivant|abysse|bul|Rien ne passe entre les mailles.
+Oursin|abysse|sem|Il lance tout ce qu'il a.
 Baïne|eau|sip|Le courant part vers le large, avec eux.
 Corail tranchant|corail|pic|Il a poussé cent ans en une seconde.
 Bouteille à la mer|jade|reb|Le message dit : pardon.
@@ -96,7 +96,7 @@ Sirène de brume|vapeur|vol|Un son très grave. Tout le monde s'assoit.
 Phare|lumiere|cro|Il tourne, et il ne prévient personne.
 Méduse|songe|fle|Belle, lente, à ne pas toucher.
 Quille|terre|per|La coque est restée derrière.
-Tentacules|abysse|cni|Il y a quelqu'un en dessous.
+Tentacules|abysse|fue|Il y a quelqu'un en dessous.
 Marée d'équinoxe|azur|vag|La plus haute de l'année.
 Perle noire|abysse|ast|Personne n'a jamais vu l'huître.
 Écume|nacre|nue|Légère comme rien, coupante comme tout.
@@ -115,10 +115,10 @@ Pomme d'amour|sang|ast|Rouge, brillante, et bien trop grosse.
 Tir à la carabine|foudre|tra|Dix plombs, un ours en peluche.
 Manège|cerise|moi|Encore un tour.
 Barbe à papa|songe|cag|Ça colle. Ça colle vraiment.
-Train fantôme|ombre|per|Il traverse les gens.
+Train fantôme|ombre|cov|Il traverse les gens.
 Palais du rire|songe|mir|Dans celui-ci, tu es très grand.
 Pétards mouillés|vapeur|cas|Ils partent quand même, un par un.
-Auto-tamponneuse|plasma|vri|Priorité à toi.
+Auto-tamponneuse|plasma|mng|Priorité à toi.
 Pêche aux canards|or|fon|Tout le monde gagne quelque chose. Sur la tête.
 Lancer de couteaux|argent|fro|L'assistante est très courageuse.
 Homme-canon|feu|per+nov|Il n'avait pas mis le casque.
@@ -131,7 +131,7 @@ Dompteur|or|inv|Il a oublié son fouet, pas ses fauves.
 Trapèze|songe|pen|Personne au bout. C'est une lame.
 Feu de Bengale|cerise|jai|Vert, rose, doré, et très chaud.
 Cracheur de feu|feu|sou|Il a mangé épicé.
-Funambule|vent|dan|Huit pas sur un fil, huit coupures.
+Funambule|vent|plo|Huit pas sur un fil, huit coupures.
 Loterie|lumiere|sce|Tous les numéros sont tirés.
 Le magicien s'en va|songe|tel|Et la fumée reste.
 Bouquet final|cerise/or|jai+cst|Tout ce qui restait dans la caisse.
@@ -149,7 +149,7 @@ Rouage grippé|rouille|gue|On y a laissé un doigt. Puis le reste.
 Cadran solaire|lumiere|cro|L'ombre tourne, et elle coupe.
 Minuit moins une|eclipse|cta|Il leur reste soixante secondes. Non, trois.
 Sable fin|sable|sou|Le contenu d'un sablier, d'un seul coup.
-Quart d'heure|temps|ech|Une case sur deux, puis l'autre.
+Quart d'heure|temps|mrq|Une case sur deux, puis l'autre.
 Montre arrêtée|argent|sus|Elle a raison deux fois par jour. C'est maintenant.
 Seconde perdue|songe|tel|Tu l'as retrouvée un peu plus loin.
 Carillon fêlé|or|tam|Quatre coups, dont un de trop.
@@ -158,8 +158,8 @@ Fuseau horaire|azur|por|Ici il est midi, là-bas il est trop tard.
 Échappement|vapeur|col|La machine respire par le sol.
 Clepsydre|eau|fon|Le temps fuit, goutte après goutte.
 Poids de l'horloge|terre|met|Il était au bout d'une chaîne.
-Heure creuse|neant|tro|On n'y trouve rien. Pas même l'heure.
-Mécanisme|or|gar|Un automate de cinq mètres, remonté à fond.
+Heure creuse|neant|bul|On n'y trouve rien. Pas même l'heure.
+Mécanisme|or|tou2|Un automate de cinq mètres, remonté à fond.
 Heure bleue|azur|roy|Entre le jour et la nuit, tu fermes la porte.
 Dernier coup de minuit|temps/ombre|jug+tam|Le carrosse redevient citrouille. Brutalement.
 # La bibliothèque
@@ -271,10 +271,10 @@ Polaire|aurore|ray|Une lumière verte qui ne chauffe pas.
 Six mois de nuit|abysse|roy|Tu éteins. Ils cherchent l'interrupteur.
 La reine patine|glace/aurore|spi+cst|Chaque tour dessine une étoile.
 # La musique
-Do grave|abysse|tam|On le sent dans le ventre.
+Do grave|abysse|org|On le sent dans le ventre.
 Archet|argent|iai|Un aller, sans retour.
 Corde cassée|argent|cha|Elle fouette tout l'orchestre.
-Cymbales|or|poi|Entre les deux, c'était une mauvaise place.
+Cymbales|or|eta|Entre les deux, c'était une mauvaise place.
 Métronome|rouille|pen|Cent vingt à la minute.
 Trompette bouchée|or|sou|La note sort d'un seul coup.
 Triolet|songe|reb|Trois notes pour le prix de deux.
@@ -339,7 +339,7 @@ Morsure|sang|gue|Une seule, bien placée.
 Bernard-l'ermite|corail|boc|Tu empruntes une coquille.
 Fourmis de feu|braise2|sce|Une sur chacun. Pour commencer.
 Rhinocéros|terre|per|Il a une mauvaise vue. C'est leur problème.
-Pieuvre|encre|cni|Huit bras, un nuage noir.
+Pieuvre|encre|fue|Huit bras, un nuage noir.
 Coq de bruyère|or|tam|Quatre cris, et le jour se lève de force.
 Panthère|encre|dan|Tu ne vois que des yeux, puis plus rien.
 Luciole|lumiere|fro|De la taille d'un ballon.
@@ -380,7 +380,7 @@ Transmutation|cristalrose|gel|Tout le monde en statue.
 Le laboratoire saute|seve/plasma|nov+fon|Les voisins s'y attendaient.
 # Les astres
 Croissant fin|nacre|lan|La lune avait un bord coupant.
-Étoile filante|etoile|per|Fais un vœu. Vite.
+Étoile filante|etoile|plo|Fais un vœu. Vite.
 Poussière d'étoile|etoile|nue|Tout en est fait. Eux aussi, bientôt.
 Tache solaire|braise2|zon|Le soleil a débordé.
 Anneau de Saturne|sable|moi|Emprunté pour la soirée.
@@ -420,7 +420,7 @@ Escalier sans fin|encre|cas|Une marche de plus à chaque fois.
 Revenant|ombre|rel|Il avait oublié ses clés.
 Faux du portier|encre|moi|Il fait l'appel.
 Bougie renversée|braise2|toi|La flamme court d'un rideau à l'autre.
-Double-fond|neant|gue|Le plancher n'était qu'une suggestion.
+Double-fond|neant|asc|Le plancher n'était qu'une suggestion.
 Rire dans les murs|songe|raf|De tous les côtés, et personne.
 Pendu au clocher|encre|pen|Il se balance encore.
 Oubliettes|ombre|tro|On les a oubliées, justement.
@@ -482,7 +482,7 @@ Tapisserie|or|por|Les chevaliers en sortent les armes à la main.
 Soie|nacre|spi|Un kilomètre par cocon.
 Doublure|songe|leg|La même chose, à l'intérieur.
 Faux pli|neant|rup|L'espace a été mal repassé.
-Coup de fer|vapeur|mar|À température coton.
+Coup de fer|vapeur|plo|À température coton.
 Cape rouge|sang|nua|Elle claque au vent, tu montes.
 Dernière maille|noirrouge|cta|On tire dessus, et tout vient.
 La couturière a fini|cerise/argent|toi+epe|Elle retire toutes les épingles.
@@ -549,7 +549,7 @@ Grue|rouille|pen|Le crochet n'est attaché à rien.
 Caisse de rhum|miel|reb|Elle s'est ouverte au troisième bond.
 Mouettes|nacre|env|Ce ne sont pas des frites, mais bon.
 Docker|terre|raf|Trente sacs à l'heure. À la seconde.
-Pavillon noir|flammenoire|tot|Personne n'ose l'enlever.
+Pavillon noir|flammenoire|rid|Personne n'ose l'enlever.
 Sillage|azur|iai|La trace reste, le bateau est loin.
 Coup de grisou marin|abysse|bri|La coque a fait un drôle de bruit.
 Rat des quais|ombre|inv|Il a des amis.
@@ -557,7 +557,7 @@ Boulet|encre|tra|Deux canons sur trois ont tiré.
 Abordage|sang|leg|Dix-huit, une corde chacun.
 Gouvernail|rouille|moi|Barre à tribord toute.
 Corne de brume|vapeur|sou|On l'entend depuis le large.
-Feu Saint-Elme|plasma|sce|Il danse sur chaque mât.
+Feu Saint-Elme|plasma|mrq|Il danse sur chaque mât.
 Cale sèche|terre|poi|On referme les deux portes.
 Longue-vue|or|ray|Tu les vois. Ils te voient trop tard.
 Figure de proue|or|met|Elle est partie devant.
@@ -584,7 +584,7 @@ Bandeau|ombre|gel|Elle est aveugle, eux aussi maintenant.
 Sentence lue|noirrouge|cta|Exécutoire immédiatement.
 Code civil|terre|met|L'édition reliée.
 Contre-interrogatoire|corail|reb|Répondez par oui ou par non. Aïe n'est pas une réponse.
-Alibi|songe|leg|Tu étais à dix-huit endroits à la fois.
+Alibi|songe|mng|Tu étais à dix-huit endroits à la fois.
 Preuve par neuf|or|ech|Le compte est bon.
 Clémence|lumiere|soi|Pour toi seulement.
 Exil|espace|sat|Avec leurs meubles et leur terrain.

@@ -11,7 +11,7 @@ const V3 = THREE.Vector3, TAU = Math.PI * 2, UP = new V3(0, 1, 0), alea = Math.r
 const pendant = (T, f) => { let t = 0; act.push({ maj(dt) { t += dt; const u = Math.min(1, t / T); if (f(dt, u, t) === false) return false; return t < T; } }); }, plus = (d, f) => { let t = 0; act.push({ maj(dt) { t += dt; if (t < d) return; f(); return false; } }); };
 
 // ---------- éléments nés d'une fusion : leurs couleurs à eux, les traces et les sons d'un parent ----------
-const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, ...o }, enumerable: false });
+const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, cle: k, ...o }, enumerable: false });
 ne('vapeur', 'eau', 'Vapeur', [1.1, 1.2, 1.3], [2.4, 2.5, 2.6], '#e8f1f6', { fum: [.85, .90, .94] });
 ne('magma', 'feu', 'Magma', [3.2, .42, .04], [3.4, 1.4, .25], '#ff6a2a', { fum: [.05, .04, .04] });
 ne('plasma', 'foudre', 'Plasma', [2.2, .35, 2.9], [2.8, 1.7, 3.0], '#f08cff');

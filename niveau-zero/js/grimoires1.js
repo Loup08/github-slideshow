@@ -101,24 +101,24 @@ Oued|cas|À sec depuis dix ans. Pas aujourd’hui.
 # ferraille|L’Inventaire du ferrailleur|Rouille|rouille|0|marteau|bourreau|demon|cuir|cornes|Vieux fer|vol:.10|Chaque coup te rend un peu de vie.|Trois cents objets cassés, tous utilisables une fois.
 Boulon|tra|Il en manquait un. Le voilà.
 Tôle ondulée|lam|Le vent l’a arrachée d’un toit.
-Presse|poi|Elle fait des cubes. De tout.
-Barbelés|cni|La clôture n’était pas pour les vaches.
+Presse|eta|Elle fait des cubes. De tout.
+Barbelés|ecl|La clôture n’était pas pour les vaches.
 Clous rouillés|jai|Pense à ton vaccin.
 Tronçonneuse|tou|Elle démarre au troisième coup.
-Carcasse|met|Elle avait encore quatre roues.
+Carcasse|rou|Elle avait encore quatre roues.
 Bobine de câble|toi|Enroulé trop vite, déroulé trop fort.
 Cloche fendue|tam|Elle sonne faux, mais elle sonne loin.
 Broyeur|gue|On y met tout. Même le livre, une fois.
 + Engrenages, Scorpion, Grue, Bélier, Herse, Échafaud
 # buee|Le Livre embué|Vapeur|vapeur|0|mains|poing|spectre|ombre|masque|Brouillard|dash:.6|Tes esquives reviennent presque deux fois plus vite.|On écrit dedans du bout du doigt.
-Bouilloire|cas|Elle siffle, puis elle ne siffle plus.
+Bouilloire|org|Elle siffle, puis elle ne siffle plus.
 Jet de vapeur|ray|Sous pression depuis ce matin.
-Locomotive|per|Elle est à l’heure. C’est bien la première fois.
+Locomotive|cov|Elle est à l’heure. C’est bien la première fois.
 Hammam|dom|Il fait bon. Puis il fait trop bon.
 Soupape|nov|On l’avait prévenue.
 Silhouettes dans le brouillard|leg|Il y en a une de trop.
 Rouleau compresseur|vri|Doucement, mais jusqu’au bout.
-Cocotte|met|Le couvercle est parti d’abord.
+Cocotte|gpe|Le couvercle est parti d’abord.
 Rideau de brume|mir|Derrière, c’est toi. Encore toi.
 Marmite des sorcières|fon|Ça monte, ça déborde, ça brûle.
 + Geyser bouillant, Harpon de brume, Échappement, Eau bouillante, Alambic, Corne de brume
@@ -130,7 +130,7 @@ Pluie de carreaux|plu|Un immeuble entier de fenêtres.|look=pic
 Billes|reb|Tout le sac, dans l’escalier.
 Rosace|cro|Six couleurs, six lames.
 Loupe au soleil|orb|Les fourmis connaissent bien.
-Coupes empilées|jai|Il suffisait d’en retirer une.
+Coupes empilées|dmn|Il suffisait d’en retirer une.
 Éclats en suspens|sus|Ils brillent une seconde avant.
 Canne du souffleur|sou|Du sable, du feu, et beaucoup d’air.
 + Lame de silex, Lustre, Verre soufflé, Prison de verre, Verre brisé, Mer de verre
@@ -141,20 +141,20 @@ Alvéoles|ech|Six côtés, aucune place perdue.
 Reine mère|gar|Elle ne sort jamais. Elle est sortie.
 Mille ailes|nue|Une seule idée pour toutes.
 Pot renversé|vag|Lent, doré, inévitable.
-Faux bourdons|env|Ils ne savent pas ce qu’ils font, mais ils y vont.
+Faux bourdons|tou2|Ils ne savent pas ce qu’ils font, mais ils y vont.
 Gelée royale|boc|Réservée à la famille.
-Coup d’aiguillon|raf|Piqûre, piqûre, piqûre.
-Ruche tombée|met|Le bruit de l’intérieur est pire.
+Coup d’aiguillon|plo|Piqûre, piqûre, piqûre.
+Ruche tombée|gpe|Le bruit de l’intérieur est pire.
 + Miel chaud, Essaim, Élixir, Lune en fromage, Lampe de mineur
 # recettes|Le Livre de recettes|Cuisine|epice|0|mains|gueule|demon|cuir|cornes|Coup de feu|vol:.12|Tu manges un morceau de chaque coup : ta vie remonte.|Taché de sauce à toutes les pages importantes.
 Pincée de piment|tra|Une pincée de géant.
-Moulin à poivre|tou|Un tour, deux tours, et tu pleures.
+Moulin à poivre|sem|Un tour, deux tours, et tu pleures.
 Flambée au rhum|nov|Recule. Recule encore.
 Rouleau de printemps|vri|Il passe à la friture, toi aussi.
 Coup de couvercle|tam|À table !
-Hachis|raf|Très fin, très vite.
+Hachis|rid|Très fin, très vite.
 Louche de lave|gue|C’est encore un peu chaud au milieu.
-Brochette|per|Tout le monde sur le même pic.
+Brochette|eta|Tout le monde sur le même pic.
 Soufflé raté|cas|Il monte, il monte, il explose.
 Salade de couteaux|epe|Bien mélanger.
 Crème brûlée|ray|Le chalumeau est dans le tiroir.
@@ -184,9 +184,9 @@ Rame de papier|plu|Cinq cents feuilles, aucune ne tombe à plat.
 Cocotte en papier|sce|Choisis un chiffre. Mauvais chiffre.
 Origami de guerre|gar|Une seule feuille, sans ciseaux.
 Fort en carton|mur|Deux étages, un drapeau, interdit aux adultes.
-Déchiqueteuse|tou|Pour les documents sensibles.
+Déchiqueteuse|rid|Pour les documents sensibles.
 Pop-up|jai|On tourne la page et tout se dresse.|look=grue
-Lettre recommandée|per|À remettre en main propre.
+Lettre recommandée|mrq|À remettre en main propre.
 + Page arrachée, Escalier en papier, Dragon de papier, Plume d'oie
 # champignon|Le Sous-bois|Champignons|spore|0|mains|siphon|sylve|sylve|bois|Mycélium|poison:1|Tes coups empoisonnent.|Ne lèche pas tes doigts en tournant les pages.
 Spore|tra|Une seule suffit, elles viennent à cent.
@@ -252,15 +252,15 @@ Fleuve blanc|vag|Il a quitté son lit pour toi.
 + Mercure, Mille tranchants, Le trait blanc, Banc de sardines, Lancer de couteaux, Archers du rempart
 # grandlivre|Le Grand-Livre|Or|or|1|zero|poing|ange|lumiere|halo|Fortune faite|mana:1.7|Ta mana revient presque deux fois plus vite.|Tout y est compté, même toi.
 Pièce de cent|reb|Pile, tu perds. Face, aussi.
-Lance-monnaie|raf|La maison ne rend pas la monnaie.
+Lance-monnaie|tou2|La maison ne rend pas la monnaie.
 Coffre-fort|jug|Il est tombé du quatrième.
 Pluie d’or|plu|On lève les mains pour l’attraper. Erreur.
 Intérêts|cas|Ils s’ajoutent, et s’ajoutent, et s’ajoutent.
 Main de Midas|poi|Il aurait dû garder ses gants.
 Roue de la fortune|cro|Elle tourne, et c’est encore toi.
 Lame dorée|iai|Vingt-quatre carats, un seul coup.|look=epee
-Dette|cni|Elle te retrouve toujours.
-Couronne trop lourde|sat|Personne ne l’a portée longtemps.
+Dette|mrq|Elle te retrouve toujours.
+Couronne trop lourde|asc|Personne ne l’a portée longtemps.
 + Lingot, Aigle royal, Avalanche dorée, Obélisque, Édit royal, Tapisserie
 # doigtsbrules|Le Livre qui brûle les doigts|Magma|magma|1|marteau|poing|dragon|cuir|dragon|Cratère|epines:.16,degats:1.06|Tu brûles au toucher, et tu frappes un peu plus fort.|Se lit avec des pincettes.
 Crachat du volcan|tra|Il ne sait pas dire bonjour autrement.
