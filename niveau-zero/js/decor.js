@@ -86,7 +86,7 @@ const matPiece = () => matiere({ uniforms: { uMeC: MEU.c, uMeN: MEU.n }, // aC :
       gl_FragColor=vec4(brume(col,vP),1.); }` });
 // ---------- plantes ----------
 const lirePlante = d => { const g = new THREE.BufferGeometry, p = Float32Array.from(new Int16Array(oct(d.p)), v => v / 32767 * d.e); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(d.n)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(oct(d.u)), 2)); g.setAttribute('aF', new THREE.BufferAttribute(new Uint8Array(oct(d.f)), 3, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(d.i)), 1)); return g; };
-const RAM = { c: { value: null }, n: { value: null } }, FONDU = 10;
+export const RAM = { c: { value: null }, n: { value: null } }, FONDU = 10;
 const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] en mètres
   uniforms: { uRamC: RAM.c, uRamN: RAM.n, uBande: bande, uSouffle: HERBE.uSouffle }, side: THREE.DoubleSide, alphaToCoverage: true, defines: sol ? { SOL: 1 } : {},
   vert: /* glsl */`

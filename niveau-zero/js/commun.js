@@ -1,4 +1,5 @@
 // Ce que tous les matériaux partagent : lumière, ciel, brume, bruit, lueurs des sorts.
+import { LIEU } from './pluie-plan.js';
 import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { COMBAT } from './quel.js';
@@ -87,6 +88,7 @@ export const CIELS = { //   zénith            milieu            horizon        
   divin:  [v3(.34,.40,.62), v3(.82,.72,.62), v3(1.35,1.12,.78), v3(2.1,1.5,.75), v3(4.0,3.2,2.0), v3(.66,.62,.60), v3(.42,.36,.27), .7, 0],
   neant:  [v3(.010,.004,.030), v3(.075,.018,.150), v3(.26,.075,.42), v3(.45,.15,.95), v3(1.15,.72,2.1), v3(.17,.11,.34), v3(.09,.045,.14), .55, 1.4],
   hiver:  [v3(.24,.33,.46), v3(.42,.51,.62), v3(.72,.79,.86), v3(.35,.33,.30), v3(1.7,1.75,1.85), v3(.48,.56,.70), v3(.30,.33,.38), .9, 0],
+  pluie:  [v3(.150,.170,.205), v3(.225,.245,.285), v3(.300,.322,.352), v3(.04,.04,.04), v3(.34,.36,.42), v3(.30,.34,.43), v3(.105,.105,.100), 1., 0], // sous les cèdres, une fin de jour grise
   vert:   [v3(.010,.055,.045), v3(.045,.19,.12), v3(.30,.58,.26), v3(.55,.95,.35), v3(1.7,2.3,1.15), v3(.18,.34,.24), v3(.09,.15,.07), .6, .6],
 };
 // le ciel de Haute-Tension : il y fait toujours nuit, et la ville éclaire les nuages par en dessous
@@ -96,7 +98,7 @@ export const NEONS = [[.08, 1.75, 2.25], [2.5, .16, 1.15], [1.9, 1.75, .10], [2.
 export const U = {
   ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null }, uTrame: { value: 0 } } : {}),
   uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
-  uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
+  uLieu: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
@@ -106,16 +108,16 @@ export const U = {
 };
 // Climat courant, en fondu vers le climat voulu.
 // Par un ciel « vivant », les heures passent (jour, soir, nuit, aube) et le temps change : clair, nuages, brume, pluie, orage, puis l'arc-en-ciel.
-const TEMPS = { clair: [0, 0, 0], nuages: [.42, 0, 0], brume: [.35, 0, 1], pluie: [.75, .42, .25], orage: [.95, 1, .12] }, JOURNEE = 1080, pas = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const TEMPS = { clair: [0, 0, 0], nuages: [.42, 0, 0], brume: [.35, 0, 1], pluie: [.75, .42, .25], orage: [.95, 1, .12], chemin: [.6, .5, 3.6] }, JOURNEE = 1080, pas = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const climat = { but: 'jour', v: null, orage: 0, region: 'valbrume', vivant: false, h: 60, temps: 'clair', tT: 100, arc: 0, m: [0, 0, 0], nuit: 0, regler(nom, orage = 0) { this.but = nom; this.orage = orage; },
   tirer() { const r = Math.random(), a = this.temps; this.temps = a === 'clair' ? r < .38 ? 'nuages' : r < .55 ? 'brume' : r < .8 ? 'pluie' : 'clair' : a === 'nuages' ? r < .45 ? 'pluie' : r < .65 ? 'orage' : 'clair' : a === 'pluie' ? r < .35 ? 'orage' : 'clair' : 'clair'; this.changer(this.temps, a); },
   changer(n, avant = this.temps) { if (n === 'clair' && (avant === 'pluie' || avant === 'orage')) this.tArc = 75; this.temps = n; this.tT = n === 'clair' ? 110 + Math.random() * 130 : 55 + Math.random() * 60; },
-  maj(dt) { const jour = this.but === 'jour', vif = jour && this.vivant; let c = jour && CIELS['j' + this.region] || CIELS[this.but], nuit = jour || this.but === 'divin' || this.but === 'hiver' ? 0 : 1; const k = this.v ? 1 - Math.exp(-dt * 1.4) : 1; if (!this.v) this.v = 1;
+  maj(dt) { const chez = LIEU.dedans, jour = this.but === 'jour', vif = jour && this.vivant && !chez; let c = chez ? CIELS.pluie : jour && CIELS['j' + this.region] || CIELS[this.but], nuit = jour || this.but === 'divin' || this.but === 'hiver' ? 0 : 1; const k = this.v ? 1 - Math.exp(-dt * 1.4) : 1; if (!this.v) this.v = 1;
     if (vif) { this.h = (this.h + dt) % JOURNEE; if ((this.tT -= dt) < 0) this.tirer(); const h = this.h, so = pas(470, 540, h) * (1 - pas(620, 690, h)), nu = pas(620, 690, h) * (1 - pas(860, 920, h)), au = pas(860, 920, h) * (1 - pas(960, 1040, h)), J = 1 - so - nu - au, A = [[c, J], [CIELS.soir, so], [CIELS.nuit, nu], [CIELS.aube, au]].filter(x => x[1] > .001); if (A.length > 1 || A[0][0] !== c) { const d = []; for (let i = 0; i < 9; i++) d.push(i < 7 ? [0, 1, 2].map(q => A.reduce((s, [x, w]) => s + x[i][q] * w, 0)) : A.reduce((s, [x, w]) => s + x[i] * w, 0)); c = d; } nuit = nu * .95 + so * .25; } if (COMBAT) nuit = 1;
-    const t = vif ? TEMPS[this.temps] : TEMPS.clair, kt = 1 - Math.exp(-dt * .22), m = this.m; for (let i = 0; i < 3; i++) m[i] += (t[i] - m[i]) * (this.v2 ? kt : 1); this.v2 = 1; this.tArc = Math.max(0, (this.tArc || 0) - dt); const gris = m[1] * .5 + m[0] * .22;
+    const t = chez ? TEMPS.chemin : vif ? TEMPS[this.temps] : TEMPS.clair, kt = 1 - Math.exp(-dt * (chez || this.m[2] > 1.1 ? 1.3 : .22)), m = this.m; for (let i = 0; i < 3; i++) m[i] += (t[i] - m[i]) * (this.v2 ? kt : 1); this.v2 = 1; this.tArc = Math.max(0, (this.tArc || 0) - dt); const gris = m[1] * .5 + m[0] * .22;
     for (let i = 0; i < 7; i++) { const p = U.uPal.value[i], g = i < 3 ? gris * .75 : i === 3 || i === 4 ? gris : 0, l = (c[i][0] * .3 + c[i][1] * .5 + c[i][2] * .2) * (i === 4 ? .62 : i === 3 ? .15 : i < 3 ? .72 : 1); p.x += (c[i][0] * (1 - g) + l * g * .95 - p.x) * k; p.y += (c[i][1] * (1 - g) + l * g - p.y) * k; p.z += (c[i][2] * (1 - g) + l * g * 1.06 - p.z) * k; }
     const or = Math.max(this.orage, m[1]), V = U; V.uNuages.value += (Math.max(c[7], m[0]) - V.uNuages.value) * k; V.uEtoiles.value += (c[8] * (1 - m[0]) - V.uEtoiles.value) * k; V.uOrage.value += (or - V.uOrage.value) * k; V.uBrume.value += (m[2] - V.uBrume.value) * k; V.uNuit.value += (nuit - V.uNuit.value) * k; V.uNeige.value += ((this.but === 'hiver' ? 1 : 0) - V.uNeige.value) * k * .5; V.uEclair.value *= Math.exp(-dt * 7);
-    V.uMouille.value += (V.uOrage.value > .1 ? (Math.min(1, V.uOrage.value * 1.6) - V.uMouille.value) * dt * .14 : COMBAT && V.uMouille.value < .8 ? Math.min(dt, .8 - V.uMouille.value) : -V.uMouille.value * dt * .022); V.uArc.value += ((this.tArc > 0 && nuit < .3 ? 1 : 0) - V.uArc.value) * dt * .25; } };
+    V.uMouille.value += (V.uOrage.value > .1 ? (Math.min(1, V.uOrage.value * 1.6) - V.uMouille.value) * dt * (chez ? 1.2 : .14) : COMBAT && V.uMouille.value < .8 ? Math.min(dt, .8 - V.uMouille.value) : -V.uMouille.value * dt * .022); V.uArc.value += ((this.tArc > 0 && nuit < .3 ? 1 : 0) - V.uArc.value) * dt * .25; } };
 // ---------- images cuites dans Blender ----------
 const image = src => new Promise((ok, ko) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => ko(Error('image absente : ' + src)); i.src = src; });
 // décodée à côté quand le navigateur sait le faire : une grande image lue sur place arrête le jeu un instant
@@ -140,7 +142,7 @@ export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.u
 export const GLSL = /* glsl */`
 uniform float uFin; // jusqu'où le sol montre ses détails (1 : au plus loin)
 uniform float uSous,uNivS; // la caméra est sous l'eau ; hauteur de la surface au-dessus d'elle
-uniform vec2 uGel; uniform float uPresF; uniform float uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
+uniform vec2 uGel; uniform float uPresF; uniform float uLieu,uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
 uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform sampler2D uLiq; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
