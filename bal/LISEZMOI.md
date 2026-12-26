@@ -11,3 +11,11 @@ Aucune étape de construction : servir le dossier avec n'importe quel serveur st
 - Les invités sont sculptés d'un bloc dans leur pose, l'étoffe est animée dans le nuanceur : aucun bras ne peut traverser une table ou un corps.
 
 Crédits : three.js (MIT). Lustre, chandelier, coupes, vase, buste, cadres, toiles et fauteuil : Poly Haven (CC0). Sons d'instruments : FluidR3 GM (MIT). Valse, architecture, invités, textures : faits ici.
+
+## Jouer à plusieurs (étape 1)
+
+- « Jouer avec des amis » : prénom, puis « Créer un bal » (code de quatre lettres, lien `?code=ABCD` à envoyer) ou « Rejoindre ». Huit joueurs au maximum.
+- `js/reseau.js` : liaison directe entre appareils (PeerJS, licence MIT dans `lib/`). Le serveur public de PeerJS sert à se trouver. Ne marche pas dans une page Claude, qui interdit ces liaisons : il faut un vrai site.
+- `js/partie.js` : l'hôte fait vivre la foule, l'horloge, les éclairs et les danses, et envoie l'état dix fois par seconde (environ 4,4 Ko/s par joueur). Chacun fait marcher son propre personnage. Un invité coupé revient tout seul ; si l'hôte ferme la page, le bal s'arrête.
+- Danser : on invite la personne la plus proche dont la silhouette complète la sienne. Un bot accepte, un joueur choisit.
+- L'hôte peut cacher les prénoms et déclencher minuit.
