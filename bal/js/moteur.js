@@ -121,7 +121,7 @@ void main(){ vec2 p=vP.xz, q=p-vec2(0.,1.9); vec2 dx=dFdx(p),dy=dFdy(p); vec4 c;
   // cabochons rouges aux croisements
   vec2 kc=fract(k+.5)-.5, ic=floor(k+.5); float ca=.15-(abs(kc.x)+abs(kc.y)); vec4 cr=pierre(2.,ic+50.,p,dx,dy); c=mix(c,cr,aa(ca)); L=max(L,aa(.012-abs(ca))); joint*=1.-aa(ca);
   // médaillon
-  float r=length(q), an=atan(q.x,q.y); if(r<4.3){ float n=16., s=PI*2./n, i=floor(an/s+.5), a=an-i*s; vec4 m;
+  float r=length(q), an=atan(q.x,q.y); if(r<4.3){ L=0.; float n=16., s=PI*2./n, i=floor(an/s+.5), a=an-i*s; vec4 m;
     if(r>3.55){ float s2=PI*2./32., j=floor(an/s2); m=pierre(mod(j,2.)<.5?2.:0.,vec2(j,9.),p,dx,dy); L=max(L,aa(.012-abs(fract(an/s2+.5)-.5)*s2*r)); }
     else { float l=mod(i,2.)<.5?3.3:2.35, dent=(l-r)*tan(.19)*(mod(i,2.)<.5?1.:1.)-abs(a)*r; float b=mod(i,2.)<.5?1.:2.; vec4 fo=pierre(0.,vec2(3.,4.),p,dx,dy); float cote=step(0.,a); vec4 br=pierre(b,vec2(i,cote),p,dx,dy); br.rgb*=mix(.62,1.12,cote); m=mix(fo,br,aa(dent)); if(r>.95)L=max(L,aa(.013-abs(dent)));
       if(r<.95){ m=pierre(2.,vec2(1.,1.),p,dx,dy); float a6=cos(an*8.)*.16+.55-r; m=mix(m,pierre(1.,vec2(2.,8.),p,dx,dy),aa(a6)); L=max(L,aa(.012-abs(a6))); m=mix(m,pierre(0.,vec2(5.),p,dx,dy),aa(.22-r)); L=max(L,aa(.014-abs(r-.22))); } }
@@ -131,10 +131,10 @@ void main(){ vec2 p=vP.xz, q=p-vec2(0.,1.9); vec2 dx=dFdx(p),dy=dFdy(p); vec4 c;
   c.rgb*=1.-.6*joint; 
   vec4 lu=vec4(texture2D(uC,vL).rgb,texture2D(uF,vL).r); lu*=lu; vec3 E=lu.rgb*uMx.x*uChaud+vec3(.42,.62,1.)*lu.a*uMx.y*uFroid;
   vec3 V=normalize(cameraPosition-vP); float nv=max(V.y,.02), F=c.a+(1.-c.a)*pow(1.-nv,5.);
-  vec3 lai=vec3(.95,.62,.25); vec3 base=mix(c.rgb,lai*.12,L)*E, refl;
+  vec3 lai=vec3(.62,.43,.21); vec3 base=mix(c.rgb*.86,lai*.34,L)*E, refl;
   if(uPasse>.5) refl=E*.35; else { vec3 m=texture2D(uMarbre,p*.21).rgb; vec2 u=vR.xy/vR.w+(m.gb-.5)*.010+(texture2D(uMarbre,p*1.7).gb-.5)*.0035; float lod=.7+1.6*(1.-F)*nv;
-    refl=textureLod(uR,u,lod).rgb*.4+(textureLod(uR,u+vec2(.0022,.004),lod+.6).rgb+textureLod(uR,u-vec2(.0022,.004),lod+.6).rgb+textureLod(uR,u+vec2(0.,-.007),lod+1.2).rgb)*.2; refl=min(refl,vec3(9.)); }
-  vec3 kr=mix(vec3(F*1.05+.075),lai*(.55+.4*F),L)*(1.-.6*joint); gl_FragColor=vec4(base*(1.-kr*.5)+refl*kr,1.); }` });
+    refl=textureLod(uR,u,lod).rgb*.4+(textureLod(uR,u+vec2(.0022,.004),lod+.6).rgb+textureLod(uR,u-vec2(.0022,.004),lod+.6).rgb+textureLod(uR,u+vec2(0.,-.007),lod+1.2).rgb)*.2; float lr=dot(refl,vec3(.3,.55,.15)); refl*=1./(1.+lr*.9); }   // les flammes se devinent dans le marbre, sans éblouir
+  vec3 kr=mix(vec3(F*1.05+.075),lai*(.12+.25*F),L)*(1.-.6*joint); gl_FragColor=vec4(base*(1.-kr*.5)+refl*kr,1.); }` });
 }
 export function matMiroir(ref) {
   return new THREE.ShaderMaterial({ uniforms: { uR: { value: ref.rt.texture }, uM: { value: ref.mat }, uPasse: U.passe, uChaud: U.chaud, uFroid: U.froid, uMarbre: U.marbre, uOk: { value: 0 } }, side: THREE.DoubleSide,
