@@ -1,9 +1,7 @@
 /* CHAQUE LUNDI : animation de 24 s, calée sur 130 bpm. Un squelette au bonnet rouge arrête, replonge, et recommence.
    Tout est dessiné ici ; seuls le moteur (../reflet/pixel.js), le rendu sale (sale.js) et la typo (outils-clip.js) sont communs. */
-const BT=60/130,b_=n=>n*BT,F12=t=>floor(t*12)/12,OS=blanc,HOOD=chev;let TK=0,TXT=null;DIT.length=0;
+const OS=blanc,HOOD=chev;
 const TITRE=[{m:"J'AI",a:7.52,b:7.76},{m:'RECHUTÉ',a:7.77,b:8.68},{m:'HIER',a:8.69,b:9.6}];
-const fond=c=>{FX.fill(0);rect(0,0,W,H,c)},net=f=>{VIS=1;f();VIS=0},ovale=(cx,cy,rx,ry,c,e)=>{for(let y=-ceil(ry);y<=ry;y++)for(let x=-ceil(rx);x<=rx;x++)if(x*x/(rx*rx+.4)+y*y/(ry*ry+.4)<=1){const k=typeof c==='function'?c(x,y):c;if(k>=0)px(cx+x,cy+y,k,e)}};
-const bat=(d=.1)=>der(coups,TK)<d?1:0,gribou=(x,y)=>h2(x,y,900);
 /* ---------- le crâne, en grand ---------- */
 function crane(cx,y,{ouvre=0,rx=0,ry=0,pupille=blanc+5,bonnet=1,clope=0,braise=0,lunettes=0}={}){net(()=>{
   const J=round(ouvre);calque(()=>{forme(cx,y+44+J,[[0,14],[5,14],[9,11],[13,8]],(x,yy,w)=>OS+(x<-w+4?5:x>w*.4?2:yy>9?3:4));for(let x=-9;x<=9;x++)for(let k=0;k<4;k++)px(cx+x,y+44+J+k,mod(x+9,4)===3?n_:OS+(k?5:4))});
@@ -27,11 +25,9 @@ function debout(cx,y,o={}){jambes(cx,y+46,[[[-5,0],[-5,14],[-6,28]],[[5,0],[5,14
 /* profil, qui court */
 function coureur(x,y,ph,o={}){const b=round(abs(sin(ph))*3),hy=y-26-b,J=(p,c)=>{const f=[x+sin(p)*15,hy+22-max(0,cos(p))*11],l=13,dx=f[0]-x,dy=f[1]-hy,d=min(25.5,hypot(dx,dy)),a=Math.atan2(dy,dx),k=Math.acos(clamp(d/26,-1,1)),m=[x+cos(a-k)*l,hy+sin(a-k)*l];calque(()=>{line(x-3,hy,m[0]-3,m[1],c,0,6);line(m[0]-2,m[1],f[0]-2,f[1],c,0,5)});calque(()=>{rect(f[0]-3,f[1],9,3,rouge+2);rect(f[0]-3,f[1]+3,9,1,OS+4)})},B=(p,s)=>{const a=sin(p)*9;bras([[x+3,hy-20],[x+3+a,hy-10],[x+11+a,hy-14-max(0,a)*.4]],s)};J(ph+PI,bleu+2);B(ph,1);J(ph,bleu+3);calque(()=>poly([[x-5,hy-25],[x+7,hy-25],[x+8,hy-10],[x+6,hy+4],[x-7,hy+4],[x-8,hy-12]],HOOD+3));calque(()=>poly([[x-9,hy-26],[x+3,hy-26],[x-1,hy-18],[x-10,hy-19]],HOOD+4));B(ph+PI,0);petitCrane(x+5,hy-45,{profil:1,cri:o.cri})}
 /* ---------- fumée, bouteille, clope ---------- */
-function volute(x,y,t,n=10,h=70,a=6){for(let i=0;i<n;i++){const u=mod(t*.45+i/n,1),r=1+u*4;ovale(x+sin(u*7+i*.6+t*2)*a*u,y-u*h,r,r*.8,blanc+(u<.5?3:2))}}
 function bouteille(x,y,s=1,c=bois,plein=.7){calque(()=>{rect(x-2*s,y,4*s,8*s,c+2);rect(x-3*s,y-2*s,6*s,3*s,rouge+3);forme(x,y+8*s,[[0,2*s],[4*s,6*s],[24*s,6*s]],(X,Y,w)=>Y<24*s*(1-plein)?c+1:X<-w+2*s?c+4:X>w-2*s?c+2:c+3)});rect(x-5*s,y+17*s,10*s,8*s,OS+4);rect(x-2*s,y+19*s,4*s,3*s,n_)}
 /* le monstre de fumée : un crâne géant ; k : 0..1, à quel point il est formé */
 function monstre(cx,cy,k,t,ouvre=0){const q=floor(t*10),R=34*k;for(let y=-R*1.35;y<=R*1.6;y++)for(let x=-R*1.35;x<=R*1.35;x++){const X=x/R,Y=y/R,n=(lis(x*.16+q*.7,y*.16+q*1.1,33)-.5)*.5,d=Y<.35?hypot(X*.95,Y):hypot(X*1.35,(Y-.35)*.95+.35*.6);if(d+n*.7<1){const e=hypot((abs(X)-.42)*1.05,Y+.02);if(e<.27)continue;if(Y>.24&&Y<.46&&abs(X)<(Y-.22)*.5)continue;if(Y>.62&&Y<.62+.08+ouvre*.35&&abs(X)<.52&&mod(floor(x),max(3,round(R*.16)))!==0)continue;px(cx+x,cy+y,blanc+(X<-.45?4:X>.4||n>.12?2:3))}}if(k>.35)for(const s of[-1,1])rect(cx+s*.42*R-2*k,cy-2*k,ceil(4*k),ceil(4*k),rouge+4,1)}
-const lampe=(cx,cy,r,c=2,b=-2)=>(x,y)=>{const d=hypot(x-cx,(y-cy)*.9);return d<r*.5?c:d<r?c-1:d<r*1.6?0:b};
 /* ---------- 1. la chambre ---------- */
 function chambre(t){fond(bleu+2);const q=F12(t),r=round(sin(q*2.6)*3);for(let x=0;x<W;x+=12)rect(x,0,1,128,bleu+1);for(const[x,y,w,h]of[[12,16,9,14],[88,70,12,9],[4,88,10,12]])for(let j=0;j<h;j++)rect(x+(gribou(j,x)>.5?1:0),y+j,w-(gribou(x,j)>.5?2:0),1,bleu+1);
   // fenêtre et ville
@@ -83,7 +79,6 @@ function horloge(t,u){fond(bleu+1);for(let i=0;i<30;i++){const a=i*2.4,r=mod(i*1
   const A=floor(t*18)/18*7,a2=.6+sin(floor(t*12)/12*4)*.9;poly([[54+cos(A)*4,86+sin(A)*4-3],[54+cos(A)*38,86+sin(A)*38],[54-cos(A)*4,86+3]],rouge+3);const tx=54+sin(a2)*20,ty=86+cos(a2)*18;calque(()=>{line(54,84,tx,ty,OS+5,0,5);line(54,85,tx,ty+1,OS+4,0,5)});rect(tx,ty,5,5,rouge+4,1);calque(()=>ovale(54,86,5,5,rouge+3));
   const X=round(tx+2),Y=round(ty+16),s=round(sin(t*9)*3);jambes(X,Y+44,[[[-5,0],[-8+s,12],[-10+s*2,24]],[[5,0],[4+s,12],[3+s*2,24]]]);corps(X,Y+17,28);bras([[X-11,Y+24],[X-14,Y+8],[X-4,Y-13]]);bras([[X+11,Y+24],[X+15,Y+8],[X+5,Y-13]],1);petitCrane(X,Y,{cri:1});volute(tx+2,ty,t,6,60,7);rendu(lampe(54,86,90,1,-1),0,0,0,floor(t*24))}
 /* ---------- 10. la chute ---------- */
-function tourne(f,cx,cy,a){const S=[C,FX,V];C=new Uint8Array(N).fill(255);FX=new Uint8Array(N);V=new Uint8Array(N);f();const[c,e,v]=[C,FX,V];[C,FX,V]=S;const ca=cos(a),sa=sin(a);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=round(cx+(x-cx)*ca+(y-cy)*sa),Y=round(cy-(x-cx)*sa+(y-cy)*ca);if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(c[i]!==255){const j=y*W+x;C[j]=c[i];FX[j]=e[i];V[j]=v[i]}}}
 function chuteL(t,u){fond(n_);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=hypot(x-54,(y-190)*.6);px(x,y,d<40?rouge+3:d<62?rouge+2:d<90?rouge+1:bleu+1)}for(let i=0;i<22;i++){const x=gribou(i,11)*W,y=mod(gribou(i,12)*260-t*(300+i%4*60),260)-40;rect(x,y,1,26,bleu+3)}
   for(let i=0;i<7;i++){const x=8+i*15+(i&1?4:0),y=round(mod(i*77-t*(120+i%3*45),270)-50),a=t*(i&1?3:-2.4)+i;if(i%3===0)tourne(()=>bouteille(x,y-14,1,i&1?vert:bois,.4),x,y,floor(a*4)/4);else if(i%3===1)tourne(()=>calque(()=>{rect(x-10,y-2,20,4,OS+5);rect(x-10,y-2,6,4,bois+4);rect(x+10,y-2,2,4,rouge+4,1)}),x,y,floor(a*4)/4);else tourne(()=>calque(()=>{rect(x-7,y-9,15,18,OS+4);rect(x-7,y-9,15,5,rouge+3);line(x-3,y,x+4,y+6,rouge+3);line(x+4,y,x-3,y+6,rouge+3)}),x,y,floor(a*4)/4)}
   const s=round(sin(floor(t*12)*1.4)*4);tourne(()=>{jambes(54,102,[[[-5,0],[-14,8+s],[-12,24]],[[5,0],[15,6-s],[20,20]]]);corps(54,73);bras([[42,80],[30,70+s],[22,56]]);bras([[66,80],[79,72-s],[88,58]],1);petitCrane(54,56,{cri:1})},54,92,floor(u*7)/7*2.6-.5);rendu(()=>0,0,0,0,floor(t*24))}
@@ -108,7 +103,4 @@ function oeil(t,u,k){const s=Math.exp(k*k*(3-2*k)*Math.log(18)),ex=64,ey=85,S=[C
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=ex+(x-cx)/s,Y=ey+(y-cy)/s,dans=((X-ex)/7.3)**2+((Y-ey)/7.3)**2<1,i=y*W+x;const src=dans?B:A,xx=dans?round(54+(x-cx)/z):round(X),yy=dans?round(96+(y-cy)/z):round(Y);M[i]=dans?1:0;if(xx<0||yy<0||xx>=W||yy>=H){C[i]=n_;FX[i]=0;V[i]=0;continue}const j=yy*W+xx;C[i]=src[0][j];FX[i]=src[1][j];V[i]=src[2][j]}
   const lb=B[3];rendu((x,y)=>M[y*W+x]?lb(round(54+(x-cx)/z),round(96+(y-cy)/z)):0,0,0,0,floor(t*24))}
 /* ---------- le montage ---------- */
-const SUITE=[[0,chambre],[5.35,cendrier],[8.4,evier],[10,calendrier],[12.9,appel],[16.2,briquet],[21,drop],[25,dedansB],[29,horloge],[33,chuteL],[37,affiches],[40,roue],[44,labo],[48,oeil]].map(([a,f],i,L)=>({a:b_(a),b:b_(L[i+1]?L[i+1][0]:53),f}));
-const rendu1=rendu;rendu=function(lum,sx=0,sy=0,gl=0,f=0){if(TXT)TXT();const p=SUITE.find(p=>TK>=p.a&&TK<p.b)||SUITE[13],ap=TK>=b_(21)&&TK<b_(51),c=der(coups,TK),k=der(claps,TK),v=ap?(c<.045?3:c<.09?-2:c<.13?1:0):0,co=TK-p.a<.07&&p.a>1?.5:0;rendu1(lum,sx+(ap&&k<.05?2:0),sy+v,max(gl,co,ap&&k<.07?.3:0),f)};
-function anime(t){t=clamp(t,0,DK-.001);TK=t;const p=SUITE.find(p=>t>=p.a&&t<p.b)||SUITE[13];TXT=t>=TITRE[0].a-.03&&t<9.15?()=>textes(TITRE,t,6):null;p.f(t,t-p.a,at(t,p.a,p.b-p.a))}
-window.FILM={dur:DK,sons:[],beats:{},frame:anime,ready:Promise.resolve(),jpg:t=>{anime(t);return cv.toDataURL('image/jpeg',.96).split(',')[1]}};
+monte([[0,chambre],[5.35,cendrier],[8.4,evier],[10,calendrier],[12.9,appel],[16.2,briquet],[21,drop],[25,dedansB],[29,horloge],[33,chuteL],[37,affiches],[40,roue],[44,labo],[48,oeil]],{drop:21,calme:51,fin:53,titre:TITRE,jusque:9.15,y:6});

@@ -1,14 +1,14 @@
 /* Outils communs aux clips : la typo qui tape sur les basses et quelques plans.
    CLIP est donné par la page : { dur, l:[[{m,a,b}…] par phrase], coups, claps }.
    Décors et personnages : ../reflet et sa page terminus-3.js, rendus par ../reflet/sale.js. */
-Object.assign(FT,{J:'0702020202120C',4:'02060A121F0202',5:'1F101E0101110E',6:'0E10101E11110E',8:'0E11110E11110E',9:'0E11110F01010E','-':'0000001F000000'});
+Object.assign(FT,{J:'0702020202120C',0:'0E11131519110E',1:'040C040404040E',2:'0E11010204081F',3:'1F02040201110E',7:'1F010204080808',':':'00040400040400',4:'02060A121F0202',5:'1F101E0101110E',6:'0E10101E11110E',8:'0E11110E11110E',9:'0E11110F01010E','-':'0000001F000000'});
 const {l:PH,coups,claps,dur:DK}=CLIP,der=(L,t)=>{let r=-9;for(const x of L){if(x>t)break;r=x}return t-r};
 /* ---------- la typo ---------- */
 const nu=s=>s.toUpperCase().replace(/Œ/g,'OE').replace(/[’]/g,"'").replace(/[^A-ZÀ-Ý0-9' -]/g,''),ACC={'\u0301':[[3,-2],[2,-1]],'\u0300':[[1,-2],[2,-1]],'\u0302':[[1,-1],[2,-2],[3,-1]]};
 const lettres=s=>{const L=[];for(const c of s.normalize('NFD'))ACC[c]?L[L.length-1][1]=ACC[c]:L.push([c,null]);return L};
 function trace(L,x,y,z,c){L.forEach(([ch,ac],k)=>{const f=FT[ch]||FT[' '];for(let r=0;r<7;r++){const b=parseInt(f.substr(r*2,2),16);for(let q=0;q<5;q++)if(b>>(4-q)&1)rect(x+(k*6+q)*z,y+r*z,z,z,c,1)}if(ac)for(const[a,b]of ac)rect(x+(k*6+a)*z,y+b*z,z,z,c,1)})}
 /* un groupe = quelques mots ; chaque ligne prend toute la largeur ; un mot apparaît quand il est chanté */
-function rangs(g,zm=4){const R=[];let r=null;for(const w of g){const n=lettres(nu(w.m)).length;if(r&&r.n+1+n<=8){r.w.push(w);r.n+=1+n}else R.push(r={w:[w],n})}for(const r of R){r.z=min(zm,floor(103/(r.n*6-1)));r.ac=r.w.some(w=>/[À-Ý]/.test(nu(w.m).replace(/Œ/,'')))}return R}
+function rangs(g,zm=4){const R=[];let r=null;for(const w of g){const n=lettres(nu(w.m)).length;if(r&&r.n+1+n<=8){r.w.push(w);r.n+=1+n}else R.push(r={w:[w],n})}for(const r of R){r.z=min(zm,floor(106/(r.n*6-1)));r.ac=r.w.some(w=>/[À-Ý]/.test(nu(w.m).replace(/Œ/,'')))}return R}
 const haut=R=>R.reduce((s,r)=>s+r.z*(r.ac?9:7)+4,-4);
 function textes(g,t,y,{bas=0,z=4}={}){const R=rangs(g,z),tap=der(coups,t)<.07?1:0;if(bas)y=188-haut(R);let k=0;for(const r of R){if(r.ac)y+=r.z*2;let x=round(54-(r.n*6-1)*r.z/2);for(const w of r.w){const L=lettres(nu(w.m)),u=t-w.a+.03;if(u>=0){const j=u<.05?3:u<.1?-1:0,vif=t<w.b+.12,X=x+(h2(k,floor(t*8),61)>.8?1:0),Y=y+j-tap;
     calque(()=>trace(L,X+1,Y+1,r.z,rouge+1));calque(()=>trace(L,X,Y,r.z,u<.06?blanc+5:vif?rouge+4:blanc+5))}x+=(L.length+1)*6*r.z;k++}y+=r.z*7+4}}
