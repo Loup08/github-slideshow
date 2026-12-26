@@ -1,6 +1,7 @@
 // Les formes de sorts. Un pouvoir = une forme + un élément + des réglages (voir pouvoirs.js).
 import { X, divise, chacun, semer, flux, natif, MAGES } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
+import { COMBAT } from './quel.js';
 import { serre, mel, climat, U } from './commun.js';
 import { D, NX, X0, Y0, VX, dens, pente, hauteur, sol, rayon, creuser, boule, modifier, arracher, corps, ancres, refaire, evts, etatSol, salirEtat, BRUT, BRULE, GLACE, CRISTAL, OR } from './terrain.js';
 import { coup, geste, gesteLeg, jouer } from './gestes.js';
@@ -58,7 +59,7 @@ function foule(p, r) { const t = performance.now(); while (chauds.length && t - 
 export function boum(p, r, E, d, o = {}) {
   if (!PROPRES.has(E.cle)) marquer(E.id, p.x, p.y, p.z, r);
   const nb = foule(p, r), sig = o.sobre ? null : EMPREINTES[E.cle], pres = MAGES.length > 1 && r > 4 ? serre(J.moi.p.distanceTo(p) / (r * 1.6), .3, 1) : 1, k = (o.k ?? 1) * pres / (1 + nb * .45), // en duel, une explosion au ras des yeux laisse voir l'adversaire
-    g = Math.min(1, 26 / (r + 14)); lueur(p.x, p.y + r * .3, p.z, r * 4.5 + 6, E.a, 1.5, .35 + r * .02); const id = E.id, gros = r > 1.7;
+    g = Math.min(1, 26 / (r + 14)); lueur(p.x, p.y + r * .3, p.z, COMBAT ? r * 3.4 + 6 : r * 4.5 + 6, E.a, COMBAT ? .16 + .5 * pres : 1.5, COMBAT ? .28 + r * .012 : .35 + r * .02); const id = E.id, gros = r > 1.7;
   if (nb < 2 && !sig && (!gros || !(E.p === FLAMME || id === 'terre' || id === 'eau' || id === 'glace'))) fx('sphere', { p, s: .1, mode: 0, a: E.a, b: E.b, vie: .20 + r * .012, k: k * .8, f: (q, dt, u) => { q.s.setScalar(r * (.35 + .75 * Math.sqrt(u))); } });
   if (gros && !o.sobre) { // le souffle prend corps selon l'élément
     if (sig) { if (nb < 7) sig(p.clone ? p.clone() : new V3(p.x, p.y, p.z), r, E, k, 1 / (1 + nb * .5)); }
@@ -223,7 +224,7 @@ export const FORMES = {
 };
 // chaque sort d'après le niveau 200 a son signe : deux figures, un nombre de traits, une façon de s'ouvrir
 function signer([a, b, n, m], E, T) { const k = J.ech, d = plat(regard()), v = T + .35; for (let i = 0; i <= n; i++) { const r = (m === 2 ? 1.3 : 1) * (1.05 + i * .45) * k, s = i % 2 ? -1 : 1; fx('disque', { p: J.p.clone(), dir: m === 1 ? UP : d, s: .1, mode: i % 2 ? b : a, a: i % 2 ? E.b : E.a, b: E.b, vie: v, k: .75, fondu: .25, f: (o, dt, u) => { const t = Math.min(1, u * 3.2), z = m === 0 ? -1.1 - i * .15 : m === 3 ? 1.5 + i * .7 : m === 4 ? -.9 : 0; o.p.set(J.p.x + d.x * z * k, J.p.y + (m === 1 ? .2 + i * .75 * t : m === 2 ? 2.6 + i * .2 : 1.2) * k, J.p.z + d.z * z * k); o.w += dt * s * (2 + i); o.s.setScalar(r * (1 - Math.pow(1 - t, 3)) * (u > .8 ? 1 + (u - .8) * 1.5 : 1)); } }); } }
-export const traitDeBase = () => { const q = crochet.trait?.(); if (q) return q; const n = 1 + (J.nc / 14 | 0); if (J.gri) return { el: J.gri.el, f: 'trait', p: { n: Math.min(n, 5), r: 2.4, t: J.gri.trait === 'trait' || J.gri.trait === 'orbe' ? .42 : .5, look: J.gri.trait, v: 62, suit: 3, even: .11, trou: .4 }, D: .85 + J.niv * .03, rg: 0 }; return { el: J.niv < 5 ? 'arcane' : ['arcane', 'lumiere', 'foudre'][J.tir3 = ((J.tir3 || 0) + 1) % 3 && J.niv > 70 ? 1 : 0], f: 'trait', p: { n: Math.min(n, 7), r: 1 + J.niv * .022, t: .26 + J.niv * .002, v: 58, suit: 3, even: .10, trou: J.niv > 45 ? .5 : 0 }, D: .85 + J.niv * .03, rg: 0 }; }; // l'attaque de l'étoile
+export const traitDeBase = () => { const q = crochet.trait?.(); if (q) return q; if (J.rg) return regles.trait(); const n = 1 + (J.nc / 14 | 0); if (J.gri) return { el: J.gri.el, f: 'trait', p: { n: Math.min(n, 5), r: 2.4, t: J.gri.trait === 'trait' || J.gri.trait === 'orbe' ? .42 : .5, look: J.gri.trait, v: 62, suit: 3, even: .11, trou: .4 }, D: .85 + J.niv * .03, rg: 0 }; return { el: J.niv < 5 ? 'arcane' : ['arcane', 'lumiere', 'foudre'][J.tir3 = ((J.tir3 || 0) + 1) % 3 && J.niv > 70 ? 1 : 0], f: 'trait', p: { n: Math.min(n, 7), r: 1 + J.niv * .022, t: .26 + J.niv * .002, v: 58, suit: 3, even: .10, trou: J.niv > 45 ? .5 : 0 }, D: .85 + J.niv * .03, rg: 0 }; }; // l'attaque de l'étoile
 // ce que le joueur lance de sa main : à deux, le même sort part chez l'autre, avec le même hasard
 export const envoi = { f: null, jet: null, arme: null };
 // Une page de grimoire, ou un sort qu'on ne connaît que par son livre, frappe à la mesure de celui qui la lit : un peu plus fort que ses propres sorts, jamais dix fois plus.

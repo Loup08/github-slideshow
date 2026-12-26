@@ -172,7 +172,7 @@ vec3 lampes(vec3 p,vec3 n){ vec3 q=quartier(p).rgb; return q*q*exp(-abs(p.y-10.5
 vec3 lueurs(vec3 p,vec3 n){
   vec3 c=vec3(0.);
   for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-p; float d2=dot(l,l), r=uLum[i].w, a=1.-d2/(r*r); if(a>0.) c+=uLumC[i]*a*a*(.28+.72*max(dot(n,l)*inversesqrt(d2+.01),0.)); }
-  ${COMBAT ? 'c+=lampes(p,n);' : ''}
+  ${COMBAT ? 'c/=1.+.30*max(c.r,max(c.g,c.b)); c+=lampes(p,n);' : ''}
   return c;
 }
 vec3 ambiance(vec3 n){
