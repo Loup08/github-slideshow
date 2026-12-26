@@ -141,8 +141,8 @@ ${COMBAT ? SOL_HT : ''}
       ${COMBAT ? `
       #ifndef SIMPLE
       if(maHT>.01&&uMouille>.05&&abs(vP.y-9.)<.7&&dist<190.){ // la chaussée mouillée : miroir net dans les flaques, longues traînées ailleurs
-        float fl=smoothstep(.545,.60,texture(uBruit,vP.xz*.027).r*.70+texture(uBruit,vP.xz*.105+.3).r*.30), g=grain(gl_FragCoord.xy); vec4 pr=uMatR*vec4(vP.x,9.,vP.z,1.); vec2 ru=pr.xy/pr.w+ndHT*mix(.020,.004,fl); vec3 rf=vec3(0.); float et=mix(.15,.004,fl), W=0.;
-        for(int i=0;i<4;i++){ float q=(float(i)+g)/4.*2.-1., k=1.-abs(q)*.7; vec2 u=ru+vec2((fract(g*7.3+float(i)*.37)-.5)*et*.10,q*et); u=1.-abs(1.-abs(u)); rf+=min(texture(uReflet,u).rgb,vec3(5.))*k; W+=k; }
+        float fl=smoothstep(.545,.60,texture(uBruit,vP.xz*.027).r*.70+texture(uBruit,vP.xz*.105+.3).r*.30), g=grain(gl_FragCoord.xy); vec4 pr=uMatR*vec4(vP.x,9.,vP.z,1.); vec2 ru=pr.xy/pr.w+ndHT*mix(.020,.004,fl); vec3 rf=vec3(0.); float et=mix(.15,.004,fl), W=0., te=1.6/float(textureSize(uReflet,0).x);
+        for(int i=0;i<4;i++){ float q=(float(i)+g)/4.*2.-1., k=1.-abs(q)*.7; vec2 u=ru+vec2((fract(g*7.3+float(i)*.75)-.5)*max(et*.06,te),q*et); u=1.-abs(1.-abs(u)); vec3 ec=min(texture(uReflet,u).rgb,vec3(5.)); k/=1.+max(ec.r,max(ec.g,ec.b)); rf+=ec*k; W+=k; }
         float fr2=.10+.90*pow(1.-nv,3.2); col*=mix(1.,.55,fl*maHT); col+=rf/W*fr2*mix(.70,1.15,fl)*maHT*min(uMouille*1.25,1.)*(1.-smoothstep(120.,190.,dist)); }
       #endif` : ''}
       gl_FragColor=vec4(brume(col,vP),1.); }`,

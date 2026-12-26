@@ -1,0 +1,11 @@
+// node regl.mjs : le réglage automatique de la netteté, sorti de main.js et joué sans navigateur (Haute-Tension, iPhone à 3 points par pixel)
+import fs from 'fs'; const s=fs.readFileSync(new URL('../../js/main.js',import.meta.url),'utf8').split('\n'), a=s.findIndex(l=>l.startsWith('const NIVEAUX = [')), z=s.findIndex((l,i)=>i>a&&l.startsWith("addEventListener('resize', taille)")); const src=s.slice(a,z).join('\n').replace(/export const/g,'const');
+const jouer=(COMBAT,nom,phases)=>{ let T0=1e5; const perf={now:()=>T0}, rendu={part:1,q:{ech:1,reflet:.4,ombre:1,air:1},pret:false}, faux=new Proxy(function(){},{get:()=>faux,set:()=>true,apply:()=>faux}), D={herbes:[]};
+  const f=new Function('COMBAT','performance','rendu','U','X','D','Sb','T','taille','essai','reglages','garde','CRAN','devicePixelRatio','serre','tactile',src+`; niveau=2; appliquer(true); return {mesurer,doser,patienter,cadence,etat:()=>[niveau,+dose.toFixed(2),+rendu.part.toFixed(3),cale]};`);
+  const g=f(COMBAT,perf,rendu,{uFin:{}},{reglage:{}},D,faux,{etatRelief:{}},()=>{},false,{image:'auto'},{ecrire(){},lire:(k,d)=>d},'c',3,(x,a,b)=>Math.max(a,Math.min(b,x)),true); const l=[]; g.patienter(5);
+  for(const [quoi,duree,cout,calc] of phases){ const fin=T0+duree*1000; while(T0<fin){ const e=g.etat(), p=COMBAT?rendu.part*2.4/1.48:rendu.part/.78, gpu=cout*(.45+.55*p*p), ms=Math.max(1,Math.ceil(Math.max(gpu,calc)/16.7))*16.7+(Math.random()-.5)*.6; T0+=ms; g.cadence.calcul=calc; g.mesurer(ms); g.doser(ms,calc); } const e=g.etat(), pt=COMBAT?e[2]*2.4:e[2]*2*rendu.q.ech; l.push(`${quoi} : cran ${e[0]}, dose ${e[1]}, ${pt.toFixed(2)} points${e[3]?' (30 images)':''}`); } console.log('\n'+nom+'\n  '+l.join('\n  ')); };
+jouer(true,'iPhone récent',[['chargement (8 s à 60 ms)',4,60,10],['jeu calme 20 s',20,9,5],['jeu calme 1 min',60,9,5],['effondrement : calcul lent 6 s',6,9,45],['juste après',3,9,5],['grosse mêlée 5 s',5,21,8],['10 s après',10,9,5],['1 min après',60,9,5]]);
+jouer(true,'téléphone juste',[['chargement',4,60,10],['jeu 30 s',30,18,6],['jeu 2 min',120,18,6]]);
+jouer(true,'téléphone lent',[['chargement',4,60,10],['jeu 30 s',30,30,8],['jeu 2 min',120,30,8]]);
+jouer(true,'mode économie (bridé à 30)',[['jeu 30 s',30,9,20],['jeu 2 min',120,9,20]]);
+jouer(false,'île, téléphone récent',[['jeu 30 s',30,9,5],['jeu 2 min',120,9,5]]);
