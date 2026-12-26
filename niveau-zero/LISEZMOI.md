@@ -63,6 +63,7 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/sauts.js` : ce qui rebondit et ce qui jaillit du sol, un sort à la fois.
 - `js/emprises.js`, `js/elans.js`, `js/escortes.js` : zones, marques, files, domaines, gardiens, légions, nuées, rayons, un code par sort. `js/compagnons.js` : les alliés appelés, chacun son corps et sa façon de se battre.
 - `js/sculptures.js` + `js/sculpt.js` : les bêtes et objets des sorts, fondus en une seule forme par `atelier/sculpter.mjs` (à relancer quand une figure change).
+- `js/convoi.js` : le relief et la ville, des centaines de morceaux dessinés en quelques envois. `js/calc.js` : la longueur d’un vecteur, à la place de `Math.hypot`.
 - Hauteur du sol pour un sort : `solSort` (`js/sorts.js`), qui monte avec les combattants quand ils volent.
 - Arrêt du temps : `U.uTemps` est l’horloge de l’image, `U.uTempsM` celle du monde (vent, eau, bêtes, feuilles, gens). `main.js` calcule à chaque pas la vitesse du monde (`monde.v` dans `js/effets.js`) d’après le mage le plus lent ; à zéro, tout s’arrête sauf celui qui a lancé le sort. Ce qui bouge dans le monde doit lire `uTempsM` ou multiplier son pas par `monde.v`. En duel, `monde.fige` dit quel mage est pris dans l’arrêt : ni corps, ni sorts, ni commandes ; il perd au plus un tiers de sa vie par arrêt.
 - `js/mages.js`, `js/duel.js`, `js/machine.js`, `js/reseau.js`, `js/salon.js` : le duel. Plusieurs mages dans le même moteur, les règles, l’ordinateur, la partie en direct, les menus.

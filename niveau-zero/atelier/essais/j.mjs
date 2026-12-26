@@ -1,6 +1,7 @@
 // node j.mjs script.js [L H] [hors] : ouvre le jeu en essai, exécute le script (rend un objet), capture sur appel à cap(nom)
 import fs from 'fs'; const {S,srv,base,nav,ecoute}=await import('./prise.mjs'); const a=process.argv;
 const L=+(a[3]||932),H=+(a[4]||430); const c=await nav.newContext({viewport:{width:L,height:H},hasTouch:true,isMobile:false}); const p=await c.newPage(); globalThis.PRET=true; ecoute(p); let ko=null; p.on('pageerror',e=>{ko=String(e)}); const t0=Date.now();
+if(process.env.SANSGROUPE) await p.addInitScript(()=>{ const g=WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension=function(n){ return /multi_draw/.test(n)?null:g.call(this,n); }; }); // comme un vieux téléphone
 await p.goto(base+(process.env.PAGE||'/niveau-zero/index.html')+'?essai'); await Promise.race([p.waitForFunction('window.B',null,{timeout:70000,polling:200}),new Promise(r=>{const i=setInterval(()=>{if(ko){clearInterval(i);r();}},300);})]).catch(()=>console.log('PAS PRÊT')); console.log('prêt',Date.now()-t0); if(!(await p.evaluate('!!window.B'))){console.log('ARRÊT',ko);process.exit(1);}
 await p.exposeFunction('cap',async n=>{ const d=await p.evaluate(()=>document.getElementById('vue').toDataURL('image/jpeg',.9)); fs.writeFileSync(`${S}/v/${n}.jpg`,Buffer.from(d.split(',')[1],'base64')); });
 await p.exposeFunction('ecran',async n=>{ await p.screenshot({path:`${S}/v/${n}.jpg`,type:'jpeg',quality:90,timeout:60000}); });
