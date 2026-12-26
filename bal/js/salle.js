@@ -1,5 +1,5 @@
 // La salle : matières, bougies, fenêtres, horloge, miroirs
-import { THREE, U, decor, Reflet, matSol, matMiroir, image } from './moteur.js';
+import { THREE, U, decor, Reflet, matSol, matMiroir, image, SAIN } from './moteur.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export async function batir(scene, { G, H }, info) {
   const [cC, cF, dam, mar, pla, tap, fau, t1, t2] = await Promise.all([image('img/chaud.jpg', 0, 0), image('img/froid.jpg', 0, 0), image('img/damas.jpg'), image('img/marbre.jpg'), image('img/plafond.jpg', 1), image('img/tapis.jpg', 1), image('img/fauteuil.jpg', 1), image('img/toile1.jpg', 1, 0), image('img/toile2.jpg', 1, 0)]);
@@ -18,7 +18,7 @@ export async function batir(scene, { G, H }, info) {
     fer: [{ c: '#0b0a0a', r: .5, m: .3 }],
     marbre: [{ c: W, r: .28 }, `{vec3 m=marbre(vPos,vNW,.42); c=mix(vec3(.66,.60,.51)*(.8+.3*m.g),vec3(.33,.24,.16),m.r*.75);}`],
     verde: [{ c: W, r: .16 }, `{vec3 m=marbre(vPos*vec3(1.,.8,1.)+vPos.yxy*.12,vNW,.55); vec3 m2=marbre(vPos,vNW,1.6); c=mix(mix(vec3(.010,.030,.024),vec3(.030,.095,.070),m.g),vec3(.50,.58,.48),clamp(m.r*.85+m2.r*.3,0.,1.)); r=.14+.1*m.b;}`],
-    velours: [{ c: W, r: .9 }, `{float t=texture2D(uDamas,vU*vec2(2.,1.)).g; c=vec3(.15,.008,.014)*(.75+.4*t); float ndv=abs(dot(normalize(vNormal),normalize(vViewPosition))); c+=vec3(.22,.025,.035)*pow(1.-ndv,2.2);}`],
+    velours: [{ c: W, r: .9 }, `{float t=texture2D(uDamas,vU*vec2(2.,1.)).g; c=vec3(.15,.008,.014)*(.75+.4*t); float ndv=abs(dot(normalize(vNormal),normalize(vViewPosition))); c+=vec3(.22,.025,.035)*pow(max(0.,1.-ndv),2.2);}`],
     tapis: [{ c: W, r: .95, map: tap }], plafond: [{ c: W, r: .8 }, `{c=texture2D(uPlaf,vPos.xz/5.2).rgb; }`], nappe: [{ c: '#d8ccb6', r: .85 }, `{float m=texture2D(uDamas,vU*vec2(1.1,.8)).r; c*=.86+.2*m;}`], fauteuil: [{ c: W, r: .6, map: fau }], fleur: [{ c: '#7a0a14', r: .6 }]
   };
   for (const [k, g] of Object.entries(G)) {
@@ -38,9 +38,9 @@ const BRUIT = `float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5
 function ciel(scene, S, info) {
   const u = { t: U.temps, e: U.eclair, f: U.froid };
   const m = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 12, Math.PI * 1.45, Math.PI * 1.1), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, depthWrite: false, vertexShader: 'varying vec3 d; void main(){d=(modelMatrix*vec4(position,1.)).xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d; uniform float t,e,f; ${BRUIT} void main(){ vec3 v=normalize(d); vec2 q=vec2(atan(v.z,-v.x),v.y); float n=fb(q*vec2(3.,6.)+vec2(t*.025,0.)), n2=fb(q*vec2(5.,9.)-vec2(t*.04,2.)); vec3 L=normalize(vec3(-1.,.72,.2)); float s=dot(v,L);
+    fragmentShader: SAIN + `varying vec3 d; uniform float t,e,f; ${BRUIT} void main(){ vec3 v=normalize(d); vec2 q=vec2(atan(v.z,-v.x),v.y); float n=fb(q*vec2(3.,6.)+vec2(t*.025,0.)), n2=fb(q*vec2(5.,9.)-vec2(t*.04,2.)); vec3 L=normalize(vec3(-1.,.72,.2)); float s=dot(v,L);
  vec3 c=mix(vec3(.018,.035,.075),vec3(.07,.12,.21),n)*(.6+v.y); float lune=smoothstep(.9988,.9991,s)*(.75+.4*b(v.zy*60.)); float vo=smoothstep(.35,.7,n2); c+=vec3(1.5,1.75,2.1)*lune*(1.-.55*vo)+vec3(.20,.32,.52)*pow(max(s,0.),60.)*(.4+vo)+vec3(.06,.10,.17)*pow(max(s,0.),8.); c+=vec3(.5,.65,1.)*e*(.12+n*.4);
- float ar=.02+.10*fb(vec2(q.x*9.,1.))+.12*fb(vec2(q.x*26.,4.))+.05*b(vec2(q.x*90.,2.)); c=mix(vec3(.004,.006,.010),c,smoothstep(-.004,.012,v.y-ar+.03)); gl_FragColor=vec4(c*(.45+f*.55),1.); }` })); m.renderOrder = -2; scene.add(m); S.ciel = m;
+ float ar=.02+.10*fb(vec2(q.x*9.,1.))+.12*fb(vec2(q.x*26.,4.))+.05*b(vec2(q.x*90.,2.)); c=mix(vec3(.004,.006,.010),c,smoothstep(-.004,.012,v.y-ar+.03)); gl_FragColor=vec4(sain(c*(.45+f*.55)),1.); }` })); m.renderOrder = -2; scene.add(m); S.ciel = m;
   // vitres : pluie qui ruisselle
   const V = info.fenetres.map(([c, l, b, s]) => { const f = new THREE.Shape(); f.moveTo(-l / 2, b); f.lineTo(l / 2, b); f.lineTo(l / 2, s); f.absarc(0, s, l / 2, 0, Math.PI); f.lineTo(-l / 2, b); const g = new THREE.ShapeGeometry(f, 14); g.rotateY(Math.PI / 2); g.translate(-9.32, 0, -c); return g; });
   const vi = new THREE.Mesh(fondre(V), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec3 p; void main(){p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -51,13 +51,13 @@ void main(){ float g=go(p.zy,9.)+go(p.zy+3.7,17.)*.7; float bu=pow(b(p.zy*vec2(3
   info.fenetres.forEach(([c, l, b, s], w) => { for (let k = 0; k < 3; k++) { const z = -c + (k - 1) * l / 3, tp = s + (k === 1 ? l / 2 : l * .33); for (const [y, t] of [[b, 0], [tp, 0], [tp, 1], [b, 1]]) { const L = t * y / .72; P.push(-9.1 + d.x * L, y + d.y * L, z + d.z * L); Q.push(t, y === b ? 0 : 1, w * 3 + k); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex(I);
   const ra = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...u, c: U.chaud }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'attribute vec3 q; varying vec3 v,p; void main(){v=q;p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 v,p; uniform float t,f,e,c; ${BRUIT} void main(){ float n=.45+.9*fb(vec2(p.x*.7-t*.05,p.y*.8+v.z*3.+t*.03)); float a=smoothstep(0.,.14,v.y)*smoothstep(1.,.80,v.y)*pow(1.-v.x,1.3)*n; gl_FragColor=vec4(vec3(.36,.56,1.)*a*(.0065*f+.008*e)*(1.4-.5*c),1.); }` })); ra.frustumCulled = false; ra.renderOrder = 5; scene.add(ra); S.rais = ra;
+    fragmentShader: SAIN + `varying vec3 v,p; uniform float t,f,e,c; ${BRUIT} void main(){ float n=.45+.9*fb(vec2(p.x*.7-t*.05,p.y*.8+v.z*3.+t*.03)); float a=smoothstep(0.,.14,v.y)*smoothstep(1.,.80,v.y)*pow(clamp(1.-v.x,0.,1.),1.3)*n; gl_FragColor=vec4(vec3(.36,.56,1.)*a*(.0065*f+.008*e)*(1.4-.5*c),1.); gl_FragColor.rgb=sain(gl_FragColor.rgb); }` })); ra.frustumCulled = false; ra.renderOrder = 5; scene.add(ra); S.rais = ra;
 }
 function flammes(scene, S, F) {
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); const a = new Float32Array(F.length * 4); F.forEach(([x, y, z, s], i) => a.set([x, z, -y, s], i * 4)); g.setAttribute('f', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = F.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: U.temps, c: U.chaud }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute vec4 f; varying vec2 v; varying float s,k; uniform float t,c; float h(float n){return fract(sin(n*91.7)*4375.5);} void main(){ s=h(f.x*3.1+f.z*7.7+f.y); v=position.xy*2.; k=smoothstep(s*.75,s*.75+.2,c); float w=f.w*5.2; vec4 p=viewMatrix*vec4(f.xyz+vec3(0.,f.w*.42,0.),1.); p.xyz*=1.-.06/length(p.xyz); p.xy+=position.xy*w; gl_Position=projectionMatrix*p; }`,
-    fragmentShader: `varying vec2 v; varying float s,k; uniform float t; void main(){ float vac=.9+.1*sin(t*9.+s*40.)*sin(t*5.3+s*17.); vec2 p=v; p.x+=.035*sin(t*4.+s*30.+p.y*7.)*max(0.,p.y+.2); float y=(p.y+.2)/.42; float w=.062*sqrt(max(0.,y))*(1.-y)*2.6; float co=smoothstep(w,w*.25,abs(p.x))*step(0.,y)*step(y,1.); float r=length(v); float ha=pow(max(0.,1.-r),3.); vec3 c=mix(vec3(1.,.42,.10),vec3(1.,.80,.45),smoothstep(.9,.1,y))*co*7.*vac+vec3(1.,.42,.13)*ha*.42*vac; gl_FragColor=vec4(c*k,1.); }` })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); S.flammes = m;
+    fragmentShader: SAIN + `varying vec2 v; varying float s,k; uniform float t; void main(){ float vac=.9+.1*sin(t*9.+s*40.)*sin(t*5.3+s*17.); vec2 p=v; p.x+=.035*sin(t*4.+s*30.+p.y*7.)*max(0.,p.y+.2); float y=(p.y+.2)/.42; float w=.062*sqrt(max(0.,y))*max(0.,1.-y)*2.6+1e-3; float co=smoothstep(w,w*.25,abs(p.x))*step(0.,y)*step(y,1.); float r=length(v); float ha=pow(max(0.,1.-r),3.); vec3 c=mix(vec3(1.,.42,.10),vec3(1.,.80,.45),smoothstep(.9,.1,y))*co*7.*vac+vec3(1.,.42,.13)*ha*.42*vac; gl_FragColor=vec4(sain(c*k),1.); }` })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); S.flammes = m;
 }
 function horloge(scene, S, [x, y, z, r]) {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.translate(512, 512); const f = g.createRadialGradient(0, 0, 40, 0, 0, 512); f.addColorStop(0, '#f4e4bd'); f.addColorStop(.7, '#e2c48c'); f.addColorStop(1, '#a9803f'); g.fillStyle = f; g.fillRect(-512, -512, 1024, 1024);
