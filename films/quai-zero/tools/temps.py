@@ -13,6 +13,6 @@ for k in range(1, len(M)): M[k]["t"][0] = max(M[k]["t"][0], M[k - 1]["t"][0] + .
 L = [[dict(m=m["m"], a=round(m["t"][0], 2), b=round(max(m["t"][1], m["t"][0] + .1), 2)) for m in M if m["l"] == l] for l in range(M[-1]["l"] + 1)]
 json_ = json.dumps(dict(dur=dur, l=L, coups=[x for x in d["basse"] if x < dur], claps=[x for x in d["caisse"] if x < dur]), ensure_ascii=False)
 open(R + "/temps.js", "w").write("const CLIP=" + json_ + ";\n")
-f = f"atrim=0:{dur},afade=t=out:st={dur - .8}:d=.8,loudnorm=I=-14:TP=-2:LRA=9,aresample=48000"
+f = f"atrim=0:{dur},afade=t=out:st={dur - .8}:d=0.8,loudnorm=I=-14:TP=-2:LRA=9,aresample=48000"
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", sys.argv[1][:-5] + ".wav", "-af", f, R + "/son.wav"], check=True); subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", R + "/son.wav", "-b:a", "192k", R + "/son.mp3"], check=True)
 for l in L: print(l[0]["a"], " ".join(w["m"] for w in l), l[-1]["b"])
