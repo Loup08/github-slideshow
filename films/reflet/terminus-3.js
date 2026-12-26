@@ -32,7 +32,7 @@ function wagon3(t){const fin=t>Z.avale,on=allume(t),q=q12(t),br=fin?0:floor(t*3)
   if(fin){if(vague)assis3(54,74,{dort:t<Z.leve?1:0,yeux:'rouge',bouche:t>Z.leve+.9?'sourire':'neutre'})}else assis3(54,74+br,{dort:t<Z.reveil?1:0,yeux:t>Z.n1+.45||t>Z.reveil&&t<6.7?'peur':mod(t,2.7)<.1?'ferme':'normal',rx:r,bouche:'neutre'});
   for(const x of[23,84]){rect(x-1,40,4,114,n_);rect(x,40,2,114,blanc+4)}
   for(const[i,[x,p]]of[[-1,1],[110,-1]].entries())if(vague>=3)ombre3(x,60+(br?1:0),1.45,{debout:1,p,yeux:fin?t>Z.leve+1.3+i*.12:t>Z.yeux+.9+i*.2});
-  if(t<6)led3('TERMINUS - TOUT LE MONDE DESCEND',t,{t0:-.6,v:84});else if(t<Z.plan){if(t%.5<.34)led3('- - -',t)}else if(!fin){led3('À BORD'.replace('À','A'),t,{z:1,c:bois+3,t0:0});CL=null;rect(7,20,94,18,n_,1);mot('A BORD',14,26,bois+4);mot(vague===3?'07':'0'+(vague+1),70,22,vague===3?rouge+4:bois+5,2)}
+  if(window.PANNEAU===0);else if(t<6)led3('TERMINUS - TOUT LE MONDE DESCEND',t,{t0:-.6,v:84});else if(t<Z.plan){if(t%.5<.34)led3('- - -',t)}else if(!fin){led3('À BORD'.replace('À','A'),t,{z:1,c:bois+3,t0:0});CL=null;rect(7,20,94,18,n_,1);mot('A BORD',14,26,bois+4);mot(vague===3?'07':'0'+(vague+1),70,22,vague===3?rouge+4:bois+5,2)}
   else if(t>Z.ding&&t<Z.lumiere+.9){mot('QUAI',28-14,26,rouge+4);mot('ZERO',46,22,rouge+4,2)}else if(t>Z.lumiere+.9&&t<59.3)t<Z.leve+.75?led3('PROCHAIN ARRET :',t,{t0:Z.lumiere+.9,v:115}):led3('CHEZ TOI',t,{c:rouge+4});
   const k=on?t>Z.yeux&&!fin?-1:fin?(t<Z.lumiere+.35?-3:t<Z.lumiere+.7?-2:0):0:-5;rendu((x,y)=>k+(y<44?0:y<120?0:y>165?-1:0)+(on&&t>Z.quai+.4&&t<Z.quaif-.3&&y>150?1:0),0,0,choc3(t),floor(t*24))}
 
