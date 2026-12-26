@@ -8,7 +8,7 @@ import { ville, heurter, CHOC, dansBati, rayonBati, dansPiece, pieceProche, CREU
 import { briserSousBois } from './sousbois.js';
 import { batis, arbres, touches, arbresPres, ruiner, abattre, evts as evD, HERBE } from './decor.js';
 import { TROUPES, animer, chargerBoss } from './troupe.js';
-import { debutTenue, finTenue } from './tenue.js';
+import { debutTenue, finTenue, suivreMage } from './tenue.js';
 import { ATTAQUES, choisir, obligee } from './boss.js';
 import { gerbe, jet, fx, lueur, eclatRoche, impact, eclair, FLAMME, FUMEE, ETINCELLE, ORBE, ECLAT, ETOILE, PETALE, monde } from './effets.js';
 import { EL, tir, boum, act } from './sorts.js';
@@ -43,7 +43,7 @@ export const manaMax = () => J.duel ? Math.min(manaSeul(), 480 + J.niv * .3) : m
 export const xpFaut = n => 1.3 + Math.min(n, 100) * .30; // un demi-cran de J.niv = un niveau affiché : 0 à 499,5 ici, 0 à 999 à l'écran
 export const affiche = (n = J.niv) => Math.round(n * 2);
 export function niveaux(n) { while (n > 0 && J.niv < NMAX) { monter(xpFaut(J.niv) * Math.min(1, n)); n--; } }
-export const corpsMage = { esp: 'heros', vivant: true, p: J.p, cap: 0, ech: 1, t: 0, pas: 0, al: 0, att: 0, deux: 0, air: 0, pitch: 0, inc: 0, regV: 0, regH: 0, traine: 0, lat: 0, lueur: 0 };
+export const corpsMage = { esp: 'heros', vivant: true, p: J.p, cap: 0, ech: 1, t: 0, pas: 0, al: 0, att: 0, deux: 0, air: 0, pitch: 0, inc: 0, regV: 0, regH: 0, traine: 0, lat: 0, lueur: 0 }; suivreMage(corpsMage);
 export const centre = (v = new V3) => v.set(J.p.x, J.p.y + 1.15 * J.ech, J.p.z); export const main = (v = new V3) => { const g = (J.perdus & 12 && !(J.perdus & 3) ? -.3 : .3) * J.ech; return v.set(J.p.x + Math.sin(J.cap) * .75 * J.ech - Math.cos(J.cap) * g, J.p.y + 1.35 * J.ech, J.p.z + Math.cos(J.cap) * .75 * J.ech + Math.sin(J.cap) * g); };
 export function regard(v = new V3) { const c = J.cam, k = Math.cos(c.t); return v.set(Math.sin(c.l) * k, -Math.sin(c.t), Math.cos(c.l) * k); }
 export function viser(portee = 90) { // vise l'ennemi le plus proche du centre de l'écran, sinon le décor
