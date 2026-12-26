@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { oct, graine } from './commun.js';
 import MODELES from './modeles.js';
 import { chargerObjets } from './objets.js';
+import { chargerPieces } from './armures-pieces.js';
 
 const BRU = /* glsl */`float bru(vec3 p){ return textureLod(uBruit,p.xy*.11+p.z*.053,0.).r*.5+textureLod(uBruit,p.zy*.11+p.x*.047+.31,0.).r*.5; } float bru2(vec3 p){ return textureLod(uBruit,p.xz*.13+p.y*.061,0.).g*.5+textureLod(uBruit,p.zy*.13-p.x*.057+.7,0.).g*.5; }`;
 const nappe = (nu, nv, f) => { const p = [], u = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); u.push(i / nu, j / nv); if (i && j) { const k = j * (nu + 1) + i; ix.push(k - nu - 2, k - nu - 1, k - 1, k - nu - 1, k, k - 1); } } const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
@@ -78,16 +79,16 @@ export function chargerMagie(lot) {
       else { float ch=clamp(1.1-vU.y*1.1+(a-.5)*1.3-vQ.y*.5,0.,1.); c=mix(vA.rgb*vec3(.5,.25,.25),vB.rgb*1.2,ch*ch); o=vec4(c*s*.85,s*.5); }` });
 
   // ---------- objets sculptés ----------
-  const FO = /* glsl */`float M=floor(vQ.x+.5), ao=vT.x, em=vT.y; vec3 N=n; vec3 q=vL*6.+vQ.z*3.; float a=bru(q*1.4), b=bru2(q*4.); vec3 c;
+  const FO = /* glsl */`float M=floor(vQ.x+.5), ao=vT.x, em=vT.y; vec3 N=n; vec3 q=vL*(vQ.y>1.5?2.3:6.)+vQ.z*3.; float a=bru(q*1.4), b=bru2(q*4.); vec3 c;
       if(M==0.){ N=bosse(N,q*2.6,.2,.55); c=eclaire(vA.rgb*(.55+.75*a)*(.75+.5*b)*mix(.30,1.,ao),N,ao)+vB.rgb*em*(1.6+.5*sin(uTemps*5.+vL.y*6.))+vA.rgb*pow(1.-max(dot(N,V),0.),4.)*.25; }
       else if(M==1.){ float bi=pow(max(dot(N,normalize(V+uSoleil)),0.),60.), fr=pow(1.-max(dot(N,V),0.),3.); vec3 re=ciel(reflect(-V,N)); c=mix(re*mix(vec3(.75),vA.rgb*.5,.45)*.85,vA.rgb*.5,.18)*mix(.35,1.,ao)+jourSoleil()*bi*1.4*soleilVu(vP,N)+vA.rgb*fr*.9+vB.rgb*em*1.5+vA.rgb*.12; }
       else if(M==2.){ float fr=.05+.95*pow(1.-abs(dot(N,V)),3.); vec3 w=vP*.55+vQ.z*9., wi=w-V*.38; float d1=bru(w*1.7), d2=bru2(wi*2.1), pli=smoothstep(.035,.0,abs(d1-.5))*.7+smoothstep(.030,.0,abs(d2-.5))*.6; N=normalize(N+(vec3(bru(w*.9),bru(w*.9+7.),bru(w*.9+13.))-.5)*.55); float ve=smoothstep(.022,.0,abs(a-.5))*.45+smoothstep(.55,.75,b)*.30+pli; float pro=pow(abs(dot(N,V)),1.5); c=mix(vA.rgb*.13,vB.rgb*.46,smoothstep(.0,.95,vL.y*.9+(b-.5)*.5+(1.-ao)*.2))*(ambiance(N)*1.1+jourSoleil()*(max(dot(N,uSoleil),0.)*.55*soleilVu(vP,N)+pow(max(dot(-V,uSoleil),0.),3.)*.35)+lueurs(vP,N)); c*=.55+.9*d2; c+=ciel(refract(-V,N,.8))*vA.rgb*.20*pro; c=mix(c,ciel(reflect(-V,N)),fr*.55); c+=vB.rgb*ve*.35*(.4+.6*pro)+jourSoleil()*pow(max(dot(N,normalize(V+uSoleil)),0.),110.)*2.2+vA.rgb*fr*.45; }
       else if(M==3.){ float fr=pow(1.-abs(dot(N,V)),2.); float ve=smoothstep(.07,.0,abs(bru(q*1.2+vec3(0.,uTemps*1.4,0.))-.5)); c=vA.rgb*(.10+.30*ao)+vA.rgb*fr*1.5+vB.rgb*(ve*.75+em*1.6+pow(1.-abs(dot(N,V)),6.)); }
       else if(M==4.){ float fr=pow(1.-abs(dot(N,V)),3.); c=vec3(.012,.008,.018)*(ambiance(N)*2.)*ao+vA.rgb*fr*.9+vB.rgb*em*2.6+vA.rgb*smoothstep(.05,.0,abs(a-.5))*.5*ao; }
       else { N=bosse(N,q*2.2,.2,.7); float av=smoothstep(-.5,.9,dot(n,vD)); float fi=smoothstep(.055,.0,abs(a-.5))+smoothstep(.04,.0,abs(b-.5))*.5; c=eclaire(vA.rgb*(.4+.9*b)*mix(.25,1.,ao),N,ao)+vB.rgb*(fi*(.35+1.6*av)+pow(av,3.)*(.5+b)); }
-      if(grain(gl_FragCoord.xy)>smoothstep(.9,3.4,distance(vP,cameraPosition)*uPresF)) discard; o=vec4(c,1.);`; // rien de ce qu'on fait surgir ne bouche la vue
+      if(vQ.y<1.5&&grain(gl_FragCoord.xy)>smoothstep(.9,3.4,distance(vP,cameraPosition)*uPresF)) discard; o=vec4(c,1.);`; // rien de ce qu'on fait surgir ne bouche la vue
   const MAX = { dragon: 6, vertebre: 90, crane: 16, poing: 6, paume: 6, meteorite: 30, epee: 140, lance: 40, roc: 70, ronce: 120, cristaux: 110 };
   for (const nom in MODELES) { const m = MODELES[nom], g = new THREE.BufferGeometry, P = new Int16Array(oct(m.p)), n = P.length / 3, F = new Float32Array(P.length); for (let i = 0; i < P.length; i++) F[i] = P[i] / 32767 * m.e; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(m.n)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(oct(m.t)), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(m.i)), 1)); lot(nom, g, { opaque: 1, max: MAX[nom], modele: 1, frag: FO }); }
-  chargerObjets(lot, FO);
+  chargerObjets(lot, FO); chargerPieces(lot, FO);
 }
 export { BRU, LUMI };
