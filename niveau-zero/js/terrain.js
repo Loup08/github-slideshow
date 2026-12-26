@@ -9,6 +9,7 @@ import * as HT from './monde2.js';
 import { REFLET } from './ciel.js';
 import { mailler } from './mailler.js';
 import { Convoi } from './convoi.js';
+import * as Pn from './pluie-plan.js';
 import { fondEn, rive, modeler, sculpter, refaireFond } from './fond.js';
 
 export const NX = 1024, NY = 96, VX = 1.5, Y0 = -18, X0 = -768, C = 32;
@@ -116,6 +117,7 @@ const matRoche = corps => matiere({
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
+        ${COMBAT ? '' : 'if(vP.x<-370.&&vP.x>-434.){ float pl=smoothstep(29.,21.,abs(vP.x+402.-4.2*sin((vP.z-24.)*.037)))*smoothstep(46.,40.,vP.z)*smoothstep(-150.,-143.,vP.z); herbe=mix(herbe,vec3(.040,.030,.021)*(.45+1.1*g2.g),pl); }'} // le chemin de pluie : sous les pavés, de la terre
         alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); } }
 ${COMBAT ? SOL_HT : ''}
       // chaleur des impacts récents, glace, cristal, or
@@ -289,9 +291,9 @@ export async function charger(sc, souffle) {
   scene = sc; mat = matRoche(false); convoi = new Convoi(sc, mat, { nom: 'relief', attributs: [['aP', Int16Array], ['aN', Int8Array], ['aM', Uint8Array]], ri: 8, calques: 1 | VUE | REFL | OMB_A | OMB_B, ordre: .5 }); /* après ce qui est tout près, avant le ciel */ if (COMBAT) await HT.batirRelief(D, haut, { NX, NY, VX, X0, Y0, N2 }, souffle); else { const c = document.createElement('canvas'); c.width = 4096; c.height = 512; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }), ims = [0, 1, 2, 3].map(q => image(`img/monde${q}.webp`));
     for (let q = 0; q < 4; q++) { const im = await ims[q], ox = q % 2 * 512, oz = (q >> 1) * 512; for (let l = 0; l < 4; l++) { g.drawImage(im, 0, -l * 512); const d = g.getImageData(0, 0, 4096, 512).data; for (let t = 0; t < 8; t++) for (let h = 0; h < 3; h++) { const s = (l * 8 + t) * 3 + h; for (let z = 0; z < 512; z++) { let o = s * N2 + (oz + z) * NX + ox, p = (z * 4096 + t * 512) * 4 + h; for (let x = 0; x < 512; x++, p += 4) D[o++] = d[p]; } } await souffle(); } } c.width = 1; }
   const lireImage = async (src, w, h) => { const im = await image(src), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return new Uint8Array(g.getImageData(0, 0, w, h).data.buffer); };
-  if (COMBAT) { const q = HT.surfaces(haut, NX, VX, X0); etat = q.etat; biome = q.biome; U.uPlan.value = q.plan; } else { etat = await lireImage('img/sol.webp', NX, NX); biome = await lireImage('img/biome.webp', 512, 256); } sol0 = etat.slice(); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
+  if (COMBAT) { const q = HT.surfaces(haut, NX, VX, X0); etat = q.etat; biome = q.biome; U.uPlan.value = q.plan; } else { etat = await lireImage('img/sol.webp', NX, NX); Pn.depouiller(etat, NX, VX, X0); biome = await lireImage('img/biome.webp', 512, 256); } sol0 = etat.slice(); const tb = new THREE.DataTexture(biome, 512, 256); tb.minFilter = tb.magFilter = THREE.LinearFilter; tb.needsUpdate = true; U.uBiome.value = tb;
   mapTex = new THREE.DataTexture(MT, NX, NX, THREE.RGFormat, THREE.HalfFloatType); mapTex.minFilter = mapTex.magFilter = THREE.LinearFilter; U.uMap.value = mapTex; etatTex = new THREE.DataTexture(etat, NX, NX); etatTex.minFilter = etatTex.magFilter = THREE.LinearFilter; U.uEtat.value = etatTex; etatTex.needsUpdate = mapTex.needsUpdate = true; cMap = new Carreaux(mapTex, MT, NX, 32, 'hf2'); cEtat = new Carreaux(etatTex, etat, NX, 32, 'ub4');
-  if (!COMBAT || MONDE.laves.length) crateres(); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } ouvrirMer(); await souffle();
+  if (!COMBAT || MONDE.laves.length) crateres(); if (!COMBAT) Pn.tailler(D, { NX, NY, VX, X0, Y0, N2 }); haut.fill(-99); for (let y = NY - 1; y > 0; y--) { const o = y * N2, b = o - N2, h = Y0 + (y - 1) * VX; for (let q = 0; q < N2; q++) { const v = D[b + q]; if (v > 128 && haut[q] === -99 && D[o + q] <= 128) haut[q] = h + (v - 128) / (v - D[o + q]) * VX; } if (y % 16 === 0) await souffle(); } ouvrirMer(); await souffle();
   teindre(); mapSale = true; majCartes(true); await souffle(); for (let k = 0; k < NB; k++) for (let i = 0; i < NB; i++) blocs.push(new Bloc(i, k)); for (let j = 0; j < NCY; j++) for (let k = 0; k < NCX; k++) for (let i = 0; i < NCX; i++) { const t = new Tuile(i, j, k), b = blocs[(k / BC | 0) * NB + (i / BC | 0)]; t.b = b; b.t.push(t); tuiles.push(t); }
   for (let i = 0; i < blocs.length; i++) { blocs[i].faire(); if (i % 4 === 3) await souffle(); }
 }

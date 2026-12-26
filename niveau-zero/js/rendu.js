@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { SOLEIL, U, GLSL, OMBREURS } from './commun.js';
 import { REFLET } from './ciel.js';
 import { COMBAT } from './quel.js';
+import { LIEU, PLAN } from './pluie-plan.js';
 
 const MOB = 6, GIGUE = Array.from({ length: 16 }, (_, i) => [2, 3].map(b => { let f = 1, r = 0, n = i + 1; while (n) { f /= b; r += f * (n % b); n = n / b | 0; } return r - .5; })); // seize petits décalages bien répartis
 const VS = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
@@ -115,10 +116,10 @@ export class Rendu {
   }
   reflet(scene, cam) { // caméra jumelle sous l'eau, plan de coupe oblique au ras de la surface
     const c = this.camR; cam.updateMatrixWorld(); const p = this.v3.setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements;
-    const rue = this.rue, y0 = rue ? 9 : REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
+    const rue = this.rue, y0 = rue || REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     REFLET.uMatR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     if (this.tem) { const g = GIGUE[(this.n >> 1) % 16], k = c.projectionMatrix.elements; k[8] -= 2 * g[0] / this.miroir.width; k[9] -= 2 * g[1] / this.miroir.height; } // le miroir aussi se décale un peu : ses néons perdent leurs marches
-    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 + (rue ? .16 : -.25), 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
+    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 + (rue === 9 ? .16 : rue ? .05 : -.25), 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
     q.x = (Math.sign(pl.normal.x) + k[8]) / k[0]; q.y = (Math.sign(pl.normal.y) + k[9]) / k[5]; q.z = -1; q.w = (1 + k[10]) / k[14];
     const v = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); v.multiplyScalar(2 / v.dot(q)); k[2] = v.x; k[6] = v.y; k[10] = v.z + 1; k[14] = v.w;
     c.projectionMatrixInverse.copy(P).invert();
@@ -127,7 +128,7 @@ export class Rendu {
   image(scene, cam, fx) {
     if (!this.sonde && REFLET.mer) this.sonder(); const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
     this.ciel?.(r); this.vif?.(r, cam); this.ombres(scene, cam);
-    this.camV = cam; this.rue = COMBAT && Math.max(Math.abs(cam.position.x), Math.abs(cam.position.z)) < 386 && cam.position.y > 9.1 && cam.position.y < 90; if (this.n & 1 && (--this.eauVue > 0 || this.rue)) this.reflet(scene, cam); // en ville, le miroir sert à la chaussée mouillée
+    this.camV = cam; this.rue = COMBAT ? Math.max(Math.abs(cam.position.x), Math.abs(cam.position.z)) < 386 && cam.position.y > 9.1 && cam.position.y < 90 && 9 : LIEU.dedans && cam.position.y > PLAN.y + .15 && cam.position.y < PLAN.y + 45 && PLAN.y + .04; if (this.n & 1 && (--this.eauVue > 0 || this.rue)) this.reflet(scene, cam); // en ville, le miroir sert à la chaussée mouillée
     this.w = Math.max(8, Math.round(this.W * this.part)); this.h = Math.max(8, Math.round(this.H * this.part)); this.scene.viewport.set(0, 0, this.w, this.h); this.e.value.set(this.w / this.W, this.h / this.H); this.bord.value.set((this.w - .5) / this.W, (this.h - .5) / this.H);
     const TE = this.tem, e8 = cam.projectionMatrix.elements, p8 = e8[8], p9 = e8[9]; let g = null; if (TE) { g = GIGUE[this.n % 16]; const q = this.mTem.uniforms; q.av.value.copy(this.vpA); this.vpA.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); q.gi.value.set(g[0], g[1]); const d = cam.getWorldDirection(this.av); q.neuf.value = this.cA.distanceTo(cam.position) > 14 || d.dot(this.dA) < .7 ? 1 : 0; this.cA.copy(cam.position); this.dA.copy(d); this.mob.forEach((o, i) => { if (i < MOB) { q.mo.value[i].set(o.p.x, o.p.y, o.p.z, o.r); q.md.value[i].copy(o.d); } }); for (let i = this.mob.length; i < MOB; i++) q.mo.value[i].w = 0; e8[8] -= 2 * g[0] / this.w; e8[9] -= 2 * g[1] / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); U.uTrame.value = this.n % 16; }
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, cam);

@@ -68,7 +68,7 @@
     <h1>Niveau Zéro</h1>
     <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
     <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
-    <div id="modes" hidden><button id="libre" class="grand second"><span>Mode libre</span></button><button id="deux" class="grand second"><span>Duel</span></button></div>
+    <div id="modes" hidden><button id="libre" class="grand second"><span>Mode libre</span></button><button id="deux" class="grand second"><span>Duel</span></button><button id="chemin" class="grand second"><span>Chemin de pluie</span></button></div>
     <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
   </div>
 </section>
@@ -128,6 +128,7 @@
         <button id="reprendre" class="grand"><span>Reprendre</span></button>
         <button id="lacher" class="ligne" hidden>Quitter le duel</button>
         <button id="sortir" class="ligne" hidden>Quitter le mode libre</button>
+        <button id="chemin2" class="ligne">Aller au chemin de pluie</button>
         <button id="tir" class="ligne" hidden>Attente des sorts : aucune</button>
         <button id="refaire" class="ligne">Reconstruire le monde</button>
         <button id="film" class="ligne">Revoir l’ouverture</button>
@@ -139,8 +140,10 @@
         <div class="choix"><span>Ciel</span><div role="group" id="r-ciel"><button data-v="vivant">Vivant</button><button data-v="jour">Jour</button><button data-v="soir">Soir</button><button data-v="nuit">Nuit</button></div></div>
         <div class="choix"><span>Image</span><div role="group" id="r-image"><button data-v="auto">Auto</button><button data-v="belle">Belle</button><button data-v="legere">Légère</button></div></div>
         <div class="choix"><span>Personnage</span><div role="group" id="r-perso"><button data-v="zero">Zéro</button><button data-v="nael">Naël</button><button data-v="aube">Aube</button><button data-v="nyx">Nyx</button></div></div>
+        <div class="choix"><span>Tenue</span><div role="group" id="r-tenue"><button data-v="voyage">Voyageur</button><button data-v="manteau">Manteau</button></div></div>
         <div class="choix"><span>Cheveux</span><div role="group" id="r-cheveux"><button data-v="chatain">Châtains</button><button data-v="noir">Noirs</button><button data-v="blond">Blonds</button><button data-v="roux">Roux</button><button data-v="blanc">Blancs</button></div></div>
         <div class="choix"><span>Sang</span><div role="group" id="r-sang"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Plan des grands pouvoirs</span><div role="group" id="r-declic"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
         <div class="choix"><span>Secousses et flashs</span><div role="group" id="r-chocs"><button data-v="pleins">Pleins</button><button data-v="doux">Doux</button><button data-v="non">Presque aucun</button></div></div>
         <div class="choix"><span>Regard</span><div role="group" id="r-sens"><button data-v="lent">Lent</button><button data-v="moyen">Moyen</button><button data-v="vif">Vif</button></div></div>
         <div class="choix"><span>Son</span><div role="group" id="r-son"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>

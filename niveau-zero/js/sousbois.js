@@ -10,6 +10,7 @@ import MONDE from './lieu.js';
 import { COMBAT } from './quel.js';
 import { nu } from './monde2.js';
 import MODELES from './plantes.js';
+import { chezNous, ecart, PLAN, LIEU } from './pluie-plan.js';
 
 const PL = { c: { value: null }, n: { value: null } }, ROCS = ['roc0', 'roc1', 'roc2', 'roc3', 'roc4', 'roc5', 'roc6', 'roc7'], DURS = [...ROCS, 'souche', 'tronc', 'branche'];
 const SOLIDE = { roc0: [.95, 1], roc1: [.68, 1.15], roc2: [.78, .8], roc3: [.66, 1], roc4: [.80, .8], roc5: [.5, .45], roc6: [.78, 1], roc7: [.95, 1], souche: [.62, .7] }; // rayon, hauteur
@@ -45,7 +46,7 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
         float pied=smoothstep(.42,.0,vH+(br.g-.5)*.35); t=mix(t,vec3(.060,.055,.030),pied*.55); ao*=mix(1.,.42,smoothstep(.5,0.,vH)); // la terre remonte sur la pierre, l'ombre se tasse au pied
         t*=mix(1.,.52,uMouille*.8); rug=mix(.80,.34,uMouille*(1.-mo)); if(vT.y>.01) t=mix(t,vec3(.030,.026,.022),vT.y*.75);
       #else
-        t*=mix(vec3(.90,.98,.80),vec3(1.26,1.16,.96),vV.a*.6+vF.z*.4)*vV.rgb*1.75; if(vT.y>.01) t=mix(t,vec3(.030,.022,.016)*(.6+vF.z),vT.y*.92); rug=.62;
+        t*=mix(vec3(.90,.98,.80),vec3(1.26,1.16,.96),vV.a*.6+vF.z*.4)*vV.rgb*1.75; t=mix(t,t*vec3(.50,.52,.46),uLieu); ao*=mix(1.,.62+.38*vF.x,uLieu); if(vT.y>.01) t=mix(t,vec3(.030,.022,.016)*(.6+vF.z),vT.y*.92); rug=.62;
       #endif
       float nei=max(uNeige,ba.x)*smoothstep(.25,.7,n.y+(br.r-.5)*.4); t=mix(t,vec3(.80,.86,.94),nei*.88); if(vT.x>.01){ t=mix(t,mix(vec3(.24,.46,.62),vec3(.82,.92,.98),smoothstep(-.2,.7,n.y)*.7),vT.x*.85); rug=mix(rug,.22,vT.x); }
       #ifdef DUR
@@ -55,7 +56,7 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
         float dv=max(dot(-V,uSoleil),0.); vec3 c=t*(jourSoleil()*(max(nl*.62+.38,0.)+pow(dv,3.)*1.3+.10)*so*.92+ambiance(n)*1.25*ao+lueurs(vP,n)*(.35+.65*ao)); c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),18.)*so*.07*(1.+uMouille*2.)*ao;
         c+=vec3(3.,.75,.10)*smoothstep(.78,.95,textureLod(uTrace,vP.xz/MONDE+.5,0.).r)*step(.35,vF.z)*.5; // braises
       #endif
-      gl_FragColor=vec4(brume(c,vP),a); }` });
+      c+=ciel(vec3(0.,.5,0.))*pow(1.-abs(dot(n,V)),3.)*.10*uMouille*uLieu*ao; gl_FragColor=vec4(brume(c*mix(1.,.72,uLieu),vP),a); }` });
 
 // ---------- le semis ----------
 const PETIT = { cote: 5, ray: 50, n: 6, pres: 7.5 }, GROS = { cote: 15, ray: 175, n: 5, pres: 19 }, BUIS = { ...GROS, ray: 95, pres: 12 };
@@ -84,6 +85,9 @@ function semer(ix, iz, G, gros) {
   const L = [], r = graine((ix * 73856093 ^ iz * 19349663 ^ (gros ? 83492791 : 0)) >>> 0), c = G.cote, x0 = ix * c, z0 = iz * c, pres = batis.filter(b => Math.abs(b.x - x0) < b.r + c * 2 && Math.abs(b.z - z0) < b.r + c * 2), vil = MONDE.villages.some(v => hy2(v.x - x0, v.z - z0) < v.r * .95);
   L.cx = ix; L.cz = iz;
   const mettre = (k, x, z, s, n) => { const y = hauteur(x, z), cle = `${gros ? 'g' : 'p'}${ix},${iz},${n}`; if (y < -13 || morts.has(cle)) return null; if (pres.some(b => hy2(b.x - x, b.z - z) < b.r * 1.05 + s)) return null; const i = item(k, x, z, y, s, r() * 6.283, r(), region(x, z), cle); L.push(i); return i; };
+  if (chezNous(x0 + c / 2, z0 + c / 2)) { // le chemin de pluie : fougères et mousses serrées contre l'allée
+    for (let n = 0; n < (gros ? 7 : 26); n++) { const x = x0 + r() * c, z = z0 + r() * c, u = r(), w = r(), e = r(), a = ecart(x, z), t = bruit(x * .16 + 3, 5.1, z * .16); if (a < PLAN.demi + (gros ? 2.3 : .75) || a > 31) continue; if (gros) { if (u > .62) continue; const k = choix([['roc0', 4], ['roc1', 4], ['roc2', 3], ['buisson1', 3], ['souche', 1.4], ['tronc', 1.6], ['branche', 2]], w), roc = k.startsWith('roc'), s = roc ? .35 + e * e * 1.5 : .6 + e * .5; const i = mettre(k, x, z, s, n * 10); if (i && roc) for (let q = 0; q < 3; q++) { const b = r() * 6.283, d = i.R * (.9 + r() * .8) + .25; mettre('roc' + (r() * 3 | 0), x + Math.sin(b) * d, z + Math.cos(b) * d, s * (.18 + r() * .3), n * 10 + q + 1); } continue; }
+      if (u > (a < 9 ? .95 : .55) * (t > -.12 ? 1 : .45)) continue; mettre(choix(t > .08 ? [['fougere0', 7], ['fougere1', 7], ['ortie', 1.5], ['feuillage1', 1]] : [['fougere1', 3], ['fougere0', 2], ['herbette', 5], ['epis', 2], ['rosette', 3], ['trefle', 3]], w), x, z, .55 + e * .65, n * 10); } return L; }
   for (let n = 0; n < G.n; n++) { const x = x0 + r() * c, z = z0 + r() * c, u = r(), w = r(), e = r(), y = hauteur(x, z), n0 = niveau(x, z), eau = n0 > -50 ? n0 - y : -9; if (y < -1 || COMBAT && nu(x, z)) continue; const reg = region(x, z), masse = bruit(x * .035 + 9, 3.1, z * .035); // les plantes vont par taches
     if (!gros && eau > -.12 && eau < .75 && (reg === 'valbrume' || reg === 'foret' || reg === 'lagune') && bruit(x * .05, 7.7, z * .05) > .08) { if (u < .85) mettre('roseau', x, z, .75 + e * .5, n * 10); continue; }
     if (eau > -.05 || y < .9) { if (gros && y > -.6 && u < .22) { const k = choix([['roc3', 3], ['roc4', 3], ['roc5', 4]], w); mettre(k, x, z, .5 + e * e * 1.9, n * 10); } continue; }
@@ -114,7 +118,7 @@ export function majSousBois(cam, dt, budget = 40) { horloge += dt; const bouge =
   for (let j = volants.length - 1; j >= 0; j--) { const e = volants[j]; e.t += dt; e.v.y -= 22 * dt; e.p.addScaledVector(e.v, dt); const h = hauteur(e.p.x, e.p.z) + e.s * .2; if (e.p.y < h) { e.p.y = h; e.v.y *= -.35; e.v.x *= .6; e.v.z *= .6; e.w *= .5; } e.a += e.w * dt; QB.setFromAxisAngle(e.x, e.a); O.position.copy(e.p); O.quaternion.copy(QB); O.scale.setScalar(e.s * serre((7 - e.t) / 1.2, .001, 1)); O.updateMatrix(); e.i.m.set(O.matrix.elements); sale = true; if (e.t > 7) volants.splice(j, 1); }
 }
 let vuN = -1; export function cadrerSousBois(cam) { if (vuN !== CHAMP.n) { vuN = CHAMP.n; sale = true; }
-  if (!sale) return; sale = false; for (const k in lots) lots[k].raz(); const f = cam.y; for (const [gi, G] of [PETIT, GROS].entries()) { const R = G.ray * (gi ? 1 : portee); for (const l of cases[gi].values()) for (const i of l) { if (i.mort) continue; const X = i.x - cam.x, Y = i.y - f, Z = i.z - cam.z, d = Math.sqrt(X * X + Y * Y + Z * Z); if (d < R) lots[i.k].met(i, d); } } for (const e of volants) lots[e.i.k].met(e.i, Math.min(hy2(e.p.x - cam.x, e.p.z - cam.z), GROS.pres - 5)); for (const k in lots) lots[k].fin(); }
+  if (!sale) return; sale = false; for (const k in lots) lots[k].raz(); const f = cam.y; for (const [gi, G] of [PETIT, GROS].entries()) { const R = G.ray * (gi ? 1 : portee) * (LIEU.dedans ? gi ? .34 : .50 : 1); for (const l of cases[gi].values()) for (const i of l) { if (i.mort) continue; const X = i.x - cam.x, Y = i.y - f, Z = i.z - cam.z, d = Math.sqrt(X * X + Y * Y + Z * Z); if (d < R) lots[i.k].met(i, d); } } for (const e of volants) lots[e.i.k].met(e.i, Math.min(hy2(e.p.x - cam.x, e.p.z - cam.z), GROS.pres - 5)); for (const k in lots) lots[k].fin(); }
 
 // ---------- ce qu'on heurte, ce qu'on brise ----------
 export function* autour(x, z, r, gi = 1) { const G = gi ? GROS : PETIT, M = cases[gi], a = Math.floor((x - r - 3) / G.cote), b = Math.floor((x + r + 3) / G.cote), c = Math.floor((z - r - 3) / G.cote), d = Math.floor((z + r + 3) / G.cote); for (let i = a; i <= b; i++) for (let k = c; k <= d; k++) { const l = M.get(i * 100003 + k); if (l) for (const q of l) if (!q.mort) yield q; } }
