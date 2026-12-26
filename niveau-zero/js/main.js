@@ -27,6 +27,7 @@ import './formes4.js';
 import './armures.js';
 import './pouvoirs4.js';
 import * as Gr from './grimoires.js';
+import './propres.js'; // chaque bête, chaque étreinte à son sort
 import { trouver as combattant } from './combattants.js';
 import { brancherLivres } from './livres.js';
 import { chargerLivres, majLivres } from './livre3d.js';
