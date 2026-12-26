@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Démon</title>
+<style>body{margin:0;background:#141110;display:grid;place-items:center;min-height:100vh}canvas{height:min(100vh,177.8vw);aspect-ratio:9/16;cursor:pointer}</style></head>
+<body><canvas id="c" width="1080" height="1920" aria-label="Court film en dessin animé. Cliquer pour lancer ou arrêter"></canvas><script src="debut-temps.js"></script><script src="tele.js"></script><script src="oeil.js"></script><script>window.QUI='demon'</script><script src="trio.js"></script>
+<script>
+const son=new Audio('debut.wav');let joue=false;const tour=()=>{if(joue){FILM.frame(son.currentTime);requestAnimationFrame(tour)}};FILM.ready.then(()=>FILM.frame(.5));son.onended=()=>joue=false;
+document.getElementById('c').onclick=()=>{joue=!joue;joue?son.play().then(tour):son.pause()};
+</script></body></html>

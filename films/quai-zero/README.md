@@ -10,6 +10,7 @@ Même ambiance que `../reflet` et `../terminus`, montée sur une musique. `outil
 - `tele.html` / `tele.js` : TÊTE DE TÉLÉ, 22,6 s, début du morceau (`debut-temps.js`), dessin animé vectoriel sans le moteur pixel ; export avec `--page tele.html --son debut.wav --nom tete-de-tele --crf 20`. Le haut de l'image reste libre pour les sous-titres.
 - `oeil.html` / `oeil.js` : L'ŒIL, même passage et mêmes outils que `tele.js` (chargé avant), avec un œil géant en doudoune ; export avec `--page oeil.html --son debut.wav --nom oeil --crf 20`.
 - `persos.html` : planche des six personnages proposés.
+- `braise.html`, `cagoule.html`, `demon.html` : même passage que `oeil.html`, un personnage par page ; tout est dans `trio.js` (chargé après `tele.js` et `oeil.js`, personnage choisi par `window.QUI`). Export : `--page braise.html --son debut.wav --nom braise --crf 21`.
 - `papillon.html` / `papillon.js` : LA LUMIÈRE, 24 s, même passage et même rythme que `os.html` (`rechute-temps.js`), avec un papillon de nuit ; export avec `--page papillon.html --son rechute.wav --nom la-lumiere`.
 - `graal.html` / `graal.js` : LE GRAAL, 22 s, un autre passage du même morceau (0:27,73 → 0:49,88). Rythme : `python tools/rechute.py morceau.wav graal 36.96 20 28` ; export avec `--page graal.html --son graal.wav --nom le-graal`.
 - `outils-anim.js` : montage et aplats communs à `os.js` et `graal.js`.
