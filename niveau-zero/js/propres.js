@@ -6,6 +6,7 @@ import { BETES } from './bestiaire.js';
 import { ETREINTES } from './etreintes.js';
 import { OBJETS_TOMBES } from './tombes.js';
 import { VARIANTES, QUI, REGLAGES } from './variantes.js';
+import { JETS, QUI_JETS } from './jets.js';
 import { ATTAQUE } from './deck.js';
 
 const A = {
@@ -17,8 +18,8 @@ const nu = s => s.replace(/['’]/g, '\''), par = new Map; for (const p of POUVO
 export const oublis = []; // p.fo : la famille d'avant, pour ce qui dépend du genre de sort (deux mains, choix automatique)
 for (const f in A) { const p = par.get(nu(A[f])); if (!p) { oublis.push(A[f]); continue; } if (f === 'etau') p.p = { s: 5, n: 2 }; p.fo ||= p.f; p.f = f; }
 for (const f in OBJETS_TOMBES) { const p = par.get(OBJETS_TOMBES[f]); if (!p) { oublis.push(OBJETS_TOMBES[f]); continue; } FAMILLES[f] = FAMILLES[p.f]; ICONES[f] = ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; } // le même dessin que leur famille
-for (const f in QUI) for (const nom of QUI[f].split('|')) { const p = par.get(nu(nom.trim())); if (!p) { oublis.push(nom); continue; } FAMILLES[f] ||= FAMILLES[p.f]; ICONES[f] ||= ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; }
-for (const f in VARIANTES) if (!QUI[f]) oublis.push('sans sort : ' + f);
+for (const Q of [QUI, QUI_JETS]) for (const f in Q) for (const nom of Q[f].split('|')) { const p = par.get(nu(nom.trim())); if (!p) { oublis.push(nom); continue; } FAMILLES[f] ||= FAMILLES[p.f]; ICONES[f] ||= ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; }
+for (const f in { ...VARIANTES, ...JETS }) if (!QUI[f] && !QUI_JETS[f]) oublis.push('sans sort : ' + f);
 for (const nom in REGLAGES) { const p = par.get(nu(nom)); if (p) p.p = { ...p.p, ...REGLAGES[nom] }; else oublis.push(nom); }
 for (const [nom, f, L, o] of F) { const p = par.get(nu(nom)); if (!Array.isArray(p?.p.l)) { oublis.push(nom); continue; } let k = 0; for (const x of p.p.l) if (x[0] === f) { x[0] = L[k++ % L.length]; if (o) x[1] = { ...x[1], ...o }; } if (!k) oublis.push(nom + ' (rien)'); }
 const D = { be_serpentfeu: 'M3 19c4 0 4-5 8-5s4 4 8 1c2-3-1-6-4-5M15 10c0-4 3-3 3-7 3 3 4 7 1 10', be_dragoneau: 'M2 18c3-9 7-9 9 0 2-9 6-9 8 0M19 18c0-4 1-7 3-9M3 22h18', be_dragonfoudre: 'M4 3l6 5-4 2 7 4-4 2 8 6M17 4l3 3-4 1', be_dragonmonde: 'M4 22c0-9 2-15 10-17l7 3-5 2 4 3-7 1c-2 2-3 4-3 8M13 8h.1', be_requin: 'M2 16c5-6 12-8 20-6-3 5-9 8-15 7l-3 3zM11 10l2-6 3 6M16 12h.1', be_sonnette: 'M12 6a3 2 0 1 0 .1 0M9 8c-2 4 8 4 6 8s-10 2-10 5h14M19 21v-4M21 21v-6', be_onyx: 'M12 3c-6 0-7 6-4 9 2 2 2 5 1 9h6c-1-4-1-7 1-9 3-3 2-9-4-9M10 7h.1M14 7h.1', be_papier: 'M3 14l5-5 4 5 5-5 4 5M3 14l5 3 4-3 5 3 4-3M8 9V5M17 9V5', be_ver: 'M7 22V12a5 5 0 0 1 10 0v10M7 12l2 2 1.500-2 1.500 2 1.500-2 2 2 1.500-2M3 22h18', be_anguille: 'M7 3c10 3-6 6 5 9s-6 6 5 9M17 3C7 6 23 9 12 12s6 6-5 9', be_lave: 'M4 18a3 3 0 1 0 .1 0M10 16a3 3 0 1 0 .1 0M16 12a4 4 0 1 0 .1 0M15 6l2-3 2 3', be_colonne: 'M9 3h6l-1 3h-4zM8 8h8l-1 3H9zM7 13h10l-1 3H8zM6 18h12l-1 3H7z', be_cobra: 'M12 2c-5 0-7 5-4 9l3 3-3 7h8l-3-7 3-3c3-4 1-9-4-9M10 7h.1M14 7h.1M12 10v3', be_hydre: 'M12 22v-8M12 14C6 14 4 9 5 4M12 14c0-4-1-7 0-11M12 14c6 0 8-5 7-10M3 5l3-2M10 4l2-2 2 2M21 5l-3-2', be_ouroboros: 'M12 3a9 9 0 1 0 8 5M20 8l1-5M20 8l-5-1', be_phenix: 'M12 9c-3-6-8-6-10-4 3 0 4 6 10 7 6-1 7-7 10-7-2-2-7-2-10 4M12 12c-2 4-2 7 0 10 2-3 2-6 0-10',

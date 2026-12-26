@@ -131,11 +131,11 @@ ${COMBAT ? SOL_HT : ''}
       float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTempsM*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*1.7*smoothstep(.10,1.1,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
       if(uSous>.5){ float ks=smoothstep(.4,5.,uNivS-vP.y)*v; vec3 sm=vec3(.56,.47,.335)*(.62+.62*moy.g); alb=mix(alb,sm*(alb/max(vec3(dot(alb,vec3(.33))),vec3(.02))*.35+.65)*(1.+caustique(vP)*1.7*exp(-(uNivS-vP.y)*.045)),ks*.9); m=normalize(mix(m,N,ks*.7)); hum*=1.-ks; } // vue du dessous, la plage descend jusqu'au fond
       ao*=mix(1.,a,.35+.5*pres);
-      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
+      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum*(1.-.8*v)); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
       ${COMBAT ? 'col+=alb*vec3(.30,.20,.46)*uNuit*smoothstep(8.8,6.,vP.y)*(.55+.45*m.y)*(.5+.5*a);' : ''} // au fond d'un trou, la ville éclaire encore un peu
       col+=alb*jourSoleil()*(1.-so)*.045*ao;
-      float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
+      float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum*(1.-.88*v)),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
       if(nei>.05&&dist<60.){ float ec=step(.985,fract(sin(dot(floor(vQ*21.),vec3(12.9,78.2,37.7)))*43758.5+dot(V,vec3(3.,7.,5.)))); col+=jourSoleil()*so*ec*nei*.5*(1.-dist/60.); } // la neige scintille
       col+=v*alb*jourSoleil()*pow(max(dot(-V,uSoleil),0.),3.)*so*.55; col+=em;
       ${COMBAT ? `
@@ -181,7 +181,7 @@ export function majTuiles(cam, budget = 5) {
     const veut = d < etatRelief.moyen + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; b.voir(); for (const t of b.t) t.calques(); } if (b.charge && d > etatRelief.moyen + 190) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
     b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } const att = (t.sale[0] || t.sale[1]) && enCours(t); if (!t.fait[1]) pret = false; if (t.sale[1] && !t.part[1] && !(att && t.fait[1]) && (calme || !p || !t.fait[1])) liste.push([t, 1, e + (p && t.fait[1] ? 60 : 0)]); if (p && t.sale[0] && !t.part[0] && !(att && t.fait[0])) liste.push([t, 0, e - (t.fait[0] ? 40 : 0)]); }
     if (pret && !b.proche) { b.proche = true; b.voir(); for (const t of b.t) t.calques(); etatRelief.neuf = true; } }
-  if (!liste.length) return 0; liste.sort((a, b) => a[2] - b[2]); let n = 0; const loin = budget < 30 && chantier.max; if (loin) budget = 1.2;
+  if (!liste.length) return 0; liste.sort((a, b) => a[2] - b[2]); let n = 0; const loin = budget < 30 && chantier.max; if (loin) budget = .7;
   for (const [t, f] of liste) { if (loin && chantier.enCours >= chantier.max) break; t.faire(f, loin); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return liste.length - n;
 }
 const salir = (x0, y0, z0, x1, y1, z1) => { const a = v => serre(v / C | 0, 0, NCX - 1), b = v => serre(v / C | 0, 0, NCY - 1); for (let k = a(z0 - 4); k <= a(z1 + 4); k++) for (let i = a(x0 - 4); i <= a(x1 + 4); i++) { blocs[(k / BC | 0) * NB + (i / BC | 0)].sale = true; for (let j = b(y0 - 3); j <= b(y1 + 3); j++) { const t = tuiles[(j * NCX + k) * NCX + i]; t.sale[0] = t.sale[1] = true; } } };

@@ -101,7 +101,7 @@ export const U = {
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
   uImpact: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 1)) }, uImpT: { value: new Float32Array(6).fill(-99) }, uImpC: { value: Array.from({ length: 6 }, () => new THREE.Vector3) },
   uOmbA: { value: null }, uOmbB: { value: null }, uMatA: { value: new THREE.Matrix4 }, uMatB: { value: new THREE.Matrix4 }, uPixA: { value: new THREE.Vector2(1, 1) }, uPixB: { value: new THREE.Vector2(1, 1) },
-  uMatC: { value: null }, uMatN: { value: null }, uEau: { value: null }, uTrace: { value: null }, uRides: { value: null }, uRidesO: { value: new THREE.Vector3(0, 0, 48) },
+  uMatC: { value: null }, uMatN: { value: null }, uEau: { value: null }, uTrace: { value: null }, uLiq: { value: null }, uBrise: { value: Array.from({ length: 4 }, () => new THREE.Vector4) }, uBriseD: { value: Array.from({ length: 4 }, () => new THREE.Vector4) }, uRides: { value: null }, uRidesO: { value: new THREE.Vector3(0, 0, 48) },
 };
 // Climat courant, en fondu vers le climat voulu.
 // Par un ciel « vivant », les heures passent (jour, soir, nuit, aube) et le temps change : clair, nuages, brume, pluie, orage, puis l'arc-en-ciel.
@@ -140,7 +140,7 @@ export const GLSL = /* glsl */`
 uniform float uFin; // jusqu'où le sol montre ses détails (1 : au plus loin)
 uniform float uSous,uNivS; // la caméra est sous l'eau ; hauteur de la surface au-dessus d'elle
 uniform vec2 uGel; uniform float uPresF; uniform float uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
-uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
+uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform sampler2D uLiq; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
 uniform vec4 uPiece,uPieceR; // pièce la plus proche : numéro, plafond, demi-largeur, demi-profondeur ; centre, cosinus, sinus
@@ -169,6 +169,9 @@ vec3 lampes(vec3 p,vec3 n){ vec3 q=quartier(p).rgb; return q*q*exp(-abs(p.y-10.5
   return c+vec3(.35,.42,.62)*uEclair*(.35+.65*exp(-h*2.));
 }
 // Lueurs mobiles : projectiles, explosions, auras.
+// le vent des sorts, à un endroit du monde : quatre brises au plus (forces.js). uBrise : x, z, rayon, force ; uBriseD : direction, tournoiement, aspiration
+uniform vec4 uBrise[4],uBriseD[4];
+vec2 brise(vec2 o){ vec2 v=vec2(0.); for(int i=0;i<4;i++){ vec4 b=uBrise[i]; if(b.w<=0.) continue; vec2 q=o-b.xy; float l=length(q)+.1; if(l>b.z) continue; vec4 d=uBriseD[i]; q/=l; v+=(d.xy+vec2(q.y,-q.x)*d.z-q*d.w)*(1.-smoothstep(b.z*.30,b.z,l))*b.w*(.72+.28*sin(uTempsM*(9.+float(i))+o.x*.5+o.y*.7)); } return v; }
 vec3 lueurs(vec3 p,vec3 n){
   vec3 c=vec3(0.);
   for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-p; float d2=dot(l,l), r=uLum[i].w, a=1.-d2/(r*r); if(a>0.) c+=uLumC[i]*a*a*(.28+.72*max(dot(n,l)*inversesqrt(d2+.01),0.)); }

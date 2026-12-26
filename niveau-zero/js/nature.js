@@ -1,5 +1,6 @@
 // Ce que les sorts, les pas et les monstres font à la nature : c'est ici que tout se répond.
-import { tiroir } from './mages.js';
+import { tiroir, natif, chacun, X as QUI } from './mages.js';
+import { chute } from './cascades.js';
 import * as THREE from '../lib/three.module.min.js';
 import { U, serre, climat } from './commun.js';
 import { hauteur, etatSol, dens, NX, X0, VX } from './terrain.js';
@@ -14,9 +15,17 @@ import { rafale, embraser, etouffer, majForces } from './forces.js';
 
 const alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, ECUME = [.75, .92, 1], BUEE = [.80, .86, .90], C0 = { x: 0, z: 0 };
 const surface = (x, z) => { const n = Ea.niveau(x, z), h = hauteur(x, z); return n > h ? n : h; };
-export function eclabousser(x, y, z, r, k = 1) { // une gerbe d'eau : gouttes qui retombent, brume, rides
-  const n = Math.min(34, 5 + r * 6 * k); for (let i = 0; i < n * reglage.densite; i++) { const a = alea() * TAU, s = (1.2 + r * 1.1) * va(.4, 1.1) * k; jet(GOUTTE, x + Math.sin(a) * r * .5, y + .1, z + Math.cos(a) * r * .5, Math.sin(a) * s, va(2, 4.5) * (.7 + r * .32) * k, Math.cos(a) * s, .7 + r * .08, .10 + r * .045, ECUME); }
-  if (r > .8) gerbe(FUMEE, 3 + r, x, y + .2, z, r * .5, 1.2 + r * .3, .8 + r * .06, .5 + r * .35, [.55, .72, .80], { haut: 1 }); Ea.ride(x, z, Math.min(6, .35 + r * .7), -.10 - Math.min(.5, r * .10)); }
+let modeE = 0;
+export function eclabousser(x, y, z, r, k = 1) { // une gerbe : six façons de gicler, jamais deux fois de suite la même ; la couleur est celle du liquide
+  const N = Ea.NATURES[Ea.natureEn(x, z)], col = N.c ? N.c.map(v => v * 1.15) : ECUME, br = N.c ? N.c.map(v => v * .6 + .02) : [.55, .72, .80], fe = N.em === 1, m = modeE = (modeE + 1 + (natif() * 5 | 0)) % 6, d = reglage.densite, v0 = (1.2 + r * 1.1) * k, h0 = (.7 + r * .32) * k, a0 = natif() * TAU, t = .10 + r * .045, go = (a, dist, vh, vy, vie = 1, ta = 1) => jet(fe ? FLAMME : GOUTTE, x + Math.sin(a) * dist, y + .1, z + Math.cos(a) * dist, Math.sin(a) * vh, vy, Math.cos(a) * vh, (.7 + r * .08) * vie, t * ta * (fe ? 4 : 1), col), nv = (a, b) => a + (b - a) * natif();
+  const n = Math.min(34, 5 + r * 6 * k) * d;
+  if (m === 0) for (let i = 0; i < n; i++) go(nv(0, TAU), r * .5, v0 * nv(.4, 1.1), nv(2, 4.5) * h0); // une couronne
+  else if (m === 1) { for (let i = 0; i < n; i++) go(nv(0, TAU), r * .12, v0 * nv(0, .22), nv(4, 8.5) * h0, 1.35, 1.2); for (let i = 0; i < n * .3; i++) go(nv(0, TAU), r * .7, v0 * .8, 1.2 * h0, .6); } // une colonne, droite
+  else if (m === 2) for (let i = 0; i < n; i++) { const w = nv(-.65, .65); go(a0 + w, r * .4, v0 * nv(1, 2.1) * (1 - Math.abs(w) * .6), nv(2, 4) * h0, 1.1); } // une gerbe d'un seul côté
+  else if (m === 3) { for (let i = 0; i < n * 1.2; i++) go(nv(0, TAU), r * .6, v0 * nv(1.2, 2.2), nv(.5, 1.5) * h0, .6, .8); for (let i = 1; i < 3; i++) Ea.ride(x + nv(-r, r) * .4, z + nv(-r, r) * .4, Math.min(5, r * .5 * i + .3), -.08); } // à plat, qui file
+  else if (m === 4) for (let i = 0; i < n * 1.5; i++) go(nv(0, TAU), r * nv(0, .8), v0 * nv(.1, 1.2), nv(2, 7) * h0, 1.3, nv(.35, .8)); // une pluie fine
+  else for (let j = 0; j < 3; j++) { const a = a0 + j * 2.1 + nv(-.3, .3), px = Math.sin(a) * r * .5, pz = Math.cos(a) * r * .5; for (let i = 0; i < n / 3; i++) jet(fe ? FLAMME : GOUTTE, x + px, y + .1, z + pz, px * nv(.8, 2.4) + nv(-.8, .8), nv(2, 5.5) * h0 * (1 - j * .2), pz * nv(.8, 2.4) + nv(-.8, .8), .8 + r * .08, t * (fe ? 4 : 1), col); } // trois petites
+  if (r > .8) gerbe(FUMEE, 3 + r, x, y + .2, z, r * (m === 1 ? .25 : .5), 1.2 + r * .3, .8 + r * .06, .5 + r * .35, br, { haut: 1 }); Ea.ride(x, z, Math.min(6, .35 + r * .7), -.10 - Math.min(.5, r * .10)); }
 export const vapeur = (x, y, z, r, n = 8) => { gerbe(FUMEE, n + r * 2, x, y + .3, z, r * .7, 1.4 + r * .2, 1.9 + r * .08, .8 + r * .4, BUEE, { haut: 1, vy: 2 + r * .15 }); son('vapeur', serre(r / 6, .3, 1.5), x, z); };
 signal.roche = (i, f) => { const t = i.v; gerbe(FUMEE, 3 + i.s * 2, i.x, i.y + .3, i.z, i.s * .7, 1.6 + f * 2, .9, .8 + i.s * .5, [.40 * t[0], .37 * t[1], .32 * t[2]], { haut: 1 }); if (f >= 1) eclatRoche(i.x, i.y + .4, i.z, 4 + i.s * 5, 5, .10 + i.s * .05, [.26 * t[0], .24 * t[1], .20 * t[2]], i.s * .6); };
 signal.plante = i => { if (Math.hypot(i.x - J.p.x, i.z - J.p.z) < 45) for (let n = 0; n < 5 * i.s; n++) jet(PETALE, i.x + va(-.4, .4), i.y + va(.1, .7), i.z + va(-.4, .4), va(-2, 2), va(1, 3.5), va(-2, 2), 1.6, .10, [.12, .26, .06]); };
@@ -46,19 +55,23 @@ function majArbres(dt, cam) {
 const VX_ = .62, VZ_ = .36; // le vent, le même que pour l'herbe
 // ---------- un sort touche le monde ----------
 const BRULANT = { feu: 1, foudre: 1, sang: 0, ombre: 0, neant: 0 };
-export function marquer(id, x, y, z, r) {
+const tombees = []; // un liquide lâché en l'air : il retombe
+export function marquer(id, x, y, z, r, E) {
+  const na = Ea.natureDe(E);
   if (id === 'feu' && r > 1.4) embraser(x, y, z, r); else if (id === 'eau' || id === 'glace') etouffer(x, y, z, r * 1.3); else if (id === 'vent' && r > 1.5) rafale(x, y, z, r * 1.4, 6 + r); // en l'air aussi : façades, toits
   if (r > 1) for (const q of arbresPres(x, y, z, r * 2 + 2)) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; if ((id === 'feu' || id === 'foudre') && l < r + 1) enflammer(q); else feuillage(q, 3 + Math.min(r, 6), dx / l * 5, dz / l * 5, 2.4); }
-  const n = Ea.niveau(x, z), h = hauteur(x, z), haut = Math.max(n, h); if (y - r * 1.15 > haut + .6 || y < h - r - 3) return; const eau = n > h + .06, prof = eau ? n - h : 0, glace = Ea.gele(x, z);
+  const n = Ea.niveau(x, z), h = hauteur(x, z), haut = Math.max(n, h); if (y - r * 1.15 > haut + .6 || y < h - r - 3) { if ((na || id === 'eau') && r > 1.5 && y > haut && y < haut + 90 && tombees.length < 40) { const N = Ea.NATURES[na], c = N.c ? N.c : [.5, .8, 1], T = Math.sqrt(2 * (y - haut) / 14); for (let i = 0; i < Math.min(16, 4 + r * 2) * reglage.densite; i++) jet(na === 1 ? FLAMME : GOUTTE, x + va(-r, r) * .5, y - r * .3, z + va(-r, r) * .5, va(-1, 1), -1, va(-1, 1), Math.min(2.4, T), na === 1 ? .9 : .3, c); tombees.push([T, x, z, r, na, QUI.m + 1]); } return; } const eau = n > h + .06, prof = eau ? n - h : 0, glace = Ea.gele(x, z);
   if (eau && !glace && id !== 'glace') { Ea.souffler(x, z, r * 1.7 + 1.5, 2.5 + r * .9, id === 'neant' || id === 'espace'); if (id !== 'eau') eclabousser(x, n, z, Math.min(r, 9), 1); if (r > 1.5) son('plouf', serre(r / 5, .3, 1.6), x, z); }
-  if (id in BRULANT) { const R = id === 'foudre' ? r * .7 : r * .95; if (id === 'feu' && (eau || Ea.trace(x, z, 2) > 150 || Ea.trace(x, z, 1) > 60)) { vapeur(x, haut, z, Math.min(r, 9)); if (eau) Ea.secher(x, z, r * .9, r * .10); } if (id === 'feu') Ea.degeler(x, z, r * 1.4); Ea.bruler(x, z, R, BRULANT[id]); if (id === 'foudre' && eau) chocs.push({ x, z, y: n, r: 6 + r * 2.2, t: 1.1 + r * .05, k: 0, vus: new Set }); }
+  if (na && r > 1.05 && id !== 'eau') Ea.verser(x, z, r * .85 + .7, .09 + r * .04, 0, 0, .4, 1e9, na);
+  if (na === 1) {} else if (id in BRULANT) { const R = id === 'foudre' ? r * .7 : r * .95; if (id === 'feu' && (eau || Ea.trace(x, z, 2) > 150 || Ea.trace(x, z, 1) > 60)) { vapeur(x, haut, z, Math.min(r, 9)); if (eau) Ea.secher(x, z, r * .9, r * .10); } if (id === 'feu') Ea.degeler(x, z, r * 1.4); Ea.bruler(x, z, R, BRULANT[id]); if (id === 'foudre' && eau) chocs.push({ x, z, y: n, r: 6 + r * 2.2, t: 1.1 + r * .05, k: 0, vus: new Set }); }
   else if (id === 'glace') { Ea.geler(x, z, r * 1.35 + .6); if (eau) son('gel', serre(r / 5, .3, 1.4), x, z); }
-  else if (id === 'eau') { if (r < 1.1) Ea.mouiller(x, z, r * 1.8 + 1); else Ea.verser(x, z, r * 1.15 + .8, Math.min(4.2, r * .27), 0, 0, .8); if (Ea.trace(x, z, 0) > 200) vapeur(x, haut, z, Math.min(r, 6)); }
+  else if (id === 'eau') { if (r < 1.1) Ea.mouiller(x, z, r * 1.8 + 1); else Ea.verser(x, z, r * 1.15 + .8, Math.min(4.2, r * (na ? .16 : .27)), 0, 0, .8, 1e9, na); if (Ea.trace(x, z, 0) > 200) vapeur(x, haut, z, Math.min(r, 6)); }
   else if (id === 'vent') { if (eau) Ea.souffler(x, z, r * 2, 3 + r); }
   else if (id === 'nature') Ea.guerir(x, z, r * 1.5); else if (id === 'lumiere') Ea.degeler(x, z, r);
 }
-export function lame(id, x, z, dx, dz, w, h, v) { // le front d'une vague qui avance : on l'appelle tous les deux ou trois mètres
-  const pas = Math.max(2.4, h * .55); for (let t = -w; t <= w; t += pas) { const a = x + dz * t, b = z - dx * t, f = 1 - Math.pow(Math.abs(t) / (w + .1), 4) * .7; if (id === 'eau') Ea.verser(a, b, pas * 1.15, h * .26 * f, dx * v * .55, dz * v * .55, 1); else if (id === 'feu') Ea.bruler(a, b, pas * .9, 1); else if (id === 'glace') Ea.geler(a, b, pas * 1.3); else if (id === 'vent') { Ea.pousser(a, b, pas * 1.2, dx * v * .5, dz * v * .5); if (Math.abs(t) < pas) rafale(a, Math.max(hauteur(a, b), 0) + 1, b, Math.max(4, w * .8), 9, dx, dz); } else if (id === 'ombre' || id === 'neant' || id === 'sang') Ea.bruler(a, b, pas * .8, 0); }
+export function lame(id, x, z, dx, dz, w, h, v, E) {
+  const na = Ea.natureDe(E); // le front d'une vague qui avance : on l'appelle tous les deux ou trois mètres
+  const pas = Math.max(2.4, h * .55); for (let t = -w; t <= w; t += pas) { const a = x + dz * t, b = z - dx * t, f = 1 - Math.pow(Math.abs(t) / (w + .1), 4) * .7; if (id === 'eau' || na) Ea.verser(a, b, pas * 1.15, h * (na ? .13 : .26) * f, dx * v * .55, dz * v * .55, 1, 1e9, na); else if (id === 'feu') Ea.bruler(a, b, pas * .9, 1); else if (id === 'glace') Ea.geler(a, b, pas * 1.3); else if (id === 'vent') { Ea.pousser(a, b, pas * 1.2, dx * v * .5, dz * v * .5); if (Math.abs(t) < pas) rafale(a, Math.max(hauteur(a, b), 0) + 1, b, Math.max(4, w * .8), 9, dx, dz); } else if (id === 'ombre' || id === 'neant' || id === 'sang') Ea.bruler(a, b, pas * .8, 0); }
 }
 // ---------- à chaque image ----------
 let tPlan = 0, tFeu = 0, tMal = 0, dedans = false, pied = 0, tSpr = 0; const plan = { v: 0 };
@@ -69,10 +82,19 @@ function corpsDansEau(p, v, r, h, dt, o) { // rides et gerbes d'un corps qui ent
   if (prof > .05 && prof < h + 2) { if (!o.eau) { const k = serre(-v.y / 9 + vh / 24, 0, 1.6) * (.6 + r); if (k > .18) { eclabousser(p.x, n, p.z, serre(k * 2.2, .5, 6), 1); if (k > .7) Ea.souffler(p.x, p.z, 2 + r * 2, 3 + k * 2); son('plouf', serre(k, .25, 1.5), p.x, p.z); } o.eau = true; }
     if (vh > .5 && prof < h) { o.pas = (o.pas || 0) + vh * dt; if (o.pas > .55 + r * .5) { o.pas = 0; o.cote = -(o.cote || 1); const c = o.cote * r * .5 / vh, x = p.x - v.z * c, z = p.z + v.x * c; Ea.ride(x, z, .30 + r * .55, -.045 - Math.min(.12, vh * .010) - r * .02); if (vh > 2.5) for (let i = 0; i < 2 + r * 3; i++) jet(GOUTTE, x, n + .05, z, v.x * va(.2, .8) + va(-1, 1), va(1.2, 3) + r, v.z * va(.2, .8) + va(-1, 1), .5, .08 + r * .05, ECUME); if (r > 1) Ea.pousser(p.x, p.z, r * 1.5, v.x, v.z); } } return prof; }
   o.eau = false; if (prof <= .05 && prof > -3.2 && vh > 11) { const k = 1 + prof / 3.2; Ea.ride(p.x, p.z, .9, -.10 * k); if (alea() < k * dt * 60) for (const s of [-1, 1]) { const lx = v.z / vh * s, lz = -v.x / vh * s; jet(GOUTTE, p.x + lx * .5, n + .1, p.z + lz * .5, lx * va(3, 6) + v.x * .3, va(2, 5) * k, lz * va(3, 6) + v.z * .3, .7, .16, ECUME); if (alea() < .4) jet(FUMEE, p.x, n + .2, p.z, lx * 3, 1.2, lz * 3, .8, 1.1, [.5, .68, .76]); } } return 0; }
+// marcher dans la lave, l'acide, le venin… : celui qui l'a versé n'en souffre pas, les autres si
+let tLiq = 0; const pique = (p, k) => { const h = Math.max(hauteur(p.x, p.z), 0); if (p.y > h + Ea.profondeur(p.x, p.z) + .35) return null; const n = Ea.natureEn(p.x, p.z); return n && Ea.aQui(p.x, p.z) === k ? Ea.NATURES[n] : null; };
+function liquides(dt) {
+  if (Ea.trempes.length) { for (const [x, y, z] of Ea.trempes) if (natif() < .4) { gerbe(FUMEE, 3, x, y + .3, z, .8, 2.4, 1.8, 1.5, BUEE, { haut: 1 }); if (natif() < .2) eclatRoche(x, y + .2, z, 2, 4, .22, [.07, .06, .06]); } son('vapeur', .6, Ea.trempes[0][0], Ea.trempes[0][2]); Ea.trempes.length = 0; }
+  if (!Ea.autres() || (tLiq += dt) < .4) return; tLiq = 0;
+  chacun((M, m) => { if (QUI.distant) return; for (const e of ennemis) { if (e.mort || !e.p) continue; const N = pique(e.p, m + 1); if (!N) continue; if (N.d) blesser(e, base(J.niv) * .34 * N.d, { k: 0, ...N.eff }); else if (N.eff.lent) e.s.lent = Math.max(e.s.lent || 0, N.eff.lent * .4); const c = N.c || [.7, .85, .9]; for (let i = 0; i < 3; i++) jet(N.em === 1 ? FLAMME : i ? GOUTTE : FUMEE, e.p.x + va(-.4, .4), e.p.y + .2, e.p.z + va(-.4, .4), va(-1, 1), va(1, 3), va(-1, 1), .7, N.em === 1 ? .7 : i ? .12 : .5, c); } });
+}
 let tEc = 8; // l'orage : la foudre cherche le sol, parfois un arbre
 export function majNature(dt, cam, dt0 = dt) {
   if (climat.temps === 'orage' && U.uOrage.value > .7 && climat.but === 'jour' && (tEc -= dt) < 0) { tEc = va(5, 14); const a = alea() * TAU, d = va(35, 190), x0 = cam.position.x + Math.sin(a) * d, z0 = cam.position.z + Math.cos(a) * d; let x = x0, z = z0, y = Math.max(0, hauteur(x, z)); const ar = arbresPres(x, y + 1, z, 22)[0]; if (ar) { x = ar.x; z = ar.z; y = ar.y0 + 7 * ar.s; } U.uEclair.value = 1; for (let i = 0; i < 2; i++) eclair([x + va(-20, 20), y + 130, z + va(-20, 20)], [x, y, z], [1.6, 1.9, 4], .5, .4, .10, 2); lueur(x, y + 5, z, 45, [1.5, 1.8, 4], 1.5, .3); if (ar) { feuillage(ar, 14, 0, 0, 3); enflammer(ar); } marquer('foudre', x, y, z, 3); setTimeout(() => ev.son?.('tonnerre', serre(1.5 - d / 160, .35, 1.4), x, z), d * 4); }
   majArbres(dt, cam); majForces(dt, cam); if ((tPlan -= dt0) < 0) { tPlan = .12; const n = chercherPlan(cam); plan.v = Math.abs(n - plan.v) > 3 ? n : plan.v + (n - plan.v) * .5; REFLET.uPlan.value = plan.v; }
+  if (tombees.length) for (let i = tombees.length - 1; i >= 0; i--) { const q = tombees[i]; if ((q[0] -= dt) > 0) continue; tombees.splice(i, 1); const [, x, z, r, na, qui] = q; Ea.verser(x, z, r * 1.1 + 1, r * (na ? .035 : .10), 0, 0, .8, 1e9, na, qui); eclabousser(x, surface(x, z), z, Math.min(4, r * .6)); }
+  liquides(dt);
   J.prof = corpsDansEau(J.p, J.v, .35 * J.ech, 1.8 * J.ech, dt, J.onde ||= {}); if (J.prof > .25 && !J.vol) { Ea.courant(J.p.x, J.p.z, C0); const k = 1 - Math.exp(-dt * Math.min(2.4, J.prof * 2)); J.v.x += (C0.x - J.v.x * .15) * k * .5; J.v.z += (C0.z - J.v.z * .15) * k * .5; }
   if (J.prof > .1 && Math.hypot(J.v.x, J.v.z) < .5) { if ((pied += dt) > .8) { pied = 0; Ea.ride(J.p.x + va(-.2, .2), J.p.z + va(-.2, .2), .5, -.025); } }
   for (const L of [ennemis, allies]) for (const e of L) if (!e.mort && Math.abs(e.p.x - J.p.x) < 45 && Math.abs(e.p.z - J.p.z) < 45) corpsDansEau(e.p, e.v, Math.min(e.r, 3), e.h, dt, e.onde ||= {});
@@ -86,7 +108,7 @@ export function majNature(dt, cam, dt0 = dt) {
 // ---------- ce que le mage entend : on sonde le monde autour de lui de temps en temps
 const O = { vitesse: 0, vol: 0, pluie: 0, feu: 0, mer: 0, cascade: 0, foret: 0, nuit: 0, village: false, region: 'valbrume', haut: 0, sous: false, combat: false, boss: false }, V = { mer: 0, cascade: 0, foret: 0, feu: 0 }; let tO = 0, kO = 0;
 export function oreille(dt, boss) {
-  if ((tO -= dt) < 0) { tO = .5; let m = 0, c = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, d = 4 + (i % 4) * 14 + (kO % 3) * 4, x = J.p.x + Math.sin(a) * d, z = J.p.z + Math.cos(a) * d, n = Ea.niveau(x, z); if (n > -50) { const w = 1 / (1 + d / 16); if (Math.abs(n) < .8) m += w; Ea.courant(x, z, C0); const v = Math.hypot(C0.x, C0.z); if (v > 1.5) c = Math.max(c, serre((v - 1.5) / 6, 0, 1) * w * 1.5); } } kO++; V.mer = serre(m / 5, 0, 1); V.cascade = serre(c, 0, 1); V.foret = serre(arbresPres(J.p.x, J.p.y, J.p.z, 26).length / 9, 0, 1); let f = 0; for (const [q] of Ea.feux) { const [x, , z] = Ea.position(q); f += 1 / (4 + Math.hypot(x - J.p.x, z - J.p.z)); } V.feu = serre(f * .5, 0, 1); }
+  if ((tO -= dt) < 0) { tO = .5; let m = 0, c = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, d = 4 + (i % 4) * 14 + (kO % 3) * 4, x = J.p.x + Math.sin(a) * d, z = J.p.z + Math.cos(a) * d, n = Ea.niveau(x, z); if (n > -50) { const w = 1 / (1 + d / 16); if (Math.abs(n) < .8) m += w; Ea.courant(x, z, C0); const v = Math.hypot(C0.x, C0.z); if (v > 1.5) c = Math.max(c, serre((v - 1.5) / 6, 0, 1) * w * 1.5); } } kO++; V.mer = serre(m / 5, 0, 1); V.cascade = serre(Math.max(c, chute.fort), 0, 1); V.foret = serre(arbresPres(J.p.x, J.p.y, J.p.z, 26).length / 9, 0, 1); let f = 0; for (const [q] of Ea.feux) { const [x, , z] = Ea.position(q); f += 1 / (4 + Math.hypot(x - J.p.x, z - J.p.z)); } V.feu = serre(f * .5, 0, 1); }
   const k = Math.min(1, dt * 2.5); for (const n in V) O[n] += (V[n] - O[n]) * k; O.vitesse = serre(J.v.length() / 40, 0, 1); O.vol = J.vol ? 1 : 0; O.pluie = U.uOrage.value * (J.dedans ? .45 : 1); O.nuit = U.uNuit.value; O.village = !!J.auVillage; O.region = J.region || 'valbrume'; O.haut = Math.max(0, J.p.y - Math.max(0, hauteur(J.p.x, J.p.z))); O.sous = J.prof > 1.9 * J.ech; O.boss = !!boss; let n = 0; for (const e of ennemis) if (!e.mort && !e.fige && Math.hypot(e.p.x - J.p.x, e.p.z - J.p.z) < 34) n++; O.combat = n > 1; O.mer *= serre(1.2 - O.haut / 45, 0, 1); return O; }
 // ---------- les pas : le bon bruit pour le bon sol
 let pp = 0, enAir = 0; tiroir(() => ({ pp: 0, enAir: 0 }), () => ({ pp, enAir }), s => { ({ pp, enAir } = s); });
