@@ -1,0 +1,5 @@
+// combien coûte l'envoi d'une image, scène figée : médiane en ms du dessin et du calcul, au sol puis en vol. Sert à comparer deux versions (la copie gelée par /s/gel/...)
+const {J,G,T,F,COMBAT,cam}=B,o={}; if(COMBAT) for(let i=0;i<50&&!B.choix;i++) await new Promise(r=>setTimeout(r,100)); B.commencer(false,true); document.body.classList.add('nu'); F.attente=1e9; J.calme=true; J.niv=499; const px=new Uint8Array(4), gl=B.rendu.r.getContext(), med=l=>+l.sort((a,b)=>a-b)[l.length>>1].toFixed(2);
+for(const [nom,h] of [['sol',0],['vol',40]]){ const x=COMBAT?20:-60, z=COMBAT?-116:112; J.vol=h>5; for(let i=0;i<40;i++){ J.p.set(x,T.hauteur(x,z)+h+.05,z); J.v.set(0,0,0); T.majTuiles(cam.position,30); B.simuler(1/60); }
+  const d=[],s=[]; for(let i=0;i<110;i++){ J.p.set(x,T.hauteur(x,z)+h+.05,z); const a=performance.now(); B.simuler(1/60); const b=performance.now(); B.dessiner(); d.push(performance.now()-b); s.push(b-a); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); } o[nom]={dessin:med(d.slice(10)),calcul:med(s.slice(10))}; }
+return {o};

@@ -1,4 +1,5 @@
 // Ce que tous les matériaux partagent : lumière, ciel, brume, bruit, lueurs des sorts.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { COMBAT } from './quel.js';
 
@@ -133,7 +134,7 @@ export async function couches(src, cote, col, nb, aniso = 2) { // planche → ta
 }
 export const oct = s => { if (typeof s !== 'string') return s; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s).buffer; const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 // décode un grand modèle morceau par morceau, en laissant passer des images entre deux
-export async function octets(d, cles = 'pnubwimcf') { for (const k of cles) if (typeof d[k] === 'string' && d[k].length > 60000) { d[k] = oct(d[k]); await new Promise(r => setTimeout(r, 12)); } return d; }
+export async function octets(d, cles = 'pnubwimcfl') { for (const k of cles) if (typeof d[k] === 'string' && d[k].length > 60000) { d[k] = oct(d[k]); await new Promise(r => setTimeout(r, 12)); } return d; }
 export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.uMatC.value, U.uMatN.value] = await Promise.all([couches('img/mat-c.webp', 512, 4, 16, 4), couches('img/mat-n.webp', 512, 4, 16, 4)]); }
 
 export const GLSL = /* glsl */`
@@ -254,9 +255,9 @@ export function matiere(o) {
   return m;
 }
 // Le champ de la caméra vu de dessus, un peu élargi : ce qui est dans le dos n'est pas envoyé à la carte graphique.
-export const CHAMP = { x: 0, z: 0, a: 0, h: 9, demi: 1, plein: true, n: 0, ax: 0, az: 0, bx: 0, bz: 0 };
+export const CHAMP = { x: 0, y: 0, z: 0, zoom: 1 /* 1 pour 60 degrés, moins quand la caméra zoome */, a: 0, h: 9, demi: 1, plein: true, n: 0, ax: 0, az: 0, bx: 0, bz: 0 };
 export function cadrerChamp(cam) {
-  const C = CHAMP, e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), tx = t * cam.aspect, a0 = Math.atan2(-e[8], -e[10]), v = Math.abs(e[9]) + 1e-6; C.x = e[12]; C.z = e[14];
+  const C = CHAMP, e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), tx = t * cam.aspect, a0 = Math.atan2(-e[8], -e[10]), v = Math.abs(e[9]) + 1e-6; C.x = e[12]; C.y = e[13]; C.z = e[14]; C.zoom = t * 1.732;
   let demi = 0, plein = Math.abs(e[1]) / v < tx * 1.15 && Math.abs(e[5]) / v < t * 1.15; // le zénith ou nos pieds sont à l'image
   for (let i = 0; i < 4; i++) { const u = i & 1 ? tx : -tx, w = i & 2 ? t : -t; let d = Math.atan2(-e[8] + e[0] * u + e[4] * w, -e[10] + e[2] * u + e[6] * w) - a0; d = Math.abs(d); if (d > Math.PI) d = 2 * Math.PI - d; demi = Math.max(demi, d); }
   if (demi > 1.32) plein = true; C.demi = demi; C.yaw = a0; let ec = Math.abs(a0 - C.a); if (ec > Math.PI) ec = 2 * Math.PI - ec;
@@ -266,14 +267,17 @@ export function cadrerChamp(cam) {
 export const dansChamp = (x, z, r) => { const C = CHAMP; if (C.plein) return true; x -= C.x; z -= C.z; return x * C.ax + z * C.az < r && x * C.bx + z * C.bz < r || x * x + z * z < r * r; };
 // Une grande carte tenue à jour par petits carrés : seuls ceux qui ont changé partent vers la carte graphique, et sans jamais l'attendre.
 const FORMATS = { ub4: [Uint8Array, 4, 'RGBA', 'UNSIGNED_BYTE'], hf4: [Uint16Array, 4, 'RGBA', 'HALF_FLOAT'], hf2: [Uint16Array, 2, 'RG', 'HALF_FLOAT'] };
+const CROIT = (a, b) => a - b; // la distance devant, le numéro du carreau derrière, dans un seul nombre
 export class Carreaux {
-  constructor(tex, donnees, cote, C, format) { const [A, n, f, t] = FORMATS[format]; Object.assign(this, { tex, d: donnees, cote, C, n, f, t, N: Math.ceil(cote / C), b: new A(C * C * n) }); this.sale = new Uint8Array(this.N * this.N); this.reste = 0; }
+  constructor(tex, donnees, cote, C, format) { const [A, n, f, t] = FORMATS[format]; Object.assign(this, { tex, d: donnees, cote, C, n, f, t, N: Math.ceil(cote / C), b: new A(C * C * n) }); this.sale = new Uint8Array(this.N * this.N); this.reste = 0; this.b4 = new Uint32Array(this.b.buffer); this.d4 = new Uint32Array(donnees.buffer, donnees.byteOffset, donnees.byteLength >> 2); this.pas = n * A.BYTES_PER_ELEMENT >> 2; }
   marquer(x0, z0, x1, z1) { const { C, N } = this, m = N - 1; for (let k = Math.max(0, z0 / C | 0), K = Math.min(m, z1 / C | 0); k <= K; k++) for (let i = Math.max(0, x0 / C | 0), I = Math.min(m, x1 / C | 0); i <= I; i++) if (!this.sale[k * N + i]) { this.sale[k * N + i] = 1; this.reste++; } }
   debut(r) { const p = r.properties.get(this.tex).__webglTexture; if (!p) return false; const gl = r.getContext(); this.gl = gl; r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D, p); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); return true; }
-  poser(c) { const { C, N, n, b, d, cote, gl } = this, x = c % N * C, z = (c / N | 0) * C, l = C * n; for (let j = 0, q = (z * cote + x) * n; j < C; j++, q += cote * n) b.set(d.subarray(q, q + l), j * l); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, z, C, C, gl[this.f], gl[this.t], b); }
+  poser(c) { const { C, N, b, b4, d4, pas, cote, gl } = this, x = c % N * C, z = (c / N | 0) * C, l = C * pas; for (let j = 0, o = 0, q = (z * cote + x) * pas; j < C; j++, q += cote * pas) for (let i = 0; i < l; i++) b4[o++] = d4[q + i]; gl.texSubImage2D(gl.TEXTURE_2D, 0, x, z, C, C, gl[this.f], gl[this.t], b); }
   envoyer(r, max, cx, cz) { if (!this.reste || !this.debut(r)) return; const { N, sale } = this; if (this.reste <= max) { for (let c = 0; c < sale.length; c++) if (sale[c]) { sale[c] = 0; this.poser(c); } this.reste = 0; return; }
-    const l = []; for (let c = 0; c < sale.length; c++) if (sale[c]) l.push([c, Math.hypot(c % N + .5 - cx / this.C, (c / N | 0) + .5 - cz / this.C)]); l.sort((a, b) => a[1] - b[1]); for (let i = 0; i < max && i < l.length; i++) { sale[l[i][0]] = 0; this.reste--; this.poser(l[i][0]); } }
+    const l = []; for (let c = 0; c < sale.length; c++) if (sale[c]) l.push(Math.min(2047, hy2(c % N + .5 - cx / this.C, (c / N | 0) + .5 - cz / this.C) * 16 | 0) * 65536 + c); l.sort(CROIT); for (let i = 0; i < max && i < l.length; i++) { const c = l[i] & 65535; sale[c] = 0; this.reste--; this.poser(c); } }
 }
+// Où en est l'image en cours : ce qui peut attendre (relief à retrianguler, cartes à envoyer) passe son tour quand le combat a déjà pris le temps, trois fois de suite au plus.
+export const trame = { t0: 0, debut() { this.t0 = performance.now(); }, ecoule() { const d = performance.now() - this.t0; return d < 200 ? d : 0; }, sauts: {}, plus(nom, ms = 8, max = 3) { if (this.ecoule() > ms && (this.sauts[nom] || 0) < max) { this.sauts[nom] = (this.sauts[nom] || 0) + 1; return true; } this.sauts[nom] = 0; return false; } };
 // Calques : 0 partout, 1 vue seule, 2 reflet seul, 3 ombre proche, 4 ombre large.
 export const VUE = 2, REFL = 4, OMB_A = 8, OMB_B = 16, OMBREURS = [];
 export const ombreur = (m, calques = 1 | OMB_A | OMB_B) => { m.layers.mask = calques; OMBREURS.push({ m, v: m.material, o: m.material.userData.ombre, s: m.material.userData.simple }); return m; };

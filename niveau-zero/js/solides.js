@@ -1,4 +1,5 @@
 // Les volumes solides de chaque bâtiment, dans son propre repère (voir pieces.js).
+import { hy2 } from './calc.js';
 import DEDANS from './interieurs.js';
 
 // Boîte : centre x, z, demi-largeurs, bas, haut. g : 1 plancher où l'on monte tout seul, 2 petit obstacle (la caméra passe au travers).
@@ -28,4 +29,4 @@ export const SOLIDES = {
   toro: [bo(0, 0, .8, .8, -1, .5), bo(0, 0, .45, .45, .5, 2.3), bo(0, 0, .8, .8, 2.3, 4.2)],
   barque: [bo(0, 0, 1.05, 4.4, -.5, .2, 1)],
 };
-for (const t in SOLIDES) SOLIDES[t].R = Math.max(...SOLIDES[t].map(q => Math.hypot(Math.abs(q.x) + q.a, Math.abs(q.z) + q.d)));
+for (const t in SOLIDES) SOLIDES[t].R = Math.max(...SOLIDES[t].map(q => hy2(Math.abs(q.x) + q.a, Math.abs(q.z) + q.d)));

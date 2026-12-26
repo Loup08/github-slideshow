@@ -1,4 +1,5 @@
 // Le salon : choisir un duel contre l'ordinateur ou avec un ami, et tout ce que l'écran montre pendant la partie.
+import { hy2, hy3 } from './calc.js';
 import * as Du from './duel.js';
 import { Reseau, possible } from './reseau.js';
 import { X, MAGES } from './mages.js';
@@ -38,7 +39,7 @@ export function brancherSalon(c) {
   const barre = chef.children[1].firstChild; let vu = 1;
   function maj(dt) { const v = MAGES[1] ? Math.max(0, MAGES[1].sacs[X.iJ].vie) : 0; vu += (v - vu) * Math.min(1, dt * 14); barre.style.transform = `scaleX(${vu.toFixed(3)})`; const j = MAGES[1]?.sacs[X.iJ], q = $('cap'); if (!j) return;
     // où est l'autre : une flèche au bord de l'écran dès qu'on le perd de vue, son nom s'il est loin
-    const [L, H] = c.vers(), dx = j.p.x - J.p.x, dz = j.p.z - J.p.z, d = Math.hypot(dx, dz, j.p.y - J.p.y), e = c.ecran({ x: j.p.x, y: j.p.y + 2.5 * j.ech, z: j.p.z }), la = e && e[0] > 40 && e[0] < L - 40 && e[1] > 20 && e[1] < H - 30; let x, y, a; if (la) { x = e[0]; y = Math.max(74, e[1] - 16); a = 45; q.style.opacity = d > 22 ? .9 : 0; } else { const r = Math.atan2(dx, dz) - J.cam.l, s = -Math.sin(r), k = Math.cos(r); x = L / 2 + s * (L / 2 - 120); y = H / 2 - k * (H / 2 - 92); a = Math.atan2(-k, s) * 57.3 - 45 + 90; q.style.opacity = 1; } q.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; q.children[0].style.setProperty('--a', a.toFixed(0) + 'deg'); const t = Math.round(d) + ' m'; if (q.children[1].textContent !== t) q.children[1].textContent = t;
-    if (c.tactile && !R.paix && R.etat === 'combat' && c.mode() === 'jeu' && J.regT > .7 && !(j.ko > 0) && d > 3) { const k = 1 - Math.exp(-dt * 2.4); J.cam.l = G.angle(J.cam.l, Math.atan2(dx, dz), k); J.cam.t += (Math.max(-1, Math.min(1, -Math.atan2(j.p.y - J.p.y, Math.hypot(dx, dz)) + .06)) - J.cam.t) * k * .7; } }
+    const [L, H] = c.vers(), dx = j.p.x - J.p.x, dz = j.p.z - J.p.z, d = hy3(dx, dz, j.p.y - J.p.y), e = c.ecran({ x: j.p.x, y: j.p.y + 2.5 * j.ech, z: j.p.z }), la = e && e[0] > 40 && e[0] < L - 40 && e[1] > 20 && e[1] < H - 30; let x, y, a; if (la) { x = e[0]; y = Math.max(74, e[1] - 16); a = 45; q.style.opacity = d > 22 ? .9 : 0; } else { const r = Math.atan2(dx, dz) - J.cam.l, s = -Math.sin(r), k = Math.cos(r); x = L / 2 + s * (L / 2 - 120); y = H / 2 - k * (H / 2 - 92); a = Math.atan2(-k, s) * 57.3 - 45 + 90; q.style.opacity = 1; } q.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; q.children[0].style.setProperty('--a', a.toFixed(0) + 'deg'); const t = Math.round(d) + ' m'; if (q.children[1].textContent !== t) q.children[1].textContent = t;
+    if (c.tactile && !R.paix && R.etat === 'combat' && c.mode() === 'jeu' && J.regT > .7 && !(j.ko > 0) && d > 3) { const k = 1 - Math.exp(-dt * 2.4); J.cam.l = G.angle(J.cam.l, Math.atan2(dx, dz), k); J.cam.t += (Math.max(-1, Math.min(1, -Math.atan2(j.p.y - J.p.y, hy2(dx, dz)) + .06)) - J.cam.t) * k * .7; } }
   return { ouvrir, fermer, partir, garder, maj, relier, get net() { return net; }, o };
 }

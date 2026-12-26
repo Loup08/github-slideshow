@@ -1,6 +1,7 @@
 // Une paire d'ailes et une coiffe par magie : l'eau jaillit, la rouille grince, le papier se plie. Dessinées par le code avec le crayon d'ailes.js (Dessin), une seule matière graphique pour toutes.
 // Repère d'une aile : x vers l'extérieur, y vers le haut, z vers l'avant. PARURES[magie] = [ailes, coiffe, couleurs { a ce qui brille, b le fond }].
 // Matières : 0 ombre, 1 plume, 2 cuir, 3 corne, 4 lumière, 5 feuille, 7 liquide, 8 flamme, 9 métal, 10 cristal, 11 papier, 12 membrane, 13 pierre et os, 14 pétale, 15 vide.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { Dessin, AILES, TETES, bras, pointe, feuille, effile, losange } from './ailes.js';
 const V3 = THREE.Vector3, S = Math.sin, K = Math.cos, PI = Math.PI, T2 = PI * 2, mel = (a, b, u) => a + (b - a) * u, D = () => new Dessin, bosse = u => S(PI * Math.min(1, Math.max(0, u)));
@@ -8,7 +9,7 @@ const fois = (n, f) => { for (let i = 0; i < n; i++) f(i, n > 1 ? i / (n - 1) : 
 const plein = u => u < .18 ? u / .18 : u > .82 ? (1 - u) / .18 : 1, boule = u => Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)), noeud = u => .52 + .48 * Math.abs(u * 2 - 1) ** 2.2, tenir = u => Math.min(1, u * 9) * Math.min(1, (1 - u) * 5), petale = u => Math.pow(bosse(Math.pow(u, .72)), .62), lame = u => u < .06 ? u / .06 : u > .86 ? (1 - u) / .14 : 1;
 
 // une bande qui suit une courbe C(u, o), large de w(u)
-Dessin.prototype.ruban = function (C, w, m, r = .5, g = 0, n = 16) { const o = new V3, p = new V3, d = new V3; return this.nappe(n, 2, (u, v) => { C(u, o); if (u > .97) { C(u - .02, d); d.subVectors(o, d); } else { C(u + .02, p); d.subVectors(p, o); } const l = Math.hypot(d.x, d.y) || 1, e = w(u) * v; return [o.x - d.y / l * e, o.y + d.x / l * e, o.z + .02 * (1 - v * v)]; }, r, g, m); };
+Dessin.prototype.ruban = function (C, w, m, r = .5, g = 0, n = 16) { const o = new V3, p = new V3, d = new V3; return this.nappe(n, 2, (u, v) => { C(u, o); if (u > .97) { C(u - .02, d); d.subVectors(o, d); } else { C(u + .02, p); d.subVectors(p, o); } const l = hy2(d.x, d.y) || 1, e = w(u) * v; return [o.x - d.y / l * e, o.y + d.x / l * e, o.z + .02 * (1 - v * v)]; }, r, g, m); };
 // un anneau, un disque ou une roue dentée
 Dessin.prototype.disque = function (x, y, z, r0, r1, m, r = .5, g = 0, o = {}) { const n = o.dents ? o.dents * 4 : o.n || 26, inc = o.inc || 0; return this.nappe(n, 1, (u, v) => { const a = (o.a0 || 0) + u * T2 * (o.arc || 1), q = v < 0 ? r0 : r1 * (o.dents && (u * o.dents % 1) > .5 ? .84 : 1); return [x + K(a) * q * K(inc), y + S(a) * q, z + K(a) * q * S(inc)]; }, r, g, m); };
 // une plaque : carte, page, plaque de tôle ; pli : son creux

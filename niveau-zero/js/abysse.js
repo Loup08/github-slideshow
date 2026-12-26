@@ -1,4 +1,5 @@
 // Le monde sous la mer. Rien n'est dessiné tant que la caméra est à l'air libre.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { U, matiere, serre, graine, Carreaux } from './commun.js';
 import { chargerOcean, majOcean, quitterOcean } from './ocean.js';
@@ -37,7 +38,7 @@ function faireSol() {
 }
 const FR = new THREE.Frustum, PM = new THREE.Matrix4, SP = new THREE.Sphere;
 function majSol(cam) { const R = 135, x0 = Math.floor((cam.position.x - R) / PF), x1 = Math.floor((cam.position.x + R) / PF), z0 = Math.floor((cam.position.z - R) / PF), z1 = Math.floor((cam.position.z + R) / PF), n = [0, 0];
-  for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * PF, z = (k + .5) * PF, h = fondEn(x, z), d = Math.hypot(x - cam.position.x, z - cam.position.z); if (d > R + 14) continue; SP.center.set(x, h, z); SP.radius = 34; if (!FR.intersectsSphere(SP)) continue; const L = d < 62 ? 0 : 1, s = sols[L]; if (n[L] >= 200) continue; const a = s.instanceMatrix.array, o = n[L]++ * 16; a.fill(0, o, o + 16); a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1; a[o + 12] = i * PF; a[o + 14] = k * PF; }
+  for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * PF, z = (k + .5) * PF, h = fondEn(x, z), d = hy2(x - cam.position.x, z - cam.position.z); if (d > R + 14) continue; SP.center.set(x, h, z); SP.radius = 34; if (!FR.intersectsSphere(SP)) continue; const L = d < 62 ? 0 : 1, s = sols[L]; if (n[L] >= 200) continue; const a = s.instanceMatrix.array, o = n[L]++ * 16; a.fill(0, o, o + 16); a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1; a[o + 12] = i * PF; a[o + 14] = k * PF; }
   sols.forEach((s, L) => { s.count = n[L]; s.visible = n[L] > 0; s.instanceMatrix.needsUpdate = true; }); }
 
 export async function chargerAbysse(scene, souffle) {

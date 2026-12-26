@@ -1,6 +1,7 @@
 // Les ultis : une jauge, un coup d'amorce qu'on peut esquiver, et, s'il touche, une scène filmée de près.
 // Une scène met deux corps en place : A, celui qui lance, et V, celui qui prend (un mage, un monstre ou un gardien). Celui qui lance prend la taille de sa proie : les mêmes gestes valent pour tous.
 // À deux, l'attaquant dit que ça touche ; les deux pages jouent la même scène ; la victime applique le résultat (duel.js, reseau.js).
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { X, MAGES, sous, natif } from './mages.js';
 import { serre, mel, U } from './commun.js';
@@ -38,7 +39,7 @@ function amorcer(u, faux) { J.amorce = { u, t: 0, ph: 0, faux }; const E = EL[u.
 function avancer(dt) { const a = J.amorce; if (!a) return; if (J.ko > 0 || J.fige > 0 || S) { J.amorce = null; return; } const E = EL[a.u.el], c = G.centre(W); a.t += dt; J.attT = Math.max(J.attT, .1);
   for (let i = natif() + dt * 70; i > 1; i--) { const an = natif() * TAU, r = va(1, 2) * J.ech; if (a.ph) jet(natif() < .5 ? ORBE : ETINCELLE, c.x + va(-.5, .5), c.y + va(-.8, .8), c.z + va(-.5, .5), 0, va(0, 1), 0, .5, .3 * J.ech, natif() < .5 ? E.a : E.b); else jet(ETOILE, c.x + Math.sin(an) * r, c.y + va(-1, 1), c.z + Math.cos(an) * r, -Math.sin(an) * r / .3, 0, -Math.cos(an) * r / .3, .3, .22, E.b, .001, 0); } lueur(c.x, c.y, c.z, 9, E.a, 1, .08);
   if (!a.ph) { const q = a.cib = cible(); const d = q ? H.copy(q.c).sub(c) : G.regard(H); J.capV = Math.atan2(d.x, d.z); if (a.t < ELAN) return; a.ph = 1; const l = d.length() || 1, L = q ? l : 20; if (J.vol || q && Math.abs(d.y) > 1) J.ry = d.y / l * 46 + (d.y > 0 ? 3 : 0); else J.ry = 1.2; J.ruee = a.faux ? 0 : Math.min(BOND, L / 46 + .14); a.fin = a.t + (a.faux ? BOND : J.ruee) + .05; J.rx = d.x / l * 46; J.rz = d.z / l * 46; J.sol = false; ev.son?.('elan', 1, J.p.x, J.p.z); ev.son?.('siffle-l', 1, J.p.x, J.p.z); return; }
-  if (!a.faux && a.cib && !a.cib.mort && J.ruee > 0) { const d = H.copy(a.cib.c).sub(c), l = d.length() || 1; J.ry = d.y / l * 46 + (Math.abs(d.y) < 1.5 ? 2 : 0); let da = Math.atan2(d.x, d.z) - Math.atan2(J.rx, J.rz); da = Math.atan2(Math.sin(da), Math.cos(da)); const m = 1.6 * dt; if (Math.abs(da) < 1.2) { const q = Math.atan2(J.rx, J.rz) + serre(da, -m, m), h = Math.max(20, Math.hypot(d.x, d.z) / l * 46); J.rx = Math.sin(q) * h; J.rz = Math.cos(q) * h; } } // il suit un peu sa proie, pas assez pour rattraper une esquive
+  if (!a.faux && a.cib && !a.cib.mort && J.ruee > 0) { const d = H.copy(a.cib.c).sub(c), l = d.length() || 1; J.ry = d.y / l * 46 + (Math.abs(d.y) < 1.5 ? 2 : 0); let da = Math.atan2(d.x, d.z) - Math.atan2(J.rx, J.rz); da = Math.atan2(Math.sin(da), Math.cos(da)); const m = 1.6 * dt; if (Math.abs(da) < 1.2) { const q = Math.atan2(J.rx, J.rz) + serre(da, -m, m), h = Math.max(20, hy2(d.x, d.z) / l * 46); J.rx = Math.sin(q) * h; J.rz = Math.cos(q) * h; } } // il suit un peu sa proie, pas assez pour rattraper une esquive
   if (!a.faux) for (const e of ennemis) if (prenable(e) && e.c.distanceTo(c) < e.r * 1.05 + 1.5 * J.ech + .3) { J.amorce = null; J.ruee = 0; J.v.set(0, 0, 0); J.ulti = 0; return toucher(a.u, e); }
   if (a.t > a.fin) { J.amorce = null; if (!a.faux) { J.ulti = .5; if (!X.m) ev.dire?.(null, 'Raté. La jauge retombe à moitié.'); } } }
 G.crochet.amorce = avancer;

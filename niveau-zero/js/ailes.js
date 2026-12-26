@@ -1,5 +1,6 @@
 // Les ailes, les cornes, les halos : de fines lames dessinées par le code, posées sur le dos ou la tête d'un mage. Le battement, l'ouverture et la pousse se calculent sur la carte graphique.
 // Repère d'une aile : x vers l'extérieur, y vers le haut, z vers l'avant (le dos est en -z). L'autre côté est le même, retourné.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, ombreur, VUE, OMB_A, REFL } from './commun.js';
 import { natif } from './mages.js';
@@ -10,7 +11,7 @@ export class Dessin { constructor() { this.p = []; this.u = []; this.f = []; thi
   // une surface réglée : P(u, v) → [x, y, z], u de 0 à 1 dans la longueur, v de -1 à 1 en travers
   nappe(n, m, P, rang, graine, matiere = 0) { const o = this.p.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = i / n, v = j / m * 2 - 1; this.p.push(...P(u, v)); this.u.push(u, v); this.f.push(rang, graine, matiere); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = o + i * (m + 1) + j, b = a + m + 1; this.i.push(a, b, a + 1, b, b + 1, a + 1); } return this; }
   // une plume, une lame, un lambeau : de a vers b, large de w, courbé de c, profil(u) → largeur
-  plume(a, b, w, c, rang, g, profil, m = 0, n = 9) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; return this.nappe(n, 2, (u, v) => { const k = S(u * Math.PI) * c, e = w * profil(u) * v; return [a[0] + dx * u + nx * (k + e), a[1] + dy * u + ny * (k + e), a[2] + dz * u - (1 - v * v) * -.02 * w * 6 - Math.abs(v) * w * .12]; }, rang, g, m); }
+  plume(a, b, w, c, rang, g, profil, m = 0, n = 9) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = hy2(dx, dy) || 1, nx = -dy / l, ny = dx / l; return this.nappe(n, 2, (u, v) => { const k = S(u * Math.PI) * c, e = w * profil(u) * v; return [a[0] + dx * u + nx * (k + e), a[1] + dy * u + ny * (k + e), a[2] + dz * u - (1 - v * v) * -.02 * w * 6 - Math.abs(v) * w * .12]; }, rang, g, m); }
   // un tube qui s'affine le long d'une courbe C(u)
   corne(C, r, n = 14, k = 8, rang = 0, g = 0, m = 3) { const o = new V3, p = new V3, d = new V3, x = new V3, y = new V3; return this.nappe(n, k, (u, v) => { C(u, o); C(Math.min(1, u + .02), p); if (u > .97) { C(u - .02, d); d.subVectors(o, d); } else d.subVectors(p, o); d.normalize(); x.set(0, 0, 1).cross(d); if (x.lengthSq() < .01) x.set(1, 0, 0); x.normalize(); y.crossVectors(d, x); const a = v * Math.PI, q = r(u); return [o.x + (x.x * K(a) + y.x * S(a)) * q, o.y + (x.y * K(a) + y.y * S(a)) * q, o.z + (x.z * K(a) + y.z * S(a)) * q]; }, rang, g, m); }
   finir() { const g = new THREE.InstancedBufferGeometry; g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('aF', new THREE.Float32BufferAttribute(this.f, 3)); g.setIndex(this.i); g.computeVertexNormals(); return g; } }

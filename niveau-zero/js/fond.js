@@ -1,5 +1,6 @@
 // Le fond de la mer : une nappe de hauteurs, une valeur tous les 3 m, bien plus large que l'île.
 // Sous -14 m il n'y a plus de cellules : c'est elle qui porte le mage, arrête les sorts, se creuse et se comble.
+import { hy2 } from './calc.js';
 import { bruit, lisse, mel } from './commun.js';
 export const NF = 768, VF = 3, XF = -1152, FO = new Float32Array(NF * NF).fill(-60), RIVE = new Float32Array(NF * NF); let neuf = null; // RIVE : distance à la côte
 export const change = { x0: 1e9, z0: 1e9, x1: -1, z1: -1 }; // ce qui a bougé depuis le dernier envoi à la carte graphique
@@ -20,7 +21,7 @@ export function modeler(haut, n, v, o, seuil) {
     const c = 1 - Math.abs(bruit(x * .0125 + 40, 5.5, z * .0125)) * 5; if (c > 0) h -= c * c * 9 * lisse(35, 70, d); // failles
     const p = bruit(x * .031 + 90, 2.2, z * .031); if (p > .34) h += (p - .34) * 95 * lisse(22, 55, d); // aiguilles et monts sous-marins
     FO[q] = Math.max(-68, Math.min(h, -13.7 - .25 * pl)); }
-  for (const [x, z, r, y, t] of Object.values(LIEUX)) if (r) for (let k = 0; k < NF; k++) for (let i = 0; i < NF; i++) { const e = Math.hypot(XF + i * VF - x, XF + k * VF - z); if (e < r + t && D[k * NF + i] > 6) FO[k * NF + i] = mel(y + bruit(i * .3, 1, k * .3) * .5, FO[k * NF + i], lisse(r, r + t, e)); }
+  for (const [x, z, r, y, t] of Object.values(LIEUX)) if (r) for (let k = 0; k < NF; k++) for (let i = 0; i < NF; i++) { const e = hy2(XF + i * VF - x, XF + k * VF - z); if (e < r + t && D[k * NF + i] > 6) FO[k * NF + i] = mel(y + bruit(i * .3, 1, k * .3) * .5, FO[k * NF + i], lisse(r, r + t, e)); }
   neuf = FO.slice(); Object.assign(change, { x0: 0, z0: 0, x1: NF - 1, z1: NF - 1 });
 }
 // Un sort creuse (mode 0) ou ajoute (mode 1) : on suit la même forme que dans le relief des îles.
