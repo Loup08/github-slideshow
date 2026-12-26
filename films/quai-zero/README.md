@@ -6,6 +6,7 @@ Même ambiance que `../reflet` et `../terminus`, montée sur une musique. `outil
 - `os.html` / `os.js` : CHAQUE LUNDI, nouvelle animation sur le même passage, avec le squelette au bonnet rouge. Même son, même minutage (`rechute-temps.js`) ; export avec `--page os.html --nom chaque-lundi`.
 - `ombre.html` / `ombre.js` : L'OMBRE, 24 s, même passage, avec un humain dont l'ombre continue de fumer ; export avec `--page ombre.html --son rechute.wav --nom l-ombre`.
 - `fil.html` / `fil.js` : LE FIL, 24 s, même passage, à l'encre et sans le moteur pixel : chaque trait se transforme en un trait du plan suivant ; export avec `--page fil.html --son rechute.wav --nom le-fil --crf 21`.
+- `ombre-2.html` et `fil-2.html` : les deux mêmes films sur le début du morceau (0:00 → 0:22,6). Rythme : `python tools/rechute.py morceau.wav debut 6.5016 14 35` ; export avec `--son debut.wav` et `--nom l-ombre-debut` ou `--nom le-fil-debut`. Les plans communs restent dans `ombre.js` et `fil.js`.
 - `papillon.html` / `papillon.js` : LA LUMIÈRE, 24 s, même passage et même rythme que `os.html` (`rechute-temps.js`), avec un papillon de nuit ; export avec `--page papillon.html --son rechute.wav --nom la-lumiere`.
 - `graal.html` / `graal.js` : LE GRAAL, 22 s, un autre passage du même morceau (0:27,73 → 0:49,88). Rythme : `python tools/rechute.py morceau.wav graal 36.96 20 28` ; export avec `--page graal.html --son graal.wav --nom le-graal`.
 - `outils-anim.js` : montage et aplats communs à `os.js` et `graal.js`.
