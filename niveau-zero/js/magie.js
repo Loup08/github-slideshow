@@ -23,7 +23,7 @@ const couronne = nappe(96, 14, (u, v) => { const a = u * 6.2832, k = Math.pow(.5
 export function chargerMagie(lot) {
   const S = (a, b) => new THREE.SphereGeometry(1, a, b);
   // k : fondu ; vQ.y : âge de 0 à 1 ; vQ.z : graine ; vA, vB : couleurs
-  lot('vague', vague, { opaque: 1, max: 6, deform: /* glsl */`float bo=1.-pow(abs(l.x),6.), g=aQ.z*9.; float n1=textureLod(uBruit,vec2(l.x*.55+g,uTemps*.05),0.).r-.5, n2=textureLod(uBruit,vec2(l.x*2.1+g,uTemps*.16+l.y*.1),0.).g-.5; float haut=smoothstep(.2,1.,l.y);
+  lot('vague', vague, { opaque: 1, max: 10, deform: /* glsl */`float bo=1.-pow(abs(l.x),6.), g=aQ.z*9.; float n1=textureLod(uBruit,vec2(l.x*.55+g,uTemps*.05),0.).r-.5, n2=textureLod(uBruit,vec2(l.x*2.1+g,uTemps*.16+l.y*.1),0.).g-.5; float haut=smoothstep(.2,1.,l.y);
       float fe=step(.5,aQ.x)*step(aQ.x,1.5); l.y*=(.35+.65*bo)*(1.+n1*mix(.34,.75,fe)+n2*mix(.12,.70,fe)*haut); l.z+=(n1*1.1+n2*.35)*haut*.8+(1.-bo)*-.9; l.z*=mix(.55,1.,bo); vX.x=haut; vX.y=bo; vX.z=length(instanceMatrix[0].xyz); vX.w=length(instanceMatrix[1].xyz);`,
     monde: /* glsl */`vec2 um=p.xz/MONDE+.5, e=vec2(5./MONDE,0.); float so=max(textureLod(uMap,um,0.).r,0.)*.4+.15*(max(textureLod(uMap,um+e,0.).r,0.)+max(textureLod(uMap,um-e,0.).r,0.)+max(textureLod(uMap,um+e.yx,0.).r,0.)+max(textureLod(uMap,um-e.yx,0.).r,0.)); p.y+=min(so,instanceMatrix[3].y+24.)-instanceMatrix[3].y;`,
     frag: /* glsl */`vec3 N=n; if(dot(N,V)<0.) N=-N; vec2 q=vec2(vL.x*vX.z*.075+vQ.z*7.,vU.y*vX.w*.34); vec2 tw=(texture(uBruit,q*.6+vQ.z).ba-.5)*.5; q+=tw; float f1=texture(uBruit,vec2(q.x*.9,q.y*.55-uTemps*.28)).r, f2=texture(uBruit,vec2(q.x*2.6,q.y*1.5-uTemps*.55)).g, f3=texture(uBruit,vP.xz*.09+vP.y*.05).r;
@@ -93,7 +93,7 @@ export function chargerMagie(lot) {
       else if(M==4.){ float fr=pow(1.-abs(dot(N,V)),3.); c=vec3(.012,.008,.018)*(ambiance(N)*2.)*ao+vA.rgb*fr*.9+vB.rgb*em*2.6+vA.rgb*smoothstep(.05,.0,abs(a-.5))*.5*ao; }
       else { N=bosse(N,q*2.2,.2,.7); float av=smoothstep(-.5,.9,dot(n,vD)); float fi=smoothstep(.055,.0,abs(a-.5))+smoothstep(.04,.0,abs(b-.5))*.5; c=eclaire(vA.rgb*(.4+.9*b)*mix(.25,1.,ao),N,ao)+vB.rgb*(fi*(.35+1.6*av)+pow(av,3.)*(.5+b)); }
       if(vQ.y<1.5&&grain(gl_FragCoord.xy)>smoothstep(.9,3.4,distance(vP,cameraPosition)*uPresF)) discard; o=vec4(c,1.);`; // rien de ce qu'on fait surgir ne bouche la vue
-  const MAX = { dragon: 6, vertebre: 90, crane: 16, poing: 6, paume: 6, meteorite: 30, epee: 140, lance: 40, roc: 70, ronce: 120, cristaux: 110 };
+  const MAX = { dragon: 6, vertebre: 90, crane: 16, poing: 6, paume: 6, meteorite: 72, epee: 140, lance: 40, roc: 70, ronce: 120, cristaux: 110 };
   for (const nom in MODELES) { const m = MODELES[nom], g = new THREE.BufferGeometry, P = new Int16Array(oct(m.p)), n = P.length / 3, F = new Float32Array(P.length); for (let i = 0; i < P.length; i++) F[i] = P[i] / 32767 * m.e; g.setAttribute('position', new THREE.BufferAttribute(F, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(oct(m.n)), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(oct(m.t)), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(oct(m.i)), 1)); lot(nom, g, { opaque: 1, max: MAX[nom], modele: 1, frag: FO }); }
   chargerObjets(lot, FO); chargerPieces(lot, FO);
 }
