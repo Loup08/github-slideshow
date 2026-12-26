@@ -1,5 +1,6 @@
 // Ce que les coups font au corps : perdre une main, boiter, ramper, être emporté par une lance, aspiré par un trou noir, écrasé.
 // Tout se décide chez celui qui reçoit ; l'autre écran l'apprend par le masque J.perdus.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { X, natif } from './mages.js';
 import { serre } from './commun.js';
@@ -70,7 +71,7 @@ export function majCorps(dt) { // dans la peau de chaque mage calculé ici
   J.saigne = Math.max(0, (J.saigne || 0) - dt * (J.perdus ? .10 : .35)); J.sang = Math.max(0, (J.sang || 0) - dt * .012); if (J.eau || J.plonge) J.sang = Math.max(0, J.sang - dt * .5); if (J.ecr > 0) { J.ecr -= dt; if (!J.sol) J.v.y = Math.min(J.v.y, -14); }
   if (J.cloue > 0) { J.cloue -= dt; J.v.set(0, 0, 0); } if (J.emp) { J.emp.t -= dt; const c = coeur(); if (mur(c, J.emp.d, 1.0 * J.ech)) { J.ruee = 0; J.v.set(0, 0, 0); J.cloue = 1.0; eclabousser(c, J.emp.d, 1.0); J.choc = Math.max(J.choc, .5); J.emp = null; } else if (J.emp.t <= 0) J.emp = null; }
   if (J.perce && J.ko <= 0) { if (J.vie > .06) J.vie -= dt * (J.duel ? .007 : .005) * (J.perce.o === 'foie' ? 2.8 : J.perce.o === 'boyaux' ? 1.9 : 1); if (J.sol && natif() < dt * 2.5) Go.flaque(J.p, 1, .5); }
-  if ((J.perdus || J.perce) && J.ko <= 0) { J.tPousse = (J.tPousse || 0) + (J.dernier > 5 ? dt : dt * .25); if (J.tPousse > (J.duel ? 35 : 14)) { J.tPousse = 0; repousser(); } } else J.tPousse = 0; if (J.perdus && J.sol && J.saigne > .2 && natif() < dt * 5 && Math.hypot(J.v.x, J.v.z) > .5) Go.flaque(J.p, 1, .5); }
+  if ((J.perdus || J.perce) && J.ko <= 0) { J.tPousse = (J.tPousse || 0) + (J.dernier > 5 ? dt : dt * .25); if (J.tPousse > (J.duel ? 35 : 14)) { J.tPousse = 0; repousser(); } } else J.tPousse = 0; if (J.perdus && J.sol && J.saigne > .2 && natif() < dt * 5 && hy2(J.v.x, J.v.z) > .5) Go.flaque(J.p, 1, .5); }
 export function montrer() { const e = corpsMage; e.perdus = J.perdus | 0; e.perce = J.perce || null; e.abime = J.abime | 0; e.sang = J.sang || 0; e.saigne = J.saigne || 0; e.rampe = (jambes() === 0 || J.ecr > 0) && !J.vol && !J.plonge && !(J.ko > 0); }
 
 // ---------- les créatures ----------

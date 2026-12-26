@@ -1,4 +1,5 @@
 // L'interface des missions : dialogues, suivi, repères dans le monde, carte et voyage.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import MONDE from './lieu.js';
 import { batis } from './decor.js';
@@ -30,14 +31,14 @@ function fermerParole() { D = null; $('parole').hidden = true; document.body.cla
 function peindreSuivi(leger) { const r = Q.resume(), s = $('suivi'); s.hidden = !r; if (!r) return; s.innerHTML = `<b>${esc(r.nom)}</b><span>${esc(r.texte)}${r.compte ? ` <i>${esc(r.compte)}</i>` : ''}</span>${r.aide ? `<small>${esc(r.aide)}</small>` : ''}`; s.classList.toggle('annexe', !r.histoire); if (leger) { s.classList.remove('bat'); void s.offsetWidth; s.classList.add('bat'); } }
 
 // ---------- repères ----------
-function pointer(k, but, bord = .80) { const [L, H] = ctx.taille(), cam = ctx.cam, d = Math.hypot(but.x - J.p.x, but.z - J.p.z); V.copy(but).applyMatrix4(cam.matrixWorldInverse); const av = V.z < 0; V.copy(but).project(cam); let x = V.x, y = V.y; if (!av) { x = -x; y = -Math.abs(y) - .4; } const dedans = av && Math.abs(x) < .84 && Math.abs(y) < .72; if (!dedans) { const m = Math.max(Math.abs(x) / bord, Math.abs(y) / .55) || 1; x /= m; y /= m; } if (F.actuel && y > .34 && Math.abs(x) < .5) y = .34; // sous la barre du boss
+function pointer(k, but, bord = .80) { const [L, H] = ctx.taille(), cam = ctx.cam, d = hy2(but.x - J.p.x, but.z - J.p.z); V.copy(but).applyMatrix4(cam.matrixWorldInverse); const av = V.z < 0; V.copy(but).project(cam); let x = V.x, y = V.y; if (!av) { x = -x; y = -Math.abs(y) - .4; } const dedans = av && Math.abs(x) < .84 && Math.abs(y) < .72; if (!dedans) { const m = Math.max(Math.abs(x) / bord, Math.abs(y) / .55) || 1; x /= m; y /= m; } if (F.actuel && y > .34 && Math.abs(x) < .5) y = .34; // sous la barre du boss
   k.style.opacity = 1; k.style.transform = `translate(${((x * .5 + .5) * L).toFixed(1)}px,${((.5 - y * .5) * H - (dedans ? 22 : 0)).toFixed(1)}px)`; k.style.setProperty('--a', (dedans ? 135 : Math.atan2(x * L, y * H) * 180 / Math.PI - 45) + 'deg'); const t = Math.round(d) + ' m'; if (k.t !== t) k.children[1].textContent = k.t = t; }
 const marques = Array.from({ length: 6 }, () => { const s = document.createElement('i'); return s; }); let tR = 0, visibles = [], qui = null;
 export function maj(dt) { if (!marques[0].parentNode) $('signes').append(...marques);
   if (D) { J.inv = Math.max(J.inv, .6); const t = D.pages[D.i]; if (lettres < t.length) { lettres += dt * 55; $('parole').querySelector('p').textContent = t.slice(0, lettres | 0); } else if ($('parole').querySelector('p').textContent.length < t.length) $('parole').querySelector('p').textContent = t; }
   // la faille d'abord, puis l'objectif
   let f = null; if (F.faille && !J.calme) { let m = null, s = 1e9; for (const e of G.ennemis) if (!e.mort && !e.D.fixe) { const d = e.c.distanceTo(J.p); if (d < s) { s = d; m = e.c; } } f = m && !F.faille.l.length ? m : W.set(F.faille.x, F.faille.y + 3, F.faille.z); if (m && s < 26) f = null; } if (f) pointer($('cap'), f); else $('cap').style.opacity = 0;
-  const b = !D && Q.but(); if (b && Math.hypot(b.x - J.p.x, b.z - J.p.z) > 4) pointer($('but'), W.set(b.x, (b.y ?? G.J.p.y) + 2.8, b.z), .74); else $('but').style.opacity = 0;
+  const b = !D && Q.but(); if (b && hy2(b.x - J.p.x, b.z - J.p.z) > 4) pointer($('but'), W.set(b.x, (b.y ?? G.J.p.y) + 2.8, b.z), .74); else $('but').style.opacity = 0;
   if ((tR -= dt) < 0) { tR = .2; visibles = M.pnj.filter(p => !p.g.loin && p.g.p.distanceTo(J.p) < 90).map(p => [p, Q.signe(p)]).filter(p => p[1]).slice(0, 6); qui = D ? null : Q.voisin() || lieuProche(J); const bt = $('b-parler'); bt.hidden = !qui; if (qui && bt.q !== qui) { bt.children[0].textContent = qui.texte || `Parler à ${qui.nom}`; } bt.q = qui; peindreTemps(); if (Q.ETAPES[M.etape?.t]?.compte) peindreSuivi(); }
   const [L, H] = ctx.taille(); marques.forEach((s, i) => { const v = visibles[i]; if (!v) { s.style.opacity = 0; return; } V.copy(v[0].g.p); V.y += 2.6; V.project(ctx.cam); if (V.z > 1 || Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05) { s.style.opacity = 0; return; } if (s.textContent !== v[1]) s.textContent = v[1]; s.style.opacity = 1; s.style.transform = `translate(${((V.x * .5 + .5) * L).toFixed(1)}px,${((.5 - V.y * .5) * H).toFixed(1)}px)`; }); }
 function peindreTemps() { const c = $('chrono'); c.hidden = !(M.temps > 0); if (M.temps > 0) c.textContent = M.temps.toFixed(0) + ' s'; }

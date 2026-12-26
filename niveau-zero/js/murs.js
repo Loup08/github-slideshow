@@ -1,4 +1,5 @@
 // Les bâtiments sont solides : murs, planchers, garde-corps et toits, dans le repère de chaque pièce (voir PIECES dans decor.js).
+import { hy2 } from './calc.js';
 import { batis } from './decor.js';
 import { serre } from './commun.js';
 import { heurterRoche } from './sousbois.js';
@@ -26,9 +27,9 @@ export function heurter(p, r, h, vy, dt, monte = true, liste = ici(p.x, p.z, r))
       if (sous <= 0) { if (vy <= 0 && dedans) { p.y = haut; etat |= 1; if (q.g !== 1) CHOC.appui = 0; } continue; }
       if (monte && dedans && vy <= .5 && sous < (q.g === 1 ? .85 : q.t ? .7 : .32) * Math.max(1, h / 1.8)) { p.y += Math.min(sous, dt * 7 + Math.max(0, -vy * dt)); etat |= 1; if (q.g !== 1) CHOC.appui = 0; continue; }
       if (vy > 0 && p.y < y0 && p.y + h - y0 < Math.max(.6, vy * dt * 2)) { p.y = y0 - h; CHOC.plafond = true; continue; }
-      let mx = 0, mz = 0; if (cx > 0 && cz > 0) { const l = Math.hypot(cx, cz), k = (r - l) / l; mx = Math.sign(x) * cx * k; mz = Math.sign(z) * cz * k; } else if (ox < oz) mx = (x < 0 ? -1 : 1) * ox; else mz = (z < 0 ? -1 : 1) * oz;
-      const l = Math.hypot(mx, mz) || 1, k = Math.min(1, .55 / l); mx *= k; mz *= k; // si une maison pousse sur quelqu'un, il en sort en douceur
-      const wx = c * mx + n * mz, wz = -n * mx + c * mz; p.x += wx; p.z += wz; const w = Math.hypot(wx, wz) || 1; CHOC.x = wx / w; CHOC.z = wz / w; CHOC.b = b; CHOC.mur ||= !!q.m; etat |= 2; } }
+      let mx = 0, mz = 0; if (cx > 0 && cz > 0) { const l = hy2(cx, cz), k = (r - l) / l; mx = Math.sign(x) * cx * k; mz = Math.sign(z) * cz * k; } else if (ox < oz) mx = (x < 0 ? -1 : 1) * ox; else mz = (z < 0 ? -1 : 1) * oz;
+      const l = hy2(mx, mz) || 1, k = Math.min(1, .55 / l); mx *= k; mz *= k; // si une maison pousse sur quelqu'un, il en sort en douceur
+      const wx = c * mx + n * mz, wz = -n * mx + c * mz; p.x += wx; p.z += wz; const w = hy2(wx, wz) || 1; CHOC.x = wx / w; CHOC.z = wz / w; CHOC.b = b; CHOC.mur ||= !!q.m; etat |= 2; } }
   if (r < 2.5) etat |= heurterRoche(p, r, h, vy, dt, CHOC); if (ville.heurter) etat |= ville.heurter(p, r, h, vy, dt, CHOC); return etat; }
 
 // Le point est-il dans un bâtiment (marge r) ? Les planchers comptent si plancher est vrai.
@@ -37,7 +38,7 @@ export function dansBati(px, py, pz, r = 0, plancher = false) { for (const b of 
 
 // Dans quelle pièce est ce point ? (le bâtiment, ou rien)
 // la pièce la plus proche, pour l'herbe et la vue en coupe
-export function pieceProche(p, v, w) { let m = 40, b = null; for (const a of batis) if (CREUX[a.t]) { const d = Math.hypot(a.x - p.x, a.z - p.z) - a.r; if (d < m) { m = d; b = a; } } if (!b) { v.set(-1, 0, 0, 0); return; } const q = CREUX[b.t]; v.set(b.a, b.y + (q.y + q.h - .12) * b.s, (q.w / 2 + 1.6) * b.s, (q.d / 2 + 1.6) * b.s); w.set(b.x, b.z, Math.cos(b.ry), Math.sin(b.ry)); }
+export function pieceProche(p, v, w) { let m = 40, b = null; for (const a of batis) if (CREUX[a.t]) { const d = hy2(a.x - p.x, a.z - p.z) - a.r; if (d < m) { m = d; b = a; } } if (!b) { v.set(-1, 0, 0, 0); return; } const q = CREUX[b.t]; v.set(b.a, b.y + (q.y + q.h - .12) * b.s, (q.w / 2 + 1.6) * b.s, (q.d / 2 + 1.6) * b.s); w.set(b.x, b.z, Math.cos(b.ry), Math.sin(b.ry)); }
 export function dansPiece(p) { for (const b of batis) { const q = CREUX[b.t]; if (!q || b.pousse < 1) continue; const s = b.s, ex = p.x - b.x, ez = p.z - b.z; if (Math.abs(ex) > 13 || Math.abs(ez) > 13) continue; const c = Math.cos(b.ry), n = Math.sin(b.ry), y = (p.y - b.y) / s; if (y > q.y - .6 && y < q.y + q.h && Math.abs(c * ex - n * ez) / s < q.w / 2 && Math.abs(n * ex + c * ez) / s < q.d / 2) return b; } return null; }
 
 // Première rencontre d'un rayon (direction unitaire) avec un mur ou un toit ; max s'il n'y en a pas.

@@ -1,4 +1,5 @@
 // Les pages qui touchent à la magie elle-même : couper un sort, le renvoyer, sceller un grimoire, vider la mana, revenir en arrière, copier, tirer au hasard, alourdir le monde.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { X, MAGES, sous } from './mages.js';
 import { serre } from './commun.js';
@@ -53,8 +54,8 @@ Object.assign(FORMES, {
 
   // dans ce cercle, tout pèse dix fois plus
   pesanteur(P, c) { const E = c.E, R = P.R || 18, T = P.dur || 5, p = c.cib ? c.cib.p.clone() : c.pt.clone(); p.y = terre(p.x, p.z); sonne('neant', 1.6); sonne('pierre', 1.4); const a = cercle([p.x, p.y + .4, p.z], R, E, T, 6), b = cercle([p.x, p.y + 26, p.z], R * .8, E, T, 5, .8); void a; void b; let tC = 0, tE = 0, k = 0;
-    pendant(T, (dt, u) => { for (let i = 0; i < 5; i++) { const [x, z] = haz(R); jet(i ? ORBE : ETINCELLE, p.x + x, p.y + va(10, 24), p.z + z, 0, -46, 0, .42, .30, i % 2 ? E.a : E.b); } for (const e of ennemis) if (!e.mort && Math.hypot(e.p.x - p.x, e.p.z - p.z) < R && e.p.y < p.y + 40) { e.v.y -= 60 * dt * (e.mage ? .8 : 1); e.v.x *= 1 - dt * 3; e.v.z *= 1 - dt * 3; e.s.lent = Math.max(e.s.lent || 0, .35); }
-      if ((tE -= dt) < 0) { tE = .5; for (const e of ennemis) if (!e.mort && Math.hypot(e.p.x - p.x, e.p.z - p.z) < R && e.p.y < p.y + 40) blesser(e, c.D * .16, { el: E.id, ky: -1.2, k: 5 }); J.choc = Math.max(J.choc, .25); } if ((tC -= dt) < 0) { tC = .8; k++; creuser(p.x, p.y + R * 1.55 - k * .5, p.z, R * 1.6, BRUT); const t0 = fx('tube', { p: [p.x, p.y, p.z], s: [R * .9, 40, R * .9], mode: 1, a: E.a, b: E.b, vie: .7, k: .35 }); void t0; } }); },
+    pendant(T, (dt, u) => { for (let i = 0; i < 5; i++) { const [x, z] = haz(R); jet(i ? ORBE : ETINCELLE, p.x + x, p.y + va(10, 24), p.z + z, 0, -46, 0, .42, .30, i % 2 ? E.a : E.b); } for (const e of ennemis) if (!e.mort && hy2(e.p.x - p.x, e.p.z - p.z) < R && e.p.y < p.y + 40) { e.v.y -= 60 * dt * (e.mage ? .8 : 1); e.v.x *= 1 - dt * 3; e.v.z *= 1 - dt * 3; e.s.lent = Math.max(e.s.lent || 0, .35); }
+      if ((tE -= dt) < 0) { tE = .5; for (const e of ennemis) if (!e.mort && hy2(e.p.x - p.x, e.p.z - p.z) < R && e.p.y < p.y + 40) blesser(e, c.D * .16, { el: E.id, ky: -1.2, k: 5 }); J.choc = Math.max(J.choc, .25); } if ((tC -= dt) < 0) { tC = .8; k++; creuser(p.x, p.y + R * 1.55 - k * .5, p.z, R * 1.6, BRUT); const t0 = fx('tube', { p: [p.x, p.y, p.z], s: [R * .9, 40, R * .9], mode: 1, a: E.a, b: E.b, vie: .7, k: .35 }); void t0; } }); },
 });
 export const tirage = { l: [] }; // les pages parmi lesquelles le hasard choisit (grimoires.js)
 void act; void boum; void proche; void serre; void corpsMage;

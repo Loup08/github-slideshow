@@ -1,4 +1,5 @@
 // Les missions : une seule est active à la fois, les autres attendent à l'étape où on les a laissées.
+import { hy2 } from './calc.js';
 import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
 import MONDE from './lieu.js';
@@ -13,15 +14,15 @@ import { EL, boum } from './sorts.js';
 const { J, F, ev } = G, V3 = THREE.Vector3, TAU = Math.PI * 2, HAUT = new V3(0, 1, 0), A = new V3;
 export const M = { faites: new Set, cours: {}, active: null, villages: new Set(['Valbrume']), e: null, m: null, n: 0, temps: 0, pnj: [] };
 export const CB = { parole: null, change: null, finie: null, village: null, rate: null }; // l'interface s'y branche
-const REG = { valbrume: [0, 30, 230], ...MONDE.regions }, village = n => MONDE.villages.find(v => v.nom === n), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const REG = { valbrume: [0, 30, 230], ...MONDE.regions }, village = n => MONDE.villages.find(v => v.nom === n), dist = (a, b) => hy2(a.x - b.x, a.z - b.z);
 const COUL = { valbrume: 'lumiere', foret: 'nature', canyon: 'terre', cristal: 'espace', volcan: 'feu', givre: 'glace', lagune: 'eau', celeste: 'lumiere' }, el = r => EL[COUL[r]] || EL.lumiere;
 const num = s => [...s].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0;
 
 // ---------- placer sans jamais tomber dans l'eau, un mur ou une maison ----------
-function libre(x, z) { const h = hauteur(x, z); if (h < 1.6) return false; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (Math.abs(hauteur(x + a, z + b) - h) > 2.4) return false; return !batis.some(b => Math.hypot(b.x - x, b.z - z) < b.r * .85 + 1.6); }
+function libre(x, z) { const h = hauteur(x, z); if (h < 1.6) return false; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (Math.abs(hauteur(x + a, z + b) - h) > 2.4) return false; return !batis.some(b => hy2(b.x - x, b.z - z) < b.r * .85 + 1.6); }
 export function place(x, z) { for (let k = 0; k < 90; k++) { const r = 1.7 * Math.sqrt(k) * (1 + k * .012), a = k * 2.4, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (libre(X, Z)) return new V3(X, hauteur(X, Z), Z); } return new V3(x, Math.max(hauteur(x, z), 0), z); }
 function semer(s, m, n, k0 = .14, k1 = .60) { // points d'une étape : les mêmes à chaque partie, rangés du plus proche au plus loin
-  const r = graine(num(m.id) + (s.gr || 0) * 97 + M.pas * 13), v = s.pres && village(s.pres), C = v ? [v.x, v.z, v.r + 85] : REG[s.reg] || REG.valbrume, L = []; for (let k = 0; k < 600 && L.length < n; k++) { const a = r() * TAU, d = v ? v.r + 6 + r() * 75 : C[2] * (k0 + (k1 - k0) * Math.sqrt(r())), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d; if (Math.abs(x) > 700 || Math.abs(z) > 700 || !libre(x, z)) continue; const sep = k < 300 ? Math.min(34, 160 / Math.sqrt(n)) : 9; if (L.some(q => Math.hypot(q.x - x, q.z - z) < sep) || MONDE.villages.some(q => q !== v && Math.hypot(q.x - x, q.z - z) < q.r + 6)) continue; L.push(new V3(x, hauteur(x, z), z)); }
+  const r = graine(num(m.id) + (s.gr || 0) * 97 + M.pas * 13), v = s.pres && village(s.pres), C = v ? [v.x, v.z, v.r + 85] : REG[s.reg] || REG.valbrume, L = []; for (let k = 0; k < 600 && L.length < n; k++) { const a = r() * TAU, d = v ? v.r + 6 + r() * 75 : C[2] * (k0 + (k1 - k0) * Math.sqrt(r())), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d; if (Math.abs(x) > 700 || Math.abs(z) > 700 || !libre(x, z)) continue; const sep = k < 300 ? Math.min(34, 160 / Math.sqrt(n)) : 9; if (L.some(q => hy2(q.x - x, q.z - z) < sep) || MONDE.villages.some(q => q !== v && hy2(q.x - x, q.z - z) < q.r + 6)) continue; L.push(new V3(x, hauteur(x, z), z)); }
   while (L.length < n) L.push(place(C[0] + L.length * 9, C[1]));
   const O = []; let p = v || village(m.ou); while (L.length) { let b = 0; L.forEach((q, i) => { if (dist(q, p) < dist(L[b], p)) b = i; }); p = L.splice(b, 1)[0]; O.push(p); } return O; }
 
