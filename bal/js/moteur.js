@@ -38,7 +38,9 @@ const LUMIERE = `
   { float lE = dot(E, vec3(.3,.55,.15)); float oc = clamp(lE*2.2+.22, 0., 1.4);
     radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * oc * (vec3(uChaud) + ${FROID}*uFroid*.10); }
 #endif`;
-const TETE = `uniform float uChaud,uFroid,uTemps; uniform vec2 uMx; uniform sampler2D uDamas,uMarbre,uCarteC,uCarteF; varying vec4 vT; varying vec3 vPos,vNW;
+// clair de lune adouci : il éclaire les coins sombres mais ne peut plus blanchir ce qui est déjà clair
+const LUNE = 'float lune(float x){return x/(1.+2.4*x);}\n';
+const TETE = LUNE + `uniform float uChaud,uFroid,uTemps; uniform vec2 uMx; uniform sampler2D uDamas,uMarbre,uCarteC,uCarteF; varying vec4 vT; varying vec3 vPos,vNW;
 vec3 or_(float k){return mix(vec3(.60,.40,.18),vec3(.98,.75,.43),k);}`;
 function brancher(m, s, extra) {
   Object.assign(s.uniforms, { uChaud: U.chaud, uFroid: U.froid, uTemps: U.temps, uMx: U.mx, uDamas: U.damas, uMarbre: U.marbre, uCarteC: U.carteC, uCarteF: U.carteF, uSol0: U.sol0, uSolA: U.solA }, extra);
@@ -53,7 +55,7 @@ export function decor(o, carte, motif = '') {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TETE}\nvarying ${carte ? 'vec2' : 'vec4'} vL; varying vec2 vU;
 vec3 marbre(vec3 p,vec3 n,float k){n=pow(abs(n),vec3(6.));n/=n.x+n.y+n.z;return texture2D(uMarbre,p.zy*k).rgb*n.x+texture2D(uMarbre,p.xz*k).rgb*n.y+texture2D(uMarbre,p.xy*k).rgb*n.z;}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\nvec3 c=diffuseColor.rgb*vT.rgb; float r=roughness,me=metalness; vec3 em=vec3(0.);\n${motif}\ndiffuseColor.rgb=c;
-vec4 lu=${carte ? 'vec4(texture2D(uCarteC,vL).rgb,texture2D(uCarteF,vL).r)' : 'vL'}; lu*=lu; vec3 E=lu.rgb*uMx.x*uChaud+${FROID}*lu.a*uMx.y*uFroid;`)
+vec4 lu=${carte ? 'vec4(texture2D(uCarteC,vL).rgb,texture2D(uCarteF,vL).r)' : 'vL'}; lu*=lu; vec3 E=lu.rgb*uMx.x*uChaud+${FROID}*lune(lu.a*uMx.y*uFroid);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me*.84;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;').replace('#include <lights_fragment_maps>', LUMIERE);
   };
@@ -81,7 +83,7 @@ diffuseColor.rgb=c; vec3 nW=normalize(vNW)*(gl_FrontFacing?1.:-1.);
 vec3 e1=textureLod(uCarteC,auSol(vPos.xz),3.).rgb; e1*=e1; vec3 dC=normalize(vec3(-vPos.x*.55,3.2,clamp(1.6-vPos.z,-3.,3.)*.35));
 vec3 E=e1*uMx.x*uChaud*max(.34,.74+.66*dot(nW,dC))*1.35;
 vec2 om=vPos.xz+vec2(1.,-.2)*vPos.y/.72; float e2=textureLod(uCarteF,auSol(om),.5).r, e3=textureLod(uCarteF,auSol(vPos.xz),4.).r; vec3 dF=normalize(vec3(-1.,.72,.2));
-E+=${FROID}*uMx.y*uFroid*(e2*e2*max(dot(nW,dF),0.)*1.3+e3*e3*(.75+.6*dot(nW,normalize(vec3(-1.,.3,0.))))); E+=vec3(.040,.026,.017)*uChaud+vec3(.006,.009,.016)*uFroid; E*=pow(vAo,1.6);`)
+E+=${FROID}*lune(max(0.,uMx.y*uFroid*(e2*e2*max(dot(nW,dF),0.)*1.3+e3*e3*(.75+.6*dot(nW,normalize(vec3(-1.,.3,0.))))))); E+=vec3(.040,.026,.017)*uChaud+vec3(.006,.009,.016)*uFroid; E*=pow(vAo,1.6);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me*.84;')
       .replace('#include <lights_fragment_maps>', LUMIERE.replace('irradiance += PI * E;', 'irradiance += PI * E * (1.+1.3*pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.));'));
   };
@@ -106,14 +108,14 @@ export function matSol(ref) {
   return new THREE.ShaderMaterial({
     uniforms: { uR: { value: ref.rt.texture }, uM: { value: ref.mat }, uChaud: U.chaud, uFroid: U.froid, uMx: U.mx, uC: U.carteC, uF: U.carteF, uMarbre: U.marbre, uPasse: U.passe, uEclair: U.eclair },
     vertexShader: `attribute vec2 uv2; varying vec2 vL; varying vec3 vP; varying vec4 vR; uniform mat4 uM; void main(){vL=uv2; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vR=uM*w; gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `varying vec2 vL; varying vec3 vP; varying vec4 vR; uniform sampler2D uR,uC,uF,uMarbre; uniform float uChaud,uFroid,uPasse; uniform vec2 uMx;
+    fragmentShader: LUNE + `varying vec2 vL; varying vec3 vP; varying vec4 vR; uniform sampler2D uR,uC,uF,uMarbre; uniform float uChaud,uFroid,uPasse; uniform vec2 uMx;
 #define PI 3.14159265
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float aa(float d){float w=fwidth(d);return smoothstep(-w,w,d);}
 // marbres : 0 noir, 1 ivoire, 2 rouge
 vec4 pierre(float t,vec2 id,vec2 p,vec2 dx,vec2 dy){ float a=floor(h(id)*4.)*PI/2.; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 m=textureGrad(uMarbre,R*p*.34+vec2(h(id+7.),h(id+3.)),R*dx*.34,R*dy*.34).rgb; float v=h(id+1.)*.25+.87;
   if(t<.5)return vec4(mix(vec3(.018,.017,.021)*(.5+m.g),vec3(.42,.36,.28),m.r*.75)*v,.055);
-  if(t<1.5)return vec4(mix(vec3(.60,.53,.43)*(.78+.34*m.g),vec3(.30,.21,.13),m.r*.8)*v,.04);
+  if(t<1.5)return vec4(mix(vec3(.43,.36,.275)*(.78+.34*m.g),vec3(.30,.21,.13),m.r*.8)*v,.04);
   return vec4(mix(vec3(.21,.022,.022)*(.6+.8*m.g),vec3(.62,.40,.32),m.r*.7)*v,.05); }
 void main(){ vec2 p=vP.xz, q=p-vec2(0.,1.9); vec2 dx=dFdx(p),dy=dFdy(p); vec4 c; float L=0.; // L : filet de laiton
   vec2 k=mat2(.7071,-.7071,.7071,.7071)*q/1.05, id=floor(k), f=abs(fract(k)-.5); float ch=mod(id.x+id.y,2.);
@@ -129,7 +131,7 @@ void main(){ vec2 p=vP.xz, q=p-vec2(0.,1.9); vec2 dx=dFdx(p),dy=dFdy(p); vec4 c;
   // bandes le long des colonnes et des murs
   float bx=abs(abs(p.x)-5.8), bz=abs(p.y)-12.1; float ba=max(.42-bx,max(abs(p.x)-8.3,bz)); if(ba>-.1){ vec2 ib=vec2(floor(p.y/1.4),floor(p.x/1.4)); vec4 b=pierre(0.,ib+90.,p,dx,dy); c=mix(c,b,aa(ba)); joint*=1.-aa(ba); L=mix(L,0.,aa(ba)); L=max(L,aa(.022-abs(ba))); }
   c.rgb*=1.-.6*joint; 
-  vec4 lu=vec4(texture2D(uC,vL).rgb,texture2D(uF,vL).r); lu*=lu; vec3 E=lu.rgb*uMx.x*uChaud+vec3(.42,.62,1.)*lu.a*uMx.y*uFroid;
+  vec4 lu=vec4(texture2D(uC,vL).rgb,texture2D(uF,vL).r); lu*=lu; vec3 E=lu.rgb*uMx.x*uChaud+vec3(.42,.62,1.)*lune(lu.a*uMx.y*uFroid);
   vec3 V=normalize(cameraPosition-vP); float nv=max(V.y,.02), F=c.a+(1.-c.a)*pow(1.-nv,5.);
   vec3 lai=vec3(.62,.43,.21); vec3 base=mix(c.rgb*.86,lai*.34,L)*E, refl;
   if(uPasse>.5) refl=E*.35; else { vec3 m=texture2D(uMarbre,p*.21).rgb; vec2 u=vR.xy/vR.w+(m.gb-.5)*.010+(texture2D(uMarbre,p*1.7).gb-.5)*.0035; float lod=.7+1.6*(1.-F)*nv;
@@ -153,7 +155,7 @@ export class Image {
     this.bas = M('uniform float seuil; void main(){vec3 c=texture2D(t,v).rgb*.5; for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px; c+=texture2D(t,v+o).rgb*.125;} if(seuil>0.){c=min(c,vec3(14.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(seuil,seuil*2.6,l);} gl_FragColor=vec4(c,1.);}', { seuil: { value: 0 } });
     this.haut = M('uniform float k; void main(){vec3 c=vec3(0.); for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px*.5; c+=texture2D(t,v+o).rgb*.1667; c+=texture2D(t,v+vec2(i==0?-1.:i==1?1.:0.,i==2?-1.:i==3?1.:0.)*px).rgb*.0833;} gl_FragColor=vec4(c*k,1.);}', { k: { value: 1 } }, true);
     this.fin = M(`uniform sampler2D b; uniform float expo,nuit,tps,voile; vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.115; c*=expo; vec2 q=v-.5; c*=1.-dot(q,q)*.85; c=aces(c); float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,1.08); c=mix(c,c*vec3(.86,.95,1.12)+vec3(.004,.008,.02),nuit); c*=voile;
+void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.115; c*=expo; vec2 q=v-.5; c*=1.-dot(q,q)*.85; c=aces(c); { float m=dot(c,vec3(.25,.6,.15)), gris=1.-smoothstep(.10,.45,c.r-c.b); float g=mix(.32,.17,nuit); if(m>g) c*=mix(1.,(g+(m-g)*.38)/m,gris); } float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,1.08); c=mix(c,c*vec3(.86,.95,1.12)+vec3(.004,.008,.02),nuit); c*=voile;
  c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(gl_FragCoord.xy+tps,vec2(12.9,78.2)))*43758.5)-.5)*.016; gl_FragColor=vec4(c,1.);}`, { b: { value: null }, expo: { value: 1 }, nuit: { value: 0 }, tps: { value: 0 }, voile: { value: 1 } });
   }
   taille(w, h) { this.rt.setSize(w, h); let a = w >> 1, b = h >> 1; for (const r of this.b) { r.setSize(Math.max(2, a), Math.max(2, b)); a >>= 1; b >>= 1; } }
