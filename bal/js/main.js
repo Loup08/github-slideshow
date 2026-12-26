@@ -16,12 +16,21 @@ const vue = $('vue'); vue.addEventListener('pointerdown', e => { if (!on) return
 vue.addEventListener('pointermove', e => { if (e.pointerId === manche.id) { let x = (e.clientX - manche.ox) / 52, y = (e.clientY - manche.oy) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } manche.x = x; manche.y = y; $('pouce').style.transform = `translate(${x * 34}px,${y * 34}px)`; } else if (e.pointerId === oeil.id) { const k = e.pointerType === 'mouse' ? .0042 : .0062; yaw -= (e.clientX - oeil.x) * k; tang = serre(tang + (e.clientY - oeil.y) * k * .7, -.42, .62); oeil.x = e.clientX; oeil.y = e.clientY; } });
 const lache = e => { if (e.pointerId === manche.id) { manche.id = null; manche.x = manche.y = 0; $('manche').style.opacity = 0; $('pouce').style.transform = ''; } if (e.pointerId === oeil.id) oeil.id = null; }; for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) vue.addEventListener(k, lache);
 vue.addEventListener('wheel', e => { dist = serre(dist + e.deltaY * .002, 1.9, 5); }, { passive: true }); vue.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; T.add(e.code); if (!on) return; if (e.code === 'KeyR') saluer(); if (e.code === 'KeyF') masque(); if (e.code === 'KeyN') minuit(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }); addEventListener('keyup', e => T.delete(e.code)); addEventListener('blur', () => T.clear());
+addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; T.add(e.code); if (!on) return; if (e.code === 'KeyR') saluer(); if (e.code === 'KeyF') masque(); if (e.code === 'KeyG') danser(); if (e.code === 'KeyN') minuit(); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }); addEventListener('keyup', e => T.delete(e.code)); addEventListener('blur', () => T.clear());
 document.addEventListener('visibilitychange', () => Son.veille(document.hidden));
-const saluer = () => F.moi.saluer(), masque = () => F.changer(F.moi);
+const saluer = () => { if (!F.duo) F.moi.saluer(); }, masque = () => { if (!F.duo) F.changer(F.moi); };
+let danse = 0, tD = 0;       // 0 non, 1 on se salue, 2 fondu d'entrée, 3 on danse, 4 fondu de sortie
+function danser() { if (danse === 0) { if (nuit) return dire('Pas de valse dans le noir. Attends le retour des bougies.'); if (!F.inviter()) return; danse = 1; tD = 0; boutonDanse(); dire('Tu invites quelqu’un à danser…'); } else if (danse === 3) { danse = 4; tD = 0; } }
+function boutonDanse() { const o = danse > 0; $('danser').lastChild.textContent = o ? 'Arrêter' : 'Danser'; $('danser').setAttribute('aria-pressed', o); for (const k of ['masque', 'saluer']) $(k).disabled = o; }
+function danseur(dt) { // renvoie la clarté de l'image : un court fondu cache le changement de pose
+  if (!danse) return 1; tD += dt; if (danse === 1 && tD > 1.75) { danse = 2; tD = 0; }
+  if (danse === 2) { if (!F.duo.pret && tD > .3) { F.entrer(); sec = true; } if (tD > .65) { danse = 3; dire('Tu danses. Vu d’ici, tu es un invité comme les autres.'); } return tD < .3 ? 1 - tD / .3 : serre((tD - .35) / .3, 0, 1); }
+  if (danse === 4) { if (F.duo && tD > .3) { F.quitter(); sec = true; } if (tD > .65) { danse = 0; boutonDanse(); return 1; } return tD < .3 ? 1 - tD / .3 : serre((tD - .35) / .3, 0, 1); }
+  return 1; }
+let sec = false;
 function minuit() { if (nuit) return; nuit = 1; tNuit = 0; minutes = 60; for (let i = 0; i < 5; i++) Son.cloche(i * 1.75); Son.noir(true); $('minuit').disabled = true; dire('Minuit. Les bougies s’éteignent…'); }
 let tm; function dire(t) { $('mot').textContent = t; $('mot').classList.add('vu'); clearTimeout(tm); tm = setTimeout(() => $('mot').classList.remove('vu'), 3600); }
-$('saluer').onclick = saluer; $('masque').onclick = masque; $('minuit').onclick = minuit; let mus = true; $('musique').onclick = () => { mus = !mus; Son.couper(mus); $('musique').classList.toggle('non', !mus); $('musique').setAttribute('aria-pressed', mus); };
+$('saluer').onclick = saluer; $('masque').onclick = masque; $('danser').onclick = danser; $('minuit').onclick = minuit; let mus = true; $('musique').onclick = () => { mus = !mus; Son.couper(mus); $('musique').classList.toggle('non', !mus); $('musique').setAttribute('aria-pressed', mus); };
 $('entrer').onclick = () => { if (!S) return; Son.lancer(); on = true; document.body.classList.add('jeu'); yaw = 0; tI = 0; setTimeout(() => dire(tactile ? 'Pouce gauche pour marcher, pouce droit pour regarder' : 'ZQSD ou flèches pour marcher, glisse la souris pour regarder'), 1200); };
 
 // ---------- caméra ----------
@@ -29,12 +38,13 @@ const cible = new THREE.Vector3(), pos = new THREE.Vector3(), reg = new THREE.Ve
 const PLANS = [[[-1.6, 1.7, 11.6], [1.4, 2.5, 11.2], [0, 3.2, -4], [0, 3.3, -4]], [[7.3, 1.7, 6], [6.6, 1.8, -2], [-6, 2.1, 1], [-7, 2.4, -1]], [[-1.4, 4.0, -11.2], [1.6, 3.8, -10.8], [0, 1.6, 2], [0, 1.8, 2]], [[-7.4, 1.3, -3.4], [-6.7, 1.5, 3], [8, 2.2, -1], [8, 2.4, 2]]];
 function accueil(t) { const D = 11, i = Math.floor(t / D) % PLANS.length, k = (t % D) / D, p = PLANS[i], e = k; cam.position.fromArray(p[0]).lerp(Pi.fromArray(p[1]), e); Ri.fromArray(p[2]).lerp(Pi.fromArray(p[3]), e); cam.lookAt(Ri); fin.fin.uniforms.voile.value = serre(Math.min(k * 9, (1 - k) * 9), 0, 1); }
 function suivre(dt, sec) {
-  const g = F.moi; cible.set(g.x, g.h + 1.52, g.z); const cx = Math.sin(yaw) * Math.cos(tang), cy = Math.sin(tang), cz = Math.cos(yaw) * Math.cos(tang); let d = dist;
-  for (let i = 1; i <= 26; i++) { const q = dist * i / 26, x = cible.x + cx * q, y = cible.y + cy * q + .12, z = cible.z + cz * q; let non = x < -8.05 || x > 8.6 || Math.abs(z) > 12.7 || y < .3 || y > 10 || (y > 5.1 && Math.abs(x) > 5.2 && y < 7); if (y < 5.4) for (const [a, b] of F.lieu.c) if (Math.hypot(x - a, z + b) < .52) non = true; const h = F.lieu.hauteur(x, z); if (h < 8 && y < h + .35) non = true; if (non) { d = Math.max(.75, q - .28); break; } }
+  const g = F.moi; cible.set(g.x, g.h + 1.52, g.z); const cx = Math.sin(yaw) * Math.cos(tang), cy = Math.sin(tang), cz = Math.cos(yaw) * Math.cos(tang); const long = F.duo?.pret ? dist + .9 : dist; let d = long;
+  for (let i = 1; i <= 26; i++) { const q = long * i / 26, x = cible.x + cx * q, y = cible.y + cy * q + .12, z = cible.z + cz * q; let non = x < -8.05 || x > 8.6 || Math.abs(z) > 12.7 || y < .3 || y > 10 || (y > 5.1 && Math.abs(x) > 5.2 && y < 7); if (y < 5.4) for (const [a, b] of F.lieu.c) if (Math.hypot(x - a, z + b) < .52) non = true; const h = F.lieu.hauteur(x, z); if (h < 8 && y < h + .35) non = true; if (non) { d = Math.max(.75, q - .28); break; } }
   dVu = d < dVu ? al(dVu, d, 1 - Math.exp(-dt * 16)) : al(dVu, d, 1 - Math.exp(-dt * 3)); if (sec) dVu = d; pos.set(cible.x + cx * dVu, cible.y + cy * dVu + .12, cible.z + cz * dVu); const ep = .3 + .14 * serre(2 - dVu, 0, 1); pos.x += Math.cos(yaw) * ep; pos.z -= Math.sin(yaw) * ep; reg.set(cible.x + Math.cos(yaw) * ep - cx * 4, cible.y - cy * 4, cible.z - Math.sin(yaw) * ep - cz * 4); cam.position.copy(pos); cam.lookAt(reg);
 }
 let dVu = 3.3;
 function joueur(dt) {
+  if (F.duo) return;
   const g = F.moi; let x = manche.x, y = manche.y; const k = (...c) => c.some(q => T.has(q)) ? 1 : 0; x += k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'); y += k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (g.sT < 2) x = y = 0; const v = k('ShiftLeft', 'ShiftRight') || l > .97 && manche.id !== null ? 2.1 : 1.5, c = Math.cos(yaw), s = Math.sin(yaw), vx = (x * c + y * s) * v, vz = (y * c - x * s) * v, e = 1 - Math.exp(-dt * 7);
   g.vx = al(g.vx, vx, e); g.vz = al(g.vz, vz, e); F.avancer(g, dt); if (l > .12) { let d = (Math.atan2(g.vx, g.vz) - g.cap) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; g.cap += d * (1 - Math.exp(-dt * 7)); } let r = (yaw + Math.PI - g.cap) % 6.2832; if (r > Math.PI) r -= 6.2832; if (r < -Math.PI) r += 6.2832; g.ly = al(g.ly, Math.abs(r) < 1.9 ? serre(r, -.62, .62) : 0, 1 - Math.exp(-dt * 4));
 }
@@ -58,7 +68,7 @@ function rendre() {
 function doser(ms) { somme += ms; if (++nIm < 50) return; const m = somme / nIm; somme = nIm = 0; if (m > 27 && finesse > .7) { finesse = Math.max(.7, finesse * .85); cadrer(); } else if (m < 15.5 && finesse < (tactile ? 1.6 : 2) && !doser.b) { finesse = Math.min(tactile ? 1.6 : 2, finesse * 1.08); cadrer(); } if (m > 27) doser.b = true; }
 let der = 0, tps = 0;
 function boucle(ms) { requestAnimationFrame(boucle); const br = ms - der; der = ms; const dt = Math.min(.05, br / 1000); if (dt <= 0 || document.hidden) return; pasDeTemps(dt); rendre(); if (br < 200 && !P.has('photo')) doser(br); }
-function pasDeTemps(dt) { tps += dt; U.temps.value = tps; if (on) joueur(dt); F.maj(dt, cam.position, on ? .75 : 1.9, tactile ? 10 : 25); if (on) { tI += dt; suivre(dt, tI < .1); fin.fin.uniforms.voile.value = serre(tI * 1.2, 0, 1); } else accueil(tps); ambiance(dt, tps); }
+function pasDeTemps(dt) { tps += dt; U.temps.value = tps; if (on) joueur(dt); F.maj(dt, cam.position, on ? .75 : 1.9, tactile ? 10 : 25); if (on) { tI += dt; const v = danseur(dt); suivre(dt, tI < .1 || sec); sec = false; fin.fin.uniforms.voile.value = serre(tI * 1.2, 0, 1) * v; } else accueil(tps); ambiance(dt, tps); }
 
 // ---------- chargement ----------
 const TOT = 3.1e6, av = {}; const jauge = (k, n) => { av[k] = n; $('jauge').style.transform = `scaleX(${serre((av.a || 0) / TOT + (av.b || 0) / TOT, 0, .97)})`; };
@@ -68,6 +78,6 @@ try {
   { // l'or et le vernis reflètent la vraie salle : on la photographie une fois à 360°
     const cr = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cc = new THREE.CubeCamera(.1, 90, cr); cc.position.set(0, 2.6, 2.5); U.passe.value = 1; F.maj(.01, cc.position); scene.add(cc); cc.update(R, scene); scene.remove(cc); U.passe.value = 0; const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromCubemap(cr.texture).texture; cr.dispose(); }
   $('jauge').style.transform = 'scaleX(1)'; document.body.classList.add('pret'); $('entrer').disabled = false; $('entrer').textContent = 'Entrer au bal';
-  window.Bal = { F, S, U, cam, R, fin, scene, pas: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) pasDeTemps(dt); }, rendre, minuit, vue: (x, z, c, y, a) => { F.moi.x = x; F.moi.z = z; F.moi.h = F.lieu.hauteur(x, z); F.moi.cap = c; yaw = y; tang = a ?? tang; }, etat: () => ({ finesse, minutes, nuit, C, dVu }) };
+  window.Bal = { danser, danse: () => danse, F, S, U, cam, R, fin, scene, pas: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) pasDeTemps(dt); }, rendre, minuit, vue: (x, z, c, y, a) => { F.moi.x = x; F.moi.z = z; F.moi.h = F.lieu.hauteur(x, z); F.moi.cap = c; yaw = y; tang = a ?? tang; }, etat: () => ({ finesse, minutes, nuit, C, dVu }) };
   if (!P.has('photo')) requestAnimationFrame(t => { der = t; boucle(t); });
 } catch (e) { console.error(e); $('entrer').textContent = 'Le bal n’a pas pu s’ouvrir. Recharge la page.'; $('detail').textContent = String(e.message || e); }

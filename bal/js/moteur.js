@@ -64,7 +64,7 @@ export function etoffe(tete) {
   const m = new THREE.MeshStandardMaterial({ roughness: .62, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     brancher(m, s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 teinte; attribute vec4 ao; attribute vec4 iA,iB; attribute vec3 iC,iD; varying vec4 vT; varying vec3 vPos,vNW,vC,vD; varying vec2 vU; varying float vAo; uniform float uTemps;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 teinte; attribute vec4 ao; attribute vec4 iA,iB; attribute vec3 iC,iD,iE; varying vec4 vT; varying vec3 vPos,vNW,vC,vD,vE; varying vec2 vU; varying float vAo; uniform float uTemps;
 void tissu(inout vec3 p,inout vec3 n){ float w=clamp((.99-p.y)/.99,0.,1.); w=w*w*(1.6-.6*w);
   float a=-iA.z*w, ca=cos(a), sa=sin(a); mat2 R=mat2(ca,-sa,sa,ca); p.xz=R*p.xz; n.xz=R*n.xz;
   p.xz*=1.+iB.z*w; p.xz-=iA.xy*w;
@@ -72,11 +72,11 @@ void tissu(inout vec3 p,inout vec3 n){ float w=clamp((.99-p.y)/.99,0.,1.); w=w*w
   for(int i=0;i<2;i++){ float q=i==0?1.:-1.; float k=exp(-pow((p.x-q*.1)/.105,2.)-pow((p.y-.5)/.27,2.))*smoothstep(0.,.16,p.z)*max(0.,sin(iA.w+(i==0?0.:PI)))*iB.x; p.z+=k*.085; n.y+=k*(p.y-.5)*1.6; n.x+=k*(p.x-q*.1)*4.; }
   float b=iB.y*smoothstep(.86,1.18,p.y), cb=cos(b), sb=sin(b); vec2 v=vec2(p.y-.98,p.z); p.y=.98+v.x*cb-v.y*sb; p.z=v.x*sb+v.y*cb; float ny=n.y*cb-n.z*sb; n.z=n.y*sb+n.z*cb; n.y=ny; n=normalize(n); }`)
       .replace('#include <beginnormal_vertex>', `vec3 objectNormal=normal; vec3 pT=position; ${tete ? '' : 'tissu(pT,objectNormal);'}`)
-      .replace('#include <begin_vertex>', `vec3 transformed=pT; vT=vec4(teinte.rgb*teinte.rgb,teinte.a); vAo=ao.r; vC=iC; vD=iD; vU=uv; vPos=(modelMatrix*instanceMatrix*vec4(pT,1.)).xyz; vNW=normalize(mat3(instanceMatrix)*objectNormal);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TETE}\nvarying vec3 vC,vD; varying vec2 vU; varying float vAo; uniform vec2 uSol0; uniform vec4 uSolA;
+      .replace('#include <begin_vertex>', `vec3 transformed=pT; vT=vec4(teinte.rgb*teinte.rgb,teinte.a); vAo=ao.r; vC=iC; vD=iD; vE=iE; vU=uv; vPos=(modelMatrix*instanceMatrix*vec4(pT,1.)).xyz; vNW=normalize(mat3(instanceMatrix)*objectNormal);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TETE}\nvarying vec3 vC,vD,vE; varying vec2 vU; varying float vAo; uniform vec2 uSol0; uniform vec4 uSolA;
 vec2 auSol(vec2 q){ q=clamp(q,vec2(-8.6,-5.6),vec2(8.6,12.6)); return uSol0+q.x*uSolA.xy+q.y*uSolA.zw; }`)
       .replace('#include <map_fragment>', `float a=vT.a,r=.62,me=0.; vec3 c=vT.rgb; float mo=texture2D(uDamas,vU*vec2(2.6,1.75)).r;
-if(a>.94){c=vC*mix(.95,1.9,mo); r=mix(.7,.42,mo);} else if(a>.82){c=vC*.22+vec3(.016,.014,.017); c*=mix(.8,1.9,mo); r=mix(.7,.4,mo);} else if(a>.62){c=mix(vD,or_(.8),mo*.85); me=mo*.8; r=.42;} else if(a>.35){c=or_(.85); me=1.; r=.3;} else if(c.r<.01){r=.15;}
+if(a>.94){c=vC*mix(.95,1.9,mo); r=mix(.7,.42,mo);} else if(a>.82){c=vE; c*=mix(.8,1.9,mo); r=mix(.7,.4,mo);} else if(a>.62){c=mix(vD,or_(.8),mo*.85); me=mo*.8; r=.42;} else if(a>.35){c=or_(.85); me=1.; r=.3;} else if(c.r<.01){r=.15;}
 diffuseColor.rgb=c; vec3 nW=normalize(vNW)*(gl_FrontFacing?1.:-1.);
 vec3 e1=textureLod(uCarteC,auSol(vPos.xz),3.).rgb; e1*=e1; vec3 dC=normalize(vec3(-vPos.x*.55,3.2,clamp(1.6-vPos.z,-3.,3.)*.35));
 vec3 E=e1*uMx.x*uChaud*max(.34,.74+.66*dot(nW,dC))*1.35;

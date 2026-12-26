@@ -23,11 +23,11 @@ export class Lieu {
 }
 class Lot {          // un modèle en deux finesses, dessiné en une fois
   constructor(scene, G, nom, n, mat) {
-    this.m = [nom, nom + '_loin'].map(k => { const g = G[k].clone(); for (const [a, c] of [['iA', 4], ['iB', 4], ['iC', 3], ['iD', 3]]) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * c), c).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; });
+    this.m = [nom, nom + '_loin'].map(k => { const g = G[k].clone(); for (const [a, c] of [['iA', 4], ['iB', 4], ['iC', 3], ['iD', 3], ['iE', 3]]) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(n * c), c).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.count = 0; scene.add(m); return m; });
   }
   zero() { for (const m of this.m) m.count = 0; }
-  pose(pres, M, o) { const m = this.m[pres ? 0 : 1], i = m.count++, a = m.geometry.attributes; m.setMatrixAt(i, M); a.iA.setXYZW(i, ...o.A); a.iB.setXYZW(i, ...o.B); a.iC.setXYZ(i, o.c[0].r, o.c[0].g, o.c[0].b); a.iD.setXYZ(i, o.c[1].r, o.c[1].g, o.c[1].b); }
-  fin() { for (const m of this.m) { m.instanceMatrix.needsUpdate = true; for (const k of ['iA', 'iB', 'iC', 'iD']) m.geometry.attributes[k].needsUpdate = true; m.visible = m.count > 0; } }
+  pose(pres, M, o) { const m = this.m[pres ? 0 : 1], i = m.count++, a = m.geometry.attributes; m.setMatrixAt(i, M); a.iA.setXYZW(i, ...o.A); a.iB.setXYZW(i, ...o.B); a.iC.setXYZ(i, o.c[0].r, o.c[0].g, o.c[0].b); a.iD.setXYZ(i, o.c[1].r, o.c[1].g, o.c[1].b); const e = o.habit; e ? a.iE.setXYZ(i, e.r, e.g, e.b) : a.iE.setXYZ(i, o.c[0].r * .22 + .016, o.c[0].g * .22 + .014, o.c[0].b * .22 + .017); }
+  fin() { for (const m of this.m) { m.instanceMatrix.needsUpdate = true; for (const k of ['iA', 'iB', 'iC', 'iD', 'iE']) m.geometry.attributes[k].needsUpdate = true; m.visible = m.count > 0; } }
 }
 class Invite {
   constructor(tete, c, x, z, cap) { Object.assign(this, { tete, c, x, z, cap, h: 0, vx: 0, vz: 0, tr: 0, pas: Math.random() * 6, vit: 0, salut: 0, sT: 9, g: Math.random() * 100, ly: 0, lp: 0, but: null, att: Math.random() * 6 }); }
@@ -46,10 +46,24 @@ export class Foule {
     // petits groupes qui bavardent : devant les portes, au pied de l'escalier, entre deux colonnes (hors du passage et de la piste)
     for (const [x, z, l, a0] of [[0, 11.25, [5, 1, 0], .5], [4.6, -9, [2, 3], .9], [-4.6, -9, [0, 1, 4], 0], [-5.8, 0, [4, 1], 0], [5.8, 4.4, [2, 3], 0]]) l.forEach((t, i) => { const a = a0 + i * 2 * Math.PI / l.length, r = l.length > 2 ? .84 : .74, g = new Invite(T(t), COUL[(t * 2 + i * 3 + (z | 0) + 20) % 10], x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI); g.cap0 = g.cap; this.gens.push(g); });
     for (const [x, t, c] of [[-1.9, 0, 4], [2.0, 1, 3]]) { const g = new Invite(T(t), COUL[c], x, -11.5, x * -.12); g.h = info.escalier.ZP; g.cap0 = g.cap; this.gens.push(g); }
-    this.moi = new Invite('volto', COUL[0], 0, 9.3, Math.PI);
+    this.moi = new Invite('volto', COUL[0], 0, 9.3, Math.PI); this.duo = null;
   }
   ombre(scene, n) { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 v; void main(){v=uv*2.-1.; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v; void main(){float r=length(v); gl_FragColor=vec4(0.,0.,0.,.78*pow(max(0.,1.-r),1.15));}' }), n); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m; }
   changer(o) { o.tete = TETES[(TETES.indexOf(o.tete) + 1) % 6]; o.c = COUL[(COUL.indexOf(o.c) + 3) % 10]; }
+  // ---------- le joueur danse ----------
+  /** invite la personne la plus proche dont la silhouette complète la sienne ; les deux se saluent */
+  inviter() {
+    const m = this.moi, d = o => Math.hypot(o.x - m.x, o.z - m.z), l = this.gens.filter(o => !!DAME[o.tete] !== !!DAME[m.tete] && o.h < .1).sort((a, b) => d(a) - d(b)), p = l[0]; if (!p || this.duo) return null;
+    this.duo = { p, x0: p.x, z0: p.z, pret: false }; if (d(p) < 5) { p.cap = Math.atan2(m.x - p.x, m.z - p.z); m.cap = p.cap + Math.PI; } p.sT = m.sT = 0; p.vx = p.vz = m.vx = m.vz = 0; return p;
+  }
+  /** entre dans la ronde, à mi-chemin entre deux couples, au plus près */
+  entrer() { const m = this.moi, D = this.duo; let b = 99; for (let i = 0; i < 6; i++) { const [x, z] = this.ronde(i + .5), q = Math.hypot(x - m.x, z - m.z); if (q < b) { b = q; D.i = i + .5; } } D.a = m.cap; D.pret = true; m.h = 0; const e = DAME[m.tete], f = e ? m : D.p, h = e ? D.p : m; D.c = { i: D.i, duo: true, c: f.c, habit: h.c[0], ch: h.c, t: [f.tete, h.tete], a: Math.random() * 6, x: m.x, z: m.z }; }
+  /** quitte la ronde : le cavalier retrouve sa place, le joueur sort au premier endroit libre */
+  quitter() {
+    const m = this.moi, { p, x0, z0, c } = this.duo; this.duo = null; p.x = x0; p.z = z0; p.vx = p.vz = 0; p.att = 1; const ok = (x, z) => this.lieu.libre(x, z, 0) && this.lieu.hauteur(x, z) < .05 && this.couples.every(o => Math.hypot(o.x - x, o.z - z) > 1.5) && this.gens.every(o => Math.hypot(o.x - x, o.z - z) > 1.15);
+    for (let r = 0; r < 9; r += .3) for (let k = 0; k < 16; k++) { const x = c.x + r * Math.cos(k * Math.PI / 8), z = c.z + r * Math.sin(k * Math.PI / 8); if (ok(x, z)) { m.x = x; m.z = z; m.h = 0; m.vx = m.vz = 0; m.capP = m.cap; return; } }
+  }
+  ronde(i) { const a = this.phase / 6 * .55 / 1.9 + i / 6 * Math.PI * 2; return [Math.cos(a) * 3.75, 1.7 + Math.sin(a) * 5.3]; }
   promener(g, dt) {
     const N = this.noeuds; if (g.att > 0) { g.att -= dt; g.vx *= .85; g.vz *= .85; g.cap = ang(g.cap, g.vue ?? g.cap, 1 - Math.exp(-dt * 2.2)); if (g.att <= 0) { const v = N[g.n].v.filter(k => k !== g.av || N[g.n].v.length < 2); g.av = g.n; g.n = v[Math.random() * v.length | 0] ?? g.n; g.dx = (Math.random() - .5) * (Math.abs(N[g.n].x) > 5 ? .5 : .9); g.dz = (Math.random() - .5) * .9; } return; }
     g.demi = (g.demi || 0) - dt; if (g.demi < 0 && g.av !== undefined) for (const o of this.gens) { // face à face dans une allée étroite : l'un des deux fait demi-tour
@@ -60,7 +74,7 @@ export class Foule {
     const l = Math.hypot(ax, az) || 1, v = .95; g.vx = al(g.vx, ax / l * v, 1 - Math.exp(-dt * 4)); g.vz = al(g.vz, az / l * v, 1 - Math.exp(-dt * 4)); this.avancer(g, dt); g.cap = ang(g.cap, Math.atan2(g.vx, g.vz), 1 - Math.exp(-dt * 5));
   }
   *tous() { yield* this.gens; yield this.moi; }
-  ecarter() { for (const g of this.gens) if (g.marche) for (const o of this.gens) if (o !== g) { const ex = g.x - o.x, ez = g.z - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.1 : .84; if (q < m && q > .001) { const k = (m - q) * (o.marche ? .5 : 1) / q; if (this.lieu.libre(g.x + ex * k, g.z + ez * k, g.h)) { g.x += ex * k; g.z += ez * k; } } } }
+  ecarter() { for (const g of this.gens) if (g.marche && g !== this.duo?.p) for (const o of this.gens) if (o !== g) { const ex = g.x - o.x, ez = g.z - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.1 : .84; if (q < m && q > .001) { const k = (m - q) * (o.marche ? .5 : 1) / q; if (this.lieu.libre(g.x + ex * k, g.z + ez * k, g.h)) { g.x += ex * k; g.z += ez * k; } } } }
   avancer(g, dt) { // glisse le long des obstacles, écarte les gens
     let nx = g.x + g.vx * dt, nz = g.z + g.vz * dt; if (!this.lieu.libre(nx, nz, g.h)) { if (this.lieu.libre(nx, g.z, g.h)) nz = g.z; else if (this.lieu.libre(g.x, nz, g.h)) nx = g.x; else { nx = g.x; nz = g.z; } }
     for (const o of this.tous()) if (o !== g && Math.abs(o.h - g.h) < 1) { const ex = nx - o.x, ez = nz - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.08 : .82; if (q < m && q > .001) { nx += ex / q * (m - q); nz += ez / q * (m - q); } }
@@ -76,15 +90,16 @@ export class Foule {
     const om = (x, h, z, a, b, r) => { M.compose(P.set(x, h + .008, z), Q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r), new THREE.Vector3(a, 1, b)); O.setMatrixAt(O.count++, M); };
     const tete = (nom, MB, y, z, ya, pi, ro, c, pres) => { H.compose(P.set(0, y, z), Q.setFromEuler(Eu.set(pi, ya, ro)), UN).premultiply(MB); this.lots[nom].pose(pres, H, { ...this.zero, c }); };
     // valse : chaque couple tourne sur lui-même (un tour en six temps) et autour du médaillon
-    for (const c of this.couples) {
-      const seul = c.i === 6, k = this.phase / 6, tour = k * .55 / 1.9, a = (seul ? -tour * 2 : tour + c.i / 6 * Math.PI * 2), R = seul ? [.75, .75] : [3.75, 5.3]; c.x = Math.cos(a) * R[0]; c.z = 1.7 + Math.sin(a) * R[1]; const b = this.phase + c.i * .0, m3 = (b % 3) / 3, bal = Math.sin(m3 * Math.PI * 2 - .6);
+    for (const c of this.duo?.pret ? [...this.couples, this.duo.c] : this.couples) {
+      const seul = c.i === 6, k = this.phase / 6, tour = k * .55 / 1.9, a = (seul ? -tour * 2 : tour + c.i / 6 * Math.PI * 2), R = seul ? [.75, .75] : [3.75, 5.3]; c.x = Math.cos(a) * R[0]; c.z = 1.7 + Math.sin(a) * R[1]; if (c.duo) for (const o of [this.moi, this.duo.p]) { o.x = c.x; o.z = c.z; } const b = this.phase, m3 = (b % 3) / 3, bal = Math.sin(m3 * Math.PI * 2 - .6);
       const rot = -k * Math.PI * 2 - .10 * Math.sin(b / 3 * Math.PI * 2) + c.a; Eu.set(.018 * Math.sin(b / 6 * Math.PI * 2) * V, rot, .028 * Math.sin(b / 3 * Math.PI) * V); const MB = new THREE.Matrix4().compose(P.set(c.x, .012 + .016 * (1 + bal) * V, c.z), Q.setFromEuler(Eu), UN), pres = cam.distanceToSquared(P) < fin;
       if (Math.hypot(cam.x - c.x, cam.z - c.z) < loin * .6 + .75) continue;
-      this.lots.couple.pose(pres, MB, { A: [0, 0, -.30 * V, 0], B: [.15 + .5 * V, 0, .07 * V, c.i], c: c.c }); tete(c.t[0], MB, 1.60, .29, Math.PI - .35 + .1 * Math.sin(this.t * .5 + c.i), 0, .05, c.c, pres); tete(c.t[1], MB, 1.68, -.20, -.28 + .08 * Math.sin(this.t * .4 + c.i * 2), .03, 0, c.c, pres); om(c.x, 0, c.z, 1.75, 2.15, rot);
+      this.lots.couple.pose(pres, MB, { A: [0, 0, -.30 * V, 0], B: [.15 + .5 * V, 0, .07 * V, c.i], c: c.c, habit: c.habit }); tete(c.t[0], MB, 1.60, .29, Math.PI - .35 + .1 * Math.sin(this.t * .5 + c.i), 0, .05, c.c, pres); tete(c.t[1], MB, 1.68, -.20, -.28 + .08 * Math.sin(this.t * .4 + c.i * 2), .03, 0, c.ch || c.c, pres); om(c.x, 0, c.z, 1.75, 2.15, rot);
     }
     for (const g of this.tous()) {
-      if (g !== this.moi) { if (g.marche) this.promener(g, dt * (.25 + .75 * V)); else { g.cap = ang(g.cap, g.cap0 + .12 * Math.sin(this.t * .23 + g.g), .05); if (Math.random() < dt * .018) g.saluer(); } const d = Math.hypot(this.moi.x - g.x, this.moi.z - g.z); let y = .35 * Math.sin(this.t * .31 + g.g) * Math.sin(this.t * .17 + g.g * 2); if (d < 3.2 && Math.abs(g.h - this.moi.h) < 1) { const w = ang(0, Math.atan2(this.moi.x - g.x, this.moi.z - g.z) - g.cap, 1); if (Math.abs(w) < 1.5) y = serre(w, -.62, .62); } g.ly = al(g.ly, y, 1 - Math.exp(-dt * 2.5)); g.lp = .05 * Math.sin(this.t * .9 + g.g) * (g.marche ? .4 : 1); }
-      this.suivre(g, dt); const da = DAME[g.tete], co = da ? 'dame' : 'domino', w = Math.min(1, g.vit / 1.2), bob = .014 * Math.abs(Math.sin(g.pas)) * w; Eu.set(.035 * w, g.cap, .016 * Math.sin(g.pas) * w + .006 * Math.sin(this.t * .8 + g.g)); const MB = new THREE.Matrix4().compose(P.set(g.x, g.h + bob, g.z), Q.setFromEuler(Eu), UN), pres = g === this.moi || cam.distanceToSquared(P) < fin;
+      const D = this.duo; if (D && (g === D.p || g === this.moi)) { if (D.pret) continue; this.suivre(g, 0.0001); g.sT += dt; g.salut = al(g.salut, .62 * Math.sin(Math.PI * serre(g.sT / 1.9, 0, 1)), 1 - Math.exp(-dt * 9)); g.vit *= .9; }
+      else if (g !== this.moi) { if (g.marche) this.promener(g, dt * (.25 + .75 * V)); else { g.cap = ang(g.cap, g.cap0 + .12 * Math.sin(this.t * .23 + g.g), .05); if (Math.random() < dt * .018) g.saluer(); } const d = Math.hypot(this.moi.x - g.x, this.moi.z - g.z); let y = .35 * Math.sin(this.t * .31 + g.g) * Math.sin(this.t * .17 + g.g * 2); if (d < 3.2 && Math.abs(g.h - this.moi.h) < 1) { const w = ang(0, Math.atan2(this.moi.x - g.x, this.moi.z - g.z) - g.cap, 1); if (Math.abs(w) < 1.5) y = serre(w, -.62, .62); } g.ly = al(g.ly, y, 1 - Math.exp(-dt * 2.5)); g.lp = .05 * Math.sin(this.t * .9 + g.g) * (g.marche ? .4 : 1); }
+      if (!(D && (g === D.p || g === this.moi))) this.suivre(g, dt); const da = DAME[g.tete], co = da ? 'dame' : 'domino', w = Math.min(1, g.vit / 1.2), bob = .014 * Math.abs(Math.sin(g.pas)) * w; Eu.set(.035 * w, g.cap, .016 * Math.sin(g.pas) * w + .006 * Math.sin(this.t * .8 + g.g)); const MB = new THREE.Matrix4().compose(P.set(g.x, g.h + bob, g.z), Q.setFromEuler(Eu), UN), pres = g === this.moi || cam.distanceToSquared(P) < fin;
       if (g !== this.moi && Math.hypot(cam.x - g.x, cam.z - g.z) < loin) continue;
       this.lots[co].pose(pres, MB, { A: [g.tx, g.tz, g.tr, g.pas], B: [w * .9, g.salut, 0, g.g], c: g.c }); const hy = (da ? 1.60 : 1.665) - .98, hz = da ? .01 : 0, cb = Math.cos(g.salut), sb = Math.sin(g.salut); tete(g.tete, MB, .98 + hy * cb - hz * sb, hy * sb + hz * cb, g.ly, g.salut * 1.25 + g.lp, 0, g.c, pres); const e = da ? 1.75 : 1.2; if (Math.abs(g.h - this.lieu.hauteur(g.x, g.z)) < .06 && (g.h < .05 || g.h > 2.1)) om(g.x, g.h, g.z, e, e, 0);
     }
