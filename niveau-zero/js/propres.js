@@ -11,6 +11,7 @@ import { SAUTS, QUI_SAUTS } from './sauts.js';
 import { EMPRISES, QUI_EMPRISES } from './emprises.js';
 import { ELANS, QUI_ELANS } from './elans.js';
 import { ESCORTES, QUI_ESCORTES } from './escortes.js';
+import { COMPAGNONS, QUI_COMPAGNONS, DANS_FUSIONS } from './compagnons.js';
 import { ATTAQUE } from './deck.js';
 
 const A = {
@@ -22,8 +23,9 @@ const nu = s => s.replace(/['’]/g, '\''), par = new Map; for (const p of POUVO
 export const oublis = []; // p.fo : la famille d'avant, pour ce qui dépend du genre de sort (deux mains, choix automatique)
 for (const f in A) { const p = par.get(nu(A[f])); if (!p) { oublis.push(A[f]); continue; } if (f === 'etau') p.p = { s: 5, n: 2 }; p.fo ||= p.f; p.f = f; }
 for (const f in OBJETS_TOMBES) { const p = par.get(OBJETS_TOMBES[f]); if (!p) { oublis.push(OBJETS_TOMBES[f]); continue; } FAMILLES[f] = FAMILLES[p.f]; ICONES[f] = ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; } // le même dessin que leur famille
-for (const Q of [QUI, QUI_JETS, QUI_SAUTS, QUI_EMPRISES, QUI_ELANS, QUI_ESCORTES]) for (const f in Q) for (const nom of Q[f].split('|')) { const p = par.get(nu(nom.trim())); if (!p) { oublis.push(nom); continue; } FAMILLES[f] ||= FAMILLES[p.f]; ICONES[f] ||= ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; }
-for (const f in { ...VARIANTES, ...JETS, ...SAUTS, ...EMPRISES, ...ELANS, ...ESCORTES }) if (!QUI[f] && !QUI_JETS[f] && !QUI_SAUTS[f] && !QUI_EMPRISES[f] && !QUI_ELANS[f] && !QUI_ESCORTES[f]) oublis.push('sans sort : ' + f);
+for (const Q of [QUI, QUI_JETS, QUI_SAUTS, QUI_EMPRISES, QUI_ELANS, QUI_ESCORTES, QUI_COMPAGNONS]) for (const f in Q) for (const nom of Q[f].split('|')) { const p = par.get(nu(nom.trim())); if (!p) { oublis.push(nom); continue; } FAMILLES[f] ||= FAMILLES[p.f]; ICONES[f] ||= ICONES[p.f]; ATTAQUE.add(f); p.fo ||= p.f; p.f = f; }
+for (const f in { ...VARIANTES, ...JETS, ...SAUTS, ...EMPRISES, ...ELANS, ...ESCORTES, ...COMPAGNONS }) if (!QUI[f] && !QUI_JETS[f] && !QUI_SAUTS[f] && !QUI_EMPRISES[f] && !QUI_ELANS[f] && !QUI_ESCORTES[f] && !QUI_COMPAGNONS[f] && !Object.values(DANS_FUSIONS).includes(f)) oublis.push('sans sort : ' + f);
+for (const nom in DANS_FUSIONS) { const p = par.get(nu(nom)); let k = 0; if (Array.isArray(p?.p.l)) p.p.l = p.p.l.map(x => x[0] === 'invocation' ? (k++ ? null : [DANS_FUSIONS[nom], ...x.slice(1)]) : x).filter(Boolean); if (!k) oublis.push(nom); }
 for (const nom in REGLAGES) { const p = par.get(nu(nom)); if (p) p.p = { ...p.p, ...REGLAGES[nom] }; else oublis.push(nom); }
 for (const [nom, f, L, o] of F) { const p = par.get(nu(nom)); if (!Array.isArray(p?.p.l)) { oublis.push(nom); continue; } let k = 0; for (const x of p.p.l) if (x[0] === f) { x[0] = L[k++ % L.length]; if (o) x[1] = { ...x[1], ...o }; } if (!k) oublis.push(nom + ' (rien)'); }
 // ceux dont le nom ou le texte dit qu'ils attirent : [rayon, durée, autour du lanceur ?, réglages de remous, hauteur]
