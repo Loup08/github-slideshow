@@ -53,7 +53,7 @@ const FRAG = /* glsl */`varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,
       if(m==0.){ float c=smoothstep(.10+t*.55,1.05+t*.3,f+(n1.r-.5)*1.1); o=vec4(mix(a,b*1.15,c*c)*(c*.95+.06*(1.-t)),c*.35); }
       else if(m==1.){ float s=pow(fr,3.5)*1.8+smoothstep(.62,.80,n1.r+fr*.25)*.35; o=vec4(mix(a,b,fr)*s,0.); }
       else if(m==2.){ float r=smoothstep(.55,.95,fr); o=vec4(mix(vec3(0.),a*2.6+b,pow(fr,4.))*(.6+n1.g*.8),smoothstep(0.,.25,f)); }
-      else if(m==3.){ vec2 h=vU*vec2(26.,15.); h.x+=mod(floor(h.y),2.)*.5; vec2 e=abs(fract(h)-.5); float l=smoothstep(.38,.5,max(e.x,e.y)); float on=exp(-pow((vL.y-(fract(uTemps*.35)*2.4-1.2))*4.,2.)); o=vec4(a*(l*(.22+on*.7)+pow(fr,3.)*1.1+on*.10),0.); }
+      else if(m==3.){ vec3 q=abs(vL)+1e-3; vec2 p=(q.y>max(q.x,q.z)?vL.xz/q.y:q.x>q.z?vL.zy/q.x:vL.xy/q.z)*3.4, s=vec2(1.,1.7320508); vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5, h=vec4(p-c.xy*s,p-(c.zw+.5)*s); vec4 x=dot(h.xy,h.xy)<dot(h.zw,h.zw)?vec4(h.xy,c.xy):vec4(h.zw,c.zw+7.5); float e=.5-max(dot(abs(x.xy),s*.5),abs(x.x)), l=smoothstep(.085,.03,e), id=fract(sin(dot(x.zw,vec2(12.98,78.23)))*43758.5), on=exp(-pow((vL.y-(fract(uTemps*.35)*2.4-1.2))*3.,2.)), al=step(.80,fract(id+uTemps*.13)); o=vec4(a*(l*(.30+on*.9)+pow(fr,3.)*1.05+(on*.16+al*.13)*smoothstep(.0,.30,e))+b*l*on*.5,0.); } // des alvéoles : le bord brille, quelques-unes s'allument
       else if(m==4.){ float s=smoothstep(.48,.56,n1.r+(texture(uBruit,vL.xz*.8-uTemps*.03).r-.5)*.5); float ve=smoothstep(.04,.0,abs(n1.r-.5)); o=vec4(mix(a*.10,b*.22,s)+b*ve*.9+a*pow(fr,3.)*.9,.78); }
       else { float s=smoothstep(.35,.75,n1.r+(n1.g-.5)*.5); o=vec4(mix(a*.25,b*1.7,s)*(1.1-.5*fr),1.); } // astre : surface en fusion
     #elif FORME==1
