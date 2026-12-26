@@ -1,0 +1,4 @@
+// un commentaire « // » placé au milieu d'une longue ligne désactive tout ce qui le suit : on cherche ceux qui ressemblent à du code. node avale.mjs <dossier lint> <fichiers…>
+import fs from 'fs'; import { createRequire } from 'module'; const req = createRequire(process.argv[2] + '/x.js'), acorn = req('acorn'); let n = 0;
+for (const f of process.argv.slice(3)) { const s = fs.readFileSync(f, 'utf8'), C = []; try { acorn.parse(s, { ecmaVersion: 'latest', sourceType: 'module', onComment: C }); } catch (e) { console.log(f, String(e.message)); continue; }
+  for (const c of C) { if (c.type !== 'Line') continue; const t = c.value; if (/[\w)\]] ?[-+*]?= ?[^=].*;|\w\([^)]*\); ?\w|\w\.\w+\([^)]*\);|(const|let|return|if ?\() ?.*;.*[;}]/.test(t)) { n++; console.log(f.split('/').pop() + ' : code avalé par un commentaire ? // ' + t.trim().slice(0, 160)); } } } if (n) process.exitCode = 1;

@@ -59,6 +59,8 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/forces.js` : ce que la tornade, le trou noir, le vent et le feu font au reste du monde (attirer, avaler, attiser, grimper aux murs).
 - `js/bestiaire.js`, `js/etreintes.js`, `js/tombes.js`, `js/variantes.js` : les formes propres à un sort (bêtes, mains, objets qui tombent, façons de faire une vague, une lame, une pluie…). `js/propres.js` dit quel sort prend laquelle.
 - `js/jets.js` : 48 façons de tirer. `js/cascades.js` : l’eau (ou la lave) qui passe un bord et tombe. Les liquides (lave, acide, miel…) sont la table `NATURES` de `js/eau.js`.
+- `js/parures.js` : les ailes et la coiffe de chaque magie. En ajouter une : une forme dans `AILES` ou `TETES`, une ligne dans `PARURES`.
+- `js/sauts.js` : ce qui rebondit et ce qui jaillit du sol, un sort à la fois.
 - Hauteur du sol pour un sort : `solSort` (`js/sorts.js`), qui monte avec les combattants quand ils volent.
 - Arrêt du temps : `U.uTemps` est l’horloge de l’image, `U.uTempsM` celle du monde (vent, eau, bêtes, feuilles, gens). `main.js` calcule à chaque pas la vitesse du monde (`monde.v` dans `js/effets.js`) d’après le mage le plus lent ; à zéro, tout s’arrête sauf celui qui a lancé le sort. Ce qui bouge dans le monde doit lire `uTempsM` ou multiplier son pas par `monde.v`. En duel, `monde.fige` dit quel mage est pris dans l’arrêt : ni corps, ni sorts, ni commandes ; il perd au plus un tiers de sa vie par arrêt.
 - `js/mages.js`, `js/duel.js`, `js/machine.js`, `js/reseau.js`, `js/salon.js` : le duel. Plusieurs mages dans le même moteur, les règles, l’ordinateur, la partie en direct, les menus.

@@ -14,7 +14,7 @@ import { OBJETS } from './objets.js';
 import { nettoyerGore } from './gore.js';
 import { monde, gerbe, jet, fx, versDir, lueur, eclair, eclatRoche, impact, vider, FLAMME, FUMEE, ETINCELLE, ORBE, PETALE, ECLAT, ETOILE, GOUTTE } from './effets.js';
 import { EMPREINTES, decoller, devier, trainee } from './signatures.js';
-import { tourbillon, relacher, gouffre, crochets, razForces } from './forces.js';
+import { tourbillon, relacher, gouffre, remous, crochets, razForces } from './forces.js';
 import { J, F, crochet, ev, ennemis, allies, gens, poules, depouilles, naitre, blesser, tuer, degats, casser, pres, onde, base, centre, main, regard, viser, manaMax, peupler, fermer, corpsMage, regles } from './jeu.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), alea = Math.random, TAU = Math.PI * 2, va = (a, b) => a + (b - a) * alea(), Qa = new THREE.Quaternion, Ea = new THREE.Euler, W = new V3;
@@ -82,8 +82,12 @@ export function boum(p, r, E, d, o = {}) {
   if (r > 7 && nb < 1 && !sig) fx('sphere', { p, s: .1, mode: 1, a: E.a, b: E.b, vie: .7 + r * .02, f: (q, dt, u) => { q.s.setScalar(r * 2.4 * Math.sqrt(u)); } });
   const n = Math.min(26, 5 + r * 2.2) * (sig ? .3 : 1); gerbe(E.p === FUMEE ? sig ? ORBE : FLAMME : E.p, n, p.x, p.y, p.z, r * .4, 3 + r * 1.3, .55 + r * .035, E.p === FLAMME || E.p === FUMEE ? r * .55 : .12 + r * .035, E.a, { c2: E.b, ky: .8, vy: r * .4 }); gerbe(ETINCELLE, n * .8, p.x, p.y, p.z, r * .3, 7 + r * 2, .6 + r * .02, .08 + r * .012, E.b); if (r > 1.6 && !sig) gerbe(FUMEE, n * .7, p.x, p.y, p.z, r * .6, 2 + r * .55, 1.1 + r * .08, r * .55, E.fum, { vy: 1 + r * .15 });
   if (o.trou) { const R = o.camp ? Math.min(r * o.trou * .6, Math.max(0, p.y - 1.5)) : r * o.trou; if (R > .9) { creuser(p.x, p.y, p.z, R, o.nat ?? E.nat); if (E.nat === BRULE && !o.froid) impact(p.x, p.y, p.z, R, E.a.map(v => v * .9)); if (dens(p.x, p.y, p.z) < R * .8) eclatRoche(p.x, p.y + 1, p.z, Math.min(40, (o.eclats || 5) + R * 2.4), 6 + R * 1.5, .18 + R * .10, E.nat === GLACE ? [.5, .75, .9] : [.32, .26, .21], R * .5); } }
+  { const t = TIRE[E.cle]; if (t && d > 0 && r > 2 && nb < 2 && !o.sobre) attirer(p.clone ? p.clone() : new V3(p.x, p.y, p.z), Math.min(9, r * t[0]), t[1], E, t[2]); }
   if (d > 0) degats(p.x, p.y, p.z, r, d, { ...E.o, el: E.id, camp: o.camp, f: o.f, casse: o.casse, seuil: 1.4, ...(o.eff || {}) }); if (o.vague) onde(p.x, p.y, p.z, r * 3, E); secoue(p, serre(.05 + r * .045, 0, 1)); son('boum', r, p.x, p.z, E.id); ev.son?.('el-' + E.id, serre(r / 8, .15, 1.4), p.x, p.z);
 }
+// un remous qui dure T secondes (forces.js) ; TIRE : les magies dont l'impact tourne ou se referme ramènent vraiment tout vers lui
+export function attirer(p, R, T, E, o = {}) { const m = {}; pendant(T, (dt, u) => remous(p, R, dt, Math.min(1, u * 6) * Math.min(1, (1 - u) * 3), E, m, o)); }
+const TIRE = { abysse: [1, .95, {}], neant: [.8, .7, { tourne: .25 }], tempete: [.8, .9, { leve: .4 }], sable: [.6, .8, {}], espace: [.7, .55, { tourne: 0 }], gravite: [.8, .6, { tourne: 0, leve: .6 }] };
 const cercle = (p, r, E, vie = 1.2, dir = UP, m = E.cer, k = 1) => fx('disque', { p, dir, s: r, mode: m, a: E.a, b: E.b, vie, k, f: (o, dt) => { o.w += dt * .9; } });
 
 // ---------- projectiles ----------
@@ -249,6 +253,6 @@ export function lancer(P) { // rend false si le sort n'a pas pu partir
   const g = P.leg ? gesteLeg(P) : P.g ? coup(P.g) : geste(J.tenu && P.f === 'soulever' ? 'jeter' : P.i ?? -1); J.attT = Math.max(.34, g.d + .12);
   if (IMMEDIAT.has(P.f)) { X.pl = plancher(c); let r; try { r = FORMES[P.f](P.p, c); } finally { X.pl = null; } if (r !== false) { if (J.rg) regles.sort(P); jouer(corpsMage, g); ev.son?.('lance-' + c.E.id, .6); } return r; } // ces sorts peuvent refuser de partir
   ev.son?.('lance-' + c.E.id, serre(.45 + P.niv * .006, .4, 1.3)); jouer(corpsMage, g); corpsMage.elt = c.E; corpsMage.elan = g.d; if (g.d > .3) cercle([J.p.x, J.p.y + .25, J.p.z], (1.1 + g.d * 1.6) * J.ech, c.E, g.d + .25); if (P.signe) signer(P.signe, c.E, g.d);
-  plus(g.d, () => { const w = viser(P.p.portee || 90); c.pt = w.pt; c.cib = w.cib; main(c.o); c.d = w.pt.clone().sub(c.o); if (c.d.lengthSq() < .01) c.d.copy(regard()); c.d.normalize(); J.capV = Math.atan2(w.pt.x - J.p.x, w.pt.z - J.p.z); J.attT = Math.max(J.attT, .22); X.pl = plancher(c); try { FORMES[P.f](P.p, c); } finally { X.pl = null; } }); }
+  plus(g.d, () => { const w = viser(P.p.portee || 90); c.pt = w.pt; c.cib = w.cib; main(c.o); c.d = w.pt.clone().sub(c.o); if (c.d.lengthSq() < .01) c.d.copy(regard()); c.d.normalize(); J.capV = Math.atan2(w.pt.x - J.p.x, w.pt.z - J.p.z); J.attT = Math.max(J.attT, .22); X.pl = plancher(c); try { const t = P.p.tire; if (t) attirer(t[2] ? centre() : new V3(c.pt.x, Math.max(solSort(c.pt.x, c.pt.z), 0) + (t[4] ?? 1), c.pt.z), t[0], t[1], c.E, { tourne: .8, ...t[3] }); FORMES[P.f](P.p, c); } finally { X.pl = null; } }); }
 export { proche, plat, devant, haz, voyage, teint, face };
 export function nettoyer() { chacun(() => { for (const f of raz) f(); J.tenu = null; }); act.length = 0; tirs.length = 0; razForces(); nettoyerGore(); vider(); J.tenu = null; }
