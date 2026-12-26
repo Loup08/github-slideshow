@@ -5,6 +5,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { U, serre, Carreaux } from './commun.js';
 import { NX, X0, VX, haut, liquide, etatSol } from './terrain.js';
+import { COMBAT } from './quel.js';
 
 const N2 = NX * NX, C = 32, NC = NX / C, EPS = .004, G = 9.8, PAS = 1 / 30, VMAX = 15, demi = THREE.DataUtils.toHalfFloat;
 const P = new Float32Array(N2), VU = new Float32Array(N2), VV = new Float32Array(N2), FU = new Float32Array(N2), FV = new Float32Array(N2), mer = new Uint8Array(N2);
@@ -49,11 +50,12 @@ export function degeler(x, z, r) { toucher(disque(x, z, r, (q, d) => { const g =
 export function mouiller(x, z, r, k = 1) { toucher(disque(x, z, r, (q, d) => { const m = 255 * k * (1 - d * d); if (m > T[q * 4 + 2]) T[q * 4 + 2] = m; if (T[q * 4] > 200 && k > .4) T[q * 4] = 190; }), .1); }
 // ---------- le feu dans l'herbe ----------
 export const feux = []; // [case, âge, durée]
-const prend = q => { const e = etatSol(), k = q * 4; return e[k + 3] > 128 && e[k] < 110 && e[k + 2] < 115 && P[q] < .02 && T[k] < 60 && T[k + 1] < 40 && T[k + 2] < 90; };
-export function bruler(x, z, r, propage = 1) { let n = 0; toucher(disque(x, z, r, (q, d) => { const k = q * 4; if (P[q] > .02) return; if (T[k + 1] > 0) { T[k + 1] *= d * .5; T[k + 2] = 200; return; } if (T[k + 2] > 150) { T[k + 2] *= .4; return; } if (propage && prend(q) && feux.length < 700 && (d < .55 || Math.random() < .5)) { T[k] = 255; feux.push([q, 0, 2.2 + Math.random() * 2.6]); n++; } else if (T[k] < 190) T[k] = Math.max(T[k], 190 * Math.min(1, 1.7 * (1 - d))); }), .1); return n; }
+const VILLE_G = 4; // en ville rien ne nourrit le feu : il s'étend de quatre pas, puis s'éteint
+const prend = (q, g = 0) => { const k = q * 4; if (COMBAT) return g <= VILLE_G && P[q] < .02 && T[k] < 60 && T[k + 1] < 40 && T[k + 2] < 130; const e = etatSol(); return e[k + 3] > 128 && e[k] < 110 && e[k + 2] < 115 && P[q] < .02 && T[k] < 60 && T[k + 1] < 40 && T[k + 2] < 90; };
+export function bruler(x, z, r, propage = 1) { let n = 0; toucher(disque(x, z, r, (q, d) => { const k = q * 4; if (P[q] > .02) return; if (T[k + 1] > 0) { T[k + 1] *= d * .5; T[k + 2] = 200; return; } if (T[k + 2] > 150) { T[k + 2] *= .4; return; } if (propage && prend(q) && feux.length < 700 && (d < .55 || Math.random() < .5)) { T[k] = 255; feux.push([q, 0, 3 + Math.random() * 3.6, 0]); n++; } else if (T[k] < 190) T[k] = Math.max(T[k], 190 * Math.min(1, 1.7 * (1 - d))); }), .1); return n; }
 function majFeu(dt, vent) {
   for (let i = feux.length - 1; i >= 0; i--) { const f = feux[i], q = f[0], k = q * 4; f[1] += dt; if (P[q] > .02 || T[k + 2] > 200 || T[k] <= 200 || f[1] > f[2]) { T[k] = Math.min(T[k], 190); feux[i] = feux[feux.length - 1]; feux.pop(); sale[carre(q)] = 1; continue; }
-    if (f[1] > .5 && feux.length < 700) { const a = Math.random() * 8 | 0, dx = [1, 1, 0, -1, -1, -1, 0, 1][a], dz = [0, 1, 1, 1, 0, -1, -1, -1][a], n = q + dx + dz * NX, w = 1 + (dx * vent.x + dz * vent.z) * .5; if (n > 0 && n < N2 && Math.random() < .115 * w * (dt / .1) && prend(n)) { T[n * 4] = 255; feux.push([n, 0, 2 + Math.random() * 2.4]); const c = carre(n); sale[c] = vivant[c] = 1; } } }
+    if (f[1] > .5 && feux.length < 900) { const a = Math.random() * 8 | 0, dx = [1, 1, 0, -1, -1, -1, 0, 1][a], dz = [0, 1, 1, 1, 0, -1, -1, -1][a], n = q + dx + dz * NX, w = 1 + (dx * vent.x + dz * vent.z) * .5; if (n > 0 && n < N2 && Math.random() < (COMBAT ? .14 : .175) * w * (dt / .1) && prend(n, (f[3] || 0) + 1)) { T[n * 4] = 255; feux.push([n, 0, 2.8 + Math.random() * 3.2, (f[3] || 0) + 1]); const c = carre(n); sale[c] = vivant[c] = 1; } } }
   stats.feux = feux.length;
 }
 const carre = q => ((q / NX | 0) / C | 0) * NC + (q % NX / C | 0);

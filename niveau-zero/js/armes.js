@@ -11,7 +11,7 @@ import { gerbe, jet, fx, lueur, eclair, eclatRoche, FLAMME, FUMEE, ETINCELLE, OR
 import { EL, act, boum, tir, FORMES } from './sorts.js';
 import { marquer } from './nature.js';
 import { liens } from './blessures.js';
-import { J, manaMax, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main, crochet } from './jeu.js';
+import { J, manaMax, ev, ennemis, corpsMage, base, blesser, casser, centre, viser, onde, angle, main, crochet, regles } from './jeu.js';
 const V3 = THREE.Vector3, alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, UP = new V3(0, 1, 0), mel = (a, b, t) => a + (b - a) * t, S = Math.sin, K = Math.cos;
 
 // un coup : [geste, portée, ouverture, force, options]. Dans le geste, « * » marque l'instant où la lame touche et « b » l'inclinaison de la lame dans la main.
@@ -226,7 +226,7 @@ function disque(w, mode, m) { // le chakram quitte la main, fauche, puis revient
     r.point(p.clone().add(new V3(0, .18, 0)), p.clone().add(new V3(0, -.18, 0))); lueur(p.x, p.y, p.z, 7, w.E.a, .7, .08); for (const e of ennemis) if (!e.mort && e.c.distanceTo(p) < e.r + 1.3 * q() && t - (vus.get(e) ?? -9) > .22) { vus.set(e, t); blesser(e, force(w, m[3] * .8), { el: 'espace', k: 3, kx: dir.x, kz: dir.z }); entaille(w, e, m, 0); ev.son?.('tranche', .7, p.x, p.z); J.choc = Math.max(J.choc, .12); } casser(p.x, p.y, p.z, 1, 7, 0, 0); if (dens(p.x, p.y, p.z) > .5 && !mode && u < .5) { t = T * .5; gerbe(ETINCELLE, 12, p.x, p.y, p.z, .3, 8, .4, .08, w.E.b); if (J.nc > 30) creuser(p.x, p.y, p.z, 1.6, w.E.nat); ev.son?.('metal', .8, p.x, p.z); }
     if (u >= 1 && (mode || p.distanceTo(centre(ax)) < 1.4) || u > 2) { C.disque = null; rubans.splice(rubans.indexOf(r), 1); ev.son?.('pose', .6); return false; } } }); ev.son?.('siffle-l', .9); }
 
-export function majArmes(dt) { const w = corpsMage.arme; C.t += dt; C.tHits = (C.tHits ?? 9) + dt; if (C.tHits > 2.6) C.hits = 0; if (J.stop > 0) J.stop -= dt; C.danger = false; if (w) for (const e of ennemis) if (!e.mort && e.c.distanceTo(J.p) < 13 + e.r) { C.danger = true; break; }
+export function majArmes(dt) { if (J.rg) regles.tic(dt); const w = corpsMage.arme; C.t += dt; C.tHits = (C.tHits ?? 9) + dt; if (C.tHits > 2.6) C.hits = 0; if (J.stop > 0) J.stop -= dt; C.danger = false; if (w) for (const e of ennemis) if (!e.mort && e.c.distanceTo(J.p) < 13 + e.r) { C.danger = true; break; }
   if (w && C.m) { const m = C.m, g = m.g, o = m[4], n = o.mul || 1, pas = Math.min(.12, Math.max(.05, (g.T - g.d) / (n + .6))), t = corpsMage.ge?.g === g ? corpsMage.ge.t : C.t; C.trace = t > g.d - Math.min(.16, g.f.find(f => f.t === g.d)?.du ?? .1) && t < g.d + .10 + (n - 1) * pas ? 1 : Math.max(0, C.trace - dt * 12); rD.a = rG.a = w.E.a; rD.b = rG.b = w.E.b; rD.vie = rG.vie = w.ruban || .25; rD.k = rG.k = 1;
     if (!C.sifle && t > g.d - .07) { C.sifle = true; ev.son?.(w.sons[0], serre(.5 + w.D * .3, .4, 1.1)); }
     if (C.chute) { if (J.v.y > 0 || !J.sol && C.t < 2.2) { C.trace = 1; if (J.p.y < terre(J.p.x, J.p.z) + 1.2 || J.sol) C.chute = 'sol'; else return majRubans(dt); } if (J.sol || C.chute === 'sol' || C.t > 2.2) { C.chute = false; const p = J.p.clone(); p.y = terre(p.x, p.z) + .3; eclate(p, (2.4 + w.D) * q(), w.E, force(w, m[3]), { trou: J.nc > 16 ? .45 : 0, moi: true }); J.choc = Math.max(J.choc, .5); if (corpsMage.ge) corpsMage.ge.t = Math.max(corpsMage.ge.t, g.d); C.faits = 99; C.t = g.d; ev.son?.(w.sons[2], 1); touche(w, m, 0); } }

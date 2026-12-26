@@ -1,4 +1,5 @@
 // Ciel, mer, pluie, neige, pétales, grues.
+import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
 import { GLSL, graine, matiere, U } from './commun.js';
 
@@ -102,7 +103,7 @@ export function faireMer(scene) { // la mer et toutes les eaux : un seul maillag
         on+=sg*.55; on=mix(on,(w2.xy*.10+w3.xy*.12),gel); vec3 n=normalize(vec3(on.x,1.,on.y));
         float nv=max(dot(n,V),.02), fr=.022+.978*pow(1.-nv,5.);
         vec2 uv=vR.xy/vR.w+n.xz*vec2(.55,1.0)*(.10+.90*min(1.,16./d+.08))*.36;
-        vec3 ref=texture(uReflet,clamp(uv,.002,.998)).rgb, rv=reflect(-V,n); rv.y=abs(rv.y); float loin=smoothstep(.8,3.5,abs(L-uPlan)); if(loin>.01) ref=mix(ref,ciel(rv),loin);
+        vec3 ref=texture(uReflet,clamp(uv,.002,.998)).rgb, rv=reflect(-V,n); rv.y=abs(rv.y); float loin=smoothstep(.8,3.5,abs(L-'+PLAN+')); if(loin>.01) ref=mix(ref,ciel(rv),loin);
         float haut=smoothstep(-9.,-.5,-dep), so=soleilVu(vec3(p.x,vP.y+.3,p.y),vec3(0.,1.,0.));
         vec3 fond=mix(vec3(.010,.075,.130),mix(vec3(.050,.170,.150),vec3(.075,.330,.330),mer),haut*haut);
         vec3 la=lueurs(vec3(p.x,vP.y+.4,p.y),vec3(0.,1.,0.)), am=ambiance(vec3(0.,1.,0.));
@@ -111,21 +112,21 @@ export function faireMer(scene) { // la mer et toutes les eaux : un seul maillag
         vec3 corps=fond*(am*1.5+jourSoleil()*so*.30)+la*.10+vec3(.05,.34,.30)*jourSoleil()*sss*so*.42*pr;
         // transparence : on voit le fond, de moins en moins avec l'épaisseur traversée
         float ep=dep/max(.25,nv), op=1.-exp(-ep*mix(.55,.34,mer)); F_TOTAL
-        float fk=clamp(fr*1.12+.07*op,0.,1.); vec3 col=corps*op*(1.-fk)+ref*fk; float al=1.-(1.-op)*(1.-fk);
+        NEON float fk=clamp(fr*1.12+.07*op+NE_FK,0.,1.); vec3 col=corps*op*(1.-fk)+ref*fk; float al=1.-(1.-op)*(1.-fk);
         vec3 H=normalize(V+uSoleil); float nh=max(dot(n,H),0.), sp=pow(nh,420.)*5.+pow(nh,70.)*.16;
         col+=jourSoleil()*sp*so*2.4;
         for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-vP; float k=length(l); col+=uLumC[i]*pow(max(dot(n,normalize(V+l/k)),0.),90.)*max(1.-k/(uLum[i].w*2.5),0.)*.9; }
         // écume : rivages, crêtes, courant, chutes
         float ec=texture(uBruit,mat2(.9,.436,-.436,.9)*p*.021+on*.02+t*.002).g, e2=texture(uBruit,mat2(.8,.6,-.6,.8)*p*.037-t*.003).r, e3=texture(uBruit,mat2(.6,-.8,.8,.6)*p*.091+on*.02).r, den=e2*.6+e3*.4;
         float riv=mer*smoothstep(-1.5,-.1,h+sin(t*.8+p.x*.05+e2*7.)*.9), cr=smoothstep(.98,1.42,ho.x+(w1.x+w2.y)*.22+(n0.x)*.5)*uOrage*.75*exp(-d*.010);
-        float cou=max(tr.a,smoothstep(1.4,5.,vit)*.75+smoothstep(.55,1.6,gl)*.8)*smoothstep(.004,.12,dep), bo=(1.-mer)*smoothstep(.10,.02,dep)*smoothstep(.01,.03,dep)*.35;
+        float cou=max(tr.a,smoothstep(1.4,5.,vit)*.75+smoothstep(.55,1.6,gl)*.8*smoothstep(.5,2.,vit))*smoothstep(.02,.16,dep), bo=(1.-mer)*smoothstep(.12,.03,dep)*smoothstep(.01,.03,dep)*smoothstep(.44,.66,den)*.45;
         float mou=riv*smoothstep(.40,.72,den*.95+ec*.08)*.60*mix(.35,1.,pr)+cr*smoothstep(.46,.66,den)*.5+sil*smoothstep(.25,.7,den+ec*.25)*.8+smoothstep(1.06-cou*.44,1.24-cou*.34,den*.62+(1.-abs(max(ec2,ec*.8)*2.-1.))*.52)*min(1.,cou*1.3)*.85+bo*den+smoothstep(.10,.5,abs(ri))*.35;
         mou=clamp(mou,0.,.94)*(1.-gel); col=mix(col,vec3(.80,.86,.88)*(am*1.2+jourSoleil()*so*.32+la*.5),mou); al=mix(al,1.,mou);
         if(gel>.01){ float cr1=texture(uBruit,p*.11).g, cr2=1.-smoothstep(.0,.05,abs(texture(uBruit,p*.043+cr1*.02).r-.5)); vec3 gc=mix(vec3(.10,.36,.52),vec3(.66,.86,.95),smoothstep(.15,.7,cr1)*.6+cr2*.4)*(am*1.25+jourSoleil()*so*.28+la*.4); gc=mix(gc,ref,clamp(fr*.8+.10,0.,.8))+jourSoleil()*pow(nh,160.)*so*2.; col=mix(col,gc*.9,gel); al=mix(al,.90,gel); }
         if(uOrage>.05&&d<170.&&gel<.5){ vec2 c=p*.55; vec2 ic=floor(c); vec2 fc=fract(c)-.5; float r=fract(sin(dot(ic,vec2(12.98,78.23)))*43758.5); float k=fract(t*1.4+r*7.); float a=abs(length(fc-(r-.5)*.4)-k*.34); col+=smoothstep(.05,.0,a)*(1.-k)*uOrage*(1.-d/170.)*(am*.9)*step(.45,r); }
-        float bord=hors?1.:mix(smoothstep(.004,.07,dep),1.,step(h,-.5)); col*=bord; al*=bord;
+        float bord=hors?1.:mix(smoothstep(.004,.085,dep+(e2-.5)*.09*smoothstep(.0,.03,dep)),1.,step(h,-.5)); col*=bord; al*=bord;
         gl_FragColor=vec4(al>.001?brume(col/al,vP)*al:vec3(0.),al);
-      }`.replace('F_TOTAL', '') }));
+      }`.replace('F_TOTAL', '').replace("'+PLAN+'", COMBAT ? '(abs(L-9.)<1.4?9.:uPlan)' : 'uPlan').replace('NE_FK', COMBAT ? '.16*smoothstep(.02,.20,dep)*(1.-mer)' : '0.').replace('NEON', COMBAT ? 'if(mer<.5){ float r1=texture(uBruit,p*.060+on*.10+vec2(t*.020,-t*.014)).g, r2=texture(uBruit,p*.079-on*.08-vec2(t*.017,-t*.021)).g, li=pow(1.-min(1.,abs(r1-r2)*4.5),6.); corps+=(vec3(.004,.030,.046)+la*.22+vec3(.05,.22,.30)*li*.55)*smoothstep(.03,.30,dep); op=max(op,.55*smoothstep(.03,.30,dep)); }' : '') }));
   m.name = 'mer'; REFLET.mer = m; m.renderOrder = -5; m.layers.set(1); m.frustumCulled = false; scene.add(m); return m;
 }
 
