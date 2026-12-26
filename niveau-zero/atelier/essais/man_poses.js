@@ -1,0 +1,2 @@
+// quatre côtés sans cape, puis avec ; puis de loin (corps léger)
+const e=M.heros(), P=Math.PI; for(let i=0;i<4;i++) M.tour(e); const sc=M.sc.children.filter(o=>o.name==='tenue-cape'); const v=[[0,2.9,1.15,.95,38],[.8,2.9,1.2,.95,38],[P/2,2.9,1.15,.95,38],[P,2.9,1.2,.95,38]]; const f=M.photo; for(let i=0;i<50;i++) M.tour(e); const vis=sc.map(o=>o.visible); sc.forEach(o=>o.visible=false); await ecrire('m2',f(v,e)); sc.forEach((o,i)=>o.visible=vis[i]); await ecrire('m3',f(v,e)); return M.Ki.poids();

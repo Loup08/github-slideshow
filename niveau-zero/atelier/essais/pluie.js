@@ -1,3 +1,4 @@
+globalThis.NOM='b';
 // le chemin de pluie. VOLET : vues séparées par « | », chacune z,a,recul,hauteur,angle (z le long de l'allée, a le pas de côté) ; « j:z,a » : la caméra du jeu derrière le mage. Rend aussi le poids (envois, triangles)
 const {J,G,T,F,Pi,LIEU,cam,rendu,scene}=B,o={},er=[]; console.error=(...a)=>er.push(String(a[0]?.stack||a[0]).slice(0,600)); B.commencer(false,true); document.body.classList.add('nu'); F.attente=1e9; J.calme=true; J.niv=499; await Pi.attendre(); const {axe}=await import(location.pathname.replace(/[^/]*$/,'')+'js/pluie-plan.js');
 const V=String(VOLET||'j:20,0').split('|'), W=1100,H=508,c=document.createElement('canvas'),g=c.getContext('2d'); c.width=W*Math.min(2,V.length); c.height=H*Math.ceil(V.length/2); rendu.taille(W,H,1); let k=0; const {climat,U}=await import(location.pathname.replace(/[^/]*$/,'')+'js/commun.js');

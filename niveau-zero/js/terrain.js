@@ -117,6 +117,7 @@ const matRoche = corps => matiere({
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
+        ${COMBAT ? '' : 'if(vP.x<-370.&&vP.x>-434.){ float pl=smoothstep(29.,21.,abs(vP.x+402.-4.2*sin((vP.z-24.)*.037)))*smoothstep(46.,40.,vP.z)*smoothstep(-150.,-143.,vP.z); herbe=mix(herbe,vec3(.040,.030,.021)*(.45+1.1*g2.g),pl); }'} // le chemin de pluie : sous les pavés, de la terre
         alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); } }
 ${COMBAT ? SOL_HT : ''}
       // chaleur des impacts récents, glace, cristal, or
