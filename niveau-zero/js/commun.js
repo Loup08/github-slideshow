@@ -159,7 +159,7 @@ uniform highp sampler2DArray uMatC,uMatN;
 
 ${COMBAT ? `#define HT 1
 uniform sampler2D uLampes; // la ville vue de dessus : RVB, la lumière des rues et des enseignes ; A, la part de ciel visible entre les tours
-vec4 quartier(vec3 p){ vec2 u=p.xz/600.+.5; if(max(abs(u.x-.5),abs(u.y-.5))>.495) return vec4(0.,0.,0.,1.); return textureLod(uLampes,u,0.); }
+vec4 quartier(vec3 p){ vec2 u=p.xz/720.+.5; if(max(abs(u.x-.5),abs(u.y-.5))>.495) return vec4(0.,0.,0.,1.); return textureLod(uLampes,u,0.); }
 float cielVu(vec3 p){ return mix(quartier(p).a,1.,smoothstep(6.,95.,p.y-9.)); }
 vec3 lampes(vec3 p,vec3 n){ vec3 q=quartier(p).rgb; return q*q*exp(-abs(p.y-10.5)*.085)*(.55+.45*n.y*n.y+.35*max(-n.y,0.))*(.10+2.0*uNuit); }
 ` : ''}vec3 ciel(vec3 d){
