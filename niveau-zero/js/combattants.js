@@ -3,6 +3,7 @@
 import { EVEILS } from './eveil.js';
 import { POUVOIRS } from './pouvoirs.js';
 import './grimoires.js'; // ses pages sont aussi des sorts ordinaires : quelques combattants en font les leurs
+import './propres.js';
 import { COMBAT } from './quel.js';
 const { forger, EXCLUSIFS } = COMBAT ? await import('./exclusifs.js') : { EXCLUSIFS: {} }; // les deux techniques propres à chacun, et sa règle (regles.js) : seulement dans Haute-Tension
 const N = [.014, .015, .022], BL = [.62, .64, .70]; // cheveux noirs, cheveux blancs

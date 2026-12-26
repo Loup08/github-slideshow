@@ -24,7 +24,7 @@ const coeur = () => new V3(J.p.x, J.p.y + 1.05 * J.ech, J.p.z);
 // ---------- un sort à deux mains ? ----------
 // les grands gestes demandent les deux mains : appeler le ciel, porter, sculpter, enchaîner des signes ; lancer, trancher, planter ou se soigner se fait d'une seule
 const DEUX = new Set(['fusion', 'meteore', 'vague', 'domaine', 'legion', 'souffle', 'relief', 'jugement', 'tambour', 'canon', 'dragon', 'satellite', 'royaume', 'brisure', 'orbital', 'soleil', 'tornade', 'rayon', 'seisme', 'genese', 'fin', 'montagnes', 'climat', 'incantation', 'batir', 'repousser', 'arsenal', 'temps', 'avatar', 'sceaux', 'danse', 'cage', 'croix', 'marteau', 'comete', 'colonne', 'toile', 'echiquier', 'portails', 'trou_noir', 'soulever', 'serieux']);
-export const deuxMains = P => DEUX.has(P.f);
+export const deuxMains = P => DEUX.has(P.fo || P.f);
 export const possible = P => { const n = mains(); return n > 1 || (n ? !deuxMains(P) : P.f === 'trait' && P.i === undefined || P.f === 'soin'); };
 let tDit = 0; export function peutLancer(P) { if (!(J.perdus & (MAIN_G | MAIN_D))) return true; const n = mains(), ok = possible(P); if (!ok && !X.m && performance.now() - tDit > 1200) { tDit = performance.now(); ev.dire?.(null, n ? 'Il faut deux mains pour ce sort.' : 'Sans mains, plus de sorts. Soigne-toi ou frappe avec l’étoile.'); } return ok; }
 

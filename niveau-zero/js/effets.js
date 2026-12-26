@@ -46,6 +46,8 @@ function majLueurs(dt, cam) { for (let i = lum.length - 1; i >= 0; i--) { const 
 
 // ---------- volumes lumineux ----------
 export const LOTS = {}; const TEX = { value: null };
+// en ville, la nuit : une forme sombre se détache par un liseré de lumière ; ce qui brille déjà n'y gagne rien
+const NEON = COMBAT ? 'float lu=dot(o.rgb,vec3(.3,.55,.15)), so=1./(1.+lu*11.); o.rgb*=1.+1.2*so; o.rgb+=(min(vB.rgb,vec3(1.6))*.30+vec3(.05,.10,.16))*pow(1.-abs(dot(n,V)),2.6)*so; ' : '';
 const FRAG = /* glsl */`varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,vB,vQ; uniform sampler2D uCer;
   void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); float f=abs(dot(n,V)), t=vQ.y, g=vQ.z, k=vA.w; float m=floor(vQ.x+.5); vec3 a=vA.rgb,b=vB.rgb; vec4 o=vec4(0.);
     #if FORME==0
@@ -81,6 +83,7 @@ const FRAG = /* glsl */`varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,
     #if FORME<4
       o.rgb*=clamp(1.-distance(vP,cameraPosition)*.0012,.3,1.);
     #else
+      ${NEON}
       o=vec4(brume(o.rgb,vP),1.); if(vQ.y>0.&&texture(uBruit,vL.xy*.4+vL.z*.3).r<vQ.y) discard;
     #endif
     gl_FragColor=o; }`;
@@ -88,7 +91,7 @@ class LotFx { constructor(nom, g, forme, max) { this.max = max; this.l = []; con
     if (typeof forme === 'object') { const o = forme, op = !!o.opaque; if (g.attributes.aT) G.setAttribute('aT', g.attributes.aT); // matière modélisée, voir magie.js
       this.m = new THREE.InstancedMesh(G, matiere({ ...(op ? { side: THREE.DoubleSide } : PRE), ombre: op, vert: `attribute vec4 aA,aB,aQ; attribute vec2 aT; varying vec3 vP,vN,vL,vD,vC; varying vec2 vU,vT; varying vec4 vA,vB,vQ,vX; ${BRU} void main(){ vec3 l=position,n=normal; vX=vec4(0.); vA=aA; vB=aB; vQ=aQ; vU=uv; vT=${o.modele ? 'aT' : 'vec2(1.,0.)'}; vC=instanceMatrix[3].xyz; vD=normalize(instanceMatrix[1].xyz); if(aA.w<=0.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         ${o.deform || ''} vL=l; vec4 p=instanceMatrix*vec4(l,1.); ${o.face ? `{ vec3 z=normalize(cameraPosition-vC), x=normalize(cross(vec3(0.,1.,0.),z)), y=cross(z,x); float R=length(instanceMatrix[0].xyz); vQ.w=R; p=vec4(vC+(x*position.x+y*position.y)*R*${o.face.toFixed(2)}+z*R*1.2,1.); }` : ''} ${o.monde || ''} vP=p.xyz; vN=mat3(instanceMatrix)*(n/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))); gl_Position=projectionMatrix*viewMatrix*p; }`,
-        frag: `varying vec3 vP,vN,vL,vD,vC; varying vec2 vU,vT; varying vec4 vA,vB,vQ,vX; ${BRU} ${LUMI} void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); ${o.modele ? 'if(!gl_FrontFacing) n=-n;' : ''} vec4 o=vec4(0.); ${o.frag} ${op ? 'if(vQ.w>0.){ float fo=bru(vL*7.); if(fo<vQ.w*.75+.10*step(.01,vQ.w)) discard; o.rgb+=(vA.rgb+vB.rgb)*smoothstep(.07,.0,fo-vQ.w*.75-.10); } o=vec4(brume(o.rgb,vP),1.);' : 'o*=vA.w*smoothstep(.3,1.8,distance(vP,cameraPosition));'} gl_FragColor=o; }` }), max); this.op = op; }
+        frag: `varying vec3 vP,vN,vL,vD,vC; varying vec2 vU,vT; varying vec4 vA,vB,vQ,vX; ${BRU} ${LUMI} void main(){ vec3 V=normalize(cameraPosition-vP), n=normalize(vN); ${o.modele ? 'if(!gl_FrontFacing) n=-n;' : ''} vec4 o=vec4(0.); ${o.frag} ${op ? 'if(vQ.w>0.){ float fo=bru(vL*7.); if(fo<vQ.w*.75+.10*step(.01,vQ.w)) discard; o.rgb+=(vA.rgb+vB.rgb)*smoothstep(.07,.0,fo-vQ.w*.75-.10); } ' + NEON + 'o=vec4(brume(o.rgb,vP),1.);' : 'o*=vA.w*smoothstep(.3,1.8,distance(vP,cameraPosition));'} gl_FragColor=o; }` }), max); this.op = op; }
     else { const opaque = forme === 4; this.m = new THREE.InstancedMesh(G, matiere({ ...(opaque ? { side: THREE.DoubleSide } : PRE), ombre: opaque, uniforms: { uCer: TEX }, defines: { FORME: forme }, vert: `attribute vec4 aA,aB,aQ; varying vec3 vP,vN,vL; varying vec2 vU; varying vec4 vA,vB,vQ; void main(){ vec4 p=instanceMatrix*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))); vU=uv; vA=aA; vB=aB; vQ=aQ; gl_Position=projectionMatrix*viewMatrix*p; }`, frag: FRAG }), max); }
     const opaque = this.op ?? forme === 4; this.m.frustumCulled = false; this.m.matrixAutoUpdate = false; this.m.count = 0; this.m.name = 'fx-' + nom; if (opaque) ombreur(this.m, VUE | OMB_A); else { this.m.layers.set(1); this.m.renderOrder = 5; } scene.add(this.m); }
   vivre(dt, m) { for (const o of this.l) if (o.mage === m && o.f && o.f(o, dt, Math.min(1, (o.t + dt) / o.vie)) === false) o.mort = 1; }

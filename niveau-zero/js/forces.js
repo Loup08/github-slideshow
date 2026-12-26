@@ -1,5 +1,6 @@
 // Les forces de la nature : ce qu'une tornade, une rafale, un incendie ou une inondation font à tout le reste.
 // 1. tourbillon : une tornade attire selon sa taille : êtres, joueurs, rochers, arbres, eau, feu, projectiles, débris ; elle se charge de ce qu'elle traverse (feu, eau, terre).
+//    gouffre : un trou noir attire tout, de tous les côtés, et ne rend rien : la rue, les murs, les arbres, l'eau, les flammes et les tirs partent en spirale vers lui.
 // 2. rafale : un coup de vent pousse, et il attise le feu au lieu de l'éteindre.
 // 3. foyers : les murs et les toits brûlent aussi : le feu grimpe, passe d'une façade à l'autre, puis emporte ce qui le porte.
 import * as THREE from '../lib/three.module.min.js';
@@ -10,11 +11,12 @@ import * as Ea from './eau.js';
 import { arbresPres, abattre } from './decor.js';
 import { dansBati } from './murs.js';
 import { fx, gerbe, jet, lueur, reglage, FLAMME, FUMEE, ETINCELLE, GOUTTE } from './effets.js';
-import { J, ev, ennemis, gens, poules, blesser, base, casser } from './jeu.js';
+import { J, ev, ennemis, gens, poules, betes, blesser, base, casser } from './jeu.js';
 import { feuillage } from './nature.js';
+import { chutes } from './ville-casse.js';
 import { COMBAT } from './quel.js';
 
-const V3 = THREE.Vector3, TAU = Math.PI * 2, S = Math.sin, K = Math.cos, va = (a, b) => a + (b - a) * natif(), Eu = new THREE.Euler, sol = (x, z) => Math.max(hauteur(x, z), 0), son = (n, k, x, z) => ev.son?.(n, k, x, z), ECUME = [.75, .92, 1], FEU = [2.6, .72, .10], FEU2 = [3, 1.9, .55];
+const V3 = THREE.Vector3, W = new V3, TAU = Math.PI * 2, S = Math.sin, K = Math.cos, va = (a, b) => a + (b - a) * natif(), Eu = new THREE.Euler, sol = (x, z) => Math.max(hauteur(x, z), 0), son = (n, k, x, z) => ev.son?.(n, k, x, z), ECUME = [.75, .92, 1], FEU = [2.6, .72, .10], FEU2 = [3, 1.9, .55];
 export const crochets = { tirs: null }; // sorts.js y met de quoi dévier les projectiles
 
 // ---------- la tornade ----------
@@ -43,6 +45,34 @@ export function tourbillon(p, R, H, dt, el, m) { const L = portee(R), F = 15 + R
 // elle s'éteint : tout ce qui tournait part au hasard, l'eau retombe en pluie
 export function relacher(p, R, H, m) { for (const q of m.deb || []) { const g = q.g, v = new V3(K(q.a) * va(8, 15), va(1, 7), -S(q.a) * va(8, 15)), y0 = sol(g.p.x, g.p.z) + .15; g.vie = g.t + va(1.2, 2.2); g.fondu = .3; g.f = (o, dt) => { v.y -= 16 * dt; o.p.addScaledVector(v, dt); if (o.p.y < y0 && v.y < 0) { v.y *= -.3; v.x *= .5; v.z *= .5; } }; } m.deb = null;
   if (m.eau > .15) { const n = 5 + R | 0, h = serre((m.litres || 0) / (n * 14), .02, .35); for (let i = 0; i < n; i++) { const a = i * 2.4, r = R * 1.6 * Math.sqrt((i + .5) / n), x = p.x + S(a) * r, z = p.z + K(a) * r; Ea.verser(x, z, 2 + R * .2, h, 0, 0, .7); gerbe(GOUTTE, 9 * m.eau, x, p.y + H * .5, z, R * .3, 3, 1.4, .24, ECUME); } son('plouf', 1.3, p.x, p.z); } }
+
+// ---------- le trou noir ----------
+// p : son centre, R : son rayon, u : son âge de 0 à 1, n : combien ils sont, m : sa mémoire (un objet vide au départ)
+export const horizon = R => R * (3.2 + R * .10);
+const VR = new V3, QY = new THREE.Quaternion, HAUT = new V3(0, 1, 0), LM = COMBAT ? ['roc', 'bloc', 'roc', 'engrenage', 'bloc'] : ['roc', 'roc', 'feuille', 'roc', 'ronce'];
+function avaler(p, x, y, z, R, look, s, a) { // un morceau quitte sa place, tourne, s'étire et disparaît dedans
+  const d = Math.hypot(x - p.x, z - p.z), T = va(.75, 1.1) + d * .018, o = new V3(x - p.x, y - p.y, z - p.z), w = va(1.4, 2.6), t0 = [va(3, 9), va(3, 9)], b = look === 'bloc' ? [va(.7, 1.5), va(.3, .6), va(.6, 1.2)] : [1, 1, 1]; fx(look, { p: [x, y, z], s: s, mode: look === 'engrenage' ? 1 : 0, a, b: [.2, .2, .2], vie: T, fondu: 0, f: (g, dt, u) => { const k = 1 - Math.pow(u, 2.2); VR.copy(o).multiplyScalar(k).applyQuaternion(QY.setFromAxisAngle(HAUT, w * u * u * 1.6)); VR.y += S(u * 3.14) * d * .10; g.p.copy(p).add(VR); const q = u > .75 ? (1 - u) * 4 : 1; g.s.set(b[0] * s * q, b[1] * s * (q + (1 - q) * .8), b[2] * s * q); g.q.setFromEuler(Eu.set(g.t * t0[0], g.t * t0[1], 0)); } }); }
+const terre = () => COMBAT ? [.11, .10, .13] : natif() < .5 ? [.30, .25, .19] : [.17, .20, .09];
+export function gouffre(p, R, dt, u, n, el, m) { const L = horizon(R), k0 = Math.min(1, u * 6) * Math.min(1, (1 - u) * 8 + .3), F = 46 + R * 5, dn = reglage.densite / Math.sqrt(n); m.g ||= { g: graine(p.x, p.y, p.z) }; m.reste ??= (7 + R) / Math.sqrt(n);
+  // ce qui vit. Tout près, un mage est broyé ; plus loin il est tiré, mais il peut lutter
+  const coup = (m.tp = (m.tp || 0) - dt) < 0; if (coup) m.tp = .10;
+  for (const e of ennemis) { if (e.mort) continue; W.copy(p).sub(e.c); const d = W.length() + .1; if (d > L + e.r) continue; const v = 1 - d / (L + e.r); W.multiplyScalar(1 / d); if (e.mage) { if (X.distant) continue; if (d < R * 2.6) e.M.attente.tr = [p.x, p.y, p.z, R]; else if (coup) { const a = (13 + R * .9) * (.35 + v) * k0 * .25; e.v.x += W.x * a; e.v.z += W.z * a; e.v.y += W.y * a * .6 + .4; } continue; }
+    e.v.addScaledVector(W, dt * (e.boss ? 8 + 10 * v : (30 + 62 * v) * (e.D?.v > 10 ? .6 : 1)) * k0); if (!e.boss) e.v.y += dt * (10 + 22 * v) * k0; e.s.pause = Math.max(e.s.pause || 0, .15); }
+  { W.copy(p).sub(J.p); const d = W.length() + .1, l = L * .85; if (R > 4 && d < l && d > R * .8 && !(J.dash > 0) && !(J.ruee > 0) && J.ko <= 0 && !X.distant) J.v.addScaledVector(W, dt * (12 + R) * (1 - d / l) * k0 / d); } // celui qui l'a ouvert n'est pas à l'abri
+  for (const T of [gens, poules, betes]) for (const g of T) { if (g.mort) continue; const x = p.x - g.p.x, z = p.z - g.p.z, d = Math.hypot(x, z) + .1; if (d > L * .8) continue; const v = dt * (2 + 9 * (1 - d / (L * .8))) * k0; g.p.x += x / d * v; g.p.z += z / d * v; }
+  // les rochers, les pans d'immeubles en train de tomber, puis les tirs
+  for (const b of [...corps]) { if (!b.libre || !b.v) continue; W.copy(p).sub(b.p); const d = W.length() + .1; if (d > L * 1.1) continue; const v = 1 - d / (L * 1.1); b.v.addScaledVector(W, dt * F * 1.6 * (.25 + v) * k0 / d); b.v.y += dt * 20 * v; if (d < R * .7 && b.r < R * .8) { b.finir(); lueur(p.x, p.y, p.z, R * 5, [2.4, 1.4, 2.8], 1, .2); } }
+  for (const o of chutes) { W.copy(p).sub(o.p); const d = W.length() + .1; if (d > L * 1.2 + o.rb) continue; o.repos = o.calme = 0; o.v.addScaledVector(W, dt * F * .55 * k0 / d); o.v.y += dt * 9 * k0; }
+  crochets.tirs?.(p, L * .8, F * 1.7 * k0, dt, R * .55);
+  // ce qui tient au sol lâche : pavés, façades, arbres
+  for (let i = natif() + dt * (9 + R * 1.5) * dn * k0; i > 1; i--) { const a = natif() * TAU, r = R * .9 + (L * .75 - R * .9) * Math.sqrt(natif()), x = p.x + S(a) * r, z = p.z + K(a) * r, y = sol(x, z); if (Math.abs(y - p.y) < L * .6) avaler(p, x, y + .2, z, R, LM[natif() * LM.length | 0], va(.18, .42) + R * .018, terre()); }
+  if ((m.tc = (m.tc ?? .25) - dt) < 0 && m.reste > 0) { m.tc = .15; const a = tire(m.g) * TAU, h = (tire(m.g) * 1.1 - .45) * R; for (let r = R * .8; r < L * .62; r += 1.1) { const x = p.x + S(a) * r, y = Math.max(p.y + h * (1 + r / R * .3), sol(x, z0(p, a, r)) + .8), z = z0(p, a, r); if (!dansBati(x, y, z)) continue; m.reste--; casser(x + S(a) * .8, y, z + K(a) * .8, 1.6 + R * .06, 12, 0); for (let j = 0; j < 4; j++) avaler(p, x + va(-1, 1), y + va(-1, 1), z + va(-1, 1), R, COMBAT ? 'bloc' : j ? 'roc' : 'ronce', va(.5, 1.0), COMBAT ? [.15, .14, .19] : [.34, .24, .15]); break; } }
+  if ((m.ta = (m.ta || 0) - dt) < 0) { m.ta = .2; let c = 0; for (const q of arbresPres(p.x, p.y, p.z, L * .8)) { const x = p.x - q.x, z = p.z - q.z, d = Math.hypot(x, z) + .1, f = (6 + R * .7) * (1.3 - d / L); if (d < R * 1.9 && tire(m.g) < .35) { abattre(q, q.x - x / d, q.z - z / d); for (let j = 0; j < 5; j++) avaler(p, q.x + va(-1, 1), q.y + va(-1, 2), q.z + va(-1, 1), R, j ? 'feuille' : 'ronce', va(.5, .9), j ? [.22, .36, .10] : [.16, .11, .06]); continue; } if (c++ < 10) feuillage(q, 1 + (R * .4 | 0), x / d * f, z / d * f, 1.5); } }
+  // l'eau remonte vers lui, les flammes s'étirent, la poussière dessine l'attraction
+  if ((m.te = (m.te || 0) - dt) < 0) { m.te = .09; for (let i = 0; i < 7; i++) { const a = natif() * TAU, r = R * (.6 + 2 * natif()), x = p.x + S(a) * r, z = p.z + K(a) * r; if (Ea.profondeur(x, z) < .03) continue; Ea.pousser(x, z, 2.5 + R * .2, -S(a) * (5 + R * .6), -K(a) * (5 + R * .6)); const y = Ea.niveau(x, z), t = va(.5, .8); if (y > -50) for (let j = 0; j < 5; j++) jet(GOUTTE, x + va(-1, 1), y, z + va(-1, 1), (p.x - x) / t, (p.y - y) / t, (p.z - z) / t, t, va(.16, .4), ECUME, .001, 0); } Ea.secher(p.x, p.z, R * 1.3, .05);
+    let c = 0; for (let i = 0; i < 24 && c < 7 && Ea.feux.length; i++) { const [x, y, z] = Ea.position(Ea.feux[natif() * Ea.feux.length | 0][0]), d = Math.hypot(x - p.x, z - p.z); if (d > L * .8) continue; c++; const t = va(.35, .6); jet(FLAMME, x, y + .4, z, (p.x - x) / t, (p.y - y) / t, (p.z - z) / t, t, va(.6, 1.2), FEU, .001, 0); } for (const f of foyers) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < L * .8) { const t = va(.35, .6); jet(FLAMME, f.x, f.y, f.z, (p.x - f.x) / t, (p.y - f.y) / t, (p.z - f.z) / t, t, va(.6, 1.1), FEU, .001, 0); } } }
+  for (let i = natif() + dt * (30 + R * 4) * dn * k0; i > 1; i--) { const a = natif() * TAU, r = L * va(.35, .85), x = p.x + S(a) * r, z = p.z + K(a) * r, y = sol(x, z) + va(.2, 1) * (natif() < .6 ? 1 : R), t = va(.5, .9), g = i % 3 < 1; jet(g ? FUMEE : ETINCELLE, x, y, z, (p.x - x) / t + K(a) * 5, (p.y - y) / t, (p.z - z) / t - S(a) * 5, t, g ? R * .09 + .4 : .10, g ? (COMBAT ? [.16, .15, .20] : [.38, .33, .26]) : [1.6, 1.2, 2.2], .001, 0); } }
+const z0 = (p, a, r) => p.z + K(a) * r;
 
 // ---------- le coup de vent : il attise ----------
 export function rafale(x, y, z, r, f = 10, dx = 0, dz = 0) { const dir = Math.hypot(dx, dz) > .1; for (const b of corps) { const ex = b.p.x - x, ez = b.p.z - z, d = Math.hypot(ex, ez) || 1; if (d < r * 2 && b.libre && b.v) { const k = f * .8 * (1 - d / (r * 2)); b.v.x += (dir ? dx : ex / d) * k; b.v.z += (dir ? dz : ez / d) * k; b.v.y += k * .4; } }
