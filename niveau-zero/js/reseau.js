@@ -18,7 +18,7 @@ import * as Ul from './ultis.js';
 import * as Ev from './eveil.js';
 import { COMBAT } from './quel.js';
 import { nouvelles, perdre } from './ville-casse.js';
-const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = COMBAT ? 109 : 8, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
+const { J, allies, corpsMage, duel, angle } = G, { R, lien } = Du, VERSION = COMBAT ? 110 : 8, LETTRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', RETARD = 110;
 const dansClaude = () => !!globalThis.claude?.use; export const possible = () => dansClaude() || !!globalThis.RTCPeerConnection; // dans Claude, une salle de Claude ; ailleurs, une liaison directe
 const elements = () => ['', ...Object.keys(S.EL)], n1 = v => Math.round(v * 10) / 10, n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, num = (v, a, b, d = 0) => Number.isFinite(v) ? serre(v, a, b) : d; // rien de ce qui arrive n'est cru sur parole
 const pause = ms => new Promise(r => setTimeout(r, ms));

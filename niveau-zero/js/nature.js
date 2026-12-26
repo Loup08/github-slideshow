@@ -10,6 +10,7 @@ import { arbresPres, abattre, salirForet, evts } from './decor.js';
 import { signal } from './sousbois.js';
 import { eclatRoche, PETALE, gerbe, jet, lueur, eclair, fx, reglage, FLAMME, FUMEE, ETINCELLE, GOUTTE } from './effets.js';
 import { J, ev, ennemis, allies, blesser, base } from './jeu.js';
+import { rafale, embraser, etouffer, majForces } from './forces.js';
 
 const alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, ECUME = [.75, .92, 1], BUEE = [.80, .86, .90], C0 = { x: 0, z: 0 };
 const surface = (x, z) => { const n = Ea.niveau(x, z), h = hauteur(x, z); return n > h ? n : h; };
@@ -46,16 +47,18 @@ const VX_ = .62, VZ_ = .36; // le vent, le même que pour l'herbe
 // ---------- un sort touche le monde ----------
 const BRULANT = { feu: 1, foudre: 1, sang: 0, ombre: 0, neant: 0 };
 export function marquer(id, x, y, z, r) {
+  if (id === 'feu' && r > 1.4) embraser(x, y, z, r); else if (id === 'eau' || id === 'glace') etouffer(x, y, z, r * 1.3); else if (id === 'vent' && r > 1.5) rafale(x, y, z, r * 1.4, 6 + r); // en l'air aussi : façades, toits
   if (r > 1) for (const q of arbresPres(x, y, z, r * 2 + 2)) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; if ((id === 'feu' || id === 'foudre') && l < r + 1) enflammer(q); else feuillage(q, 3 + Math.min(r, 6), dx / l * 5, dz / l * 5, 2.4); }
   const n = Ea.niveau(x, z), h = hauteur(x, z), haut = Math.max(n, h); if (y - r * 1.15 > haut + .6 || y < h - r - 3) return; const eau = n > h + .06, prof = eau ? n - h : 0, glace = Ea.gele(x, z);
   if (eau && !glace && id !== 'glace') { Ea.souffler(x, z, r * 1.7 + 1.5, 2.5 + r * .9, id === 'neant' || id === 'espace'); if (id !== 'eau') eclabousser(x, n, z, Math.min(r, 9), 1); if (r > 1.5) son('plouf', serre(r / 5, .3, 1.6), x, z); }
   if (id in BRULANT) { const R = id === 'foudre' ? r * .7 : r * .95; if (id === 'feu' && (eau || Ea.trace(x, z, 2) > 150 || Ea.trace(x, z, 1) > 60)) { vapeur(x, haut, z, Math.min(r, 9)); if (eau) Ea.secher(x, z, r * .9, r * .10); } if (id === 'feu') Ea.degeler(x, z, r * 1.4); Ea.bruler(x, z, R, BRULANT[id]); if (id === 'foudre' && eau) chocs.push({ x, z, y: n, r: 6 + r * 2.2, t: 1.1 + r * .05, k: 0, vus: new Set }); }
   else if (id === 'glace') { Ea.geler(x, z, r * 1.35 + .6); if (eau) son('gel', serre(r / 5, .3, 1.4), x, z); }
-  else if (id === 'eau') { if (r < 1.1) Ea.mouiller(x, z, r * 1.8 + 1); else Ea.verser(x, z, r * 1.1 + .6, Math.min(3.6, r * .20), 0, 0, .8); if (Ea.trace(x, z, 0) > 200) vapeur(x, haut, z, Math.min(r, 6)); }
+  else if (id === 'eau') { if (r < 1.1) Ea.mouiller(x, z, r * 1.8 + 1); else Ea.verser(x, z, r * 1.15 + .8, Math.min(4.2, r * .27), 0, 0, .8); if (Ea.trace(x, z, 0) > 200) vapeur(x, haut, z, Math.min(r, 6)); }
+  else if (id === 'vent') { if (eau) Ea.souffler(x, z, r * 2, 3 + r); }
   else if (id === 'nature') Ea.guerir(x, z, r * 1.5); else if (id === 'lumiere') Ea.degeler(x, z, r);
 }
 export function lame(id, x, z, dx, dz, w, h, v) { // le front d'une vague qui avance : on l'appelle tous les deux ou trois mètres
-  const pas = Math.max(2.4, h * .55); for (let t = -w; t <= w; t += pas) { const a = x + dz * t, b = z - dx * t, f = 1 - Math.pow(Math.abs(t) / (w + .1), 4) * .7; if (id === 'eau') Ea.verser(a, b, pas * 1.15, h * .26 * f, dx * v * .55, dz * v * .55, 1); else if (id === 'feu') Ea.bruler(a, b, pas * .9, 1); else if (id === 'glace') Ea.geler(a, b, pas * 1.3); else if (id === 'vent') Ea.pousser(a, b, pas * 1.2, dx * v * .5, dz * v * .5); else if (id === 'ombre' || id === 'neant' || id === 'sang') Ea.bruler(a, b, pas * .8, 0); }
+  const pas = Math.max(2.4, h * .55); for (let t = -w; t <= w; t += pas) { const a = x + dz * t, b = z - dx * t, f = 1 - Math.pow(Math.abs(t) / (w + .1), 4) * .7; if (id === 'eau') Ea.verser(a, b, pas * 1.15, h * .26 * f, dx * v * .55, dz * v * .55, 1); else if (id === 'feu') Ea.bruler(a, b, pas * .9, 1); else if (id === 'glace') Ea.geler(a, b, pas * 1.3); else if (id === 'vent') { Ea.pousser(a, b, pas * 1.2, dx * v * .5, dz * v * .5); if (Math.abs(t) < pas) rafale(a, Math.max(hauteur(a, b), 0) + 1, b, Math.max(4, w * .8), 9, dx, dz); } else if (id === 'ombre' || id === 'neant' || id === 'sang') Ea.bruler(a, b, pas * .8, 0); }
 }
 // ---------- à chaque image ----------
 let tPlan = 0, tFeu = 0, tMal = 0, dedans = false, pied = 0, tSpr = 0; const plan = { v: 0 };
@@ -69,7 +72,7 @@ function corpsDansEau(p, v, r, h, dt, o) { // rides et gerbes d'un corps qui ent
 let tEc = 8; // l'orage : la foudre cherche le sol, parfois un arbre
 export function majNature(dt, cam, dt0 = dt) {
   if (climat.temps === 'orage' && U.uOrage.value > .7 && climat.but === 'jour' && (tEc -= dt) < 0) { tEc = va(5, 14); const a = alea() * TAU, d = va(35, 190), x0 = cam.position.x + Math.sin(a) * d, z0 = cam.position.z + Math.cos(a) * d; let x = x0, z = z0, y = Math.max(0, hauteur(x, z)); const ar = arbresPres(x, y + 1, z, 22)[0]; if (ar) { x = ar.x; z = ar.z; y = ar.y0 + 7 * ar.s; } U.uEclair.value = 1; for (let i = 0; i < 2; i++) eclair([x + va(-20, 20), y + 130, z + va(-20, 20)], [x, y, z], [1.6, 1.9, 4], .5, .4, .10, 2); lueur(x, y + 5, z, 45, [1.5, 1.8, 4], 1.5, .3); if (ar) { feuillage(ar, 14, 0, 0, 3); enflammer(ar); } marquer('foudre', x, y, z, 3); setTimeout(() => ev.son?.('tonnerre', serre(1.5 - d / 160, .35, 1.4), x, z), d * 4); }
-  majArbres(dt, cam); if ((tPlan -= dt0) < 0) { tPlan = .12; const n = chercherPlan(cam); plan.v = Math.abs(n - plan.v) > 3 ? n : plan.v + (n - plan.v) * .5; REFLET.uPlan.value = plan.v; }
+  majArbres(dt, cam); majForces(dt, cam); if ((tPlan -= dt0) < 0) { tPlan = .12; const n = chercherPlan(cam); plan.v = Math.abs(n - plan.v) > 3 ? n : plan.v + (n - plan.v) * .5; REFLET.uPlan.value = plan.v; }
   J.prof = corpsDansEau(J.p, J.v, .35 * J.ech, 1.8 * J.ech, dt, J.onde ||= {}); if (J.prof > .25 && !J.vol) { Ea.courant(J.p.x, J.p.z, C0); const k = 1 - Math.exp(-dt * Math.min(2.4, J.prof * 2)); J.v.x += (C0.x - J.v.x * .15) * k * .5; J.v.z += (C0.z - J.v.z * .15) * k * .5; }
   if (J.prof > .1 && Math.hypot(J.v.x, J.v.z) < .5) { if ((pied += dt) > .8) { pied = 0; Ea.ride(J.p.x + va(-.2, .2), J.p.z + va(-.2, .2), .5, -.025); } }
   for (const L of [ennemis, allies]) for (const e of L) if (!e.mort && Math.abs(e.p.x - J.p.x) < 45 && Math.abs(e.p.z - J.p.z) < 45) corpsDansEau(e.p, e.v, Math.min(e.r, 3), e.h, dt, e.onde ||= {});

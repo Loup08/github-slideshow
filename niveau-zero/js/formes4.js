@@ -10,11 +10,11 @@ import { objet } from './formes3.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), TAU = Math.PI * 2, S = Math.sin, K = Math.cos, alea = Math.random, va = (a, b) => a + (b - a) * alea(), vn = (a, b) => a + (b - a) * natif(), W = new V3, Z = new V3, Eu = new THREE.Euler, Qt = new THREE.Quaternion, Q2 = new THREE.Quaternion;
 const attendre = t => { J.attT = Math.max(J.attT, t); }, but = c => { const p = vise(c); if (p.distanceTo(J.p) > 80) p.copy(J.p).addScaledVector(plat(c.d), 50); return p; }, doux = u => u * u * (3 - 2 * u), grain = E => E.p === FUMEE || E.p === GOUTTE ? ORBE : E.p;
-const poser = (o, x, y, z) => o.q.setFromEuler(Eu.set(x, y, z, 'YXZ'));
+export const poser = (o, x, y, z) => o.q.setFromEuler(Eu.set(x, y, z, 'YXZ'));
 // saisir quelqu'un et le tenir vers un point ; un autre mage se fait tirer comme par un trou noir (duel.js décide)
-const tenir = (e, p, v, dt) => { if (e.mort || e.boss) return; if (e.mage) { if (!X.distant) { const l = p.distanceTo(e.p); e.M.attente.tr = [p.x, p.y + 1, p.z, Math.max(2.5, l / 1.6), 1]; } return; } W.copy(p).sub(e.p); const l = W.length() || 1; e.v.copy(W).multiplyScalar(Math.min(v, l / Math.max(dt, .02) * .5) / l); e.s.pause = .2; };
-const mat = (E, m) => teint(E, m ?? (E.mo === 3 ? 1 : E.mo));
-const suivi = (e, p0) => e && !e.mort ? e.c : p0;
+export const tenir = (e, p, v, dt) => { if (e.mort || e.boss) return; if (e.mage) { if (!X.distant) { const l = p.distanceTo(e.p); e.M.attente.tr = [p.x, p.y + 1, p.z, Math.max(2.5, l / 1.6), 1]; } return; } W.copy(p).sub(e.p); const l = W.length() || 1; e.v.copy(W).multiplyScalar(Math.min(v, l / Math.max(dt, .02) * .5) / l); e.s.pause = .2; };
+export const mat = (E, m) => teint(E, m ?? (E.mo === 3 ? 1 : E.mo));
+export const suivi = (e, p0) => e && !e.mort ? e.c : p0;
 
 Object.assign(FORMES, {
   // il passe, il ne s'arrête pas : une tête, des wagons, une voie qui s'allume
