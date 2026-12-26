@@ -2,7 +2,8 @@
 import { POUVOIRS, FAMILLES, ICONES } from './pouvoirs.js';
 import { M, NATIFS, ne, mouler, prise, teinte, h } from './pouvoirs4.js';
 import { EL } from './sorts.js';
-import { EVEILS } from './eveil.js';
+import { EVEILS, ACCORDS } from './eveil.js';
+import { parer } from './parures.js';
 import { LIVRES1 } from './grimoires1.js';
 import { LIVRES2 } from './grimoires2.js';
 import { BLASONS } from './blasons.js';
@@ -51,9 +52,11 @@ const page = (l, rang) => { const [nom, moule, dit, plus] = l.split('|'), e = G.
   const k = u * 98, i = POUVOIRS.length; POUVOIRS.push({ i, nom, el: e, f, p, dit, niv: 500, rg: 7, cd, m: Math.round(26 + k * .55 + cd * .6), D: (3 + k * .09) * force * 2.2, leg: 2000 + i, gri: G.id, ge: [genre, elan, +(h() * .5).toFixed(2), tenir], prise: prise(genre, elan), E: teinte(EL[e], [h() * .24 - .12, h() * .24 - .12, h() * .24 - .12, h() * .4 - .1]), signe: [i % 11, (i * 7 + (i / 11 | 0)) % 11, 1 + i % 3, i % 5] }); return i; };
 for (const l of (LIVRES1 + LIVRES2).split('\n')) { if (!l) continue;
   if (l[0] === '#') { const [id, nom, nature, el, rar, arme, ulti, base, ailes, tete, mue, don, donDit, dit] = l.slice(2).split('|'), E = EL[el], b = EVEILS.find(q => q.id === base); if (!E || !b) throw Error('livre illisible : ' + l); const m = Math.max(...E.a, 1);
-    G = { id, n: GRIMOIRES.length, nom, nature, el, rarete: +rar, arme, ulti, don: lire(don), donDit, dit, css: E.css, blason: BLASONS[id], a: E.a, b: E.b, pages: [], tr: { ...b, id, base, el, nom: mue, genre: nature, ailes, tete, a: E.a, b: ailes === 'lumiere' ? E.b : E.a.map(v => v / m * (el === 'anti' ? .03 : .22)), chev: E.a.map(v => .06 + v / m * .55), niv: 0, cri: dit } }; GRIMOIRES.push(G); }
+    G = { id, n: GRIMOIRES.length, nom, nature, el, rarete: +rar, arme, ulti, don: lire(don), donDit, dit, css: E.css, blason: BLASONS[id], a: E.a, b: E.b, pages: [], tr: { ...b, id, base, el, nom: mue, genre: nature, ailes, tete, a: E.a, b: ailes === 'lumiere' ? E.b : E.a.map(v => v / m * (el === 'anti' ? .03 : .22)), chev: E.a.map(v => .06 + v / m * .55), niv: 0, cri: dit } }; ACCORDS[el] ||= parer(G.tr, el, E); GRIMOIRES.push(G); }
   else if (l[0] === '+') for (const n of l.slice(2).split(', ')) { const i = parNom.get(n); if (i === undefined) throw Error('sort inconnu : ' + n); G.pages.push(i); }
   else G.pages.push(page(l, G.pages.length)); }
+// les magies qui n'ont pas de livre ont aussi leur forme d'éveil
+for (const [el, base, mue, cri] of [['arcane', 'astral', 'Grand cercle', 'Les signes se tracent tout seuls.'], ['pourpre', 'demon', 'Mains de trop', 'Il y a deux mains de plus que tout à l’heure.'], ['azur', 'astral', 'Source vive', 'La mana déborde et tu la laisses faire.'], ['jade', 'sylve', 'Vieux jade', 'Ce qui est vert ne plie plus.'], ['braise2', 'dragon', 'Dernière braise', 'Elle n’était pas éteinte. Elle attendait.'], ['nacre', 'ange', 'Coquillage', 'On entend la mer, et ce n’est pas toi.'], ['seve', 'sylve', 'Printemps forcé', 'Tout pousse, y compris ce qu’on ne voulait pas.']]) if (EL[el] && !ACCORDS[el]) { const E = EL[el], m = Math.max(...E.a, 1), b = EVEILS.find(q => q.id === base); ACCORDS[el] = parer({ ...b, id: 'accord-' + el, base, el, nom: mue, genre: E.nom, a: E.a, b: E.a.map(v => v / m * .22), chev: E.a.map(v => .06 + v / m * .55), niv: 0, cri }, el, E); }
 // l'ordre dans le livre : la première page donne les huit sorts de tous les jours, la seconde le reste ; dans chacune, du plus vif au plus lourd
 const ROLE = { trait: 0, rayon: 1, chaine: 1, contre: 0, percee: 1, lame: 1, iai: 1 }; for (const g of GRIMOIRES) { const neufs = g.pages.filter(i => POUVOIRS[i].gri), vieux = g.pages.filter(i => !POUVOIRS[i].gri), d = i => (ROLE[POUVOIRS[i].f] ?? 2) * 4 + POUVOIRS[i].cd, p1 = [], reste = [...neufs]; const vus = new Set, tot = i => POUVOIRS[i].f === 'armure' ? -1 : d(i); /* l'armure du livre est toujours sur la première page */ for (const i of [...neufs].sort((a, b) => tot(a) - tot(b))) if (p1.length < 8 && !vus.has(POUVOIRS[i].f)) { vus.add(POUVOIRS[i].f); p1.push(i); reste.splice(reste.indexOf(i), 1); } g.pages = [...p1.sort((a, b) => POUVOIRS[a].cd - POUVOIRS[b].cd), ...[...reste, ...vieux].slice(0, 8).sort((a, b) => POUVOIRS[a].cd - POUVOIRS[b].cd)]; }
 export const trouver = id => GRIMOIRES.find(g => g.id === id) || null;

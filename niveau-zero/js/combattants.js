@@ -1,6 +1,8 @@
 // Les combattants : un corps, une coiffure, des couleurs, une règle (regles.js), deux techniques à lui (exclusifs.js), six sorts, une arme, un ulti et une transformation à eux. Tous adultes, tous inventés pour ce jeu.
 // En ajouter un : une ligne ici. Les corps et les coiffures viennent de troupe.js (CORPS, COIFFES), les sorts sont cités par leur nom (pouvoirs*.js), les armes par leur identifiant (armes.js).
 import { EVEILS } from './eveil.js';
+import { parer } from './parures.js';
+import { EL } from './sorts.js';
 import { POUVOIRS } from './pouvoirs.js';
 import './grimoires.js'; // ses pages sont aussi des sorts ordinaires : quelques combattants en font les leurs
 import './propres.js';
@@ -93,5 +95,5 @@ const L = [
     sorts: ['Ombre à trois mille à l’heure', 'Anneau de feu', 'Couronne d’or', 'Protubérance', 'Lune qui tombe devant', 'Nuit de midi'], tr: { base: 'demon', nom: 'Totalité', genre: 'Éclipse', ailes: 'ombre', tete: 'halo', a: [2.9, 1.4, .35], b: [.02, .012, .010], chev: [.05, .025, .012], cri: 'Le soleil s’en va. Elle reste.' } },
 ];
 const parNom = new Map(POUVOIRS.map(p => [p.nom, p.i])); forger?.(L);
-export const COMBATTANTS = L.map((f, n) => { const b = EVEILS.find(e => e.id === f.tr.base); return { ...f, n, deck: [...(EXCLUSIFS[f.id] || []), ...f.sorts.map(s => parNom.get(s) ?? -1)], tr: { ...b, el: f.el, ...f.tr, id: f.id, niv: 0, b: f.tr.b || b.b, dit: f.tr.dit || b.dit } }; });
+export const COMBATTANTS = L.map((f, n) => { const b = EVEILS.find(e => e.id === f.tr.base); return { ...f, n, deck: [...(EXCLUSIFS[f.id] || []), ...f.sorts.map(s => parNom.get(s) ?? -1)], tr: parer({ ...b, el: f.el, ...f.tr, id: f.id, niv: 0, b: f.tr.b || b.b, dit: f.tr.dit || b.dit }, f.el, EL[f.el]) }; });
 export const trouver = id => COMBATTANTS.find(f => f.id === id) || null;

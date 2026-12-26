@@ -74,6 +74,26 @@ export function gouffre(p, R, dt, u, n, el, m) { const L = horizon(R), k0 = Math
   for (let i = natif() + dt * (30 + R * 4) * dn * k0; i > 1; i--) { const a = natif() * TAU, r = L * va(.35, .85), x = p.x + S(a) * r, z = p.z + K(a) * r, y = sol(x, z) + va(.2, 1) * (natif() < .6 ? 1 : R), t = va(.5, .9), g = i % 3 < 1; jet(g ? FUMEE : ETINCELLE, x, y, z, (p.x - x) / t + K(a) * 5, (p.y - y) / t, (p.z - z) / t - S(a) * 5, t, g ? R * .09 + .4 : .10, g ? (COMBAT ? [.16, .15, .20] : [.38, .33, .26]) : [1.6, 1.2, 2.2], .001, 0); } }
 const z0 = (p, a, r) => p.z + K(a) * r;
 
+// ---------- le remous ----------
+// Tourbillon d'eau, œil, siphon, toupie : plus doux qu'un trou noir, il tire, il fait tourner, il rend tout à la fin. Rien de ce qui tourne ne reste une simple image.
+// p : son centre, R : ce qu'on voit, k0 : sa force de 0 à 1, m : sa mémoire. o.L : sa portée, o.tourne : la part qui va en rond, o.f : multiplie la traction, o.leve : il soulève, o.tirs : il dévie les projectiles, o.sauf : pas de débris
+export function remous(p, R, dt, k0, E, m, o = {}) { if (k0 <= .01) return; const L = o.L || 6 + R * 2.4, w = o.tourne ?? .7, f = o.f || 1, F = (24 + R * 3) * f * k0, dn = reglage.densite, h0 = p.y - Math.max(0, hauteur(p.x, p.z)), eau = E.id === 'eau';
+  if (h0 < 18) brise(p.x, p.z, L * 1.2, (.6 + Math.min(1.1, R * .08)) * k0, { cle: m, tourne: w, aspire: .8 });
+  const coup = (m.tp = (m.tp || 0) - dt) < 0; if (coup) m.tp = .10;
+  for (const e of ennemis) { if (e.mort) continue; W.copy(p).sub(e.c); const d = W.length() + .1, l = L + e.r; if (d > l) continue; const v = 1 - d / l, c = Math.min(1, d / (R * .6 + e.r)), x = (W.x - W.z * w) / d * c, y = W.y / d * c, z = (W.z + W.x * w) / d * c;
+    if (e.mage) { if (X.distant || !coup) continue; const a = (10 + R * .9) * (.35 + v) * k0 * f * .25; e.v.x += x * a; e.v.z += z * a; e.v.y += y * a * .6 + (o.leve || 0) * .5 + .2; continue; }
+    const k = dt * (e.boss ? 5 + 7 * v : (24 + 46 * v) * (e.D?.v > 10 ? .6 : 1)) * k0 * f; e.v.x += x * k; e.v.y += y * k + (e.boss ? 0 : dt * (6 + 14 * v + (o.leve || 0) * 12) * k0); e.v.z += z * k; if (!e.boss) e.s.pause = Math.max(e.s.pause || 0, .15); }
+  for (const T of [gens, poules, betes]) for (const g of T) { if (g.mort) continue; const x = p.x - g.p.x, z = p.z - g.p.z, d = Math.hypot(x, z) + .1; if (d > L * .85) continue; const v = dt * (1.5 + 7 * (1 - d / (L * .85))) * k0 * Math.min(1, d / R); g.p.x += (x - z * w) / d * v; g.p.z += (z + x * w) / d * v; }
+  for (const b of corps) { if (!b.libre || !b.v) continue; W.copy(p).sub(b.p); const d = W.length() + .1; if (d > L) continue; const k = dt * F * (.35 + 1 - d / L) / d; b.v.x += (W.x - W.z * w) * k; b.v.y += W.y * k + dt * 12 * (1 - d / L); b.v.z += (W.z + W.x * w) * k; }
+  for (const c of chutes) { W.copy(p).sub(c.p); const d = W.length() + .1; if (d > L + c.rb) continue; c.repos = c.calme = 0; c.v.addScaledVector(W, dt * F * .3 / d); }
+  if (o.tirs) crochets.tirs?.(p, L * .8, F * 1.5, dt);
+  if ((m.ta = (m.ta || 0) - dt) < 0) { m.ta = .24; let c = 0; for (const q of arbresPres(p.x, p.y, p.z, L * .85)) { const x = p.x - q.x, z = p.z - q.z, d = Math.hypot(x, z) + .1, g = (4 + R * .6) * (1.3 - d / L); if (c++ > 7) break; feuillage(q, 1 + (R * .3 | 0), (x - z * w) / d * g, (z + x * w) / d * g, 1.4); } }
+  if ((m.te = (m.te || 0) - dt) < 0 && h0 < L * .8) { m.te = .10; for (let i = 0; i < 6; i++) { const a = natif() * TAU, r = R * (.5 + 1.8 * natif()), x = p.x + S(a) * r, z = p.z + K(a) * r; if (Ea.profondeur(x, z) < .03) continue; const g = 4 + R * .5; Ea.pousser(x, z, 2 + R * .2, (-S(a) + K(a) * w) * g, (-K(a) - S(a) * w) * g); const y = Ea.niveau(x, z), t = va(.5, .8); if (y > -50) for (let j = 0; j < 3; j++) jet(GOUTTE, x + va(-1, 1), y, z + va(-1, 1), (p.x - x) / t + K(a) * 5 * w, (p.y - y) / t + 2, (p.z - z) / t - S(a) * 5 * w, t, va(.14, .34), ECUME, .001, 0); } }
+  // ce qu'on voit partir : pavés, feuilles, poussière, puis les filets de couleur qui tournent vers le centre
+  if (!o.sauf) for (let i = natif() + dt * (9 + R * 1.8) * dn * k0; i > 1; i--) { const a = natif() * TAU, r = R * .9 + (L * .8 - R * .9) * Math.sqrt(natif()), x = p.x + S(a) * r, z = p.z + K(a) * r, y = sol(x, z); if (Math.abs(y - p.y) < L * .7) avaler(p, x, y + .2, z, R, LM[natif() * LM.length | 0], va(.18, .42) + R * .02, terre()); }
+  for (let i = natif() + dt * (60 + R * 8) * dn * k0; i > 1; i--) { const a = natif() * TAU, r = L * va(.3, .85), x = p.x + S(a) * r, z = p.z + K(a) * r, y = h0 < 3 ? sol(x, z) + va(.1, .9) : mix(sol(x, z) + .3, p.y + va(-R, R), natif()), t = va(.5, .9), q = i % 3 < 1, c = r / t * w * .9; jet(q ? FUMEE : eau ? GOUTTE : ETINCELLE, x, y, z, (p.x - x) / t + K(a) * c, (p.y - y) / t, (p.z - z) / t - S(a) * c, t, q ? R * .10 + .45 : eau ? .32 : .16, q ? eau ? [.45, .58, .64] : COMBAT ? [.18, .17, .23] : [.42, .37, .29] : eau ? ECUME : E.b, .001, 0); } }
+const mix = (a, b, k) => a + (b - a) * k;
+
 // ---------- le coup de vent : il attise ----------
 // ---------- ce que le vent couche : herbe, buissons, arbres (uBrise, commun.js) ----------
 const brises = []; // cle : la même brise qui se déplace ; sinon une bouffée de T secondes
