@@ -3,7 +3,7 @@ import { casier } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { serre, mel, climat } from './commun.js';
 import { hauteur, sol, dens, rayon, creuser, boule, BRUT } from './terrain.js';
-import { EL, FORMES, act, toujours, raz, boum, tir, tranche, proche, plat, devant, haz, voyage, teint, face, matObjet } from './sorts.js';
+import { EL, FORMES, act, toujours, raz, boum, tir, tranche, proche, plat, devant, haz, voyage, teint, face, matObjet, solSort } from './sorts.js';
 import { OBJETS } from './objets.js';
 import { batis } from './decor.js';
 import { fx, gerbe, jet, lueur, eclair, eclatRoche, FLAMME, FUMEE, ETINCELLE, ORBE, PETALE, ETOILE } from './effets.js';
@@ -14,7 +14,7 @@ import { L2 } from './pouvoirs2.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), BAS = new V3(0, -1, .001).normalize(), TAU = Math.PI * 2, alea = Math.random, va = (a, b) => a + (b - a) * alea(), W = new V3, X = new V3, Eu = new THREE.Euler;
 const pendant = (T, f, fin) => { let t = 0; act.push({ maj(dt) { t += dt; const u = Math.min(1, t / T); if (f(dt, u, t) === false || u >= 1) { fin?.(); return false; } } }); }, plus = (d, f) => pendant(d, () => {}, f), sonne = (n, k = 1, x, z) => ev.son?.(n, k, x, z);
-const terre = (x, z) => Math.max(hauteur(x, z), 0), lieu = (x, z, h = 0) => new V3(x, terre(x, z) + h, z), vise = c => c.cib && !c.cib.mort ? c.cib.c.clone() : c.pt.clone();
+const terre = solSort, lieu = (x, z, h = 0) => new V3(x, terre(x, z) + h, z), vise = c => c.cib && !c.cib.mort ? c.cib.c.clone() : c.pt.clone();
 const autour = (p, r, n = 99) => pres(p.x, p.y, p.z, r).sort((a, b) => a.c.distanceToSquared(p) - b.c.distanceToSquared(p)).slice(0, n);
 const cercle = (p, r, E, vie = 1.2, dir = UP, m = E.cer, k = 1) => fx('disque', { p, dir, s: r, mode: m, a: E.a, b: E.b, vie, k, f: (o, dt) => { o.w += dt * .9; } });
 const hasardQ = () => new THREE.Quaternion().setFromEuler(new THREE.Euler(va(-1.4, 1.4), va(-3, 3), va(-1.4, 1.4)));
