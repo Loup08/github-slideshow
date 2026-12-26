@@ -41,6 +41,7 @@ export const M = {
   mng: (E, { de, r }) => ['manege', { R: r(10, 14), n: de([6, 5, 8]), look: vif(E), t: r(.9, 1.3) }, 8.5, 1.15, 'TOURNE', .26],
   bil: (E, { de, r }) => ['billard', { n: de([5, 4, 7]), fois: de([2, 3, 1]), r: r(4.2, 6) }, 4.5, 1.1, 'POINTE', .18],
   asc: (E, { r }) => ['ascenseur', { r: r(3.8, 5.4), h: r(10, 16) }, 7.5, 1.25, 'LEVE', .24],
+  arm: () => ['armure', {}, 26, 1.1, 'RAMASSE', .34],
   sem: (E, { de, r }) => ['semis', { n: de([8, 10, 7]), R: r(7, 11), look: vif(E), r: r(2.8, 3.8) }, 6.5, 1.1, 'JET', .22],
   reb: (E, { u, de, r, n }) => ['rebond', { n: n(4, 8), r: r(3.6, 5.4), t: r(.8, 1.5), look: de([vif(E), 'astre', 'orbe', 'croissant', 'roche']), gonfle: de([.16, .28, .05]), trou: de([.4, .55]) }, 4.5, 1.05, 'JET', .24],
   jai: (E, { de, r, n }) => ['jaillir', { n: n(20, 38), R: r(9, 17), look: de([vif(E), 'lance', 'pic', 'epee', 'trait']), t: r(.9, 1.4), v: de([58, 44, 78]), dur: de([1.2, .7, 1.8]), fin: de([0, 2.4, 0]) }, 5.5, 1.1, 'LEVE', .28],

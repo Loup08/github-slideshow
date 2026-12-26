@@ -11,7 +11,7 @@ Tison lancé|lan|Encore rouge au bout.
 Rond de flammes|ann|Le tigre a refusé de sauter dedans.
 Fagot|fro|Six bûches, déjà prêtes.
 Chaudière|nov|La soupape n’a jamais marché.
-Incendie de forêt|vag|Il avance plus vite que toi.
+Armure de braise|arm|Tes coups brûlent plus fort, et rester près de toi aussi.
 Couvre-feu|dom|À partir de maintenant, tout le monde brûle à la même heure.
 + Boule de feu, Serpent de feu, Tornade de feu, Éruption, Météores jumeaux, Enfer
 # ruisseau|Le Lit de la rivière|Eau|eau|0|maree|noeud|sylve|lumiere|eclats|Crue|regen:.012|Tes blessures se referment doucement.|Les pages gondolent. Le livre, lui, trouve ça normal.
@@ -28,7 +28,7 @@ Lit de galets|jai|La rivière a gardé les plus pointus.
 + Bulle, Geysers, Tsunami, Dragon d'eau, La mer en tranches, Nénuphar
 # girouette|Quatre vents et demi|Vent|vent|0|perceciel|lame|astral|plumes|eclats|Plein ciel|vit:1.18|Tu cours et tu voles plus vite.|Il tourne ses pages tout seul, rarement au bon moment.
 Pichenette d’air|tra|Rien vu. Bien senti.
-Coup de rabot|lam|Un copeau de paysage s’en va.
+Armure des quatre vents|arm|L’élan ne s’épuise plus, et il coupe.
 Porte qui claque|nov|Quelqu’un avait laissé la fenêtre ouverte.
 Cerf-volant coupé|com|Le fil a lâché. Pas lui.
 Vent du nord|vag|Il ne s’excuse pas en entrant.
@@ -44,7 +44,7 @@ Taupinière|jai|Elles étaient trente, elles ont voté.
 Coup de bêche|lam|Net, droit, et profond.
 Avalanche de gravier|plu|Ça commence par un petit bruit.
 Main de glaise|poi|Encore fraîche. Elle garde l’empreinte.
-Sillon|per|On sème, puis on récolte. Parfois dans l’autre ordre.
+Carapace de grès|arm|Lente, énorme, et chaque chute est un séisme.
 Meulière|reb|Une boule de pierre qui ne demande qu’à rouler.
 Champ de mines de sel|ech|Une case sur deux, c’est la règle.
 Terrassement|sei|Tout le monde descend d’un étage.
@@ -53,7 +53,7 @@ Menhir|jug|Il était très bien où il était.
 # givre|L’Hiver relié|Glace|glace|0|jumelles|gel|ange|plumes|halo|Janvier|gel:.35|Tes coups engourdissent celui qui les reçoit.|On l’ouvre avec des gants.
 Glaçon dans le cou|tra|Il n’y a rien de pire.
 Patinoire|zon|Fraîchement lissée.
-Stalactites en série|plu|Le toit dégèle d’un coup.
+Harnois de givre|arm|Qui s’approche gèle. Si elle éclate, tout le monde gèle.
 Souffle de janvier|sou|On voit le mot qu’il prononce.
 Engelure|gel|Ça picote, puis plus rien du tout.
 Flocon à six lames|cro|Il n’y en a pas deux pareils. Celui-ci coupe.
@@ -68,7 +68,7 @@ Ligne à haute tension|lam|Danger de mort. C’est écrit, pourtant.
 Fusible|nov|Il a sauté. Toi aussi.
 Boule d’orage|com|Elle entre par la fenêtre et visite.
 Trois secondes d’écart|tam|Il est tombé à un kilomètre. Puis à moitié.
-Court-circuit|cas|Le chemin le plus rapide passe par toi.
+Combinaison de tension|arm|Elle décharge toute seule, et tes sorts reviennent plus vite.
 Éclair de chaleur|iai|Pas un bruit. C’est ça qui inquiète.
 Pylône|jug|Il cherchait la terre. Il l’a trouvée.
 Grésillement|toi|L’air se met à sentir le métal.
@@ -83,7 +83,7 @@ Tronc d’arbre|jug|Attention, il tombe. Trop tard.
 Bourgeon|fle|Il attendait le printemps, ou un ennemi.
 Taillis|toi|Plus on tire, plus ça serre.
 Feuilles mortes|nue|Elles ne sont pas si mortes.
-Châtaigniers en colère|plu|Dans leur bogue, évidemment.|look=ronce
+Écorce|arm|Elle te soigne, et ses racines cherchent les autres.
 Plante carnivore|gue|Elle sourit parce qu’elle a faim.
 + Ronces, Racines du monde, La forêt se lève, Potager vertical, Allée de cyprès, Bouture
 # dune|Mille pages de sable|Sable|sable|0|aube|noeud|dragon|plumes|dragon|Simoun|lent:1.2|Tes coups ralentissent : l’autre marche dans le sable.|Secoue-le : il en sort toujours un peu.
@@ -107,7 +107,7 @@ Clous rouillés|jai|Pense à ton vaccin.
 Tronçonneuse|tou|Elle démarre au troisième coup.
 Carcasse|rou|Elle avait encore quatre roues.
 Bobine de câble|toi|Enroulé trop vite, déroulé trop fort.
-Cloche fendue|tam|Elle sonne faux, mais elle sonne loin.
+Blindage de casse|arm|La ferraille du coin vient s’y coller, puis repart.
 Broyeur|gue|On y met tout. Même le livre, une fois.
 + Engrenages, Scorpion, Grue, Bélier, Herse, Échafaud
 # buee|Le Livre embué|Vapeur|vapeur|0|mains|poing|spectre|ombre|masque|Brouillard|dash:.6|Tes esquives reviennent presque deux fois plus vite.|On écrit dedans du bout du doigt.
@@ -210,14 +210,14 @@ Vingt cierges|jai|Et pas un souffle pour les éteindre.|look=lance
 Lucarne|por|Le jour entre par tous les trous.
 Croix de lumière|cro|Elle tourne lentement au plafond.
 Aveuglement|gel|Tu ne vois plus rien, et c’est blanc.
-Auréole coupante|ann|Personne ne lit la notice des auréoles.
+Cuirasse de midi|arm|Six épées dans le dos. Elles choisissent leurs cibles.
 Pluie de lances claires|plu|Un ciel bleu, sans un nuage, plein de lances.|look=lance
 Chevalier du matin|gar|Il se lève tôt.
 + Regard solaire, Arsenal infini, Colonne du jugement, Couronne solaire, Phare, Zénith
 # sanslampe|Le Livre sans lampe|Ombre|ombre|1|moissonneuse|gueule|spectre|ombre|masque|Minuit|premier:1.6|Après trois secondes sans frapper, ton premier coup est terrible.|Les lettres sont noires sur noir. Il faut les toucher.
 Ombre portée|per|Elle arrive avant toi.
 Main sous le lit|poi|Tu avais raison, à six ans.
-Silhouette découpée|lam|Aux ciseaux, dans le mur.
+Manteau de minuit|arm|Tu sèmes des doubles. Ils explosent quand on les regarde de trop près.
 Couloir éteint|cas|L’interrupteur est à l’autre bout.
 Ombres chinoises|leg|Un lapin, un chien, un bourreau.
 Encoche dans la nuit|iai|On n’a vu qu’un reflet.
@@ -230,7 +230,7 @@ Heure du loup|dom|Entre trois et quatre, quand personne ne répond.
 Goutte vive|tra|Elle sait où elle veut aller.|look=orbe
 Artère|ray|Le débit est impressionnant.
 Aiguilles rouges|jai|Tirées de ce qui est déjà par terre.
-Fouet écarlate|lam|Il claque, et ça se voit.
+Armure de sang|arm|Elle boit ce qui passe à portée, et te le rend.
 Transfusion|sip|Du tien vers le mien.
 Mare|zon|Ne regarde pas ton reflet dedans.
 Pouls|tam|Boum. Boum. Boum.
@@ -255,7 +255,7 @@ Pièce de cent|reb|Pile, tu perds. Face, aussi.
 Lance-monnaie|tou2|La maison ne rend pas la monnaie.
 Coffre-fort|jug|Il est tombé du quatrième.
 Pluie d’or|plu|On lève les mains pour l’attraper. Erreur.
-Intérêts|cas|Ils s’ajoutent, et s’ajoutent, et s’ajoutent.
+Armure de parade|arm|Elle ne fait rien, sauf tenir. Et payer très cher sa casse.
 Main de Midas|poi|Il aurait dû garder ses gants.
 Roue de la fortune|cro|Elle tourne, et c’est encore toi.
 Lame dorée|iai|Vingt-quatre carats, un seul coup.|look=epee
@@ -267,7 +267,7 @@ Crachat du volcan|tra|Il ne sait pas dire bonjour autrement.
 Bombe volcanique|met|Encore molle au milieu.
 Rivière lente|vag|On a le temps de la voir. Pas de l’éviter.
 Cheminée|col|Le bouchon vient de céder.
-Croûte noire|boc|Dessous, c’est rouge.
+Croûte noire|arm|Tu laisses une trace de lave derrière toi.
 Bulles de lave|fon|Elles éclatent, elles éclaboussent.
 Poing de basalte|poi|Il a refroidi exprès.
 Dalle fondue|zon|Le parquet, avant.

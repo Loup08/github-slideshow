@@ -24,6 +24,7 @@ import * as Fu from './fusions.js';
 import './legendes.js';
 import './formes3.js';
 import './formes4.js';
+import './armures.js';
 import './pouvoirs4.js';
 import * as Gr from './grimoires.js';
 import { trouver as combattant } from './combattants.js';

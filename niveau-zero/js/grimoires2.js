@@ -25,7 +25,7 @@ Danse macabre|leg|Ils ont gardé le rythme.
 Sourire sans lèvres|gue|Trente-deux dents, toutes les siennes.
 Lame d’omoplate|lam|Plate, large, très bien équilibrée.
 Boîte crânienne|met|Il y résonne encore quelque chose.|look=crane
-Cage thoracique|cag|Le cœur, dedans, c’est toi.
+Exosquelette|arm|Chaque coup reçu renvoie cinq côtes.
 Moelle|sip|Le meilleur est au milieu.
 + Ossements, Relève-toi, Pluie de plumes, Dents qui tombent
 # venin|Le Livre à ne pas lécher|Venin|venin|1|croc|siphon|dragon|cuir|dragon|Vipère|poison:1.8|Chaque coup empoisonne longtemps.|La tranche est poisseuse. N’y touche pas. Tu y as touché.
@@ -189,7 +189,7 @@ Point d’orgue|sat|On tient la note. On la tient. On la lâche.
 Reflet net|iai|Il a bougé avant toi.
 Renvoi|rnv|Pendant quelques secondes, ses sorts lui reviennent.
 Double de l’autre côté|leg|Il est gaucher.
-Tain|boc|La face qu’on ne montre pas.
+Armure sans tain|arm|Un projectile sur deux repart d’où il vient.
 Sept ans de malheur|bri|Ça commence maintenant.
 Galerie|mir|Laquelle est la bonne ? Aucune.
 Éclats de soi|fro|Chacun te regarde différemment.
@@ -225,7 +225,7 @@ Morsure en piqué|plo|On voit l’ombre, puis plus rien.
 Trésor gardé|epe|Il te le jette à la figure, pièce par pièce.|look=piece
 Écailles tombantes|plu|Il mue. Reste à l’abri.
 Trois têtes|dra|Elles ne sont pas d’accord, sauf sur toi.
-Colonne vivante|gar|Il était endormi sous la colline.
+Peau de la vieille reine|arm|La queue frappe d’elle-même tout ce qui passe derrière.
 Regard de braise verte|oei|Il compte l’or, il compte les voleurs.
 Bain de feu grégeois|zon|L’eau ne l’éteint pas.
 + Trois dragons, Haleine de forge, Dragon-monde
@@ -347,7 +347,7 @@ Vieillissement|sip|Dix ans d’un coup.
 Engrenage du monde|tou|On n’est pas censé le voir tourner.
 Avant, pendant, après|cas|Dans cet ordre, ou dans l’autre.
 Midi, partout|sce|Tous les fuseaux tombent d’accord.
-Jour férié|sus|Tout le monde s’arrête. Sauf mes couteaux.|look=aiguille
+Armure à remontoir|arm|Tout ralentit autour. Brisée, elle te rend la vie que tu avais en l’enfilant.
 + Arrêt du temps, Paradoxe, Horloge molle, Quart d'heure
 # sansmagie|Le Livre sans magie|Anti-magie|anti|4|marteau|bourreau|demon|ombre|cornes|Zéro pointé|anti:1,degats:1.06|Les sorts te font un tiers de dégâts en moins, rien ne te fige ni ne te scelle, et tes pages ne coûtent aucune mana.|Personne n’en voulait. Il est vide, sale et lourd. Il coupe la magie en deux.
 Tranche-sort|cot|Une lame noire. Les sorts qu’elle touche n’existent plus.

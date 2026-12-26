@@ -1,15 +1,15 @@
 // Les objets lancés par les grimoires, dessinés par le code : feuille pliée, grue en papier, os, note, dé, carte, aiguille, piment, champignon, pièce, engrenage, feuille d'arbre, plume.
 // Même nuanceur que les objets sculptés (magie.js) : aucun programme de plus. L'avant est +Y, comme la lance et l'épée.
 import * as THREE from '../lib/three.module.min.js';
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-class Tas { constructor() { this.p = []; this.n = []; this.t = []; this.i = []; }
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export class Tas { constructor() { this.p = []; this.n = []; this.t = []; this.i = []; }
   // g : une géométrie de three ; m : sa pose ; ao : ombre propre ; em : ce qui luit
   mettre(g, m, ao = 1, em = 0) { g = g.index ? g : g.clone(); if (m) g.applyMatrix4(m); const o = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.t.push(ao, em); } if (g.index) for (const k of g.index.array) this.i.push(k + o); else for (let k = 0; k < P.count; k++) this.i.push(k + o); return this; }
   tri(a, b, c, ao = 1, em = 0) { const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), e = .012; for (const s of [1, -1]) { const o = this.p.length / 3; for (const q of s > 0 ? [a, b, c] : [a, c, b]) { this.p.push(q.x + n.x * e * s, q.y + n.y * e * s, q.z + n.z * e * s); this.n.push(n.x * s, n.y * s, n.z * s); this.t.push(ao, em); } this.i.push(o, o + 1, o + 2); } return this; }
   quad(a, b, c, d, ao = 1, em = 0) { return this.tri(a, b, c, ao, em).tri(a, c, d, ao, em); }
   fin() { const g = new THREE.BufferGeometry; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.p.length / 3 * 2), 2)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(this.t.map(v => Math.round(v * 255))), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(this.i), 1)); return g; } }
-const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
-const tube = (pts, r, n = 14, k = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, k, false);
+export const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
+export const tube = (pts, r, n = 14, k = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, k, false);
 
 export const OBJETS = {
   page() { const t = new Tas, n = 6, f = (u, v) => V((u - .5) * 1.1, (v - .5) * 1.55, .13 * Math.sin(u * 3.4 + v * 1.5) + .10 * (v - .5) ** 2 * 4); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) t.quad(f(i / n, j / n), f((i + 1) / n, j / n), f((i + 1) / n, (j + 1) / n), f(i / n, (j + 1) / n), 1, j % 2 && i > 0 && i < n - 1 ? .10 : 0); return t.fin(); },
