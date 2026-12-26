@@ -1,7 +1,7 @@
 # python atelier/tension-fichiers.py <dossier> : copie ce qu'il faut pour servir Haute-Tension seul (son artefact) ; combattants.html y devient index.html
 import sys,os,re,shutil
 R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); D=sys.argv[1]; os.makedirs(D,exist_ok=True)
-SANS=re.compile(r'^(img/(monde\d|carte|biome|sol|cerf|cheval|renard|mouton|vache|sanglier|(azgarod|ithuriel|morkhaim|ouroth|premier|serael|vorn)-|icone-\d|perso-poupee)|js/corps-(azgarod|ithuriel|morkhaim|ouroth|premier|serael|vorn|perso-poupee)|js/bac)')
+SANS=re.compile(r'^(img/(monde\d|carte|biome|sol|cerf|cheval|renard|mouton|vache|sanglier|(azgarod|ithuriel|morkhaim|ouroth|premier|serael|vorn)-|icone-\d|perso-poupee|pluie-|tenue)|js/corps-(azgarod|ithuriel|morkhaim|ouroth|premier|serael|vorn|perso-poupee)|js/bac)')
 n=t=0
 for d in ['img','js','lib','sons','polices']:
     for r,_,F in os.walk(os.path.join(R,d)):
