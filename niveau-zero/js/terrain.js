@@ -86,7 +86,7 @@ const matRoche = corps => matiere({
       vec4 big=texture(uBruit,vQ.xz*.0061), moy=texture(uBruit,vQ.xz*.037+vQ.y*.01);
       vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(70.,330.,dist/uFin))*(1.-uSimple);
       vec2 us0=vP.xz/MONDE+.5; vec3 m=N, roche=vec3(.3), alb=vec3(.3), ba=vec3(0.), bb2=vec3(0.); float v=0.;
-      ${COMBAT ? 'bool rueV=N.y>.985&&vM.x+vM.z+vM.w<.004&&max(abs(vP.x),abs(vP.z))<310.&&abs(vP.y-9.)<.45&&abs(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.-1.)<.5; if(!rueV)' : ''}{ // dans la rue de Haute-Tension, le bitume cachera tout : rien de la terre d'en dessous n'est calculé
+      ${COMBAT ? 'bool rueV=N.y>.985&&vM.x+vM.z+vM.w<.004&&max(abs(vP.x),abs(vP.z))<366.&&abs(vP.y-9.)<.45&&abs(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.-1.)<.5; if(!rueV)' : ''}{ // dans la rue de Haute-Tension, le bitume cachera tout : rien de la terre d'en dessous n'est calculé
       // roche
       if(plat<.999||vM.x>.01){ if(pres>.01) biplan(vQ*.17,dx*.17,dy*.17,N,8.,c,d,a); a=mix(.8,a,min(pres*4.,1.)); c=mix(vec3(.47),c,.25+.45*pres); c*=c;
         if(dist<34.*uFin&&uSimple<.5){ vec3 c2,d2; float a2; biplan(vQ*.72,dx*.72,dy*.72,N,8.,c2,d2,a2); float k2=1.-smoothstep(14.*uFin,34.*uFin,dist); d+=d2*.7*k2; c*=mix(1.,.45+c2.g*1.35,k2); a*=mix(1.,a2,k2*.6); } a=mix(1.,a,.62); }
@@ -194,7 +194,7 @@ function colonnes(x0, z0, x1, z1, haute = NY - 1) { for (let z = z0; z <= z1; z+
 const file = []; export const evts = { creuse: null, chute: null }; let guet = null;
 // f(x,y,z) en mètres : positif dedans. mode 0 creuse, 1 ajoute. Les gros volumes s'étalent sur plusieurs images.
 export function modifier(x0, y0, z0, x1, y1, z1, f, mode, nature, fini) {
-  if (COMBAT && !mode && Math.abs(x0 + x1) < 620 && Math.abs(z0 + z1) < 620) { y0 = Math.max(y0, 4.4); y1 = Math.max(y1, y0 + 2); } // sous la ville, une dalle que rien ne perce : la mer est juste dessous
+  if (COMBAT && !mode && Math.abs(x0 + x1) < 740 && Math.abs(z0 + z1) < 740) { y0 = Math.max(y0, 4.4); y1 = Math.max(y1, y0 + 2); } // sous la ville, une dalle que rien ne perce : la mer est juste dessous
   const a = v => serre(Math.floor(vers(v)), 1, NX - 2), b = v => serre(Math.floor(versY(v)), 1, NY - 2), o = { x0: a(x0), x1: a(x1) + 1, y0: b(y0), y1: b(y1) + 1, z0: a(z0), z1: a(z1) + 1, f, mode, nature, fini, vol: 0 }; o.z = o.z0; file.push(o); return o;
 }
 export function majMatiere(budget = 260000) {

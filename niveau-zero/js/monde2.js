@@ -7,7 +7,7 @@ export const TECH = { uTC: { value: null }, uTN: { value: null } }; // les mati�
 // ---------- les lieux ----------
 // x, z, rayon ; y : hauteur du sol aménagé
 export const LIEUX = {
-  ville:      { nom: 'Haute-Tension', x: 0, z: 0, r: 300, y: 9, dit: 'Quatre-vingt-dix tours, une seule facture d’électricité.' },
+  ville:      { nom: 'Haute-Tension', x: 0, z: 0, r: 370, y: 9, dit: 'Deux cents immeubles, une seule facture d’électricité.' },
   port:       { nom: 'Port-Aimant', x: 430, z: 392, r: 150, y: 4.5, dit: 'Les grues ne lâchent jamais rien. C’est leur défaut.' },
   spatioport: { nom: 'Quatre-Lunes', x: 462, z: -372, r: 170, y: 16, dit: 'Départs tous les jours. Arrivées, certains jours.' },
   paraboles:  { nom: 'Les Paraboles', x: -40, z: -575, r: 150, y: 14, dit: 'Elles écoutent le ciel. Le ciel ne dit pas grand-chose.' },
@@ -17,12 +17,16 @@ export const LIEUX = {
   casse:      { nom: 'La Casse', x: 90, z: 540, r: 125, y: 7, dit: 'Les vieux robots viennent s’y asseoir. Ils ne repartent pas.' },
   belvedere:  { nom: 'Le Belvédère', x: 590, z: 20, r: 95, y: 34, dit: 'Le seul endroit d’où la ville a l’air calme.' },
 };
-const L = LIEUX, PAS = 78, RUE = 18; export const TRAME = { pas: PAS, rue: RUE, demi: 273 }; // la ville : îlots de 60 m, rues de 18 m
+const L = LIEUX, PAS = 78, RUE = 18; export const TRAME = { pas: PAS, rue: RUE, demi: 273, large: 351 }; // la ville : îlots de 60 m, rues de 18 m ; sept îlots de côté, plus une rangée sur chaque bord (mais pas aux quatre coins)
+export const enVille = (x, z, m = 0) => { x = Math.abs(x); z = Math.abs(z); return x < TRAME.large + m && z < TRAME.demi + m || x < TRAME.demi + m && z < TRAME.large + m; };
+// les quartiers de la couronne, et le centre
+export const QUARTIERS = { centre: ['Le Transfo', 'Le centre. Tout part d’ici, surtout le courant.'], nord: ['Les Étages', 'On a construit sur les voisins. Les voisins ont fait pareil.'], est: ['Les Arcologies', 'Des pyramides pour vivre, travailler et payer au même endroit.'], sud: ['Néon-Bas', 'Le marché ferme à l’aube. Ici, il n’y a pas d’aube.'], ouest: ['Les Turbines', 'Si ça ronfle, tout va bien. Si ça s’arrête, cours.'] };
+export const quartier = (x, z) => !enVille(x, z, 9) ? null : z < -TRAME.demi - 0 ? 'nord' : z > TRAME.demi ? 'sud' : x > TRAME.demi ? 'est' : x < -TRAME.demi ? 'ouest' : 'centre';
 // les grandes routes : elles relient tout
 export const ROUTES = [
-  [[273, 0], [400, 6], [520, 18], [590, 20]], [[0, -273], [-12, -380], [-40, -470], [-40, -575]], [[0, 273], [20, 380], [90, 470], [90, 540]],
-  [[-273, 0], [-360, 10], [-440, 40], [-500, 52]], [[273, 195], [330, 250], [380, 330], [410, 392]], [[273, -195], [340, -260], [400, -320], [455, -372]],
-  [[-273, 195], [-330, 270], [-370, 360], [-400, 440]], [[-273, -195], [-340, -270], [-410, -350], [-470, -420]],
+  [[351, 0], [420, 8], [520, 18], [590, 20]], [[0, -351], [-10, -410], [-40, -480], [-40, -575]], [[0, 351], [24, 410], [90, 475], [90, 540]],
+  [[-351, 0], [-400, 14], [-450, 42], [-500, 52]], [[351, 195], [380, 250], [398, 330], [410, 392]], [[351, -195], [385, -250], [418, -315], [455, -372]],
+  [[-351, 195], [-380, 260], [-392, 350], [-400, 440]], [[-351, -195], [-385, -260], [-430, -345], [-470, -420]],
   [[590, 20], [610, -120], [560, -260], [462, -372]], [[590, 20], [600, 150], [540, 280], [460, 370]], [[-470, -420], [-330, -520], [-200, -575], [-40, -575]], [[462, -372], [330, -500], [150, -570], [-40, -575]],
   [[-400, 440], [-250, 530], [-80, 560], [90, 540]], [[90, 540], [230, 520], [330, 450], [410, 392]], [[-500, 52], [-600, 190], [-540, 340], [-400, 440]], [[-500, 52], [-600, -120], [-560, -290], [-470, -420]],
 ].map(l => { const o = [], n = l.length - 1; for (let i = 0; i < n; i++) { const a = l[Math.max(0, i - 1)], b = l[i], c = l[i + 1], d = l[Math.min(n, i + 2)]; for (let k = 0; k < 8; k++) { const t = k / 8, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([q(0), q(1)]); } } o.push(l[n]); return o; });
@@ -39,13 +43,13 @@ export function hauteurs(H, NX, VX, X0) {
     for (const [n, r0, r1] of [['spatioport', 128, 190], ['fonderie', 104, 160], ['casse', 84, 140], ['port', 118, 172]]) { const q = L[n], d = Math.hypot(x - q.x, z - q.z); if (d < r1) h = mel(q.y + (n === 'casse' ? f * 1.1 + Math.max(0, m) * 5 * lisse(20, 70, d) : 0), h, lisse(r0, r1, d)); }
     { const q = L.serres, d = Math.hypot(x - q.x, z - q.z); if (d < 190) { const t = q.y + Math.floor(serre((d - 34) / 23, 0, 4.99)) * 3.2; h = mel(t, h, lisse(140, 190, d)); } } // les terrasses des serres
     { const q = L.belvedere, d = Math.hypot(x - q.x, z - q.z); if (d < 150) h = mel(q.y + (1 - lisse(0, 95, d)) * 2, h, lisse(70, 150, d)); }
-    { const e = Math.max(Math.abs(x), Math.abs(z)), r = Math.hypot(Math.max(0, Math.abs(x) - 240), Math.max(0, Math.abs(z) - 240)); if (e < 420) h = mel(L.ville.y, h, lisse(46, 130, r)); } // le socle de la ville, tout plat
+    { const e = Math.max(Math.abs(x), Math.abs(z)), b = (u, v) => Math.hypot(Math.max(0, Math.abs(x) - u), Math.max(0, Math.abs(z) - v)), r = Math.min(b(318, 240), b(240, 318)); if (e < 470) h = mel(L.ville.y, h, lisse(46, 112, r)); } // le socle de la ville, tout plat
     h = mel(h, -16, lisse(.955, 1.045, c)); { const X = x - 535, Z = z - 505, d = Math.max(Math.abs(X * .82 + Z * .57) - 178, Math.abs(-X * .57 + Z * .82) - 82); h = mel(-15, h, lisse(-1.2, 1.2, d)); } // le bassin du port, à bords droits
     H[k * NX + i] = h; }
   // les routes : on aplanit une bande en suivant leur pente
   for (const l of ROUTES) { const y = l.map(([x, z]) => H[serre(Math.round((z - X0) / VX), 0, NX - 1) * NX + serre(Math.round((x - X0) / VX), 0, NX - 1)]); for (let t = 0; t < 14; t++) for (let i = 1; i < y.length - 1; i++) y[i] = y[i] * .4 + (y[i - 1] + y[i + 1]) * .3; for (let i = 0; i < y.length; i++) y[i] = Math.max(y[i], 3.4); l.y = y; }
   for (const l of ROUTES) for (let s = 0; s < l.length - 1; s++) { const [ax, az] = l[s], [bx, bz] = l[s + 1], R = 26, i0 = Math.floor((Math.min(ax, bx) - R - X0) / VX), i1 = Math.ceil((Math.max(ax, bx) + R - X0) / VX), k0 = Math.floor((Math.min(az, bz) - R - X0) / VX), k1 = Math.ceil((Math.max(az, bz) + R - X0) / VX), dx = bx - ax, dz = bz - az, n = dx * dx + dz * dz;
-    for (let k = Math.max(0, k0); k <= Math.min(NX - 1, k1); k++) for (let i = Math.max(0, i0); i <= Math.min(NX - 1, i1); i++) { const x = X0 + i * VX, z = X0 + k * VX, t = serre(((x - ax) * dx + (z - az) * dz) / n, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d > R || Math.max(Math.abs(x), Math.abs(z)) < 285) continue; const q = k * NX + i, e = mel(l.y[s], l.y[s + 1], t) - .1, w = 1 - lisse(8.5, R, d); if (H[q] < -50) continue; H[q] = d < 8.5 ? e : mel(H[q], e, w); } }
+    for (let k = Math.max(0, k0); k <= Math.min(NX - 1, k1); k++) for (let i = Math.max(0, i0); i <= Math.min(NX - 1, i1); i++) { const x = X0 + i * VX, z = X0 + k * VX, t = serre(((x - ax) * dx + (z - az) * dz) / n, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d > R || enVille(x, z, 12)) continue; const q = k * NX + i, e = mel(l.y[s], l.y[s + 1], t) - .1, w = 1 - lisse(8.5, R, d); if (H[q] < -50) continue; H[q] = d < 8.5 ? e : mel(H[q], e, w); } }
 }
 // Le plan du sol, une case par colonne. R : distance à la route la plus proche (0 à 32 m). V : sa direction. B : quel revêtement. A : verdure.
 export const SOLS = { rien: 0, ville: 1, dalle: 2, piste: 3, grille: 4, sable: 5, scorie: 6, terrasse: 7 };
@@ -53,7 +57,7 @@ export function plan(P, H, NX, VX, X0) {
   P.fill(0); for (let q = 0; q < NX * NX; q++) P[q * 4] = 255;
   for (const l of ROUTES) for (let s = 0; s < l.length - 1; s++) { const [ax, az] = l[s], [bx, bz] = l[s + 1], R = 32, dx = bx - ax, dz = bz - az, n = dx * dx + dz * dz, dir = Math.round(((Math.atan2(dz, dx) + Math.PI) % Math.PI) / Math.PI * 255); for (let k = Math.max(0, Math.floor((Math.min(az, bz) - R - X0) / VX)); k <= Math.min(NX - 1, Math.ceil((Math.max(az, bz) + R - X0) / VX)); k++) for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - R - X0) / VX)); i <= Math.min(NX - 1, Math.ceil((Math.max(ax, bx) + R - X0) / VX)); i++) { const x = X0 + i * VX, z = X0 + k * VX, t = serre(((x - ax) * dx + (z - az) * dz) / n, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) * 8, q = (k * NX + i) * 4; if (d < P[q]) { P[q] = d; P[q + 1] = dir; } } }
   for (let k = 0; k < NX; k++) for (let i = 0; i < NX; i++) { const x = X0 + i * VX, z = X0 + k * VX, q = (k * NX + i) * 4, h = H[k * NX + i]; if (h < -5) continue; const dans = (n, r) => Math.hypot(x - L[n].x, z - L[n].z) < r; let t = 0;
-    if (Math.max(Math.abs(x), Math.abs(z)) < TRAME.demi + 12) t = SOLS.ville; else if (dans('port', 122) || dans('spatioport', 60)) t = SOLS.dalle; else if (dans('spatioport', 132)) t = SOLS.piste; else if (dans('fonderie', 82)) t = SOLS.grille; else if (dans('paraboles', 205)) t = SOLS.sable; else if (dans('fonderie', 170)) t = SOLS.scorie; else if (dans('serres', 146)) t = SOLS.terrasse; else if (dans('belvedere', 44)) t = SOLS.dalle; else if (dans('casse', 110)) t = SOLS.scorie;
+    if (enVille(x, z, 12)) t = SOLS.ville; else if (dans('port', 122) || dans('spatioport', 60)) t = SOLS.dalle; else if (dans('spatioport', 132)) t = SOLS.piste; else if (dans('fonderie', 82)) t = SOLS.grille; else if (dans('paraboles', 205)) t = SOLS.sable; else if (dans('fonderie', 170)) t = SOLS.scorie; else if (dans('serres', 146)) t = SOLS.terrasse; else if (dans('belvedere', 44)) t = SOLS.dalle; else if (dans('casse', 110)) t = SOLS.scorie;
     P[q + 2] = t * 32; const v = serre(.62 + bruit(x * .021, 5.5, z * .021) * .9 - (dans('serveurs', 190) ? .5 : 0), 0, 1); P[q + 3] = t && t !== SOLS.terrasse ? 0 : P[q] < 100 ? 0 : v * 255; }
 }
 
