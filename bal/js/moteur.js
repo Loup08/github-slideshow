@@ -5,11 +5,16 @@ export const U = { chaud: { value: 1 }, froid: { value: .55 }, temps: { value: 0
   sol0: { value: new THREE.Vector2() }, solA: { value: new THREE.Vector4() }, passe: { value: 0 } };
 const FROID = 'vec3(.42,.62,1.)';
 
-export async function lireBin(url, avance) {
+async function octets(url, avance, k = 1) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const L = r.body.getReader(), T = []; let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; T.push(value); n += value.length; avance?.(n); }
-  let b = new Blob(T); const t = new Uint8Array(await b.slice(0, 2).arrayBuffer());
-  if (t[0] === 0x1f && t[1] === 0x8b) b = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  const L = r.body.getReader(), T = []; let n = 0; for (;;) { const { done, value } = await L.read(); if (done) break; T.push(value); n += value.length; avance?.(n * k); } return new Blob(T);
+}
+export async function lireBin(url, avance) {
+  let b, t; const tete = async x => new Uint8Array(await x.slice(0, 2).arrayBuffer());
+  try { b = await octets(url, avance); t = await tete(b); if (!(t[0] === 0x1f && t[1] === 0x8b)) throw 0; }
+  catch { // hébergement qui ne sert pas les fichiers binaires : même contenu en texte (atelier/en-texte.sh)
+    const s = atob((await (await octets(url.replace('.bin', '.txt'), avance, .75)).text()).trim()), o = new Uint8Array(s.length); for (let i = 0; i < o.length; i++) o[i] = s.charCodeAt(i); b = new Blob([o]); }
+  b = await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
   const buf = await b.arrayBuffer(), h = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, h))), o = 4 + h, TY = { uint16: Uint16Array, int8: Int8Array, int16: Int16Array, uint8: Uint8Array, uint32: Uint32Array }, G = {};
   for (const [nom, g] of Object.entries(H.groupes)) {
     const geo = new THREE.BufferGeometry();
