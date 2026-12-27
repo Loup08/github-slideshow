@@ -22,6 +22,7 @@ for m in mus:
     d=m[3] if len(m)>3 else 0; s=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',str(m[1]),'-t',str(E['duree']+1-d),'-i',R+m[0],'-ac','2','-ar',str(SR),'-f','f32le','pipe:1'],capture_output=True).stdout,np.float32).reshape(-1,2); o=int(d*SR); n=min(N-o,len(s)); M[o:o+n]+=s[:n]*courbe(m[2])[o:o+n]
 if E.get('etouffe'): # au ralenti, le son passe sous l'eau : [[t, part], …]
     from scipy.signal import butter,sosfiltfilt; k=courbe(E['etouffe'],len(M)); M=M*(1-k)+sosfiltfilt(butter(2,420/(SR/2),output='sos'),M,axis=0)*k*1.35
+if E.get('maitre'): M*=courbe(E['maitre'],len(M)) # volume de tout ce qui précède : pour un vrai silence
 for c in E.get('devant',[]): # des coups qui restent nets par-dessus
     t,nom,v,pan=c[:4]; h=c[4] if len(c)>4 and c[4] else 1.0; L=B['s'][nom]; i=c[5] if len(c)>5 else 0; s=dec(br[L[i][0]:L[i][0]+L[i][1]],h); j=np.argmax(np.abs(s[:,0])>.004); s=s[j:]; o=int(t*SR); n=min(len(s),len(M)-o); M[o:o+n]+=s[:n]*v*np.array([min(1,1-pan),min(1,1+pan)])
 M=M[:N]; p=np.abs(M).max(); M=np.tanh(M/max(p,.6)*1.5)/np.tanh(1.5)*.93; f=int(.6*SR); M[-f:]*=np.linspace(1,0,f)[:,None]

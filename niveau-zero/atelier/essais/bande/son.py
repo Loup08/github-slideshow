@@ -1,0 +1,31 @@
+# la partition sonore de la bande-annonce : python3 son.py partition.json, puis python3 ../../mixer.py partition.json son.wav
+import json,sys,os; exec(open(os.path.dirname(os.path.abspath(__file__))+'/plans.py').read())
+D={p[2] if p[2] not in('f1','f2') else p[2]+str(round(p[3],1)):p[0] for p in PLANS if p[2]}; C=[]; c=lambda t,n,v,pan=0,h=1.0:C.append([round(t,3),n,v,pan,h])
+# 1. le calme : l'eau du lac, un souffle, l'étincelle qui s'éteint
+c(.9,'siffle-l',.10,0,.6); c(D['village']-.2,'cape',.10,-.3,.7); c(D['dos']+.3,'cape',.30,-.2); c(D['dos']+1.9,'pas-herbe',.35,.1); e=D['etincelle']; c(e+.5,'lance-feu',.20,.0,1.5); c(e+.55,'choc-feu',.10,0,1.7); c(e+2.35,'vapeur',.35,0,1.2); c(e+3.0,'cape',.22,.1); c(e+4.2,'coeur',.55,0,.8)
+# 2. le monde s'ouvre
+p=D['f12.0']; c(p-.55,'envol',.5,0,.8); c(p,'boum-l',.75,0,.8); c(p+.02,'plouf-l',.55); 
+for t in (.25,.95,1.6): c(p+t,'pas-eau',.75,.1); c(p+t+.01,'pas-pierre',.5,.1)
+for n,s,v,h in (('volcan','boum-l',.6,.75),('givre','gel',.5,.9),('cristal','choc-lumiere',.35,.7),('lagune','vague',.55,1)): c(D[n]-.18,'elan',.35,0,.8); c(D[n],s,v,0,h)
+c(D['volcan']+.7,'grogne',.25,.4,.6); b=D['baleine']; c(b-.1,'plouf-l',.9,0,.8); c(b+.9,'rugit',.30,-.3,.42); c(b+1.0,'coeur',.4,0,.7)
+# 3. le déclic, puis les pouvoirs : chacun son impact sur la frappe de tambour
+d=D['declic']; c(d+.02,'cape',.4,.1); c(d+.14,'choc-feu',.7,0,1.2); c(d+.16,'lance-feu',.6); c(d+.44,'cape',.4); c(d+.60,'siffle',.4,0,.8); c(d+.90,'elan',.7,0,.8); c(d+.95,'pas-eau',.6)
+def frappe(n,L,g=1.0): t=D[n]; c(t,'boum-l',.62*g,0,.85); [c(t+dt,s,v*.55,pan,h) for dt,s,v,pan,h in L]
+frappe('trounoir',[(.0,'choc-neant',.9,0,.8),(.05,'lance-espace',.9,-.2,.7),(.4,'tempete' if 0 else 'faille',.7,-.2,.7),(1.1,'ruine',.35,.3,.8)]); frappe('exti',[(-.15,'siffle-l',.6,.3,.6),(.1,'lance-feu',.6,.3,.6),(.7,'rugit',.3,.2,.5),(1.2,'meteore',.8,.2,.8)],.8); frappe('orage',[(0,'tonnerre',1.0,0,1),(.3,'choc-foudre',.8,.3,1),(.55,'tonnerre',.7,-.4,1.1)],.8)
+frappe('trombe',[(0,'lance-vent',1.0,-.2,.8),(.2,'siffle-l',.6,.2,.7),(.4,'ruine',.35,.2,1)],.7); frappe('geodeB',[(0,'choc-arcane',.9,0,.9),(.1,'choc-glace',.7,.3,.9),(.55,'choc-foudre',.4,-.3,1.2)],.8); frappe('dragB',[(0,'lance-feu',.9,-.2,.7),(.1,'rugit',.95,0,.8),(.7,'boum-m',.7,.3,1)],.8); frappe('vagueH',[(0,'vague',1.1,0,.8),(.1,'lance-eau',.8,.2,.7),(.6,'plouf-l',1.0,0,.8)],.7)
+frappe('mont',[(0,'ruine',.8,.3,.8),(.35,'boum-l',.9,.5,.9),(.85,'boum-l',1.0,-.4,.8),(.9,'pierre',.8,-.4,.8),(1.3,'boum-m',.8,.2,.8)]); frappe('casB',[(0,'meteore',1.0,0,.9),(.12,'choc-feu',.9,0,.7),(.4,'batit',.7,-.3,.8),(.5,'ruine',1.0,.3,.9),(.8,'arbre',.7,-.4,.9),(1.0,'ruine',.6,-.2,1.1)])
+a=D['ange']; c(a-.25,'elan',.4); c(a,'choc-lumiere',.7,0,.85); c(a,'boum-l',.5); c(a+.1,'envol',.7,0,.8); c(a+.87,'lance-lumiere',.6,0,.9); c(a+1.45,'envol',.7,0,.9)
+a=D['demon']; c(a,'choc-ombre',.7,0,.8); c(a,'boum-l',.6,0,.8); c(a+.05,'tonnerre',.5); c(a+.12,'rugit',.4,0,.62); c(a+.87,'lance-ombre',.7,0,.8); c(a+1.45,'envol',.8,0,.7); c(a+1.5,'boum-m',.7)
+frappe('finB',[(0,'tonnerre',1.0,.2,.9),(0,'meteore',.8,0,.8),(.35,'tonnerre',.8,-.4,1.1),(.5,'envol',.8,0,.8),(.9,'choc-foudre',.6,.4,1)])
+# 4. les gardiens : un coup sourd et un cri chacun
+for i,(n,h) in enumerate((('vorn',.7),('azgarod',.6),('serael',1.0),('morkhaim',.55),('ithuriel',.8),('ouroth',.5))): t=D[n]; c(t,'boum-l',.62,0,.75); c(t,'boum-m',.35,0,.8); c(t+.08,'rugit' if n!='serael' else 'choc-lumiere',.42,(-.3,.3)[i%2],h); 
+c(D['azgarod']+.1,'lance-feu',.6); c(D['ithuriel']+.05,'gel',.7); c(D['morkhaim']+.05,'lance-ombre',.6,0,.8)
+m=D['f26.1']; c(m,'boum-l',.6,0,.7); c(m+.45,'tonnerre',.7,.1); c(m+.1,'faille',.45,0,.8); r=57.61; c(r,'elan',.8); c(r,'cape',.6); c(r+.12,'pas-eau',.8); c(r+.38,'boum-m',1.0,.5); c(r+.4,'plouf-l',.7,.5); c(r+.62,'pas-eau',.8); o=58.47; c(o,'siffle-l',.7,.2,.7); s=59.33; c(s,'saut',.7); c(s+.02,'cape',.7); c(s+.05,'envol',.6); c(60.19,'coeur',1.0,0,.75); c(60.75,'coeur',1.0,0,.75); c(60.75,'tonnerre',.5,-.3)
+c(61.38,'boum-l',.8,0,.75); c(61.39,'metal',.5,.1)
+# 5. le noir : deux battements ; la flamme ; les ailes ; le titre
+f=D['flammeN']; c(f+.35,'lance-feu',.35,0,1.5); c(f+.75,'lance-feu',1.0,0,.8); c(f+.76,'choc-feu',.7,0,.9); c(f+1.5,'vapeur',.2); t=D['titreP']; c(t,'boum-l',.6,0,.7); c(t+.8,'elan',.4,0,.7); c(t+1.02,'envol',1.0,0,.75); c(t+1.04,'lance-feu',.7,0,.7); c(t+1.05,'boum-m',.6,0,.7); c(t+2.3,'envol',.35,0,.8); c(68.2,'boum-l',1.0,0,.62); c(68.2,'choc-lumiere',.4,0,.6)
+Bo=[['mer',[[0,0],[1,.45],[4.2,.45],[5,.12],[27.2,0],[27.6,.6],[29.2,.6],[29.3,0],[65.3,0],[66,.35],[72,.3],[72.4,0]]],['jour',[[0,.3],[8,.5],[14,.45],[19.5,.25],[19.96,0]]],['vent',[[0,.1],[11,.3],[19.5,.3],[19.96,.0],[21.95,0],[22,.6],[25.5,.6],[27.4,.2],[27.5,0],[33.1,0],[33.2,.3],[51.2,.3],[56.3,.1]]],['pluie',[[19.9,0],[19.98,1.0],[21.95,.9],[22.02,0],[31.8,0],[31.86,.8],[33.0,.7],[33.1,0],[56.3,0],[56.4,.7],[58.4,.7],[58.5,.12],[59.3,.2],[61.3,.1],[61.36,0]]],
+ ['feu',[[21.95,0],[22.02,.7],[24,.6],[24.05,0],[39.8,0],[39.95,.8],[41,.8],[41.2,0],[63.5,0],[64,.9],[65.4,.7],[65.6,0]]],['magie',[[25.4,0],[25.55,.7],[27.4,.6],[27.5,0],[33.1,0],[33.3,.6],[34.9,.5],[35,0]]],['sousleau',[[29.2,0],[29.3,1.1],[31.8,1.0],[31.84,0]]],['tempete',[[34.9,0],[36.8,.0],[36.9,.6],[38.5,.7],[38.7,.2],[41.2,.3],[45.6,.2],[49.7,.5],[51.2,.4],[51.4,.15],[56.3,.1],[56.4,0]]]]
+Mu=[['musique-titre0.mp3',18.28,[[0,1.5],[14,1.6],[18,1.35],[19.7,1.2],[19.96,1.2],[23.6,1.2],[24.2,1.7],[27.4,1.7],[28,1.15],[31.3,1.1],[31.84,.9],[31.95,0]],0],['musique-combat1.mp3',0,[[32.48,0],[32.9,.2],[33.08,1.25],[46,1.2],[50.7,1.2],[51.2,.5],[51.5,0]],32.48],['musique-boss0.mp3',34.0,[[50.8,0],[51.15,1.4],[56,1.4],[60,1.5],[61.2,1.6],[61.36,.0]],50.8],['musique-titre0.mp3',99.5,[[64.98,0],[65.3,2.0],[68,2.2],[71,2.3],[72.4,.9]],64.98]]
+E_=[[0,0],[29.2,0],[29.3,.35],[31.8,.35],[31.84,0],[58.40,0],[58.5,.6],[58.9,.6],[59.0,0],[60.15,0],[60.3,.55],[61.2,.6],[61.34,0],[72.4,0]]
+json.dump({'duree':DUREE,'coups':sorted(C),'boucles':Bo,'musique':Mu,'etouffe':E_,'devant':[[58.95,'tranche',1.2,.1],[58.97,'metal',.5,.1],[59.0,'choc-arcane',.6,.1,.8],[61.36,'tranche',1.3,0],[62.35,'coeur',.9,0,.72]],'maitre':[[0,1],[61.36,1],[61.9,.35],[62.2,.0],[63.2,.0],[63.4,1],[72.4,1]]},open(sys.argv[1],'w')); print(len(C),'coups')
