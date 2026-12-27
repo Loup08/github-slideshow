@@ -11,6 +11,7 @@ Un mage commence au niveau 0 avec une étincelle et finit au niveau 999, capable
 - Éveil : démon, ange, spectre, dragon, esprit ou astre, au choix dans la page Deck. Il se réveille tout seul au bord de la mort, ou quand on l’appelle : une courte scène montre la transformation (un appui la passe), puis vingt secondes de force et une minute de repos. Ses ailes sortent à chaque envol. Tant qu’il dure, l’étoile n’attaque plus pareil, chaque coup d’arme lâche une vague, et le bouton de l’éveil lance un coup spécial : griffes et appel du sang pour le démon, lances et verdict pour l’ange, rayon et passage de l’autre côté pour le spectre, souffle et chute pour le dragon, graines et forêt soudaine pour l’esprit, lames d’étoile pour l’astre.
 - Chemin de pluie : dans le menu ou la pause. Une scène de vingt secondes en un seul plan, puis tu prends la main sans coupure (un appui la passe). Le lieu se trouve aussi à pied, près de Racine-Vieille.
 - Le Premier Mage : dans le menu ou la pause (« Revoir le combat du temple »). Trente secondes d'un seul plan : le héros, sabre nu, contre le dernier gardien devant le temple.
+- L’autre côté : dans le menu ou la pause, ou en s’approchant d’une faille de monstres. Des îlots dans la nuit, des vagues de plus en plus fortes, un bonus à choisir entre chaque, un gardien toutes les cinq. Pousser les monstres dans le vide compte aussi.
 - Tenue du héros (voyageur japonais ou manteau) et plan des grands pouvoirs : dans la pause.
 - Mode libre : dans le menu, niveau 999 avec tous les pouvoirs, sans attente si on veut. La partie d’aventure n’y change pas.
 - Clavier : T ulti, Y éveil, ZQSD/WASD, souris, E attaque, 1 à 8 pouvoirs, Espace saut, F vol, G deck, R parler, M carte, Échap pause.
@@ -64,6 +65,7 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/jets.js` : 48 façons de tirer. `js/cascades.js` : l’eau (ou la lave) qui passe un bord et tombe. Les liquides (lave, acide, miel…) sont la table `NATURES` de `js/eau.js`.
 - `js/parures.js` : les ailes et la coiffe de chaque magie. En ajouter une : une forme dans `AILES` ou `TETES`, une ligne dans `PARURES`.
 - `js/dechirure.js` : les déchirures dans l’air d’où sortent les monstres, les boss et tout ce que le héros invoque.
+- `js/envers.js` : l’autre côté, son lieu, ses vagues et ses bonus.
 - `js/sauts.js` : ce qui rebondit et ce qui jaillit du sol, un sort à la fois.
 - `js/emprises.js`, `js/elans.js`, `js/escortes.js` : zones, marques, files, domaines, gardiens, légions, nuées, rayons, un code par sort. `js/compagnons.js` : les alliés appelés, chacun son corps et sa façon de se battre.
 - `js/sculptures.js` + `js/sculpt.js` : les bêtes et objets des sorts, fondus en une seule forme par `atelier/sculpter.mjs` (à relancer quand une figure change).

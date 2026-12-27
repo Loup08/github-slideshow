@@ -133,6 +133,16 @@ Demandé par l'utilisateur : la scène du temple tuait déjà le Premier Mage, d
 - **Petites troupes** (`le_…`, mygales et sauterelles dans `escortes.js`) : chacune a sa façon de sortir, pour qu'elles ne se ressemblent pas (deux portes de chaque côté du mage, cinq en rond, une file, une porte d'entrée et une de sortie pour la caravane, en plein ciel pour les pirates…). Aides : `de` (de la porte à la place), `nait` (la taille à la sortie), `seuil` (où poser la porte). `porte` tourne la déchirure vers le mage : jamais de profil. Gardent leur propre entrée : Homoncule (la fiole), Bas-relief (le mur), Ombres chinoises (l'écran), Double de l'autre côté (le miroir), Doublure (le corps de l'ennemi), Les morts comptent (la terre), Fourmis rouges. Essai : `troupes.js` (au sol et en vol, toutes les portes se referment).
 - Corrigé au passage : les doubles lancés en vol restent à la hauteur du combat (`double` dans `legendes.js`) ; en vol, les portes de `appeler` s'ouvrent aussi à notre hauteur ; les cheveux clairs ne sont plus blancs en plein soleil (`heros.js`, Niveau Zéro seulement).
 
+## L'autre côté (28 décembre 2026)
+
+Choisi par l'utilisateur : « entrer dans les portails ». Niveau Zéro seulement. Tout est dans `js/envers.js`.
+
+- **Entrer** : bouton « L'autre côté » (menu et pause), ou près d'une faille de monstres ouverte (bouton « Passer de l'autre côté », `porteProche`, `journal.js`). Pas depuis une faille de mission ni à deux.
+- **Le lieu** : `AIRE`, au large au sud, à 50 m de haut. De vrais îlots en voxels (destructibles, `T.modifier`), posés en entrant (`poser`), repliés en sortant (`replier`, `T.remettre` : les cubes, le sol et l'eau redeviennent ce qu'ils étaient). Ce qu'on ne touche pas : la voûte et son éclipse, le village pendu à l'envers, les pierres qui dérivent (`monter`). La mer, le ciel et le sous-bois sont cachés (`decorer`), ni oiseaux ni cerfs. Climat `envers` (`CIELS`), `U.uEnvers` : ardoise, fissures dorées, herbe de nuit.
+- **Les règles** : vagues par des déchirures (`composer`, `BETES`), quatorze monstres vivants au plus, un gardien toutes les cinq vagues (`TOUR`, sans le Premier Mage). Entre deux, trois cartes (`BONUS`, dix-sept bonus ; leur effet est dans `J.env`, lu par `donner`, `blesserMage`, la vitesse, la mana et l'attente des sorts). Un coup n'enlève jamais plus d'un tiers de la vie. Le vide : on y pousse les monstres, il nous rend avec 18 % de vie en moins. Mort : `J.reveil` ouvre le bilan. Record dans `J.exploits.envers`, donc dans la sauvegarde.
+- En ajouter un : une ligne dans `BONUS`.
+- Essais : `envers.js` (une partie entière, puis l'île retrouvée intacte), `envers-ecran.js` (les écrans), `envers-vue.js` (le lieu), `envers-cout.js` (triangles, à lancer en dernier).
+
 ## Tester
 
 Tout est dans `atelier/essais/`. Les résultats vont dans `$S` (`/tmp/essais` par défaut).
