@@ -287,15 +287,22 @@ export function matiere(o) {
   return m;
 }
 // Le champ de la caméra vu de dessus, un peu élargi : ce qui est dans le dos n'est pas envoyé à la carte graphique.
-export const CHAMP = { x: 0, y: 0, z: 0, zoom: 1 /* 1 pour 60 degrés, moins quand la caméra zoome */, a: 0, h: 9, demi: 1, plein: true, n: 0, ax: 0, az: 0, bx: 0, bz: 0 };
+// p : les quatre plans du champ de vision, élargis de 10 degrés ; my : la surface qui reflète
+export const CHAMP = { p: new Float32Array(12), tx: 0, ty: 0, my: 0, mv: 0, x: 0, y: 0, z: 0, zoom: 1 /* 1 pour 60 degrés, moins quand la caméra zoome */, a: 0, h: 9, demi: 1, plein: true, n: 0, ax: 0, az: 0, bx: 0, bz: 0 };
 export function cadrerChamp(cam) {
   const C = CHAMP, e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), tx = t * cam.aspect, a0 = Math.atan2(-e[8], -e[10]), v = Math.abs(e[9]) + 1e-6; C.x = e[12]; C.y = e[13]; C.z = e[14]; C.zoom = t * 1.732;
   let demi = 0, plein = Math.abs(e[1]) / v < tx * 1.15 && Math.abs(e[5]) / v < t * 1.15; // le zénith ou nos pieds sont à l'image
   for (let i = 0; i < 4; i++) { const u = i & 1 ? tx : -tx, w = i & 2 ? t : -t; let d = Math.atan2(-e[8] + e[0] * u + e[4] * w, -e[10] + e[2] * u + e[6] * w) - a0; d = Math.abs(d); if (d > Math.PI) d = 2 * Math.PI - d; demi = Math.max(demi, d); }
-  if (demi > 1.32) plein = true; C.demi = demi; C.yaw = a0; let ec = Math.abs(a0 - C.a); if (ec > Math.PI) ec = 2 * Math.PI - ec;
-  if (plein ? C.plein : !C.plein && ec + demi <= C.h && C.h < demi + .45) return false;
+  if (demi > 1.32) plein = true; C.demi = demi; let ec = Math.abs(a0 - C.a); if (ec > Math.PI) ec = 2 * Math.PI - ec;
+  // tant que les quatre coins de l'image restent dans les plans retenus, rien à refaire
+  const p = C.p; let dedans = t > C.ty * .7 && tx > C.tx * .7; for (let i = 0; i < 9 && dedans; i++) { const u = (i % 3 - 1) * tx, w = ((i / 3 | 0) - 1) * t, X = -e[8] + e[0] * u + e[4] * w, Y = -e[9] + e[1] * u + e[5] * w, Z = -e[10] + e[2] * u + e[6] * w; for (let k = 0; k < 12 && dedans; k += 3) if (p[k] * X + p[k + 1] * Y + p[k + 2] * Z < 0) dedans = false; }
+  if (dedans && Math.abs(C.my - C.mv) < 1.5 && (plein ? C.plein : !C.plein && ec + demi <= C.h && C.h < demi + .45)) return false;
+  C.mv = C.my; C.tx = tx; C.ty = t; const A = Math.min(1.45, Math.atan(tx) + .175), B = Math.min(1.45, Math.atan(t) + .175), sa = Math.sin(A), ca = Math.cos(A), sb = Math.sin(B), cb = Math.cos(B); for (let i = 0; i < 3; i++) { const f = -e[8 + i]; p[i] = f * sa + e[i] * ca; p[3 + i] = f * sa - e[i] * ca; p[6 + i] = f * sb + e[4 + i] * cb; p[9 + i] = f * sb - e[4 + i] * cb; }
   C.plein = plein; C.a = a0; C.h = Math.min(demi + .17, 1.5); C.ax = -Math.cos(a0 - C.h); C.az = Math.sin(a0 - C.h); C.bx = Math.cos(a0 + C.h); C.bz = -Math.sin(a0 + C.h); C.n++; return true;
 }
+// une boule (centre, rayon) est-elle à l'image ? en haut et en bas aussi : regarder le ciel ou ses pieds ne coûte plus tout ce qui est autour. dansReflet : la même question pour ce que l'eau (ou la rue mouillée) renvoie
+export const dansVue = (x, y, z, r) => { const p = CHAMP.p; x -= CHAMP.x; y -= CHAMP.y; z -= CHAMP.z; for (let k = 0; k < 12; k += 3) if (p[k] * x + p[k + 1] * y + p[k + 2] * z < -r) return false; return true; };
+export const dansReflet = (x, y, z, r) => dansVue(x, 2 * CHAMP.my - y, z, r);
 export const dansChamp = (x, z, r) => { const C = CHAMP; if (C.plein) return true; x -= C.x; z -= C.z; return x * C.ax + z * C.az < r && x * C.bx + z * C.bz < r || x * x + z * z < r * r; };
 // Une grande carte tenue à jour par petits carrés : seuls ceux qui ont changé partent vers la carte graphique, et sans jamais l'attendre.
 const FORMATS = { ub4: [Uint8Array, 4, 'RGBA', 'UNSIGNED_BYTE'], hf4: [Uint16Array, 4, 'RGBA', 'HALF_FLOAT'], hf2: [Uint16Array, 2, 'RG', 'HALF_FLOAT'] };

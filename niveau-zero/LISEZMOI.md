@@ -63,6 +63,7 @@ Plonger : regarder vers le bas en avançant dans l'eau, ou voler droit dedans. O
 - `js/bestiaire.js`, `js/etreintes.js`, `js/tombes.js`, `js/variantes.js` : les formes propres à un sort (bêtes, mains, objets qui tombent, façons de faire une vague, une lame, une pluie…). `js/propres.js` dit quel sort prend laquelle.
 - `js/jets.js` : 48 façons de tirer. `js/cascades.js` : l’eau (ou la lave) qui passe un bord et tombe. Les liquides (lave, acide, miel…) sont la table `NATURES` de `js/eau.js`.
 - `js/parures.js` : les ailes et la coiffe de chaque magie. En ajouter une : une forme dans `AILES` ou `TETES`, une ligne dans `PARURES`.
+- `js/dechirure.js` : les déchirures dans l’air d’où sortent les monstres, les boss et tout ce que le héros invoque.
 - `js/sauts.js` : ce qui rebondit et ce qui jaillit du sol, un sort à la fois.
 - `js/emprises.js`, `js/elans.js`, `js/escortes.js` : zones, marques, files, domaines, gardiens, légions, nuées, rayons, un code par sort. `js/compagnons.js` : les alliés appelés, chacun son corps et sa façon de se battre.
 - `js/sculptures.js` + `js/sculpt.js` : les bêtes et objets des sorts, fondus en une seule forme par `atelier/sculpter.mjs` (à relancer quand une figure change).

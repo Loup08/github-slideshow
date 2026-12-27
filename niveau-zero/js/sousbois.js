@@ -2,7 +2,7 @@
 // Rien n'est rangé d'avance : le semis se calcule autour de la caméra, case par case, toujours le même au même endroit.
 import { hy2, hy3 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
-import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B, CHAMP, dansChamp } from './commun.js';
+import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B, CHAMP, dansVue, dansReflet } from './commun.js';
 import { hauteur, dens, sol, etatSol, region, NX, X0, VX } from './terrain.js';
 import { niveau, trace } from './eau.js';
 import { batis, HERBE } from './decor.js';
@@ -101,7 +101,7 @@ function semer(ix, iz, G, gros) {
 class Lots { // un modèle : une version proche, une version lointaine
   constructor(scene, nom) { const buis = nom.startsWith('buisson'), G = buis ? BUIS : DURS.includes(nom) ? GROS : PETIT, dur = DURS.includes(nom), g = MODELES[nom].map(lire); this.G = G; this.l = [[-99, G.pres, 0, G !== PETIT ? 1 : VUE], [G.pres, G.ray, 1, VUE], [-99, 1e6, 1, G !== PETIT ? OMB_A | OMB_B : OMB_A]].map(([b0, b1, k, masque]) => { const b = [b0, b1], cap = G !== PETIT ? (k ? 260 : 60) : (k ? 420 : 110), q = new THREE.BufferGeometry; q.index = g[k].index; for (const a in g[k].attributes) q.setAttribute(a, g[k].attributes[a]); const v = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); v.setUsage(THREE.DynamicDrawUsage); q.setAttribute('aVar', v); const m = ombreur(new THREE.InstancedMesh(q, matiereSB(dur, new THREE.Vector2(...b)), cap), masque); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.renderOrder = .4; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; m.name = 'sousbois'; scene.add(m); return { m, v, cap, n: 0 }; }); }
   raz() { for (const o of this.l) o.n = 0; }
-  met(i, d) { if (d > this.G.ray) return; const p = this.G.pres; if (this.G === PETIT ? d < p : d < 46 || i.s > 1.3) this.pose(this.l[2], i); if (!dansChamp(i.x, i.z, 3 + i.s * 2)) return; if (d < p + 1) this.pose(this.l[0], i); if (d > p - 4) this.pose(this.l[1], i); }
+  met(i, d) { if (d > this.G.ray) return; const p = this.G.pres; if (this.G === PETIT ? d < p : d < 46 || i.s > 1.3) this.pose(this.l[2], i); const r = 3 + i.s * 2; if (!dansVue(i.x, i.y, i.z, r) && !(this.G !== PETIT && dansReflet(i.x, i.y, i.z, r))) return; if (d < p + 1) this.pose(this.l[0], i); if (d > p - 4) this.pose(this.l[1], i); }
   pose(o, i) { if (o.n >= o.cap) return; o.m.instanceMatrix.array.set(i.m, o.n * 16); o.v.array.set(i.v, o.n++ * 4); }
   fin() { for (const o of this.l) { o.m.count = o.n; o.m.visible = o.n > 0; if (o.n) for (const a of [o.m.instanceMatrix, o.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.n * a.itemSize); a.needsUpdate = true; } } }
 }

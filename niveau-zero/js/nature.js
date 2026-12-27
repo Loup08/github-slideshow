@@ -97,7 +97,7 @@ let tLiq = 0; const pique = (p, k) => { const h = Math.max(hauteur(p.x, p.z), 0)
 function liquides(dt) {
   if (Ea.trempes.length) { for (const [x, y, z] of Ea.trempes) if (natif() < .4) { gerbe(FUMEE, 3, x, y + .3, z, .8, 2.4, 1.8, 1.5, BUEE, { haut: 1 }); if (natif() < .2) eclatRoche(x, y + .2, z, 2, 4, .22, [.07, .06, .06]); } son('vapeur', .6, Ea.trempes[0][0], Ea.trempes[0][2]); Ea.trempes.length = 0; }
   if (!Ea.autres() || (tLiq += dt) < .4) return; tLiq = 0;
-  chacun((M, m) => { if (QUI.distant) return; for (const e of ennemis) { if (e.mort || !e.p) continue; const N = pique(e.p, m + 1); if (!N) continue; if (N.d) blesser(e, base(J.niv) * .34 * N.d, { k: 0, ...N.eff }); else if (N.eff.lent) e.s.lent = Math.max(e.s.lent || 0, N.eff.lent * .4); const c = N.c || [.7, .85, .9]; for (let i = 0; i < 3; i++) jet(N.em === 1 ? FLAMME : i ? GOUTTE : FUMEE, e.p.x + va(-.4, .4), e.p.y + .2, e.p.z + va(-.4, .4), va(-1, 1), va(1, 3), va(-1, 1), .7, N.em === 1 ? .7 : i ? .12 : .5, c); } });
+  chacun((M, m) => { if (QUI.distant) return; for (const e of ennemis) { if (e.mort || !e.p) continue; const N = pique(e.p, m + 1); if (!N) continue; if (N.d) blesser(e, base(J.niv) * .34 * N.d, { k: 0, doux: 1, ...N.eff }); else if (N.eff.lent) e.s.lent = Math.max(e.s.lent || 0, N.eff.lent * .4); const c = N.c || [.7, .85, .9]; for (let i = 0; i < 3; i++) jet(N.em === 1 ? FLAMME : i ? GOUTTE : FUMEE, e.p.x + va(-.4, .4), e.p.y + .2, e.p.z + va(-.4, .4), va(-1, 1), va(1, 3), va(-1, 1), .7, N.em === 1 ? .7 : i ? .12 : .5, c); } });
 }
 let tEc = 8; // l'orage : la foudre cherche le sol, parfois un arbre
 export function majNature(dt, cam, dt0 = dt) {
