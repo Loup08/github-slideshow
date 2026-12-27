@@ -161,6 +161,8 @@ function Eveils.lancer(c: any)
 	end
 	local t = os.clock()
 	c.mode = true
+	Combat.concentrer(c, false)
+	Combat.donnerEnergie(c, 50)
 	c.prochainMode = t + eveil.duree + Reglages.rechargeEveil
 	c.recharges = {}
 	-- La transformation libère de tout, et rend le corps entier.

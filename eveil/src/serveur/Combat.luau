@@ -32,7 +32,8 @@ export type Combattant = {
 	recharges: { [number]: number },
 	enGarde: boolean,
 	garde: number,
-	ult: number,
+	energie: number,
+	concentre: boolean,
 	lentJusqua: number,
 	voileJusqua: number,
 	barriereJusqua: number,
@@ -84,6 +85,7 @@ export type Coup = {
 	vol: number?,
 	renvoi: boolean?, -- coup renvoyé : ne peut pas l'être une seconde fois
 	percute: boolean?, -- vient d'un choc contre un mur
+	corps: boolean?, -- coup d'arme ou de poing : rend de l'énergie
 }
 
 local Combat = {}
@@ -142,17 +144,36 @@ function Combat.armer(c: Combattant)
 	end
 	local dossier = Instance.new("Folder")
 	dossier.Name = "Arme"
-	local prise = CFrame.new(0, -0.2, 0) * CFrame.Angles(math.rad(-14), 0, 0)
-	for _, piece in c.arme.pieces do
-		local p = Instance.new("Part")
+	-- En R6 la main est le bout du bras. Même décalage que dans Postures.luau.
+	local prise = CFrame.new(0, if main.Name == cote .. "Hand" then -0.2 else -0.95, 0) * CFrame.Angles(math.rad(-14), 0, 0)
+	for i, piece in c.arme.pieces do
+		local p: BasePart
+		if piece.forme == "coin" then
+			p = Instance.new("WedgePart")
+		else
+			local bloc = Instance.new("Part")
+			bloc.Shape = if piece.forme == "cylindre" then Enum.PartType.Cylinder elseif piece.forme == "boule" then Enum.PartType.Ball else Enum.PartType.Block
+			p = bloc
+		end
 		p.Size = piece.taille
 		p.Color = piece.couleur
 		p.Material = piece.matiere
+		p.Reflectance = piece.reflet
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.CanCollide = false
 		p.CanQuery = false
 		p.CanTouch = false
 		p.Massless = true
-		p.CFrame = main.CFrame * prise * CFrame.new(piece.place)
+		p.CFrame = main.CFrame * prise * piece.place
+		if i == 1 then -- entre ces deux points, le client dessine la traînée
+			for nom, z in ({ Base = c.arme.base, Bout = c.arme.bout } :: { [string]: number }) do
+				local point = Instance.new("Attachment")
+				point.Name = nom
+				point.CFrame = piece.place:Inverse() * CFrame.new(0, 0, z)
+				point.Parent = p
+			end
+		end
 		local soudure = Instance.new("WeldConstraint")
 		soudure.Part0 = main
 		soudure.Part1 = p
@@ -189,7 +210,7 @@ function Combat.inscrire(modele: Model, joueur: Player?, nom: string, pouvoir: s
 		etourdiJusqua = 0, debutChaine = 0, occupeJusqua = 0, armureJusqua = 0,
 		invincibleJusqua = maintenant + Reglages.protectionApparition,
 		jeton = 0, combo = 0, dernierCoup = 0, prochainCoup = 0, prochaineEsquive = 0,
-		recharges = {}, enGarde = false, garde = Reglages.garde, ult = 0,
+		recharges = {}, enGarde = false, garde = Reglages.garde, energie = Reglages.energieDepart, concentre = false,
 		lentJusqua = 0, voileJusqua = 0, barriereJusqua = 0, figeJusqua = 0,
 		contreJusqua = 0, contreBonus = 1, eveilJusqua = 0, eveilBonus = 1, eveilAllure = 1, passe = {},
 		armeId = Pouvoirs.liste[pouvoir].arme or arme, arme = nil,
@@ -207,7 +228,8 @@ function Combat.inscrire(modele: Model, joueur: Player?, nom: string, pouvoir: s
 		end
 	end
 	modele:SetAttribute("Pouvoir", pouvoir)
-	modele:SetAttribute("Ult", 0)
+	modele:SetAttribute("Energie", Reglages.energieDepart)
+	modele:SetAttribute("Concentre", false)
 	modele:SetAttribute("EnGarde", false)
 	modele:SetAttribute("Etourdi", false)
 	modele:SetAttribute("Combattant", true)
@@ -305,11 +327,32 @@ function Combat.finEveil(c: Combattant)
 	end
 end
 
+-- Maintenir la concentration recharge vite, mais laisse presque immobile et sans défense.
+function Combat.concentrer(c: Combattant, actif: boolean)
+	if actif and (not Combat.peutAgir(c) or c.energie >= 100) then
+		return
+	end
+	if c.concentre ~= actif then
+		c.concentre = actif
+		c.modele:SetAttribute("Concentre", actif)
+		if actif then
+			Combat.finVoile(c)
+			c.barriereJusqua, c.contreJusqua = 0, 0
+		end
+	end
+end
+
+-- Ce que coûte une technique à cet instant.
+function Combat.cout(c: Combattant, tech: any): number
+	return if c.mode then math.floor(tech.cout * Reglages.coutEveille + 0.5) else tech.cout
+end
+
 local function etourdir(c: Combattant, duree: number)
 	local t = os.clock()
 	if t < c.armureJusqua then
 		return
 	end
+	Combat.concentrer(c, false)
 	if t > c.etourdiJusqua + 0.6 then
 		c.debutChaine = t
 	elseif t - c.debutChaine > Reglages.etourdiMax then
@@ -321,9 +364,9 @@ local function etourdir(c: Combattant, duree: number)
 	c.modele:SetAttribute("Etourdi", true)
 end
 
-local function chargerUlt(c: Combattant, gain: number)
-	c.ult = math.clamp(c.ult + gain, 0, 100)
-	c.modele:SetAttribute("Ult", math.floor(c.ult))
+function Combat.donnerEnergie(c: Combattant, gain: number)
+	c.energie = math.clamp(c.energie + gain, 0, 100)
+	c.modele:SetAttribute("Energie", math.floor(c.energie))
 end
 
 -- Un coup violent envoie la cible à travers les murs.
@@ -430,11 +473,11 @@ function Combat.blesser(auteur: Combattant, cible: Combattant, coup: Coup): bool
 			projeter(auteur, cible, plat.Unit)
 		end
 	end
-	-- Un ultime ne recharge pas sa propre jauge.
-	if not coup.ultime then
-		chargerUlt(auteur, degats * Reglages.ultParDegatInflige)
+	-- Se battre au corps à corps nourrit les techniques.
+	if coup.corps then
+		Combat.donnerEnergie(auteur, Reglages.energieParCoup)
 	end
-	chargerUlt(cible, degats * Reglages.ultParDegatSubi)
+	Combat.donnerEnergie(cible, degats * Reglages.energieParDegatSubi)
 	if coup.vol and auteur.vivant then
 		auteur.humanoide.Health = math.min(Reglages.pv, auteur.humanoide.Health + degats * coup.vol)
 	end
@@ -453,6 +496,7 @@ function Combat.garder(c: Combattant, actif: boolean)
 		c.enGarde = actif
 		c.modele:SetAttribute("EnGarde", actif)
 		if actif then
+			Combat.concentrer(c, false)
 			Combat.finVoile(c)
 		end
 	end
@@ -471,7 +515,8 @@ function Combat.frapper(c: Combattant, direction: Vector3)
 	c.contreJusqua = 0
 	c.prochainCoup = t + (if c.combo == 4 then arme.delaiFin else arme.delai)
 	local combo, jeton = c.combo, c.jeton
-	Combat.effet("posture", c.modele, arme.gestes[combo])
+	Combat.concentrer(c, false)
+	Combat.effet("frappe", c.modele, arme.gestes[combo], arme.impact)
 	if not c.joueur then
 		Combat.pousser(c, direction * 16, 0.1)
 	end
@@ -487,7 +532,7 @@ function Combat.frapper(c: Combattant, direction: Vector3)
 		force *= Pouvoirs.liste[c.pouvoir].bonusArme or 1
 	end
 
-	task.delay(math.min(arme.delai * 0.3, 0.2), function()
+	task.delay(arme.impact, function()
 		if not c.vivant or c.jeton ~= jeton then
 			return
 		end
@@ -504,6 +549,7 @@ function Combat.frapper(c: Combattant, direction: Vector3)
 					tranchant = arme.tranchant,
 					pousse = if combo == 4 then direction * arme.repousse + Vector3.new(0, 22, 0) else direction * 12,
 					fort = combo == 4,
+					corps = true,
 				})
 			end
 		end
@@ -518,6 +564,7 @@ function Combat.esquiver(c: Combattant, direction: Vector3)
 	if not Combat.peutAgir(c) or t < c.prochaineEsquive or jambes == 0 then
 		return
 	end
+	Combat.concentrer(c, false)
 	c.prochaineEsquive = t + Reglages.rechargeEsquive
 	c.invincibleJusqua = math.max(c.invincibleJusqua, t + Reglages.invincibleEsquive)
 	Combat.effet("esquive", c.modele, c.pouvoir)
@@ -551,7 +598,7 @@ local function vitesseVoulue(c: Combattant, t: number): number
 	if t < c.etourdiJusqua or t < c.figeJusqua then
 		return 0
 	end
-	local v = if c.enGarde then Reglages.vitesseGarde else Reglages.vitesse
+	local v = if c.enGarde then Reglages.vitesseGarde elseif c.concentre then Reglages.vitesseConcentration else Reglages.vitesse
 	v *= ({ [0] = 0.3, 0.62, 1 })[Combat.jambes(c)] :: number
 	for m in c.abimes do
 		if m == "JD" or m == "JG" then
@@ -612,7 +659,10 @@ function Combat.pas(dt: number)
 		if not c.enGarde then
 			c.garde = math.min(Reglages.garde, c.garde + Reglages.gardeParSeconde * dt)
 		end
-		chargerUlt(c, Reglages.ultParSeconde * dt)
+		Combat.donnerEnergie(c, (if c.concentre then Reglages.energieConcentration else Reglages.energieParSeconde) * dt)
+		if c.concentre and c.energie >= 100 then
+			Combat.concentrer(c, false)
+		end
 		local etourdi = t < c.etourdiJusqua
 		if c.modele:GetAttribute("Etourdi") ~= etourdi then
 			c.modele:SetAttribute("Etourdi", etourdi)

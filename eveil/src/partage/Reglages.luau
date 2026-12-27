@@ -41,10 +41,15 @@ return {
 	seuilEveil = 0.5, -- part de vie en dessous de laquelle on peut s'éveiller
 	rechargeEveil = 45,
 
-	-- Jauge ultime (pleine à 100)
-	ultParDegatInflige = 1.1,
-	ultParDegatSubi = 0.6,
-	ultParSeconde = 0.8,
+	-- Énergie : une seule barre de 100, qui paie toutes les techniques (champ `cout` de Pouvoirs.luau).
+	energieDepart = 60,
+	energieParSeconde = 5,
+	energieConcentration = 34, -- par seconde, en se concentrant
+	energieParCoup = 4, -- quand un coup au corps à corps touche
+	energieParDegatSubi = 0.25,
+	energieParKO = 35,
+	coutEveille = 0.6, -- pendant un éveil, tout coûte moins cher
+	vitesseConcentration = 5,
 
 	-- Récompenses
 	eclatsJoueur = 40,

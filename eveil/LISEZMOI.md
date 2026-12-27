@@ -10,7 +10,8 @@ Ouvrir `Eveil.rbxlx` dans Roblox Studio (Fichier > Ouvrir depuis un fichier), pu
 |---|---|---|
 | Frapper (combo de 4, maintenir possible) | clic gauche | R2 |
 | Techniques 1, 2, 3 | E, R, F | X, Y, R1 |
-| Ultime, jauge pleine | G | L1 |
+| Ultime (100 d'énergie) | G | L1 |
+| Se concentrer : recharge l'énergie (maintenir) | X | Croix gauche |
 | Esquive | A | B |
 | Garde | C | L2 |
 | Panser ses plaies | H | croix bas |
@@ -39,11 +40,13 @@ Roblox demande de remplir le questionnaire de maturité du jeu : y déclarer le 
 
 ## Modifier
 
-- `src/partage/Pouvoirs.luau` : les grimoires, leurs dégâts, recharges, couleurs, prix et éveils. Un nouveau grimoire se fait en copiant un bloc et en l'ajoutant à `ordre` ; son `element` et la `forme` de ses tirs choisissent les dessins.
-- `src/partage/Armes.luau` : les armes, leurs chiffres et les blocs qui les dessinent.
+- `src/partage/Pouvoirs.luau` : les grimoires, leurs dégâts, coûts en énergie, recharges, couleurs, prix et éveils. Un nouveau grimoire se fait en copiant un bloc et en l'ajoutant à `ordre` ; son `element` et la `forme` de ses tirs choisissent les dessins.
+- `src/partage/Armes.luau` : les armes et leurs chiffres ; `Modeles.luau` les dessine pièce par pièce.
 - `src/partage/Reglages.luau` : points de vie, vitesse, combo, garde, récompenses, nombre de bots.
 - `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout. `Blessures.luau` gère le corps, `Eveils.luau` les transformations, `Ville.luau` la destruction.
-- `src/client/` : commandes, effets, animations, interface.
+- `src/client/` : commandes, effets, interface. `Poses.luau` contient les animations (où vont les mains, les pieds, l'arme), `Postures.luau` le moteur qui les joue.
+
+L'énergie : une barre de 100 pour toutes les techniques. Elle remonte seule, plus vite en frappant au corps à corps, et très vite en se concentrant (mais on est presque immobile, et un coup reçu coupe tout). Les nombres sont dans `Reglages.luau`.
 - `outils/carte.luau` : fabrique la ville.
 
 ### La ville
@@ -59,6 +62,7 @@ lune run outils/essai.luau              # joue le jeu dans un faux moteur et sig
 lune run outils/essai.luau techniques   # chaque technique et chaque éveil
 lune run outils/essai.luau armes        # chaque arme
 lune run outils/essai.luau corps        # membres, hémorragie, pansement
+lune run outils/essai.luau poses sortie.json katana:tranche1 mains:@court   # images des animations
 lune run outils/essai.luau equilibre    # bots seuls, K.O. par grimoire et par arme
 ```
 

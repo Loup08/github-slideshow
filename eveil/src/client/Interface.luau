@@ -82,9 +82,9 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster
 
 -- Affichage en combat -------------------------------------------------------------
 
-local vie = zone("Vie", Vector2.new(0.5, 1), 440, 58, 18)
+local vie = zone("Vie", Vector2.new(0.5, 1), 440, 62, 18)
 if not tactile then
-	vie.Position = UDim2.new(0.5, 0, 1, -112)
+	vie.Position = UDim2.new(0.5, 0, 1, -114)
 end
 
 local function barre(y: number, h: number): (any, any)
@@ -98,9 +98,17 @@ local _, barreVie = barre(0, 26)
 barreVie.BackgroundColor3 = Color3.fromRGB(94, 214, 120)
 local texteVie = texte(vie, "100", 0, 0, 440, 26, 17, GRAS, PAPIER, Enum.TextXAlignment.Center)
 texteVie.TextStrokeTransparency = 0.4
-local fondUlt, barreUlt = barre(34, 14)
-barreUlt.Size = UDim2.fromScale(0, 1)
-local contourUlt = contour(fondUlt, PAPIER, 2, 1)
+-- Énergie : une seule barre pour toutes les techniques, coupée en quatre quarts.
+local fondEnergie, barreEnergie = barre(32, 24)
+barreEnergie.Size = UDim2.fromScale(0, 1)
+local refletEnergie = creer("UIGradient", barreEnergie, { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 180)) })
+for i = 1, 3 do
+	creer("Frame", fondEnergie, { Position = UDim2.new(i / 4, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.45 })
+end
+local texteEnergie = texte(vie, "", 0, 32, 440, 24, 15, GRAS, PAPIER, Enum.TextXAlignment.Center)
+texteEnergie.TextStrokeTransparency = 0.35
+local contourEnergie = contour(fondEnergie, PAPIER, 2, 1)
+local manque = 0 -- instant du dernier refus faute d'énergie
 
 local cases: { [number]: any } = {}
 
@@ -125,6 +133,9 @@ local function case(parent: Instance, numero: number, x: number, y: number, tail
 	end
 	local compte = texte(bouton, "", 0, 0, taille, taille, 28, TITRE, PAPIER, Enum.TextXAlignment.Center)
 	compte.TextStrokeTransparency = 0.3
+	-- Prix en énergie, en bas du bouton.
+	local prix = texte(bouton, "", 0, taille - (if tactile then 22 else 19), taille, 16, if tactile then 14 else 13, GRAS, DOUX, Enum.TextXAlignment.Center)
+	prix.TextStrokeTransparency = 0.5
 	bouton.InputBegan:Connect(function(entree: InputObject)
 		if entree.UserInputType == Enum.UserInputType.Touch or entree.UserInputType == Enum.UserInputType.MouseButton1 then
 			Interface.surAction(action, true)
@@ -135,7 +146,7 @@ local function case(parent: Instance, numero: number, x: number, y: number, tail
 			Interface.surAction(action, false)
 		end
 	end)
-	cases[numero] = { bouton = bouton, trait = trait, rideau = rideau, nom = nom, compte = compte, fin = 0, duree = 1 }
+	cases[numero] = { bouton = bouton, trait = trait, rideau = rideau, nom = nom, compte = compte, prix = prix, cout = 0, fin = 0, duree = 1 }
 	return cases[numero]
 end
 
@@ -152,8 +163,9 @@ if tactile then
 	case(commandes, 7, 232, 5, 72, "", "garde").nom.Text = "GARDE"
 	case(commandes, 8, 150, 35, 74, "", "eveil").nom.Text = "ÉVEIL"
 	case(commandes, 9, 2, 160, 68, "", "bandage").nom.Text = "BANDER"
+	case(commandes, 10, 58, 58, 82, "", "concentre").nom.Text = "ÉNERGIE"
 else
-	commandes = zone("Commandes", Vector2.new(0.5, 1), 802, 82, 18)
+	commandes = zone("Commandes", Vector2.new(0.5, 1), 892, 82, 18)
 	case(commandes, 6, 0, 0, 82, "Clic", "coup").nom.Text = "Frapper"
 	case(commandes, 1, 90, 0, 82, nomTouche(Enum.KeyCode.E), "technique1")
 	case(commandes, 2, 180, 0, 82, nomTouche(Enum.KeyCode.R), "technique2")
@@ -161,8 +173,9 @@ else
 	case(commandes, 4, 360, 0, 82, nomTouche(Enum.KeyCode.G), "technique4")
 	case(commandes, 5, 450, 0, 82, nomTouche(Enum.KeyCode.Q), "esquive").nom.Text = "Esquive"
 	case(commandes, 7, 540, 0, 82, nomTouche(Enum.KeyCode.C), "garde").nom.Text = "Garde"
-	case(commandes, 9, 630, 0, 82, nomTouche(Enum.KeyCode.H), "bandage").nom.Text = "Panser"
-	case(commandes, 8, 720, 0, 82, nomTouche(Enum.KeyCode.Y), "eveil").nom.Text = "Éveil"
+	case(commandes, 10, 630, 0, 82, nomTouche(Enum.KeyCode.X), "concentre").nom.Text = "Énergie"
+	case(commandes, 9, 720, 0, 82, nomTouche(Enum.KeyCode.H), "bandage").nom.Text = "Panser"
+	case(commandes, 8, 810, 0, 82, nomTouche(Enum.KeyCode.Y), "eveil").nom.Text = "Éveil"
 end
 
 local journal = zone("Journal", Vector2.new(1, 0), 340, 170, 60)
@@ -297,10 +310,13 @@ local function afficherCases()
 	for i = 1, 4 do
 		local tech = (eveil and eveil.competences[i]) or mien.competences[i]
 		cases[i].nom.Text = tech.nom
+		cases[i].cout = if eveil then math.floor(tech.cout * Reglages.coutEveille + 0.5) else tech.cout
+		cases[i].prix.Text = tostring(cases[i].cout)
 		cases[i].trait.Color = style.clair:Lerp(style.couleur, 0.6)
 	end
-	barreUlt.BackgroundColor3 = mien.couleur
-	contourUlt.Color = mien.clair
+	barreEnergie.BackgroundColor3 = mien.couleur:Lerp(mien.clair, 0.25)
+	contourEnergie.Color = mien.clair
+	cases[10].trait.Color = mien.clair
 	cases[8].bouton.Visible = mien.eveil ~= nil
 	cases[8].trait.Color = mien.clair
 end
@@ -353,7 +369,7 @@ local function rafraichir()
 			if tech then
 				fiche.nom.Text = if i == 5 then `Éveil : {tech.nom}` else tech.nom
 				fiche.description.Text = tech.description
-				fiche.temps.Text = if i == 5 then "sous 50 % de vie" elseif i == 4 then "jauge pleine" else `{tech.recharge} s`
+				fiche.temps.Text = if i == 5 then "sous 50 % de vie" else `{tech.cout} énergie`
 				fiche.touche.BackgroundColor3 = if i >= 4 then p.clair else p.couleur
 			end
 		end
@@ -494,8 +510,26 @@ function Interface.recharge(numero: number, duree: number)
 	c.fin = os.clock() + duree
 end
 
+-- Vrai si la technique peut partir. Sinon la barre d'énergie le montre.
+local dernierConseil = -100
+function Interface.payer(numero: number): boolean
+	local c = cases[numero]
+	local personnage = moi.Character
+	local energie = (personnage and personnage:GetAttribute("Energie") :: any) or 0
+	if energie >= c.cout then
+		return true
+	end
+	manque = os.clock()
+	if manque - dernierConseil > 10 then
+		dernierConseil = manque
+		Interface.annoncer("", if tactile then "Plus d'énergie : reste appuyé sur ÉNERGIE" else `Plus d'énergie : reste appuyé sur {nomTouche(Enum.KeyCode.X)}`)
+	end
+	return false
+end
+
 local viePrecedente = 100
 local modePrecedent = false
+local energieAffichee = 0
 function Interface.pas(personnage: Model?)
 	local t = os.clock()
 	for _, c in cases do
@@ -520,12 +554,27 @@ function Interface.pas(personnage: Model?)
 			TweenService:Create(eclair, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 		end
 		viePrecedente = pv
-		local ult = (personnage:GetAttribute("Ult") :: any) or 0
-		barreUlt.Size = UDim2.fromScale(ult / 100, 1)
-		local plein = ult >= 100
-		contourUlt.Transparency = if plein then 0.2 + 0.4 * math.sin(t * 8) ^ 2 else 1
-		cases[4].rideau.Size = UDim2.fromScale(1, 1 - ult / 100)
-		cases[4].trait.Thickness = if plein then 4 else 2
+		local energie = (personnage:GetAttribute("Energie") :: any) or 0
+		-- La barre glisse vers sa valeur au lieu de sauter.
+		energieAffichee += (energie - energieAffichee) * 0.25
+		barreEnergie.Size = UDim2.fromScale(energieAffichee / 100, 1)
+		texteEnergie.Text = `{energie}`
+		local concentre = personnage:GetAttribute("Concentre") == true
+		local refus = t - manque < 0.45
+		fondEnergie.BackgroundColor3 = if refus then Color3.fromRGB(170, 24, 34) else ENCRE
+		fondEnergie.Position = UDim2.fromOffset(if refus then math.sin(t * 70) * 5 else 0, 32)
+		contourEnergie.Transparency = if concentre then 0 elseif energie >= 100 then 0.2 + 0.4 * math.sin(t * 8) ^ 2 else 1
+		refletEnergie.Offset = Vector2.new(0, if concentre then math.sin(t * 14) * 0.5 else 0)
+		cases[10].trait.Thickness = if concentre or energie < 25 then 4 else 2
+		for i = 1, 4 do
+			-- Trop cher pour l'instant : le bouton s'éteint et son prix rougit.
+			local c = cases[i]
+			local ok = energie >= c.cout
+			c.nom.TextTransparency = if ok then 0 else 0.55
+			c.trait.Transparency = if ok then 0.1 else 0.75
+			c.prix.TextColor3 = if ok then PAPIER else Color3.fromRGB(255, 96, 96)
+		end
+		cases[4].trait.Thickness = if energie >= cases[4].cout and cases[4].fin <= t then 4 else 2
 
 		local mode = personnage:GetAttribute("Mode") == true
 		if mode ~= modePrecedent then

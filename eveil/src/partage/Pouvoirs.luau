@@ -44,7 +44,8 @@ export type Competence = {
 	ouverture: number?, -- élargissement d'une déferlante
 	vol: number?, -- part des dégâts rendue en PV
 	soin: number?,
-	cout: number?, -- PV dépensés
+	cout: number, -- énergie dépensée (la barre fait 100)
+	coutPV: number?, -- PV dépensés
 	allure: number?, -- multiplicateur de vitesse
 	annule: boolean?, -- brise barrières, ripostes et transformations
 	style: string?, -- autre apparence, voir `styles`
@@ -98,10 +99,10 @@ local liste: { [string]: Pouvoir } = {
 		element = "acier",
 		bonusArme = 1.4,
 		competences = {
-			{ nom = "Coup lourd", description = "Prend son temps, mais brise la garde.", genre = "rafale", posture = "abat", recharge = 6, degats = 15, preparation = 0.35, portee = 11, rayon = 7, coups = 1, intervalle = 0.1, repousse = 60, etourdit = 0.8, brise = true },
-			{ nom = "Lancer", description = "Jette une lame de rechange.", genre = "projectile", posture = "taille", recharge = 7, degats = 11, preparation = 0.18, portee = 80, rayon = 3, vitesse = 110, forme = "arme", etourdit = 0.5 },
-			{ nom = "Balayage", description = "Un tour complet, bras tendu.", genre = "autour", posture = "tranche1", recharge = 8, degats = 11, preparation = 0.15, portee = 0, rayon = 10, repousse = 45, etourdit = 0.5 },
-			{ nom = "Rage", description = "Se soigne, puis 10 s plus fort et plus vif.", genre = "eveil", posture = "ultime", recharge = 0, degats = 0, preparation = 0.4, portee = 0, rayon = 0, duree = 10, bonus = 1.45, allure = 1.3, soin = 30, perceGarde = true },
+			{ nom = "Coup lourd", description = "Prend son temps, mais brise la garde.", genre = "rafale", posture = "abat", cout = 20, recharge = 1.8, degats = 15, preparation = 0.35, portee = 11, rayon = 7, coups = 1, intervalle = 0.1, repousse = 60, etourdit = 0.8, brise = true },
+			{ nom = "Lancer", description = "Jette une lame de rechange.", genre = "projectile", posture = "taille", cout = 20, recharge = 2.1, degats = 11, preparation = 0.18, portee = 80, rayon = 3, vitesse = 110, forme = "arme", etourdit = 0.5 },
+			{ nom = "Balayage", description = "Un tour complet, bras tendu.", genre = "autour", posture = "tranche1", cout = 25, recharge = 2.4, degats = 11, preparation = 0.15, portee = 0, rayon = 10, repousse = 45, etourdit = 0.5 },
+			{ nom = "Rage", description = "Se soigne, puis 10 s plus fort et plus vif.", genre = "eveil", posture = "ultime", cout = 100, recharge = 30, degats = 0, preparation = 0.4, portee = 0, rayon = 0, duree = 10, bonus = 1.45, allure = 1.3, soin = 30, perceGarde = true },
 		},
 	},
 	brasier = {
@@ -113,10 +114,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(122, 24, 12),
 		element = "feu",
 		competences = {
-			{ nom = "Comète", description = "Boule de feu qui explose et brûle.", genre = "projectile", posture = "tir", recharge = 5, degats = 13, preparation = 0.2, portee = 130, rayon = 8, vitesse = 115, brule = 1.5, repousse = 30, etourdit = 0.3 },
-			{ nom = "Charge ardente", description = "Fonce et renverse tout sur le passage.", genre = "charge", posture = "charge", recharge = 8, degats = 15, preparation = 0.15, portee = 42, rayon = 6, duree = 0.35, repousse = 45, souleve = 30, etourdit = 0.6 },
-			{ nom = "Geyser de lave", description = "Fait jaillir la lave à l'endroit visé.", genre = "zone", posture = "leve", recharge = 11, degats = 17, preparation = 0.2, portee = 60, rayon = 10, delai = 0.65, souleve = 62, etourdit = 0.8, brule = 2 },
-			{ nom = "Soleil déchu", description = "Un soleil s'écrase sur l'arène. Perce la garde.", genre = "zone", posture = "ultime", recharge = 0, degats = 42, preparation = 0.5, portee = 80, rayon = 26, delai = 1.4, souleve = 45, repousse = 70, etourdit = 1, brule = 3, perceGarde = true },
+			{ nom = "Comète", description = "Boule de feu qui explose et brûle.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.5, degats = 13, preparation = 0.2, portee = 130, rayon = 8, vitesse = 115, brule = 1.5, repousse = 30, etourdit = 0.3 },
+			{ nom = "Charge ardente", description = "Fonce et renverse tout sur le passage.", genre = "charge", posture = "charge", cout = 25, recharge = 2.4, degats = 15, preparation = 0.15, portee = 42, rayon = 6, duree = 0.35, repousse = 45, souleve = 30, etourdit = 0.6 },
+			{ nom = "Geyser de lave", description = "Fait jaillir la lave à l'endroit visé.", genre = "zone", posture = "leve", cout = 30, recharge = 3.3, degats = 17, preparation = 0.2, portee = 60, rayon = 10, delai = 0.65, souleve = 62, etourdit = 0.8, brule = 2 },
+			{ nom = "Soleil déchu", description = "Un soleil s'écrase sur l'arène. Perce la garde.", genre = "zone", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.5, portee = 80, rayon = 26, delai = 1.4, souleve = 45, repousse = 70, etourdit = 1, brule = 3, perceGarde = true },
 		},
 	},
 	foudre = {
@@ -128,10 +129,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(38, 42, 140),
 		element = "foudre",
 		competences = {
-			{ nom = "Trait fulgurant", description = "Éclair instantané, droit devant.", genre = "rayon", posture = "tir", recharge = 6, degats = 14.5, preparation = 0.28, portee = 85, rayon = 3.5, etourdit = 0.5 },
-			{ nom = "Pas-éclair", description = "Apparaît derrière la cible et frappe.", genre = "clignement", posture = "taille", recharge = 9, degats = 12.1, preparation = 0.1, portee = 48, rayon = 9, etourdit = 0.7 },
-			{ nom = "Dôme d'orage", description = "La foudre tourne autour de toi.", genre = "autour", posture = "leve", recharge = 12, degats = 4.9, preparation = 0.2, portee = 0, rayon = 14, coups = 4, intervalle = 0.25, etourdit = 0.35 },
-			{ nom = "Colère céleste", description = "Pluie d'éclairs sur une large zone.", genre = "zone", posture = "ultime", recharge = 0, degats = 4.5, preparation = 0.5, portee = 80, rayon = 24, delai = 0.7, coups = 9, intervalle = 0.28, etourdit = 0.25, perceGarde = true },
+			{ nom = "Trait fulgurant", description = "Éclair instantané, droit devant.", genre = "rayon", posture = "tir", cout = 15, recharge = 1.8, degats = 14.5, preparation = 0.28, portee = 85, rayon = 3.5, etourdit = 0.5 },
+			{ nom = "Pas-éclair", description = "Apparaît derrière la cible et frappe.", genre = "clignement", posture = "taille", cout = 20, recharge = 2.7, degats = 12.1, preparation = 0.1, portee = 48, rayon = 9, etourdit = 0.7 },
+			{ nom = "Dôme d'orage", description = "La foudre tourne autour de toi.", genre = "autour", posture = "leve", cout = 25, recharge = 3.6, degats = 4.9, preparation = 0.2, portee = 0, rayon = 14, coups = 4, intervalle = 0.25, etourdit = 0.35 },
+			{ nom = "Colère céleste", description = "Pluie d'éclairs sur une large zone.", genre = "zone", posture = "ultime", cout = 100, recharge = 30, degats = 4.5, preparation = 0.5, portee = 80, rayon = 24, delai = 0.7, coups = 9, intervalle = 0.28, etourdit = 0.25, perceGarde = true },
 		},
 	},
 	ombre = {
@@ -143,10 +144,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(22, 10, 40),
 		element = "ombre",
 		competences = {
-			{ nom = "Lames d'ombre", description = "Trois lames en éventail.", genre = "projectile", posture = "taille", recharge = 5, degats = 10.6, preparation = 0.15, portee = 90, rayon = 3, vitesse = 130, nombre = 3, eventail = 9, etourdit = 0.25, forme = "lame" },
-			{ nom = "Étreinte du néant", description = "Attire un adversaire jusqu'à toi.", genre = "attraction", posture = "tir", recharge = 10, degats = 15.8, preparation = 0.25, portee = 48, rayon = 6, etourdit = 0.9 },
-			{ nom = "Voile", description = "Invisible 4 s, prochain coup renforcé.", genre = "voile", posture = "leve", recharge = 14, degats = 0, preparation = 0.1, portee = 0, rayon = 0, duree = 4, bonus = 2.2 },
-			{ nom = "Domaine des ténèbres", description = "Un dôme qui ralentit et dévore.", genre = "autour", posture = "ultime", recharge = 0, degats = 5.5, preparation = 0.6, portee = 0, rayon = 30, coups = 11, intervalle = 0.4, ralentit = 1, perceGarde = true },
+			{ nom = "Lames d'ombre", description = "Trois lames en éventail.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.5, degats = 10.6, preparation = 0.15, portee = 90, rayon = 3, vitesse = 130, nombre = 3, eventail = 9, etourdit = 0.25, forme = "lame" },
+			{ nom = "Étreinte du néant", description = "Attire un adversaire jusqu'à toi.", genre = "attraction", posture = "tir", cout = 25, recharge = 3, degats = 15.8, preparation = 0.25, portee = 48, rayon = 6, etourdit = 0.9 },
+			{ nom = "Voile", description = "Invisible 4 s, prochain coup renforcé.", genre = "voile", posture = "leve", cout = 30, recharge = 9.8, degats = 0, preparation = 0.1, portee = 0, rayon = 0, duree = 4, bonus = 2.2 },
+			{ nom = "Domaine des ténèbres", description = "Un dôme qui ralentit et dévore.", genre = "autour", posture = "ultime", cout = 100, recharge = 30, degats = 5.5, preparation = 0.6, portee = 0, rayon = 30, coups = 11, intervalle = 0.4, ralentit = 1, perceGarde = true },
 		},
 	},
 	energie = {
@@ -158,16 +159,16 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(120, 70, 10),
 		element = "energie",
 		competences = {
-			{ nom = "Rafale", description = "Cinq boules d'énergie d'un coup.", genre = "projectile", posture = "tir", recharge = 6, degats = 5, preparation = 0.15, portee = 110, rayon = 4, vitesse = 135, nombre = 5, eventail = 5, etourdit = 0.2 },
-			{ nom = "Explosion d'aura", description = "Repousse tout le monde autour de toi.", genre = "autour", posture = "leve", recharge = 10, degats = 13, preparation = 0.25, portee = 0, rayon = 15, repousse = 65, souleve = 25, etourdit = 0.6 },
-			{ nom = "Transmission", description = "Apparaît derrière la cible et frappe.", genre = "clignement", posture = "taille", recharge = 10, degats = 11, preparation = 0.1, portee = 55, rayon = 9, etourdit = 0.6 },
-			{ nom = "Vague absolue", description = "Un rayon géant qui traverse les immeubles.", genre = "vague", posture = "ultime", recharge = 0, degats = 7, preparation = 0.9, portee = 170, rayon = 7, coups = 8, intervalle = 0.18, etourdit = 0.3, perceGarde = true },
+			{ nom = "Rafale", description = "Cinq boules d'énergie d'un coup.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.8, degats = 5, preparation = 0.15, portee = 110, rayon = 4, vitesse = 135, nombre = 5, eventail = 5, etourdit = 0.2 },
+			{ nom = "Explosion d'aura", description = "Repousse tout le monde autour de toi.", genre = "autour", posture = "leve", cout = 25, recharge = 3, degats = 13, preparation = 0.25, portee = 0, rayon = 15, repousse = 65, souleve = 25, etourdit = 0.6 },
+			{ nom = "Transmission", description = "Apparaît derrière la cible et frappe.", genre = "clignement", posture = "taille", cout = 25, recharge = 3, degats = 11, preparation = 0.1, portee = 55, rayon = 9, etourdit = 0.6 },
+			{ nom = "Vague absolue", description = "Un rayon géant qui traverse les immeubles.", genre = "vague", posture = "vague", cout = 100, recharge = 30, degats = 7, preparation = 0.9, portee = 170, rayon = 7, coups = 8, intervalle = 0.18, etourdit = 0.3, perceGarde = true },
 		},
 		eveil = {
 			nom = "Super éveil", description = "Les cheveux dorés, l'aura qui hurle.", parure = "meches",
 			duree = 18, bonus = 1.3, allure = 1.35, soin = 25,
 			competences = {
-				[1] = { nom = "Rafale infinie", description = "Neuf boules d'énergie.", genre = "projectile", posture = "tir", recharge = 5, degats = 2.6, preparation = 0.1, portee = 120, rayon = 4, vitesse = 150, nombre = 9, eventail = 4, etourdit = 0.2 },
+				[1] = { nom = "Rafale infinie", description = "Neuf boules d'énergie.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.5, degats = 2.6, preparation = 0.1, portee = 120, rayon = 4, vitesse = 150, nombre = 9, eventail = 4, etourdit = 0.2 },
 			},
 		},
 	},
@@ -180,10 +181,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(30, 12, 70),
 		element = "energie",
 		competences = {
-			{ nom = "Répulsion", description = "Une onde rouge qui projette à travers les murs.", genre = "projectile", posture = "tir", recharge = 6, degats = 12, preparation = 0.22, portee = 110, rayon = 7, vitesse = 125, repousse = 85, souleve = 15, etourdit = 0.5 },
-			{ nom = "Attraction", description = "Un point bleu aspire tout, puis implose.", genre = "puits", posture = "leve", recharge = 12, degats = 2.5, preparation = 0.25, portee = 65, rayon = 16, coups = 5, intervalle = 0.22, etourdit = 0.35 },
-			{ nom = "Barrière", description = "Intouchable 1,5 s, tant que tu n'attaques pas.", genre = "barriere", posture = "leve", recharge = 15, degats = 3, preparation = 0.05, portee = 0, rayon = 9, duree = 1.5, repousse = 40 },
-			{ nom = "Effacement", description = "Une sphère qui raye une rue de la carte.", genre = "sphere", posture = "ultime", recharge = 0, degats = 42, preparation = 0.9, portee = 150, rayon = 12, vitesse = 65, repousse = 60, souleve = 30, etourdit = 1, perceGarde = true },
+			{ nom = "Répulsion", description = "Une onde rouge qui projette à travers les murs.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.8, degats = 12, preparation = 0.22, portee = 110, rayon = 7, vitesse = 125, repousse = 85, souleve = 15, etourdit = 0.5 },
+			{ nom = "Attraction", description = "Un point bleu aspire tout, puis implose.", genre = "puits", posture = "leve", cout = 30, recharge = 3.6, degats = 2.5, preparation = 0.25, portee = 65, rayon = 16, coups = 5, intervalle = 0.22, etourdit = 0.35 },
+			{ nom = "Barrière", description = "Intouchable 1,5 s, tant que tu n'attaques pas.", genre = "barriere", posture = "leve", cout = 35, recharge = 10.5, degats = 3, preparation = 0.05, portee = 0, rayon = 9, duree = 1.5, repousse = 40 },
+			{ nom = "Effacement", description = "Une sphère qui raye une rue de la carte.", genre = "sphere", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.9, portee = 150, rayon = 12, vitesse = 65, repousse = 60, souleve = 30, etourdit = 1, perceGarde = true },
 		},
 	},
 	givre = {
@@ -195,10 +196,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(28, 84, 128),
 		element = "glace",
 		competences = {
-			{ nom = "Lance de givre", description = "Tir rapide qui ralentit.", genre = "projectile", posture = "tir", recharge = 5, degats = 12, preparation = 0.18, portee = 140, rayon = 4, vitesse = 150, ralentit = 2.5, etourdit = 0.2, forme = "lance" },
-			{ nom = "Crocs de glace", description = "Des pics surgissent en ligne droite.", genre = "ligne", posture = "sol", recharge = 9, degats = 18, preparation = 0.25, portee = 52, rayon = 6, souleve = 48, etourdit = 0.7 },
-			{ nom = "Cercueil de glace", description = "Gèle sur place ceux qui sont dans la zone.", genre = "zone", posture = "leve", recharge = 13, degats = 10, preparation = 0.2, portee = 55, rayon = 8, delai = 0.6, etourdit = 1.6 },
-			{ nom = "Ère glaciaire", description = "Tout gèle autour de toi. Perce la garde.", genre = "autour", posture = "ultime", recharge = 0, degats = 42, preparation = 0.9, portee = 0, rayon = 34, etourdit = 1.6, ralentit = 4, perceGarde = true },
+			{ nom = "Lance de givre", description = "Tir rapide qui ralentit.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.5, degats = 12, preparation = 0.18, portee = 140, rayon = 4, vitesse = 150, ralentit = 2.5, etourdit = 0.2, forme = "lance" },
+			{ nom = "Crocs de glace", description = "Des pics surgissent en ligne droite.", genre = "ligne", posture = "sol", cout = 25, recharge = 2.7, degats = 18, preparation = 0.25, portee = 52, rayon = 6, souleve = 48, etourdit = 0.7 },
+			{ nom = "Cercueil de glace", description = "Gèle sur place ceux qui sont dans la zone.", genre = "zone", posture = "leve", cout = 30, recharge = 3.9, degats = 10, preparation = 0.2, portee = 55, rayon = 8, delai = 0.6, etourdit = 1.6 },
+			{ nom = "Ère glaciaire", description = "Tout gèle autour de toi. Perce la garde.", genre = "autour", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.9, portee = 0, rayon = 34, etourdit = 1.6, ralentit = 4, perceGarde = true },
 		},
 	},
 	spirale = {
@@ -210,17 +211,17 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(20, 50, 120),
 		element = "vent",
 		competences = {
-			{ nom = "Orbe tourbillon", description = "Fonce avec une sphère de vent dans la main.", genre = "charge", posture = "charge", recharge = 7, degats = 12, preparation = 0.2, portee = 36, rayon = 6, duree = 0.32, repousse = 65, souleve = 15, etourdit = 0.6 },
-			{ nom = "Doubles", description = "Trois copies de toi poursuivent la cible.", genre = "projectile", posture = "leve", recharge = 9, degats = 5.2, preparation = 0.25, portee = 110, rayon = 4, vitesse = 58, nombre = 3, eventail = 28, guide = 4, forme = "double", etourdit = 0.35 },
-			{ nom = "Shuriken de vent", description = "Lame tournante qui explose en tempête.", genre = "projectile", posture = "taille", recharge = 9, degats = 11.1, preparation = 0.25, portee = 120, rayon = 10, vitesse = 105, forme = "shuriken", souleve = 25, etourdit = 0.4 },
-			{ nom = "Étoile-tourbillon", description = "Un shuriken géant qui avale un immeuble.", genre = "projectile", posture = "ultime", recharge = 0, degats = 42, preparation = 0.8, portee = 160, rayon = 25, vitesse = 90, forme = "shuriken", taille = 3, repousse = 60, souleve = 40, etourdit = 1, perceGarde = true },
+			{ nom = "Orbe tourbillon", description = "Fonce avec une sphère de vent dans la main.", genre = "charge", posture = "charge", cout = 20, recharge = 2.1, degats = 12, preparation = 0.2, portee = 36, rayon = 6, duree = 0.32, repousse = 65, souleve = 15, etourdit = 0.6 },
+			{ nom = "Doubles", description = "Trois copies de toi poursuivent la cible.", genre = "projectile", posture = "leve", cout = 25, recharge = 2.7, degats = 5.2, preparation = 0.25, portee = 110, rayon = 4, vitesse = 58, nombre = 3, eventail = 28, guide = 4, forme = "double", etourdit = 0.35 },
+			{ nom = "Shuriken de vent", description = "Lame tournante qui explose en tempête.", genre = "projectile", posture = "taille", cout = 25, recharge = 2.7, degats = 11.1, preparation = 0.25, portee = 120, rayon = 10, vitesse = 105, forme = "shuriken", souleve = 25, etourdit = 0.4 },
+			{ nom = "Étoile-tourbillon", description = "Un shuriken géant qui avale un immeuble.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.8, portee = 160, rayon = 25, vitesse = 90, forme = "shuriken", taille = 3, repousse = 60, souleve = 40, etourdit = 1, perceGarde = true },
 		},
 		eveil = {
 			nom = "Manteau du renard", description = "Neuf queues de lumière orange.", parure = "queues", style = "renard",
 			duree = 18, bonus = 1.25, allure = 1.35, soin = 20,
 			competences = {
-				[1] = { nom = "Orbe géant", description = "Une sphère grande comme une voiture.", genre = "charge", posture = "charge", recharge = 6, degats = 17, preparation = 0.15, portee = 48, rayon = 10, duree = 0.36, repousse = 85, souleve = 25, etourdit = 0.8 },
-				[3] = { nom = "Bombe de la bête", description = "Une sphère dense qui traverse les murs.", genre = "sphere", posture = "tir", recharge = 12, degats = 20, preparation = 0.4, portee = 100, rayon = 7, vitesse = 75, repousse = 50, souleve = 20, etourdit = 0.7 },
+				[1] = { nom = "Orbe géant", description = "Une sphère grande comme une voiture.", genre = "charge", posture = "charge", cout = 20, recharge = 1.8, degats = 17, preparation = 0.15, portee = 48, rayon = 10, duree = 0.36, repousse = 85, souleve = 25, etourdit = 0.8 },
+				[3] = { nom = "Bombe de la bête", description = "Une sphère dense qui traverse les murs.", genre = "sphere", posture = "tir", cout = 30, recharge = 3.6, degats = 20, preparation = 0.4, portee = 100, rayon = 7, vitesse = 75, repousse = 50, souleve = 20, etourdit = 0.7 },
 			},
 		},
 	},
@@ -233,17 +234,17 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(150, 40, 30),
 		element = "choc",
 		competences = {
-			{ nom = "Poing élastique", description = "Le bras s'étire jusqu'à la cible.", genre = "rayon", posture = "tir", recharge = 5, degats = 13.2, preparation = 0.22, portee = 62, rayon = 4, repousse = 55, souleve = 10, etourdit = 0.4 },
-			{ nom = "Mitraille", description = "Dix coups de poing en une seconde.", genre = "rafale", posture = "rafale", recharge = 9, degats = 2.2, preparation = 0.15, portee = 18, rayon = 7, coups = 10, intervalle = 0.1, etourdit = 0.25 },
-			{ nom = "Fusée", description = "Se catapulte à travers les murs.", genre = "charge", posture = "charge", recharge = 8, degats = 14.3, preparation = 0.2, portee = 54, rayon = 6, duree = 0.4, repousse = 50, souleve = 20, etourdit = 0.5 },
-			{ nom = "Poing du géant", description = "Un poing gros comme une maison.", genre = "projectile", posture = "ultime", recharge = 0, degats = 43, preparation = 0.9, portee = 150, rayon = 20, vitesse = 85, forme = "poing", taille = 5, repousse = 95, souleve = 30, etourdit = 1, perceGarde = true },
+			{ nom = "Poing élastique", description = "Le bras s'étire jusqu'à la cible.", genre = "rayon", posture = "tir", cout = 15, recharge = 1.5, degats = 13.2, preparation = 0.22, portee = 62, rayon = 4, repousse = 55, souleve = 10, etourdit = 0.4 },
+			{ nom = "Mitraille", description = "Dix coups de poing en une seconde.", genre = "rafale", posture = "rafale", cout = 20, recharge = 2.7, degats = 2.2, preparation = 0.15, portee = 18, rayon = 7, coups = 10, intervalle = 0.1, etourdit = 0.25 },
+			{ nom = "Fusée", description = "Se catapulte à travers les murs.", genre = "charge", posture = "charge", cout = 20, recharge = 2.4, degats = 14.3, preparation = 0.2, portee = 54, rayon = 6, duree = 0.4, repousse = 50, souleve = 20, etourdit = 0.5 },
+			{ nom = "Poing du géant", description = "Un poing gros comme une maison.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 43, preparation = 0.9, portee = 150, rayon = 20, vitesse = 85, forme = "poing", taille = 5, repousse = 95, souleve = 30, etourdit = 1, perceGarde = true },
 		},
 		eveil = {
 			nom = "Cinquième vitesse", description = "Cheveux blancs, rire aux éclats.", parure = "nuage", style = "nuage",
 			duree = 18, bonus = 1.3, allure = 1.45, soin = 25,
 			competences = {
-				[1] = { nom = "Poing blanc", description = "Le bras traverse toute la rue.", genre = "rayon", posture = "tir", recharge = 3.5, degats = 14, preparation = 0.15, portee = 100, rayon = 6, repousse = 80, souleve = 15, etourdit = 0.5 },
-				[3] = { nom = "Rebond", description = "Le sol devient élastique et propulse tout.", genre = "autour", posture = "sol", recharge = 8, degats = 13, preparation = 0.2, portee = 0, rayon = 18, souleve = 85, etourdit = 1 },
+				[1] = { nom = "Poing blanc", description = "Le bras traverse toute la rue.", genre = "rayon", posture = "tir", cout = 15, recharge = 1.1, degats = 14, preparation = 0.15, portee = 100, rayon = 6, repousse = 80, souleve = 15, etourdit = 0.5 },
+				[3] = { nom = "Rebond", description = "Le sol devient élastique et propulse tout.", genre = "autour", posture = "sol", cout = 20, recharge = 2.4, degats = 13, preparation = 0.2, portee = 0, rayon = 18, souleve = 85, etourdit = 1 },
 			},
 		},
 	},
@@ -256,10 +257,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(120, 84, 44),
 		element = "sable",
 		competences = {
-			{ nom = "Vague de sable", description = "Le sable jaillit en ligne droite.", genre = "ligne", posture = "sol", recharge = 7, degats = 18.1, preparation = 0.22, portee = 55, rayon = 6, souleve = 40, etourdit = 0.5 },
-			{ nom = "Cercueil de sable", description = "Enferme et broie ceux de la zone.", genre = "zone", posture = "leve", recharge = 13, degats = 15.6, preparation = 0.2, portee = 55, rayon = 8, delai = 0.55, etourdit = 1.5 },
-			{ nom = "Bouclier de sable", description = "Intouchable 2 s, tant que tu n'attaques pas.", genre = "barriere", posture = "leve", recharge = 15, degats = 3.9, preparation = 0.05, portee = 0, rayon = 8, duree = 2, repousse = 35 },
-			{ nom = "Tsunami du désert", description = "Une vague qui ensevelit toute la rue.", genre = "deferlante", posture = "ultime", recharge = 0, degats = 40, preparation = 0.9, portee = 110, rayon = 8, ouverture = 0.16, souleve = 45, repousse = 55, etourdit = 1.1, perceGarde = true },
+			{ nom = "Vague de sable", description = "Le sable jaillit en ligne droite.", genre = "ligne", posture = "sol", cout = 20, recharge = 2.1, degats = 18.1, preparation = 0.22, portee = 55, rayon = 6, souleve = 40, etourdit = 0.5 },
+			{ nom = "Cercueil de sable", description = "Enferme et broie ceux de la zone.", genre = "zone", posture = "leve", cout = 30, recharge = 3.9, degats = 15.6, preparation = 0.2, portee = 55, rayon = 8, delai = 0.55, etourdit = 1.5 },
+			{ nom = "Bouclier de sable", description = "Intouchable 2 s, tant que tu n'attaques pas.", genre = "barriere", posture = "leve", cout = 35, recharge = 10.5, degats = 3.9, preparation = 0.05, portee = 0, rayon = 8, duree = 2, repousse = 35 },
+			{ nom = "Tsunami du désert", description = "Une vague qui ensevelit toute la rue.", genre = "deferlante", posture = "ultime", cout = 100, recharge = 30, degats = 40, preparation = 0.9, portee = 110, rayon = 8, ouverture = 0.16, souleve = 45, repousse = 55, etourdit = 1.1, perceGarde = true },
 		},
 	},
 	maree = {
@@ -272,18 +273,18 @@ local liste: { [string]: Pouvoir } = {
 		element = "eau",
 		arme = "katana",
 		competences = {
-			{ nom = "Croissant d'eau", description = "Une lame d'eau file devant toi.", genre = "projectile", posture = "taille", recharge = 5, degats = 9.5, preparation = 0.16, portee = 100, rayon = 5, vitesse = 125, forme = "croissant", etourdit = 0.35 },
-			{ nom = "Roue d'eau", description = "Tournoie vers l'avant en tranchant.", genre = "charge", posture = "charge", recharge = 8, degats = 11.1, preparation = 0.12, portee = 38, rayon = 7, duree = 0.35, souleve = 40, etourdit = 0.6 },
-			{ nom = "Tourbillon", description = "Un remous aspire puis éclate.", genre = "puits", posture = "leve", recharge = 12, degats = 2, preparation = 0.25, portee = 55, rayon = 15, coups = 5, intervalle = 0.22, etourdit = 0.35 },
-			{ nom = "Dragon d'eau", description = "Un dragon poursuit ta cible.", genre = "projectile", posture = "ultime", recharge = 0, degats = 42, preparation = 0.8, portee = 190, rayon = 13, vitesse = 72, guide = 3.5, forme = "dragon", taille = 2.5, repousse = 60, souleve = 35, etourdit = 1, perceGarde = true },
+			{ nom = "Croissant d'eau", description = "Une lame d'eau file devant toi.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.5, degats = 9.5, preparation = 0.16, portee = 100, rayon = 5, vitesse = 125, forme = "croissant", etourdit = 0.35 },
+			{ nom = "Roue d'eau", description = "Tournoie vers l'avant en tranchant.", genre = "charge", posture = "charge", cout = 25, recharge = 2.4, degats = 11.1, preparation = 0.12, portee = 38, rayon = 7, duree = 0.35, souleve = 40, etourdit = 0.6 },
+			{ nom = "Tourbillon", description = "Un remous aspire puis éclate.", genre = "puits", posture = "leve", cout = 30, recharge = 3.6, degats = 2, preparation = 0.25, portee = 55, rayon = 15, coups = 5, intervalle = 0.22, etourdit = 0.35 },
+			{ nom = "Dragon d'eau", description = "Un dragon poursuit ta cible.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.8, portee = 190, rayon = 13, vitesse = 72, guide = 3.5, forme = "dragon", taille = 2.5, repousse = 60, souleve = 35, etourdit = 1, perceGarde = true },
 		},
 		eveil = {
 			nom = "Danse du soleil", description = "Son souffle passe de l'eau au feu.", parure = "soleil", style = "soleil",
 			duree = 16, bonus = 1.25, allure = 1.25, soin = 20,
 			competences = {
-				[1] = { nom = "Croissant solaire", description = "Une lame de feu qui brûle.", genre = "projectile", posture = "taille", recharge = 4, degats = 13, preparation = 0.14, portee = 115, rayon = 7, vitesse = 135, forme = "croissant", taille = 1.8, brule = 2, etourdit = 0.4 },
-				[2] = { nom = "Roue de feu", description = "Tournoie en laissant des flammes.", genre = "charge", posture = "charge", recharge = 6, degats = 13.5, preparation = 0.1, portee = 46, rayon = 8, duree = 0.36, souleve = 45, brule = 2, etourdit = 0.6 },
-				[3] = { nom = "Cercle solaire", description = "Un cercle de feu autour de toi.", genre = "autour", posture = "taille", recharge = 9, degats = 14, preparation = 0.15, portee = 0, rayon = 15, brule = 2, repousse = 30, etourdit = 0.6 },
+				[1] = { nom = "Croissant solaire", description = "Une lame de feu qui brûle.", genre = "projectile", posture = "taille", cout = 15, recharge = 1.2, degats = 13, preparation = 0.14, portee = 115, rayon = 7, vitesse = 135, forme = "croissant", taille = 1.8, brule = 2, etourdit = 0.4 },
+				[2] = { nom = "Roue de feu", description = "Tournoie en laissant des flammes.", genre = "charge", posture = "charge", cout = 20, recharge = 1.8, degats = 13.5, preparation = 0.1, portee = 46, rayon = 8, duree = 0.36, souleve = 45, brule = 2, etourdit = 0.6 },
+				[3] = { nom = "Cercle solaire", description = "Un cercle de feu autour de toi.", genre = "autour", posture = "taille", cout = 25, recharge = 2.7, degats = 14, preparation = 0.15, portee = 0, rayon = 15, brule = 2, repousse = 30, etourdit = 0.6 },
 			},
 		},
 	},
@@ -296,10 +297,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(60, 0, 8),
 		element = "sang",
 		competences = {
-			{ nom = "Sang perçant", description = "Un jet instantané et très long.", genre = "rayon", posture = "tir", recharge = 6, degats = 13, preparation = 0.3, portee = 110, rayon = 3, etourdit = 0.35 },
-			{ nom = "Lames écarlates", description = "Quatre disques de sang en éventail.", genre = "projectile", posture = "taille", recharge = 6, degats = 5, preparation = 0.15, portee = 90, rayon = 3, vitesse = 125, nombre = 4, eventail = 8, forme = "shuriken", etourdit = 0.25 },
-			{ nom = "Festin", description = "Blesse autour de toi et te soigne.", genre = "autour", posture = "leve", recharge = 12, degats = 11, preparation = 0.25, portee = 0, rayon = 13, vol = 1, etourdit = 0.5 },
-			{ nom = "Supernova pourpre", description = "Le sang explose encore et encore.", genre = "autour", posture = "ultime", recharge = 0, degats = 5.5, preparation = 0.6, portee = 0, rayon = 24, coups = 9, intervalle = 0.22, vol = 0.35, etourdit = 0.3, perceGarde = true },
+			{ nom = "Sang perçant", description = "Un jet instantané et très long.", genre = "rayon", posture = "tir", cout = 20, recharge = 1.8, degats = 13, preparation = 0.3, portee = 110, rayon = 3, etourdit = 0.35 },
+			{ nom = "Lames écarlates", description = "Quatre disques de sang en éventail.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.8, degats = 5, preparation = 0.15, portee = 90, rayon = 3, vitesse = 125, nombre = 4, eventail = 8, forme = "shuriken", etourdit = 0.25 },
+			{ nom = "Festin", description = "Blesse autour de toi et te soigne.", genre = "autour", posture = "leve", cout = 30, recharge = 3.6, degats = 11, preparation = 0.25, portee = 0, rayon = 13, vol = 1, etourdit = 0.5 },
+			{ nom = "Supernova pourpre", description = "Le sang explose encore et encore.", genre = "autour", posture = "ultime", cout = 100, recharge = 30, degats = 5.5, preparation = 0.6, portee = 0, rayon = 24, coups = 9, intervalle = 0.22, vol = 0.35, etourdit = 0.3, perceGarde = true },
 		},
 	},
 	verrous = {
@@ -311,16 +312,16 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(30, 90, 50),
 		element = "choc",
 		competences = {
-			{ nom = "Tornade de feuilles", description = "Un coup de pied tournant qui fonce.", genre = "charge", posture = "charge", recharge = 6, degats = 13, preparation = 0.1, portee = 36, rayon = 6, duree = 0.28, repousse = 45, souleve = 15, etourdit = 0.5 },
-			{ nom = "Lotus", description = "Envoie tout le monde en l'air.", genre = "autour", posture = "leve", recharge = 9, degats = 13, preparation = 0.18, portee = 0, rayon = 10, souleve = 75, etourdit = 0.9 },
-			{ nom = "Ouverture", description = "6 s plus rapide et plus fort, coûte 8 PV.", genre = "eveil", posture = "ultime", recharge = 17, degats = 0, preparation = 0.2, portee = 0, rayon = 0, duree = 6, bonus = 1.35, allure = 1.45, cout = 8 },
-			{ nom = "Tigre du crépuscule", description = "Un coup de poing qui souffle la rue.", genre = "deferlante", posture = "ultime", recharge = 0, degats = 43, preparation = 0.8, portee = 100, rayon = 8, ouverture = 0.1, repousse = 90, souleve = 25, etourdit = 1, perceGarde = true, style = "crepuscule" },
+			{ nom = "Tornade de feuilles", description = "Un coup de pied tournant qui fonce.", genre = "charge", posture = "charge", cout = 20, recharge = 1.8, degats = 13, preparation = 0.1, portee = 36, rayon = 6, duree = 0.28, repousse = 45, souleve = 15, etourdit = 0.5 },
+			{ nom = "Lotus", description = "Envoie tout le monde en l'air.", genre = "autour", posture = "leve", cout = 25, recharge = 2.7, degats = 13, preparation = 0.18, portee = 0, rayon = 10, souleve = 75, etourdit = 0.9 },
+			{ nom = "Ouverture", description = "6 s plus rapide et plus fort, coûte 8 PV.", genre = "eveil", posture = "ultime", cout = 35, recharge = 11.9, degats = 0, preparation = 0.2, portee = 0, rayon = 0, duree = 6, bonus = 1.35, allure = 1.45, coutPV = 8 },
+			{ nom = "Tigre du crépuscule", description = "Un coup de poing qui souffle la rue.", genre = "deferlante", posture = "ultime", cout = 100, recharge = 30, degats = 43, preparation = 0.8, portee = 100, rayon = 8, ouverture = 0.1, repousse = 90, souleve = 25, etourdit = 1, perceGarde = true, style = "crepuscule" },
 		},
 		eveil = {
 			nom = "Huitième verrou", description = "La puissance d'une vie entière. Elle te brûle.", parure = "vapeur", style = "crepuscule",
 			duree = 15, bonus = 1.6, allure = 1.6, soin = 30, drain = 2.5,
 			competences = {
-				[3] = { nom = "Paon du matin", description = "Des poings si rapides qu'ils s'enflamment.", genre = "rafale", posture = "rafale", recharge = 7, degats = 1.5, preparation = 0.1, portee = 17, rayon = 8, coups = 14, intervalle = 0.07, brule = 1.5, etourdit = 0.25 },
+				[3] = { nom = "Paon du matin", description = "Des poings si rapides qu'ils s'enflamment.", genre = "rafale", posture = "rafale", cout = 20, recharge = 2.1, degats = 1.5, preparation = 0.1, portee = 17, rayon = 8, coups = 14, intervalle = 0.07, brule = 1.5, etourdit = 0.25 },
 			},
 		},
 	},
@@ -333,10 +334,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(12, 14, 28),
 		element = "ombre",
 		competences = {
-			{ nom = "Chiens de nuit", description = "Deux chiens traquent la cible.", genre = "projectile", posture = "sol", recharge = 7, degats = 8.8, preparation = 0.22, portee = 130, rayon = 4, vitesse = 64, nombre = 2, eventail = 34, guide = 5, forme = "bete", etourdit = 0.45 },
-			{ nom = "Rapace d'orage", description = "La foudre tombe à l'endroit visé.", genre = "zone", posture = "leve", recharge = 9, degats = 15.4, preparation = 0.18, portee = 70, rayon = 8, delai = 0.45, etourdit = 0.6, style = "orage" },
-			{ nom = "Langue du crapaud", description = "Ramène un adversaire vers toi.", genre = "attraction", posture = "tir", recharge = 10, degats = 9.9, preparation = 0.2, portee = 50, rayon = 6, etourdit = 0.8 },
-			{ nom = "Horde de la nuit", description = "Sept bêtes lâchées en même temps.", genre = "projectile", posture = "ultime", recharge = 0, degats = 10, preparation = 0.8, portee = 190, rayon = 6, vitesse = 66, nombre = 7, eventail = 22, guide = 5, forme = "bete", taille = 1.5, etourdit = 0.5, perceGarde = true },
+			{ nom = "Chiens de nuit", description = "Deux chiens traquent la cible.", genre = "projectile", posture = "sol", cout = 20, recharge = 2.1, degats = 8.8, preparation = 0.22, portee = 130, rayon = 4, vitesse = 64, nombre = 2, eventail = 34, guide = 5, forme = "bete", etourdit = 0.45 },
+			{ nom = "Rapace d'orage", description = "La foudre tombe à l'endroit visé.", genre = "zone", posture = "leve", cout = 25, recharge = 2.7, degats = 15.4, preparation = 0.18, portee = 70, rayon = 8, delai = 0.45, etourdit = 0.6, style = "orage" },
+			{ nom = "Langue du crapaud", description = "Ramène un adversaire vers toi.", genre = "attraction", posture = "tir", cout = 25, recharge = 3, degats = 9.9, preparation = 0.2, portee = 50, rayon = 6, etourdit = 0.8 },
+			{ nom = "Horde de la nuit", description = "Sept bêtes lâchées en même temps.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 10, preparation = 0.8, portee = 190, rayon = 6, vitesse = 66, nombre = 7, eventail = 22, guide = 5, forme = "bete", taille = 1.5, etourdit = 0.5, perceGarde = true },
 		},
 	},
 	lune = {
@@ -349,16 +350,16 @@ local liste: { [string]: Pouvoir } = {
 		element = "lame",
 		arme = "katana",
 		competences = {
-			{ nom = "Croc lunaire", description = "Une onde tranchante en croissant.", genre = "projectile", posture = "taille", recharge = 5, degats = 11.4, preparation = 0.18, portee = 120, rayon = 5, vitesse = 130, forme = "croissant", taille = 1.3, etourdit = 0.3 },
-			{ nom = "Pas fantôme", description = "Apparaît derrière la cible et tranche.", genre = "clignement", posture = "taille", recharge = 9, degats = 9.7, preparation = 0.08, portee = 50, rayon = 9, etourdit = 0.6 },
-			{ nom = "Garde lunaire", description = "1 s : renvoie le prochain coup.", genre = "contre", posture = "contre", recharge = 12, degats = 0, preparation = 0.03, portee = 0, rayon = 0, duree = 1, bonus = 1.3 },
-			{ nom = "Croc final", description = "Un croissant haut comme un immeuble.", genre = "projectile", posture = "ultime", recharge = 0, degats = 43, preparation = 0.9, portee = 180, rayon = 15, vitesse = 125, forme = "croissant", taille = 5, repousse = 70, souleve = 25, etourdit = 1, perceGarde = true, style = "lunenoire" },
+			{ nom = "Croc lunaire", description = "Une onde tranchante en croissant.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.5, degats = 11.4, preparation = 0.18, portee = 120, rayon = 5, vitesse = 130, forme = "croissant", taille = 1.3, etourdit = 0.3 },
+			{ nom = "Pas fantôme", description = "Apparaît derrière la cible et tranche.", genre = "clignement", posture = "taille", cout = 25, recharge = 2.7, degats = 9.7, preparation = 0.08, portee = 50, rayon = 9, etourdit = 0.6 },
+			{ nom = "Garde lunaire", description = "1 s : renvoie le prochain coup.", genre = "contre", posture = "contre", cout = 30, recharge = 8.4, degats = 0, preparation = 0.03, portee = 0, rayon = 0, duree = 1, bonus = 1.3 },
+			{ nom = "Croc final", description = "Un croissant haut comme un immeuble.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 43, preparation = 0.9, portee = 180, rayon = 15, vitesse = 125, forme = "croissant", taille = 5, repousse = 70, souleve = 25, etourdit = 1, perceGarde = true, style = "lunenoire" },
 		},
 		eveil = {
 			nom = "Masque creux", description = "Le masque tombe sur son visage. Lui aussi.", parure = "masque", style = "lunenoire",
 			duree = 16, bonus = 1.35, allure = 1.4, soin = 20,
 			competences = {
-				[1] = { nom = "Croc sombre", description = "Un croissant noir, deux fois plus grand.", genre = "projectile", posture = "taille", recharge = 4, degats = 13.5, preparation = 0.14, portee = 140, rayon = 8, vitesse = 145, forme = "croissant", taille = 2.6, repousse = 45, etourdit = 0.4 },
+				[1] = { nom = "Croc sombre", description = "Un croissant noir, deux fois plus grand.", genre = "projectile", posture = "taille", cout = 15, recharge = 1.2, degats = 13.5, preparation = 0.14, portee = 140, rayon = 8, vitesse = 145, forme = "croissant", taille = 2.6, repousse = 45, etourdit = 0.4 },
 			},
 		},
 	},
@@ -371,16 +372,16 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(70, 0, 24),
 		element = "foudre",
 		competences = {
-			{ nom = "Mille éclairs", description = "Fonce, la main chargée de foudre.", genre = "charge", posture = "charge", recharge = 7, degats = 15.4, preparation = 0.2, portee = 46, rayon = 6, duree = 0.3, repousse = 40, etourdit = 0.7 },
-			{ nom = "Flammes noires", description = "Un feu noir qui brûle très longtemps.", genre = "zone", posture = "tir", recharge = 10, degats = 8.8, preparation = 0.15, portee = 65, rayon = 7, delai = 0.35, brule = 4, etourdit = 0.3, style = "flammesnoires" },
-			{ nom = "Illusion", description = "Un regard, et la cible reste figée.", genre = "rayon", posture = "leve", recharge = 14, degats = 5.5, preparation = 0.25, portee = 48, rayon = 4, etourdit = 1.6, style = "illusion" },
-			{ nom = "Flèche du titan", description = "Une flèche géante, presque instantanée.", genre = "projectile", posture = "ultime", recharge = 0, degats = 42, preparation = 1, portee = 200, rayon = 16, vitesse = 210, forme = "fleche", taille = 3, repousse = 70, souleve = 30, etourdit = 1, perceGarde = true, style = "titan" },
+			{ nom = "Mille éclairs", description = "Fonce, la main chargée de foudre.", genre = "charge", posture = "charge", cout = 20, recharge = 2.1, degats = 15.4, preparation = 0.2, portee = 46, rayon = 6, duree = 0.3, repousse = 40, etourdit = 0.7 },
+			{ nom = "Flammes noires", description = "Un feu noir qui brûle très longtemps.", genre = "zone", posture = "tir", cout = 25, recharge = 3, degats = 8.8, preparation = 0.15, portee = 65, rayon = 7, delai = 0.35, brule = 4, etourdit = 0.3, style = "flammesnoires" },
+			{ nom = "Illusion", description = "Un regard, et la cible reste figée.", genre = "rayon", posture = "leve", cout = 30, recharge = 4.2, degats = 5.5, preparation = 0.25, portee = 48, rayon = 4, etourdit = 1.6, style = "illusion" },
+			{ nom = "Flèche du titan", description = "Une flèche géante, presque instantanée.", genre = "projectile", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 1, portee = 200, rayon = 16, vitesse = 210, forme = "fleche", taille = 3, repousse = 70, souleve = 30, etourdit = 1, perceGarde = true, style = "titan" },
 		},
 		eveil = {
 			nom = "Titan d'âme", description = "Un squelette géant encaisse à ta place.", parure = "titan", style = "titan",
 			duree = 18, bonus = 1.15, allure = 1, soin = 15, armure = 0.55,
 			competences = {
-				[3] = { nom = "Lame du titan", description = "Le titan abat son épée sur la rue.", genre = "deferlante", posture = "taille", recharge = 9, degats = 17, preparation = 0.3, portee = 55, rayon = 7, ouverture = 0.04, repousse = 60, souleve = 20, etourdit = 0.7 },
+				[3] = { nom = "Lame du titan", description = "Le titan abat son épée sur la rue.", genre = "deferlante", posture = "taille", cout = 25, recharge = 2.7, degats = 17, preparation = 0.3, portee = 55, rayon = 7, ouverture = 0.04, repousse = 60, souleve = 20, etourdit = 0.7 },
 			},
 		},
 	},
@@ -394,17 +395,17 @@ local liste: { [string]: Pouvoir } = {
 		element = "feu",
 		arme = "katana",
 		competences = {
-			{ nom = "Flammes infernales", description = "Une boule de feu violette qui colle.", genre = "projectile", posture = "tir", recharge = 6, degats = 11, preparation = 0.2, portee = 110, rayon = 7, vitesse = 115, brule = 2.5, etourdit = 0.3 },
-			{ nom = "Riposte totale", description = "1,2 s : renvoie le prochain coup, plus fort.", genre = "contre", posture = "contre", recharge = 10, degats = 0, preparation = 0.03, portee = 0, rayon = 0, duree = 1.2, bonus = 1.6 },
-			{ nom = "Mille entailles", description = "Une rafale de coups de lame.", genre = "rafale", posture = "rafale", recharge = 9, degats = 3, preparation = 0.12, portee = 13, rayon = 7, coups = 6, intervalle = 0.12, etourdit = 0.3 },
-			{ nom = "Nuit infernale", description = "Un incendie noir avale la rue.", genre = "deferlante", posture = "ultime", recharge = 0, degats = 40, preparation = 0.9, portee = 110, rayon = 9, ouverture = 0.14, repousse = 55, souleve = 30, etourdit = 1, brule = 3.5, perceGarde = true, style = "flammesnoires" },
+			{ nom = "Flammes infernales", description = "Une boule de feu violette qui colle.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.8, degats = 11, preparation = 0.2, portee = 110, rayon = 7, vitesse = 115, brule = 2.5, etourdit = 0.3 },
+			{ nom = "Riposte totale", description = "1,2 s : renvoie le prochain coup, plus fort.", genre = "contre", posture = "contre", cout = 25, recharge = 7, degats = 0, preparation = 0.03, portee = 0, rayon = 0, duree = 1.2, bonus = 1.6 },
+			{ nom = "Mille entailles", description = "Une rafale de coups de lame.", genre = "rafale", posture = "rafale", cout = 25, recharge = 2.7, degats = 3, preparation = 0.12, portee = 13, rayon = 7, coups = 6, intervalle = 0.12, etourdit = 0.3 },
+			{ nom = "Nuit infernale", description = "Un incendie noir avale la rue.", genre = "deferlante", posture = "ultime", cout = 100, recharge = 30, degats = 40, preparation = 0.9, portee = 110, rayon = 9, ouverture = 0.14, repousse = 55, souleve = 30, etourdit = 1, brule = 3.5, perceGarde = true, style = "flammesnoires" },
 		},
 		eveil = {
 			nom = "Mode assaut", description = "Deux ailes de ténèbres et plus aucune retenue.", parure = "ailes", style = "flammesnoires",
 			duree = 18, bonus = 1.35, allure = 1.35, soin = 25,
 			competences = {
-				[1] = { nom = "Enfer noir", description = "Une boule de feu noir géante.", genre = "projectile", posture = "tir", recharge = 5, degats = 14, preparation = 0.2, portee = 120, rayon = 11, vitesse = 120, taille = 2, brule = 3.5, repousse = 40, etourdit = 0.4 },
-				[3] = { nom = "Mille entailles déchaînées", description = "Deux fois plus de coups.", genre = "rafale", posture = "rafale", recharge = 7, degats = 2.4, preparation = 0.08, portee = 15, rayon = 7, coups = 12, intervalle = 0.08, etourdit = 0.25 },
+				[1] = { nom = "Enfer noir", description = "Une boule de feu noir géante.", genre = "projectile", posture = "tir", cout = 20, recharge = 1.5, degats = 14, preparation = 0.2, portee = 120, rayon = 11, vitesse = 120, taille = 2, brule = 3.5, repousse = 40, etourdit = 0.4 },
+				[3] = { nom = "Mille entailles déchaînées", description = "Deux fois plus de coups.", genre = "rafale", posture = "rafale", cout = 20, recharge = 2.1, degats = 2.4, preparation = 0.08, portee = 15, rayon = 7, coups = 12, intervalle = 0.08, etourdit = 0.25 },
 			},
 		},
 	},
@@ -418,17 +419,17 @@ local liste: { [string]: Pouvoir } = {
 		element = "lame",
 		arme = "espadon",
 		competences = {
-			{ nom = "Entaille noire", description = "Perce les barrières et les ripostes.", genre = "projectile", posture = "taille", recharge = 5, degats = 10.1, preparation = 0.2, portee = 100, rayon = 5, vitesse = 120, forme = "croissant", taille = 1.3, repousse = 38, etourdit = 0.35, annule = true },
-			{ nom = "Ruée du taureau", description = "Fonce, l'épée en avant.", genre = "charge", posture = "charge", recharge = 8, degats = 11.9, preparation = 0.15, portee = 46, rayon = 6, duree = 0.36, repousse = 55, souleve = 20, etourdit = 0.6 },
-			{ nom = "Rupture", description = "Efface tirs et protections autour de toi.", genre = "autour", posture = "taille", recharge = 10, degats = 9.3, preparation = 0.12, portee = 0, rayon = 14, repousse = 35, etourdit = 0.5, annule = true },
-			{ nom = "Lame du démon", description = "Une entaille qui fend la ville en deux.", genre = "deferlante", posture = "ultime", recharge = 0, degats = 42, preparation = 0.9, portee = 130, rayon = 8, ouverture = 0.04, repousse = 75, souleve = 25, etourdit = 1, annule = true, perceGarde = true },
+			{ nom = "Entaille noire", description = "Perce les barrières et les ripostes.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.5, degats = 10.1, preparation = 0.2, portee = 100, rayon = 5, vitesse = 120, forme = "croissant", taille = 1.3, repousse = 38, etourdit = 0.35, annule = true },
+			{ nom = "Ruée du taureau", description = "Fonce, l'épée en avant.", genre = "charge", posture = "charge", cout = 25, recharge = 2.4, degats = 11.9, preparation = 0.15, portee = 46, rayon = 6, duree = 0.36, repousse = 55, souleve = 20, etourdit = 0.6 },
+			{ nom = "Rupture", description = "Efface tirs et protections autour de toi.", genre = "autour", posture = "taille", cout = 25, recharge = 3, degats = 9.3, preparation = 0.12, portee = 0, rayon = 14, repousse = 35, etourdit = 0.5, annule = true },
+			{ nom = "Lame du démon", description = "Une entaille qui fend la ville en deux.", genre = "deferlante", posture = "ultime", cout = 100, recharge = 30, degats = 42, preparation = 0.9, portee = 130, rayon = 8, ouverture = 0.04, repousse = 75, souleve = 25, etourdit = 1, annule = true, perceGarde = true },
 		},
 		eveil = {
 			nom = "Forme démon", description = "Cornes, aile noire : ses lames brisent tout.", parure = "demon", style = "antidemon",
 			duree = 18, bonus = 1.3, allure = 1.3, soin = 20,
 			competences = {
-				[1] = { nom = "Entaille démoniaque", description = "Une entaille immense qui annule tout.", genre = "projectile", posture = "taille", recharge = 4, degats = 15, preparation = 0.18, portee = 130, rayon = 8, vitesse = 140, forme = "croissant", taille = 2.6, repousse = 55, etourdit = 0.4, annule = true },
-				[2] = { nom = "Vol du démon", description = "Traverse la rue d'un battement d'aile.", genre = "charge", posture = "charge", recharge = 5, degats = 15, preparation = 0.08, portee = 66, rayon = 7, duree = 0.4, repousse = 60, souleve = 25, etourdit = 0.6, annule = true },
+				[1] = { nom = "Entaille démoniaque", description = "Une entaille immense qui annule tout.", genre = "projectile", posture = "taille", cout = 15, recharge = 1.2, degats = 15, preparation = 0.18, portee = 130, rayon = 8, vitesse = 140, forme = "croissant", taille = 2.6, repousse = 55, etourdit = 0.4, annule = true },
+				[2] = { nom = "Vol du démon", description = "Traverse la rue d'un battement d'aile.", genre = "charge", posture = "charge", cout = 20, recharge = 1.5, degats = 15, preparation = 0.08, portee = 66, rayon = 7, duree = 0.4, repousse = 60, souleve = 25, etourdit = 0.6, annule = true },
 			},
 		},
 	},
@@ -441,10 +442,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(12, 0, 5),
 		element = "choc",
 		competences = {
-			{ nom = "Poing décalé", description = "Frappe deux fois : le poing, puis l'onde.", genre = "rafale", posture = "tir", recharge = 5, degats = 8, preparation = 0.12, portee = 11, rayon = 7, coups = 2, intervalle = 0.3, repousse = 25, etourdit = 0.5 },
-			{ nom = "Percée", description = "Un pas, et il est déjà sur toi.", genre = "charge", posture = "charge", recharge = 7, degats = 13.8, preparation = 0.08, portee = 40, rayon = 6, duree = 0.26, repousse = 45, etourdit = 0.6 },
-			{ nom = "Brise-sol", description = "Frappe le sol et soulève tout.", genre = "autour", posture = "sol", recharge = 10, degats = 14.9, preparation = 0.25, portee = 0, rayon = 13, souleve = 55, etourdit = 0.8 },
-			{ nom = "Éclair noir", description = "Un coup parfait qui tord l'espace.", genre = "charge", posture = "ultime", recharge = 0, degats = 48, preparation = 0.6, portee = 48, rayon = 7, duree = 0.28, repousse = 120, souleve = 25, etourdit = 1.2, perceGarde = true, style = "eclairnoir" },
+			{ nom = "Poing décalé", description = "Frappe deux fois : le poing, puis l'onde.", genre = "rafale", posture = "tir", cout = 15, recharge = 1.5, degats = 8, preparation = 0.12, portee = 11, rayon = 7, coups = 2, intervalle = 0.3, repousse = 25, etourdit = 0.5 },
+			{ nom = "Percée", description = "Un pas, et il est déjà sur toi.", genre = "charge", posture = "charge", cout = 15, recharge = 2.1, degats = 13.8, preparation = 0.08, portee = 40, rayon = 6, duree = 0.26, repousse = 45, etourdit = 0.6 },
+			{ nom = "Brise-sol", description = "Frappe le sol et soulève tout.", genre = "autour", posture = "sol", cout = 20, recharge = 3, degats = 14.9, preparation = 0.25, portee = 0, rayon = 13, souleve = 55, etourdit = 0.8 },
+			{ nom = "Éclair noir", description = "Un coup parfait qui tord l'espace.", genre = "charge", posture = "ultime", cout = 100, recharge = 30, degats = 48, preparation = 0.6, portee = 48, rayon = 7, duree = 0.28, repousse = 120, souleve = 25, etourdit = 1.2, perceGarde = true, style = "eclairnoir" },
 		},
 	},
 	seisme = {
@@ -456,10 +457,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(70, 80, 110),
 		element = "choc",
 		competences = {
-			{ nom = "Fissure", description = "L'air se brise devant toi.", genre = "deferlante", posture = "tir", recharge = 7, degats = 12, preparation = 0.2, portee = 46, rayon = 4, ouverture = 0.12, repousse = 50, etourdit = 0.4 },
-			{ nom = "Crevasse", description = "Le sol s'ouvre en ligne droite.", genre = "ligne", posture = "sol", recharge = 9, degats = 14, preparation = 0.25, portee = 58, rayon = 6, souleve = 50, etourdit = 0.6 },
-			{ nom = "Onde sismique", description = "Repousse tout le monde.", genre = "autour", posture = "sol", recharge = 11, degats = 13, preparation = 0.25, portee = 0, rayon = 16, repousse = 65, souleve = 20, etourdit = 0.5 },
-			{ nom = "Fin du monde", description = "Toute la rue tremble et s'écroule.", genre = "autour", posture = "ultime", recharge = 0, degats = 7, preparation = 0.8, portee = 0, rayon = 42, coups = 6, intervalle = 0.35, etourdit = 0.3, perceGarde = true },
+			{ nom = "Fissure", description = "L'air se brise devant toi.", genre = "deferlante", posture = "tir", cout = 15, recharge = 2.1, degats = 12, preparation = 0.2, portee = 46, rayon = 4, ouverture = 0.12, repousse = 50, etourdit = 0.4 },
+			{ nom = "Crevasse", description = "Le sol s'ouvre en ligne droite.", genre = "ligne", posture = "sol", cout = 20, recharge = 2.7, degats = 14, preparation = 0.25, portee = 58, rayon = 6, souleve = 50, etourdit = 0.6 },
+			{ nom = "Onde sismique", description = "Repousse tout le monde.", genre = "autour", posture = "sol", cout = 25, recharge = 3.3, degats = 13, preparation = 0.25, portee = 0, rayon = 16, repousse = 65, souleve = 20, etourdit = 0.5 },
+			{ nom = "Fin du monde", description = "Toute la rue tremble et s'écroule.", genre = "autour", posture = "ultime", cout = 100, recharge = 30, degats = 7, preparation = 0.8, portee = 0, rayon = 42, coups = 6, intervalle = 0.35, etourdit = 0.3, perceGarde = true },
 		},
 	},
 	sanctuaire = {
@@ -471,16 +472,16 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(52, 6, 8),
 		element = "lame",
 		competences = {
-			{ nom = "Démembrement", description = "Trois entailles presque invisibles.", genre = "projectile", posture = "taille", recharge = 5, degats = 5.2, preparation = 0.12, portee = 110, rayon = 3, vitesse = 175, nombre = 3, eventail = 6, forme = "lame", etourdit = 0.25 },
-			{ nom = "Découpe", description = "Une pluie de lames juste devant toi.", genre = "rafale", posture = "rafale", recharge = 9, degats = 2.8, preparation = 0.12, portee = 14, rayon = 7, coups = 6, intervalle = 0.11, etourdit = 0.3 },
-			{ nom = "Flèche de feu", description = "Lente à préparer, terrible à l'arrivée.", genre = "projectile", posture = "tir", recharge = 13, degats = 14.6, preparation = 0.55, portee = 150, rayon = 11, vitesse = 165, forme = "fleche", brule = 2, souleve = 35, etourdit = 0.6, style = "flechefeu" },
-			{ nom = "Sanctuaire maudit", description = "Tout est tranché autour de toi.", genre = "autour", posture = "ultime", recharge = 0, degats = 4.6, preparation = 0.7, portee = 0, rayon = 31, coups = 11, intervalle = 0.28, etourdit = 0.2, perceGarde = true },
+			{ nom = "Démembrement", description = "Trois entailles presque invisibles.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.5, degats = 5.2, preparation = 0.12, portee = 110, rayon = 3, vitesse = 175, nombre = 3, eventail = 6, forme = "lame", etourdit = 0.25 },
+			{ nom = "Découpe", description = "Une pluie de lames juste devant toi.", genre = "rafale", posture = "rafale", cout = 25, recharge = 2.7, degats = 2.8, preparation = 0.12, portee = 14, rayon = 7, coups = 6, intervalle = 0.11, etourdit = 0.3 },
+			{ nom = "Flèche de feu", description = "Lente à préparer, terrible à l'arrivée.", genre = "projectile", posture = "tir", cout = 30, recharge = 3.9, degats = 14.6, preparation = 0.55, portee = 150, rayon = 11, vitesse = 165, forme = "fleche", brule = 2, souleve = 35, etourdit = 0.6, style = "flechefeu" },
+			{ nom = "Sanctuaire maudit", description = "Tout est tranché autour de toi.", genre = "autour", posture = "ultime", cout = 100, recharge = 30, degats = 4.6, preparation = 0.7, portee = 0, rayon = 31, coups = 11, intervalle = 0.28, etourdit = 0.2, perceGarde = true },
 		},
 		eveil = {
 			nom = "Forme originelle", description = "Quatre bras, donc deux fois plus de lames.", parure = "quatrebras",
 			duree = 18, bonus = 1.25, allure = 1.1, soin = 25, armure = 0.8,
 			competences = {
-				[2] = { nom = "Découpe absolue", description = "Douze entailles en une seconde.", genre = "rafale", posture = "rafale", recharge = 6, degats = 2.2, preparation = 0.1, portee = 18, rayon = 8, coups = 12, intervalle = 0.08, etourdit = 0.25 },
+				[2] = { nom = "Découpe absolue", description = "Douze entailles en une seconde.", genre = "rafale", posture = "rafale", cout = 20, recharge = 1.8, degats = 2.2, preparation = 0.1, portee = 18, rayon = 8, coups = 12, intervalle = 0.08, etourdit = 0.25 },
 			},
 		},
 	},
@@ -493,10 +494,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(60, 40, 90),
 		element = "temps",
 		competences = {
-			{ nom = "Couteaux", description = "Six lames lancées d'un coup.", genre = "projectile", posture = "taille", recharge = 6, degats = 5.8, preparation = 0.12, portee = 100, rayon = 3, vitesse = 140, nombre = 6, eventail = 4, forme = "lance", etourdit = 0.2 },
-			{ nom = "Cent poings", description = "Une rafale de coups au corps à corps.", genre = "rafale", posture = "rafale", recharge = 9, degats = 2.8, preparation = 0.1, portee = 12, rayon = 7, coups = 11, intervalle = 0.09, etourdit = 0.25 },
-			{ nom = "Retour", description = "Reviens où tu étais il y a 4 s, avec tes PV.", genre = "retour", posture = "leve", recharge = 18, degats = 0, preparation = 0.05, portee = 0, rayon = 0, duree = 4 },
-			{ nom = "Arrêt du temps", description = "Tout se fige 2,6 s, sauf toi.", genre = "temps", posture = "ultime", recharge = 0, degats = 14, preparation = 0.7, portee = 0, rayon = 60, duree = 2.6, perceGarde = true },
+			{ nom = "Couteaux", description = "Six lames lancées d'un coup.", genre = "projectile", posture = "taille", cout = 20, recharge = 1.8, degats = 5.8, preparation = 0.12, portee = 100, rayon = 3, vitesse = 140, nombre = 6, eventail = 4, forme = "lance", etourdit = 0.2 },
+			{ nom = "Cent poings", description = "Une rafale de coups au corps à corps.", genre = "rafale", posture = "rafale", cout = 25, recharge = 2.7, degats = 2.8, preparation = 0.1, portee = 12, rayon = 7, coups = 11, intervalle = 0.09, etourdit = 0.25 },
+			{ nom = "Retour", description = "Reviens où tu étais il y a 4 s, avec tes PV.", genre = "retour", posture = "leve", cout = 35, recharge = 12.6, degats = 0, preparation = 0.05, portee = 0, rayon = 0, duree = 4 },
+			{ nom = "Arrêt du temps", description = "Tout se fige 2,6 s, sauf toi.", genre = "temps", posture = "ultime", cout = 100, recharge = 30, degats = 14, preparation = 0.7, portee = 0, rayon = 60, duree = 2.6, perceGarde = true },
 		},
 	},
 	poing = {
@@ -508,10 +509,10 @@ local liste: { [string]: Pouvoir } = {
 		sombre = Color3.fromRGB(200, 40, 40),
 		element = "choc",
 		competences = {
-			{ nom = "Coup normal", description = "Pour lui, c'est un coup normal.", genre = "rafale", posture = "tir", recharge = 6, degats = 17.8, preparation = 0.15, portee = 12, rayon = 7, coups = 1, intervalle = 0.1, repousse = 90, souleve = 15, etourdit = 0.6 },
-			{ nom = "Coups en série", description = "Une rafale de coups normaux.", genre = "rafale", posture = "rafale", recharge = 9, degats = 2.5, preparation = 0.12, portee = 14, rayon = 7, coups = 10, intervalle = 0.09, etourdit = 0.25 },
-			{ nom = "Bond", description = "Saute droit devant, murs compris.", genre = "charge", posture = "charge", recharge = 7, degats = 13.1, preparation = 0.12, portee = 60, rayon = 6, duree = 0.4, repousse = 40, souleve = 25, etourdit = 0.4 },
-			{ nom = "Coup sérieux", description = "Sépare la ville. Et le ciel.", genre = "deferlante", posture = "ultime", recharge = 0, degats = 48, preparation = 1.2, portee = 200, rayon = 10, ouverture = 0.16, repousse = 130, souleve = 35, etourdit = 1.2, perceGarde = true },
+			{ nom = "Coup normal", description = "Pour lui, c'est un coup normal.", genre = "rafale", posture = "tir", cout = 15, recharge = 1.8, degats = 17.8, preparation = 0.15, portee = 12, rayon = 7, coups = 1, intervalle = 0.1, repousse = 90, souleve = 15, etourdit = 0.6 },
+			{ nom = "Coups en série", description = "Une rafale de coups normaux.", genre = "rafale", posture = "rafale", cout = 20, recharge = 2.7, degats = 2.5, preparation = 0.12, portee = 14, rayon = 7, coups = 10, intervalle = 0.09, etourdit = 0.25 },
+			{ nom = "Bond", description = "Saute droit devant, murs compris.", genre = "charge", posture = "charge", cout = 15, recharge = 2.1, degats = 13.1, preparation = 0.12, portee = 60, rayon = 6, duree = 0.4, repousse = 40, souleve = 25, etourdit = 0.4 },
+			{ nom = "Coup sérieux", description = "Sépare la ville. Et le ciel.", genre = "deferlante", posture = "ultime", cout = 100, recharge = 30, degats = 48, preparation = 1.2, portee = 200, rayon = 10, ouverture = 0.16, repousse = 130, souleve = 35, etourdit = 1.2, perceGarde = true },
 		},
 	},
 }

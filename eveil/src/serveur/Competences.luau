@@ -342,7 +342,7 @@ function genres.vague(c: any, tech: any, direction: Vector3, _visee: Vector3)
 	c.figeJusqua = os.clock() + duree
 	c.occupeJusqua = os.clock() + duree
 	c.armureJusqua = os.clock() + duree
-	Combat.effet("posture", c.modele, "vague", duree / 2.2)
+	Combat.effet("posture", c.modele, "vague", 0.08, duree)
 	Combat.effet("vague", c.modele, direction, tech.portee, tech.rayon, duree, styleDe(c, tech))
 	local pas = tech.rayon * 1.3
 	local fait = 3
@@ -427,7 +427,7 @@ function genres.rafale(c: any, tech: any, _direction: Vector3, _visee: Vector3)
 	local duree = tech.coups * tech.intervalle
 	c.occupeJusqua = os.clock() + duree
 	if tech.coups > 2 then
-		Combat.effet("posture", c.modele, "rafale", duree / 2.2)
+		Combat.effet("posture", c.modele, "rafale", 0.05, duree)
 	end
 	local jeton = c.jeton
 	for i = 1, tech.coups do
@@ -488,8 +488,8 @@ function genres.contre(c: any, tech: any, _direction: Vector3, _visee: Vector3)
 end
 
 function genres.eveil(c: any, tech: any, _direction: Vector3, _visee: Vector3)
-	if tech.cout then
-		c.humanoide.Health = math.max(1, c.humanoide.Health - tech.cout)
+	if tech.coutPV then
+		c.humanoide.Health = math.max(1, c.humanoide.Health - tech.coutPV)
 	end
 	if tech.soin then
 		c.humanoide.Health = math.min(c.humanoide.MaxHealth, c.humanoide.Health + tech.soin)
@@ -536,18 +536,17 @@ function Competences.lancer(c: C, numero: number, visee: Vector3): boolean
 	end
 	local empeche = mainsQuiManquent(c, tech)
 	if empeche then
-		if numero ~= 4 or c.ult >= 100 then
-			Combat.retour(c, "message", empeche)
-		end
+		Combat.retour(c, "message", empeche)
 		return false
 	end
+	local cout = Combat.cout(c, tech)
+	if c.energie < cout then
+		return false
+	end
+	Combat.concentrer(c, false)
+	Combat.donnerEnergie(c, -cout)
 	local ultime = numero == 4
 	if ultime then
-		if c.ult < 100 then
-			return false
-		end
-		c.ult = 0
-		c.modele:SetAttribute("Ult", 0)
 		-- L'ultime ne peut pas être interrompu pendant son lancement.
 		c.armureJusqua = t + tech.preparation + (tech.delai or 0)
 	end
@@ -555,7 +554,7 @@ function Competences.lancer(c: C, numero: number, visee: Vector3): boolean
 	c.barriereJusqua = 0
 	c.contreJusqua = 0
 	c.occupeJusqua = t + tech.preparation + 0.15
-	if c.joueur and not ultime then
+	if c.joueur then
 		Retour:FireClient(c.joueur, "recharge", numero, tech.recharge)
 	end
 	Combat.effet("posture", c.modele, tech.posture, tech.preparation)

@@ -190,6 +190,7 @@ function Blessures.bander(c: any)
 	if not Combat.peutAgir(c) or t < c.prochainBandage or (c.saigne <= 0 and next(c.abimes) == nil and c.humanoide.Health > Reglages.pv * 0.9) then
 		return
 	end
+	Combat.concentrer(c, false)
 	c.occupeJusqua = t + Reglages.dureeBandage
 	c.bandageJusqua = c.occupeJusqua
 	local jeton = c.jeton

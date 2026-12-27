@@ -28,6 +28,7 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.G] = "technique4",
 	[Enum.KeyCode.Q] = "esquive",
 	[Enum.KeyCode.C] = "garde",
+	[Enum.KeyCode.X] = "concentre",
 	[Enum.KeyCode.Y] = "eveil",
 	[Enum.KeyCode.H] = "bandage",
 	-- Manette
@@ -38,6 +39,7 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonL1] = "technique4",
 	[Enum.KeyCode.ButtonB] = "esquive",
 	[Enum.KeyCode.ButtonL2] = "garde",
+	[Enum.KeyCode.DPadLeft] = "concentre",
 	[Enum.KeyCode.DPadUp] = "eveil",
 	[Enum.KeyCode.DPadDown] = "bandage",
 }
@@ -111,7 +113,7 @@ local function frapper()
 	dernierCoup = t
 	prochainCoup = t + (if combo == 4 then arme.delaiFin else arme.delai)
 	local direction = seTourner(racine, viser(racine))
-	Effets.posture(modele, arme.gestes[combo])
+	Effets.posture(modele, arme.gestes[combo], arme.impact, nil, true)
 	Impulsion(racine, direction * 16, 0.1)
 	Action:FireServer("coup", direction)
 end
@@ -126,6 +128,9 @@ local function agir(nom: string, appui: boolean)
 		if not appui then
 			Action:FireServer("garde", false)
 		end
+	elseif nom == "concentre" then
+		Action:FireServer("concentre", appui)
+		prochaineGarde = os.clock() + 0.25
 	elseif not appui then
 		return
 	elseif nom == "coup" then
@@ -137,6 +142,9 @@ local function agir(nom: string, appui: boolean)
 		local sens = if humanoide and humanoide.MoveDirection.Magnitude > 0.1 then humanoide.MoveDirection else racine.CFrame.LookVector
 		Action:FireServer("esquive", sens)
 	elseif libre(modele) then
+		if not Interface.payer(tonumber(string.sub(nom, -1))) then
+			return
+		end
 		local point = viser(racine)
 		seTourner(racine, point)
 		Action:FireServer("technique", tonumber(string.sub(nom, -1)), point)
@@ -199,7 +207,7 @@ end)
 
 -- Les recharges repartent de zéro à chaque nouvelle vie.
 moi.CharacterAdded:Connect(function()
-	for _, i in { 1, 2, 3, 5, 8, 9 } do
+	for _, i in { 1, 2, 3, 4, 5, 8, 9 } do
 		Interface.recharge(i, 0.01)
 	end
 end)
@@ -232,5 +240,10 @@ RunService:BindToRenderStep("Eveil", Enum.RenderPriority.Camera.Value - 1, funct
 	if appuis.garde and modele and libre(modele) and os.clock() > prochaineGarde then
 		prochaineGarde = os.clock() + 0.12
 		Action:FireServer("garde", true)
+	elseif appuis.concentre and modele and libre(modele) and not modele:GetAttribute("Concentre") and os.clock() > prochaineGarde
+		and ((modele:GetAttribute("Energie") :: any) or 0) < 95 then
+		-- Interrompu par un coup : on reprend tant que la touche est tenue.
+		prochaineGarde = os.clock() + 0.25
+		Action:FireServer("concentre", true)
 	end
 end)

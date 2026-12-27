@@ -118,6 +118,7 @@ Combat.surKO = function(victime: any, auteur: any)
 	end
 	if auteur and auteur.vivant then
 		auteur.humanoide.Health = math.min(Reglages.pv, auteur.humanoide.Health + Reglages.soinKO)
+		Combat.donnerEnergie(auteur, Reglages.energieParKO)
 		Blessures.soignerUn(auteur)
 	end
 	Combat.effet("journal", if auteur then auteur.nom else nil, victime.nom, if auteur then auteur.pouvoir else nil)
@@ -147,6 +148,8 @@ Action.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any)
 	end
 	if quoi == "garde" then
 		Combat.garder(c, a == true)
+	elseif quoi == "concentre" then
+		Combat.concentrer(c, a == true)
 	elseif quoi == "eveil" then
 		Eveils.lancer(c)
 	elseif quoi == "bandage" then

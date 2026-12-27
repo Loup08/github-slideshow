@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local Armes = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Armes")) :: any
 local Pouvoirs = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pouvoirs")) :: any
 local Reglages = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Reglages")) :: any
 local Postures = require(script.Parent:WaitForChild("Postures")) :: any
@@ -191,6 +190,7 @@ local SONS: { [string]: { any } } = {
 	tir = { "Rocket shot.wav", 1.4, 0.4 },
 	eclair = { "electronicpingshort.wav", 0.5, 0.6 },
 	esquive = { "swordlunge.wav", 0.7, 0.35 },
+	concentre = { "electronicpingshort.wav", 0.28, 0.22 },
 }
 
 local function son(nom: string, centre: Vector3)
@@ -493,51 +493,115 @@ local FORMES: { [string]: (any, number, (Vector3, CFrame, Color3, Enum.PartType?
 -- Effets demandés par le serveur ----------------------------------------------------
 
 local liste: { [string]: (...any) -> () } = {}
-local COUPS = { coup1 = true, coup2 = true, coup3 = true, coup4 = true, tranche1 = true, tranche2 = true, abat = true, estoc = true }
+-- Traînées : un vrai ruban accroché à la lame, au poing ou au pied, qui suit le geste exact.
+local TRACE_ARME = { tranche1 = true, tranche2 = true, tournoie = true, abat = true, estoc = true, lourd1 = true, lourd2 = true, ecrase = true, fauche = true, pique = true, pique2 = true, taille = true, rafale = true }
+local TRACE_CORPS = { coup1 = "BD", coup2 = "BG", coup3 = "BD", coup4 = "JD", tir = "BD", taille = "BD", rafale = "BD" }
+local BOUTS = {
+	BD = { "RightHand", "Right Arm" }, BG = { "LeftHand", "Left Arm" }, JD = { "RightFoot", "Right Leg" }, JG = { "LeftFoot", "Left Leg" },
+}
+local arrets: { [Trail]: number } = {}
 
-function liste.posture(modele: any, nom: any, preparation: any)
-	-- Nos propres coups sont déjà joués localement, sans attendre le serveur.
-	if modele == moi.Character and COUPS[nom] then
-		return
-	end
-	Effets.posture(modele, nom, preparation)
+local function ruban(a: Attachment, b: Attachment, duree: number): Trail
+	local t = Instance.new("Trail")
+	t.Name = "Trainee"
+	t.Attachment0, t.Attachment1 = a, b
+	t.Lifetime = duree
+	t.MinLength = 0.05
+	t.LightEmission = 0.7
+	t.LightInfluence = 0
+	t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.4, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	t.Enabled = false
+	t.Parent = a.Parent
+	return t
 end
 
-function Effets.posture(modele: Model, nom: string, preparation: number?)
+local function trainee(modele: Model, nom: string): Trail?
+	local arme = modele:FindFirstChild("Arme")
+	if arme and TRACE_ARME[nom] then
+		local de, a = arme:FindFirstChild("Base", true), arme:FindFirstChild("Bout", true)
+		if de and a and de:IsA("Attachment") and a:IsA("Attachment") then
+			local deja = (de.Parent :: Instance):FindFirstChild("Trainee")
+			return if deja then deja :: Trail else ruban(de, a, 0.17)
+		end
+		return nil
+	end
+	local membre = TRACE_CORPS[nom]
+	if not membre then
+		return nil
+	end
+	if modele:GetAttribute("Perdu_BD") then
+		membre = ({ BD = "BG", BG = "BD", JD = "JG" } :: any)[membre]
+	end
+	local noms = (BOUTS :: any)[membre]
+	local bout = modele:FindFirstChild(noms[1]) or modele:FindFirstChild(noms[2])
+	if not bout or not bout:IsA("BasePart") then
+		return nil
+	end
+	local deja = bout:FindFirstChild("Trainee")
+	if deja then
+		return deja :: Trail
+	end
+	local bas = if bout.Name == noms[1] then 0 else -0.8
+	local points = {}
+	for i, x in { -0.42, 0.42 } do
+		local point = Instance.new("Attachment")
+		point.Name = "PointTrainee"
+		point.Position = Vector3.new(x, bas, 0)
+		point.Parent = bout
+		points[i] = point
+	end
+	return ruban(points[1], points[2], 0.14)
+end
+
+-- Un coup de poing ou d'arme. Les nôtres sont déjà joués localement, sans attendre le serveur.
+function liste.frappe(modele: any, nom: any, avant: any)
+	if modele ~= moi.Character then
+		Effets.posture(modele, nom, avant, nil, true)
+	end
+end
+
+function liste.posture(modele: any, nom: any, avant: any, duree: any)
+	Effets.posture(modele, nom, avant, duree, false)
+end
+
+-- avant : secondes jusqu'à l'impact ; duree : temps pendant lequel la pose est tenue ensuite.
+function Effets.posture(modele: Model, nom: string, avant: number, duree: number?, coup: boolean?)
 	local r = racine(modele)
 	if not r then
 		return
 	end
-	Postures.jouer(modele, nom, preparation)
-	if not COUPS[nom] then
-		return
+	Postures.jouer(modele, nom, avant, duree)
+	local trace = trainee(modele, nom)
+	if trace then
+		local p = Pouvoirs.style(modele:GetAttribute("Pouvoir") :: any)
+		local blanc = Color3.new(1, 1, 1)
+		-- Une arme ne laisse qu'un reflet ; un poing chargé d'énergie prend la couleur du grimoire.
+		trace.Color = ColorSequence.new(if coup then blanc else p.clair, if coup then Color3.fromRGB(190, 205, 225) else p.couleur)
+		task.delay(avant * 0.4, function()
+			if trace.Parent then
+				trace.Enabled = true
+				arrets[trace] = os.clock() + avant * 0.6 + 0.12 + (duree or 0)
+			end
+		end)
 	end
-	son("coup", r.Position)
-	local arme = Armes.liste[(modele:GetAttribute("Arme") :: any) or "mains"] or Armes.liste.mains
-	if string.sub(nom, 1, 4) == "coup" then
-		local traine = bloc(Vector3.new(4.5, 0.15, 0.7), r.CFrame * CFrame.new(0, 0.5, -3.2) * CFrame.Angles(0, 0, hasard:NextNumber(-0.7, 0.7)), Color3.new(1, 1, 1))
-		traine.Transparency = 0.5
-		disparaitre(traine, 0.16, { Size = Vector3.new(7, 0.05, 0.1) })
-		return
+	if coup then
+		task.delay(avant * 0.6, function()
+			if r.Parent then
+				son("coup", r.Position)
+			end
+		end)
 	end
-	-- Traînée blanche de l'arme, sans magie : un arc, une ligne ou un trait vertical.
-	task.delay(0.07, function()
-		local long = arme.portee * 0.62
-		if nom == "estoc" then
-			local trait = bloc(Vector3.new(0.2, 0.2, long), r.CFrame * CFrame.new(0, 0.4, -long * 0.75), Color3.new(1, 1, 1))
-			trait.Transparency = 0.45
-			disparaitre(trait, 0.14, { Size = Vector3.new(0.02, 0.02, long * 1.3) })
-			return
-		end
-		local sens = if nom == "tranche2" then -1 else 1
-		for i = -3, 3 do
-			local tourne = if nom == "abat" then CFrame.Angles(math.rad(35 - i * 17), 0, 0) else CFrame.Angles(math.rad(i * 3 * sens), math.rad(i * 17), 0)
-			local bout = bloc(Vector3.new(if nom == "abat" then 0.12 else long * 0.33, if nom == "abat" then long * 0.33 else 0.12, 0.7), r.CFrame * CFrame.new(0, 0.6, 0) * tourne * CFrame.new(0, 0, -long), Color3.new(1, 1, 1))
-			bout.Transparency = 0.45 + math.abs(i) * 0.12
-			disparaitre(bout, 0.17)
-		end
-	end)
 end
+
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for trace, fin in arrets do
+		if t >= fin or not trace.Parent then
+			trace.Enabled = false
+			arrets[trace] = nil
+		end
+	end
+end)
 
 -- Sang --------------------------------------------------------------------------------
 
@@ -597,7 +661,17 @@ function liste.touche(modele: any, degats: any, id: any, fort: any, auteur: any,
 	local p = Pouvoirs.style(id)
 	local centre = r.Position
 	if degats >= 3 then
-		Postures.jouer(modele, "touche")
+		Postures.jouer(modele, if fort then "touche3" else "touche", 0.09)
+	end
+	-- Une fraction de seconde figée au contact : le coup pèse.
+	local frappeur = racine(auteur)
+	if frappeur and auteur ~= modele and (frappeur.Position - centre).Magnitude < 15 then
+		local arret = if fort then 0.09 else 0.045
+		Postures.figer(auteur, arret)
+		Postures.figer(modele, arret)
+	end
+	if tranchant then
+		entaille(centre, if fort then 9 else 6, Color3.new(1, 1, 1), Color3.fromRGB(200, 24, 34), 0.2)
 	end
 	sphere(centre, 1, if fort then 7 else 4, 0.18, Color3.new(1, 1, 1), 0.1)
 	for _ = 1, if fort then 9 else 5 do
@@ -657,7 +731,7 @@ function liste.esquive(modele: any, id: any)
 	if not r then
 		return
 	end
-	Postures.jouer(modele, "esquive")
+	Postures.jouer(modele, "esquive", 0.07)
 	son("esquive", r.Position)
 	task.spawn(function()
 		for _ = 1, 5 do
@@ -861,7 +935,7 @@ function liste.charge(modele: any, duree: any, id: any)
 		return
 	end
 	local p = Pouvoirs.style(id)
-	Postures.jouer(modele, "charge")
+	Postures.jouer(modele, "charge", 0.05, duree)
 	son("tir", r.Position)
 	local attache = Instance.new("Attachment")
 	attache.Parent = r
@@ -1325,7 +1399,7 @@ function liste.transformation(modele: any, id: any, nom: any, duree: any)
 	gravats(r.Position - HAUT * 3, 10, 14)
 	chiffre(r.Position + HAUT * 3, string.upper(nom), p.clair, 42)
 	son("explosion", r.Position)
-	Postures.jouer(modele, "ultime", 0.5)
+	Postures.jouer(modele, "ultime", 0.4, 0.5)
 	aura(modele, p, duree, true)
 end
 
@@ -1446,7 +1520,7 @@ function liste.repousse(modele: any, _membre: any)
 end
 
 function liste.bandage(modele: any, duree: any)
-	Postures.jouer(modele, "bandage", duree / 2.2)
+	Postures.jouer(modele, "bandage", 0, duree)
 end
 
 -- Ceux qui saignent laissent une piste derrière eux.
@@ -1469,6 +1543,68 @@ function Effets.jouer(nom: string, ...: any)
 		f(...)
 	end
 end
+
+-- Concentration : l'énergie remonte du sol, de plus en plus vite ------------------------
+
+type Foyer = { attache: Attachment, particules: ParticleEmitter, lumiere: PointLight, debut: number, prochain: number }
+local foyers: { [Model]: Foyer } = {}
+
+local function eteindre(modele: Model, f: Foyer)
+	f.particules.Enabled = false
+	f.lumiere.Enabled = false
+	Debris:AddItem(f.attache, 1)
+	foyers[modele] = nil
+end
+
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for _, modele in Postures.combattants() do
+		local r = racine(modele)
+		if r and modele:GetAttribute("Concentre") then
+			local p = Pouvoirs.style(modele:GetAttribute("Pouvoir") :: any)
+			local f = foyers[modele]
+			if not f then
+				local attache = Instance.new("Attachment")
+				attache.Position = Vector3.new(0, -2.6, 0)
+				attache.Parent = r
+				local e = emetteur(attache, "etincelle", ColorSequence.new(p.clair, p.couleur), 1.1, 0.7, 16)
+				e.SpreadAngle = Vector2.new(24, 24)
+				e.Rate = 50
+				local l = Instance.new("PointLight")
+				l.Color = p.couleur
+				l.Range = 16
+				l.Parent = attache
+				f = { attache = attache, particules = e, lumiere = l, debut = t, prochain = t }
+				foyers[modele] = f
+			end
+			local force = math.clamp((t - f.debut) / 2, 0, 1)
+			f.particules.Rate = 50 + 90 * force
+			f.lumiere.Brightness = 2 + 4 * force + math.sin(t * 30) * 0.6
+			if t >= f.prochain then
+				f.prochain = t + 0.34 - 0.14 * force
+				local sol = r.Position - HAUT * 2.8
+				-- Un anneau se resserre, puis des cailloux décollent.
+				local cercle = bloc(Vector3.new(0.2, 15, 15), CFrame.new(sol + HAUT * 0.2) * CFrame.Angles(0, 0, math.pi / 2), p.couleur, Enum.PartType.Cylinder)
+				cercle.Transparency = 0.75
+				vers(cercle, 0.32, { Size = Vector3.new(0.2, 2, 2), Transparency = 0.35 })
+				Debris:AddItem(cercle, 0.34)
+				for _ = 1, 2 do
+					local angle = hasard:NextNumber(0, math.pi * 2)
+					local depart = sol + Vector3.new(math.cos(angle), 0, math.sin(angle)) * hasard:NextNumber(2.5, 5)
+					local caillou = bloc(Vector3.one * hasard:NextNumber(0.25, 0.6), CFrame.new(depart) * CFrame.Angles(angle, angle * 2, 0), Color3.fromRGB(110, 104, 116))
+					caillou.Material = Enum.Material.Slate
+					disparaitre(caillou, 0.8, { Position = depart + HAUT * hasard:NextNumber(3, 6) })
+				end
+				son("concentre", r.Position)
+			end
+		end
+	end
+	for modele, f in foyers do
+		if not modele.Parent or not modele:GetAttribute("Concentre") then
+			eteindre(modele, f)
+		end
+	end
+end)
 
 -- Bouclier visible autour de ceux qui se protègent ------------------------------------
 

@@ -3,6 +3,7 @@
 --   lune run outils/essai.luau techniques    chaque technique et chaque éveil, un par un
 --   lune run outils/essai.luau armes         chaque arme sur une cible, et les membres qu'elle coûte
 --   lune run outils/essai.luau corps         membres arrachés, hémorragie, pansement
+--   lune run outils/essai.luau poses sortie.json katana:tranche1 mains:@court ...   images des animations
 --   lune run outils/essai.luau equilibre [minutes]   bots seuls : K.O. par grimoire et par arme
 -- Un joueur robot utilise chaque pouvoir contre les bots. Toute erreur de script arrête l'essai.
 -- Ce n'est PAS le vrai moteur : ni collisions fines, ni rendu, ni réseau.
@@ -84,7 +85,7 @@ end
 -- Blocs de la carte, pour les rayons et les recherches de voisinage.
 local solides = {}
 local carteDuJeu = nil
-local LIBRES = { CollisionGroup = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, Transform = true, Position = true, Health = true, Jump = true, MoveDirection = true, Character = true, UserId = true, DisplayName = true, CameraType = true, CameraSubject = true, CurrentCamera = true, ViewportSize = true, IsPlaying = true, LocalPlayer = true, CFrame = true, TouchEnabled = true, KeyboardEnabled = true, MouseEnabled = true, Size = true, WalkSpeed = true, Color = true, Looped = true }
+local LIBRES = { CollisionGroup = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, Transform = true, Position = true, Health = true, Jump = true, MoveDirection = true, Character = true, UserId = true, DisplayName = true, CameraType = true, CameraSubject = true, CurrentCamera = true, ViewportSize = true, IsPlaying = true, LocalPlayer = true, CFrame = true, TouchEnabled = true, KeyboardEnabled = true, MouseEnabled = true, Size = true, WalkSpeed = true, Color = true, Looped = true, WalkDirection = true }
 
 local function changer(objet, nom)
 	local i = interne[objet]
@@ -379,12 +380,63 @@ Methodes.FireServer = function(self, ...) self.OnServerEvent:tirer(moi, ...) end
 
 -- Joueurs et personnages -----------------------------------------------------------------
 local joueurs = service("Players")
+-- Nom, parent, pièce, attache sur le parent (x, y), attache sur la pièce (x, y).
+local ARTICULATIONS = {
+	{ "Root", "HumanoidRootPart", "LowerTorso", 0, -1, 0, -0.2 },
+	{ "Waist", "LowerTorso", "UpperTorso", 0, 0.2, 0, -0.8 },
+	{ "Neck", "UpperTorso", "Head", 0, 0.8, 0, -0.6 },
+}
+for _, c in { { "Right", 1 }, { "Left", -1 } } do
+	local n, x = c[1], c[2]
+	for _, a in {
+		{ "Shoulder", "UpperTorso", "UpperArm", x, 0.563, -0.5 * x, 0.394 },
+		{ "Elbow", "UpperArm", "LowerArm", 0, -0.334, 0, 0.259 },
+		{ "Wrist", "LowerArm", "Hand", 0, -0.501, 0, 0.125 },
+		{ "Hip", "LowerTorso", "UpperLeg", 0.5 * x, -0.2, 0, 0.421 },
+		{ "Knee", "UpperLeg", "LowerLeg", 0, -0.401, 0, 0.379 },
+		{ "Ankle", "LowerLeg", "Foot", 0, -0.548, 0, 0.1 },
+	} do
+		table.insert(ARTICULATIONS, { n .. a[1], if a[2]:find("Torso") then a[2] else n .. a[2], n .. a[3], a[4], a[5], a[6], a[7] })
+	end
+end
+local R6 = table.find(process.args, "r6") ~= nil
+local ARTICULATIONS_R6 = {}
+do
+	local couche = CFrame.fromMatrix(Vector3.zero, Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 1, 0))
+	local d, g = CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0)
+	for _, a in {
+		{ "RootJoint", "HumanoidRootPart", "Torso", couche, couche },
+		{ "Neck", "Torso", "Head", CFrame.new(0, 1, 0) * couche, CFrame.new(0, -0.5, 0) * couche },
+		{ "Right Shoulder", "Torso", "Right Arm", CFrame.new(1, 0.5, 0) * d, CFrame.new(-0.5, 0.5, 0) * d },
+		{ "Left Shoulder", "Torso", "Left Arm", CFrame.new(-1, 0.5, 0) * g, CFrame.new(0.5, 0.5, 0) * g },
+		{ "Right Hip", "Torso", "Right Leg", CFrame.new(1, -1, 0) * d, CFrame.new(0.5, 1, 0) * d },
+		{ "Left Hip", "Torso", "Left Leg", CFrame.new(-1, -1, 0) * g, CFrame.new(-0.5, 1, 0) * g },
+	} do
+		table.insert(ARTICULATIONS_R6, a)
+	end
+end
 local function personnage(nom)
 	local m = creer("Model")
 	m.Name = nom
 	local h = creer("Humanoid")
 	h.Parent = m
 	h.Health = 100
+	if R6 then -- ancien corps de Roblox, en six morceaux
+		for _, n in { "HumanoidRootPart", "Torso", "Head", "Right Arm", "Left Arm", "Right Leg", "Left Leg" } do
+			local p = creer("Part")
+			p.Name = n
+			p.CFrame = CFrame.new(1500, 3, 0)
+			p.Parent = m
+		end
+		m.HumanoidRootPart.Transparency = 1
+		m.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+		for _, a in ARTICULATIONS_R6 do
+			local j = creer("Motor6D")
+			j.Name, j.C0, j.C1 = a[1], a[4], a[5]
+			j.Parent = m[a[2]]
+		end
+		return m
+	end
 	for _, n in { "HumanoidRootPart", "Head", "UpperTorso", "LowerTorso", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" } do
 		local p = creer("Part")
 		p.Name = n
@@ -392,10 +444,12 @@ local function personnage(nom)
 		p.Parent = m
 	end
 	m.HumanoidRootPart.Transparency = 1
-	for _, n in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightWrist", "LeftWrist", "Waist" } do
-		local a = creer("Motor6D")
-		a.Name = n
-		a.Parent = m.UpperTorso
+	m.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+	for _, a in ARTICULATIONS do
+		local j = creer("Motor6D")
+		j.Name = a[1]
+		j.C0, j.C1 = CFrame.new(a[4], a[5], 0), CFrame.new(a[6], a[7], 0)
+		j.Parent = m[a[3]]
 	end
 	return m
 end
@@ -520,6 +574,7 @@ local function bouger(dt)
 				error("position invalide pour " .. m.Name)
 			end
 			r.CFrame = CFrame.new(p) * rot
+			r.AssemblyLinearVelocity = i.vitesse or (p - ancien) / dt
 		end
 	end
 end
@@ -588,7 +643,7 @@ local function decrire(o)
 	local d = { classe = i.classe, nom = i.nom, enfants = {} }
 	for _, n in { "Text", "TextSize", "TextTransparency", "BackgroundTransparency", "Visible", "Rotation", "Scale", "Thickness", "Transparency", "ClipsDescendants" } do
 		local ok, v = pcall(function() return o[n] end)
-		if ok and type(v) ~= "table" then d[n] = v end
+		if ok and (type(v) == "number" or type(v) == "string" or type(v) == "boolean") then d[n] = v end
 	end
 	local okDefile, defile = pcall(function() return o.CanvasPosition end)
 	if okDefile and typeof(defile) == "Vector2" then d.Defile = defile.Y end
@@ -647,6 +702,8 @@ if mode ~= "partie" then
 		c.humanoide.Health = 100
 		c.invincibleJusqua, c.etourdiJusqua, c.occupeJusqua, c.figeJusqua, c.contreJusqua, c.agresseurQuand = 0, 0, 0, 0, 0, -100
 		c.recharges, c.garde, c.quandMembre = {}, 100, 0
+		c.energie = 100
+		Combat.concentrer(c, false)
 	end
 	local function oter(c)
 		Combat.retirer(c.modele)
@@ -697,7 +754,7 @@ if mode ~= "partie" then
 						end
 						neuf(a)
 						neuf(b)
-						a.ult = 100
+						a.energie = 100
 						face(a, b, 8)
 						interne[a.humanoide].but, interne[b.humanoide].but = nil, nil
 						assert(Competences.lancer(a, n, b.racine.Position), `{id} {n} refusée`)
@@ -778,6 +835,61 @@ if mode ~= "partie" then
 			print(`{arme} : {pertes / 40} membre(s) perdu(s) par K.O., {morts} K.O. sur 40`)
 		end
 		print(`armes : tout est bon, {math.floor(temps)} s simulées`)
+	elseif mode == "poses" then
+		-- Planche de contrôle des animations : arme:geste[:avant[:duree]] ..., à dessiner ensuite.
+		viderBots()
+		avancer(0.2)
+		local Postures = modules[client.Postures]
+		local planche = {}
+		local INSTANTS = { -1, 0.35, 0.7, 1, 1.05, 1.12, 1.25, 1.45 }
+		for i = 3, #process.args do
+			if process.args[i] == "r6" then continue end
+			local arme, geste, avant, duree = table.unpack(process.args[i]:split(":"))
+			avant, duree = tonumber(avant) or 0.2, tonumber(duree)
+			local c = mannequin("P", "brasier", arme)
+			neuf(c)
+			c.racine.CFrame = CFrame.new(PLACE)
+			local images = {}
+			local function photo()
+				local pose = { HumanoidRootPart = CFrame.identity }
+				local l = {}
+				for _, a in if R6 then ARTICULATIONS_R6 else ARTICULATIONS do
+					local j = c.modele[if R6 then a[2] else a[3]]:FindFirstChild(a[1])
+					pose[a[3]] = pose[a[2]] * j.C0 * j.Transform * j.C1:Inverse()
+					table.insert(l, { n = a[3], c = { pose[a[3]]:GetComponents() } })
+				end
+				local cote = if c.perdus.BD then "Left" else "Right"
+				local prise = (if R6 then pose[cote .. " Arm"] * CFrame.new(0, -0.95, 0) else pose[cote .. "Hand"] * CFrame.new(0, -0.2, 0)) * CFrame.Angles(math.rad(-14), 0, 0)
+				for _, p in c.arme.pieces do
+					table.insert(l, { f = p.forme, s = { p.taille.X, p.taille.Y, p.taille.Z }, k = "#" .. p.couleur:ToHex(), c = { (prise * p.place):GetComponents() } })
+				end
+				table.insert(images, l)
+			end
+			local attribut = geste:sub(1, 1) == "@"
+			if attribut then
+				for a in geste:sub(2):gmatch("[^+]+") do
+					if a:sub(1, 6) == "Perdu_" then Blessures.arracher(c, a:sub(7), Vector3.xAxis, c)
+					elseif a == "court" then interne[c.humanoide].vitesse = Vector3.new(0, 0, -18)
+					elseif a == "saute" then interne[c.humanoide].vitesse = Vector3.new(0, 30, 0)
+					elseif a == "tombe" then interne[c.humanoide].vitesse = Vector3.new(0, -30, 0)
+					elseif a == "bandage" then avancer(0.1) Postures.jouer(c.modele, a, 0, 9)
+					elseif a ~= "repos" then c.modele:SetAttribute(a, true) if a == "Etourdi" then c.etourdiJusqua = temps + 9 end end
+				end
+				for _ = 1, 8 do avancer(0.2) photo() end
+			else
+				avancer(0.8)
+				local debut = temps
+				for _, u in INSTANTS do
+					if u == -1 then photo() Postures.jouer(c.modele, geste, avant, duree) continue end
+					local t = debut + (if u <= 1 then u * avant else avant + (u - 1) * (if duree then duree * 2 else 1))
+					avancer(math.max(0, t - temps - 0.001))
+					photo()
+				end
+			end
+			table.insert(planche, { nom = process.args[i], images = images })
+			oter(c)
+		end
+		fs.writeFile(process.args[2], serde.encode("json", planche))
 	elseif mode == "corps" then
 		viderBots()
 		avancer(1)
@@ -788,13 +900,34 @@ if mode ~= "partie" then
 		Blessures.arracher(b, "BD", Vector3.xAxis, a)
 		assert(b.modele.RightHand.Transparency == 1 and b.modele:FindFirstChild("MoignonBD") and b.modele:GetAttribute("Perdu_BD"), "bras caché")
 		assert(b.modele:GetAttribute("Arme") == "mains", "la pelle tombe")
-		b.ult = 100
+		b.energie = 100
 		assert(not Competences.lancer(b, 4, PLACE), "ultime à deux mains refusé")
-		assert(b.ult == 100, "la jauge est gardée")
+		assert(b.energie == 100, "la jauge est gardée")
 		assert(Competences.lancer(b, 1, PLACE), "technique à une main permise")
 		avancer(1)
 		Blessures.arracher(a, "BD", Vector3.xAxis, b)
 		assert(a.modele:GetAttribute("Arme") == "katana", "le katana change de main")
+		-- Énergie : payée, refusée quand elle manque, rechargée en se concentrant, coupée par un coup.
+		neuf(b)
+		avancer(0.1)
+		b.energie = 100
+		assert(Competences.lancer(b, 1, PLACE) and b.energie == 100 - Combat.technique(b, 1).cout, "la technique est payée")
+		avancer(2)
+		b.energie = 0
+		assert(not Competences.lancer(b, 2, PLACE), "pas d'énergie, pas de technique")
+		neuf(b)
+		b.energie = 0
+		Combat.concentrer(b, true)
+		avancer(1)
+		assert(b.concentre and b.energie > 30 and b.humanoide.WalkSpeed == Reglages.vitesseConcentration, "la concentration recharge")
+		Combat.blesser(a, b, { degats = 1, etourdit = 0.3 })
+		assert(not b.concentre and b.modele:GetAttribute("Concentre") == false, "un coup coupe la concentration")
+		avancer(0.5)
+		neuf(b)
+		b.energie = 95
+		Combat.concentrer(b, true)
+		avancer(0.5)
+		assert(not b.concentre and b.energie == 100, "barre pleine : fin de la concentration")
 		-- Une jambe puis deux : plus lent, plus d'esquive.
 		neuf(b)
 		avancer(0.1)
@@ -988,7 +1121,7 @@ for _, id in ordre do
 				interne[c.humanoide].but = proche.racine.Position + Vector3.new(0, 0, 4)
 			end
 		end
-		local n = ({ "E", "R", "F", "G", "Q", "C", "Y", "H" })[math.random(1, 8)]
+		local n = ({ "E", "R", "F", "G", "Q", "C", "Y", "H", "X", "X" })[math.random(1, 10)]
 		touche(n, true)
 		entrees.InputBegan:tirer({ KeyCode = roblox.Enum.KeyCode.Unknown, UserInputType = roblox.Enum.UserInputType.MouseButton1 }, false)
 		avancer(0.5)

@@ -178,6 +178,11 @@ local function reflechir(c: any, memoire: any)
 	local distance = ecart.Magnitude
 	local direction = if distance > 0.1 then ecart.Unit else c.racine.CFrame.LookVector
 
+	-- Reprendre de l'énergie tant que personne n'approche.
+	if c.concentre and (distance < 13 or c.energie > memoire.pleinA) then
+		Combat.concentrer(c, false)
+	end
+
 	-- Rester loin du bord : on ne suit pas une cible qui tombe.
 	local but = cible.racine.Position - direction * 4
 	local limite = Reglages.demiVille - 7
@@ -202,6 +207,9 @@ local function reflechir(c: any, memoire: any)
 	memoire.position = position
 
 	if not Combat.peutAgir(c) then
+		return
+	end
+	if c.concentre then
 		return
 	end
 	local de = hasard:NextNumber()
@@ -231,12 +239,21 @@ local function reflechir(c: any, memoire: any)
 			return
 		end
 	end
-	if c.ult >= 100 and distance < 22 and de < 0.25 then
-		c.racine.CFrame = CFrame.lookAt(position, position + direction)
-		Competences.lancer(c, 4, visee)
+	if distance > 20 and c.energie < 30 and de < 0.3 then
+		memoire.pleinA = hasard:NextNumber(55, 100)
+		Combat.concentrer(c, true)
 		return
 	end
-	if os.clock() > memoire.prochaineTechnique then
+	if memoire.economise and distance < 22 and de < 0.35 then
+		c.racine.CFrame = CFrame.lookAt(position, position + direction)
+		if Competences.lancer(c, 4, visee) then
+			memoire.economise = false
+			return
+		elseif c.energie >= 100 then
+			memoire.economise = false
+		end
+	end
+	if os.clock() > memoire.prochaineTechnique and not memoire.economise then
 		local n = hasard:NextInteger(1, 3)
 		local tech = Combat.technique(c, n)
 		local utile: number = if tech.genre == "autour" then tech.rayon - 3 elseif tech.genre == "voile" then 40 elseif tech.genre == "eveil" or tech.genre == "retour" then 40
@@ -247,7 +264,9 @@ local function reflechir(c: any, memoire: any)
 		if distance < utile and (degage or de < 0.12) then
 			c.racine.CFrame = CFrame.lookAt(position, position + direction)
 			if Competences.lancer(c, n, visee) then
-				memoire.prochaineTechnique = os.clock() + hasard:NextNumber(2, 4.5)
+				memoire.prochaineTechnique = os.clock() + hasard:NextNumber(1.2, 3.2)
+				-- De temps en temps, il garde tout pour son ultime.
+				memoire.economise = hasard:NextNumber() < 0.2
 				return
 			end
 		end
@@ -296,7 +315,7 @@ function Bots.ajouter(placer: () -> CFrame)
 	animer(c.humanoide)
 
 	task.spawn(function()
-		local memoire = { finGarde = 0, prochaineTechnique = os.clock() + 2, cote = 1, position = Vector3.zero, prochainChemin = 0, etape = 2 }
+		local memoire = { finGarde = 0, prochaineTechnique = os.clock() + 2, pleinA = 80, economise = false, cote = 1, position = Vector3.zero, prochainChemin = 0, etape = 2 }
 		while c.vivant and modele.Parent do
 			reflechir(c, memoire)
 			task.wait(0.15)
