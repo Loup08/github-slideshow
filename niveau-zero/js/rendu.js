@@ -56,7 +56,7 @@ export class Rendu {
     this.mNet = m(/* glsl */`uniform float plein; vec2 F(vec2 u){ return plein>.5?u:S(u); } uniform highp sampler2D z; uniform vec2 nf; uniform float net,flou; float li(float d){ return nf.x*nf.y/(nf.y-d*(nf.y-nf.x)); } float cer(float d){ return clamp(abs(d-net)/d*flou,0.,1.); }
       void main(){ float d=li(texture(z,S(v)).r), c0=cer(d), g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832; vec3 s=texture(a,F(v)).rgb; float w=1.; vec2 R=vec2(px.x/px.y,1.)*.013;
         for(int i=0;i<28;i++){ float q=sqrt((float(i)+.5)/28.), t=float(i)*2.39996+g; vec2 u=v+vec2(cos(t),sin(t))*q*R; float e=li(texture(z,S(u)).r), c=cer(e); if(e>d+.05*d) c=min(c,c0*1.6); float k=smoothstep(q-.18,q+.06,c); vec3 x=texture(a,F(u)).rgb; s+=min(x,vec3(12.))*k; w+=k; } gl_FragColor=vec4(s/w,1.); }`, { z: { value: this.scene.depthTexture }, nf: { value: new THREE.Vector2 }, net: { value: 5 }, flou: { value: 0 }, plein: { value: 0 } });
-    this.mFin = m(/* glsl */`uniform float plein; vec2 F(vec2 u){ return plein>.5?u:S(u); } uniform sampler2D halo,ray,air; uniform float uNuitP,uPluvP; uniform float t,vitesse,choc,cine,expo,nuit,gris,trait; uniform vec3 teinte; uniform vec2 fuite;
+    this.mFin = m(/* glsl */`uniform float plein; vec2 F(vec2 u){ return plein>.5?u:S(u); } uniform sampler2D halo,ray,air; uniform float uNuitP,uPluvP,uLieuP; uniform float t,vitesse,choc,cine,expo,nuit,gris,trait; uniform vec3 teinte; uniform vec2 fuite;
       vec3 aces(vec3 x){ x=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
       float lum(vec3 c){ return dot(c,vec3(.25,.65,.10)); }
       void main(){
@@ -66,7 +66,7 @@ export class Rendu {
         else { vec3 n=texture(a,F(v+vec2(0.,px.y))).rgb,s=texture(a,F(v-vec2(0.,px.y))).rgb,e=texture(a,F(v+vec2(px.x,0.))).rgb,o=texture(a,F(v-vec2(px.x,0.))).rgb; vec3 mo=(n+s+e+o)*.25; float l=lum(c),m=lum(mo); float g=clamp((l-m)/(m+.05),-.30,.30)*${COMBAT ? '.62' : '.24'}; c*=1.+g; } // netteté
         vec4 ai=texture(air,v); c*=mix(ai.a,1.,smoothstep(.9,2.6,lum(c))); c+=ai.rgb;
         c+=texture(halo,v).rgb*mix(.055,.095,uNuitP)+texture(ray,v).rgb*mix(.30,.60,uNuitP);
-        c*=expo; c=aces(c); c*=teinte;
+        c*=expo*mix(1.,1.24,uPluvP*(1.-uLieuP)); c=aces(c); c*=teinte;
         float l=lum(c); c=mix(vec3(l),c,mix(1.10,1.02,uPluvP)*(1.-gris)); if(uPluvP>.01){ c=mix(c,c*c*(3.-2.*c),.10*uPluvP); c=mix(c,c*vec3(.94,1.01,1.04),(1.-smoothstep(.05,.5,l))*.7*uPluvP); }
         c=mix(c,c*vec3(.90,1.,1.10),(1.-smoothstep(0.,.45,l))*.6); c=mix(c,c*vec3(1.07,1.,.92),smoothstep(.35,1.,l)*.7);
         float vg=length((v-.5)*vec2(1.05,1.1)); c*=1.-smoothstep(.38,.92,vg)*.26;
@@ -74,7 +74,7 @@ export class Rendu {
         c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+t*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.014;
         c*=1.-nuit;
         gl_FragColor=vec4(c,1.); }`,
-      { plein: { value: 0 }, halo: { value: null }, ray: { value: null }, air: { value: null }, t: { value: 0 }, vitesse: { value: 0 }, choc: { value: 0 }, cine: { value: 0 }, expo: { value: .92 }, uNuitP: U.uNuit, uPluvP: U.uPluv, gris: { value: 0 }, trait: { value: 0 }, teinte: { value: new THREE.Vector3(1, 1, 1) }, nuit: { value: 0 }, fuite: { value: new THREE.Vector2(.5, .5) } });
+      { plein: { value: 0 }, halo: { value: null }, ray: { value: null }, air: { value: null }, t: { value: 0 }, vitesse: { value: 0 }, choc: { value: 0 }, cine: { value: 0 }, expo: { value: .92 }, uNuitP: U.uNuit, uPluvP: U.uPluv, uLieuP: U.uLieu, gris: { value: 0 }, trait: { value: 0 }, teinte: { value: new THREE.Vector3(1, 1, 1) }, nuit: { value: 0 }, fuite: { value: new THREE.Vector2(.5, .5) } });
     // Haute-Tension : l'image se recompose sur plusieurs images de suite. La scène est dessinée plus petite et décalée d'une fraction de point à chaque fois ; on replace l'image d'avant grâce à la profondeur, et les néons restent nets.
     if (COMBAT) { this.q.msaa = 0; this.scene.samples = 0; this.tem = [t(), t()]; this.vpA = new THREE.Matrix4; this.cA = new THREE.Vector3(1e9, 0, 0); this.dA = new THREE.Vector3; this.mob = [];
       this.mTem = m(/* glsl */`uniform highp sampler2D z; uniform sampler2D h; uniform highp mat4 inv,av; uniform vec2 gi; uniform float neuf; uniform vec4 mo[${MOB}]; uniform vec3 md[${MOB}];
