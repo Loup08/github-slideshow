@@ -1,0 +1,50 @@
+{
+  "name": "Eveil",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Partage": { "$path": "src/partage" },
+      "Reseau": {
+        "$className": "Folder",
+        "Action": { "$className": "RemoteEvent" },
+        "Menu": { "$className": "RemoteEvent" },
+        "Effet": { "$className": "RemoteEvent" },
+        "Retour": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "Serveur": { "$path": "src/serveur" } },
+    "StarterPlayer": {
+      "$properties": {
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 9,
+        "CharacterWalkSpeed": 22,
+        "CameraMaxZoomDistance": 40
+      },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Players": { "$properties": { "RespawnTime": 3 } },
+    "Workspace": {
+      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -400 },
+      "Carte": { "$path": "carte.rbxm" }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 17.4,
+        "GeographicLatitude": 25,
+        "Brightness": 2.4,
+        "Ambient": [0.36, 0.29, 0.42],
+        "OutdoorAmbient": [0.45, 0.38, 0.52],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.5,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": { "Density": 0.26, "Offset": 0.2, "Color": [0.98, 0.72, 0.66], "Decay": [0.45, 0.3, 0.5], "Glare": 0.3, "Haze": 1.4 }
+      },
+      "Halo": { "$className": "BloomEffect", "$properties": { "Intensity": 0.7, "Size": 26, "Threshold": 1.3 } },
+      "Teinte": { "$className": "ColorCorrectionEffect", "$properties": { "Contrast": 0.1, "Saturation": 0.15 } },
+      "Rayons": { "$className": "SunRaysEffect", "$properties": { "Intensity": 0.08, "Spread": 0.8 } }
+    }
+  }
+}
