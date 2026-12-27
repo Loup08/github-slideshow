@@ -71,7 +71,7 @@ const SOL_HT = /* glsl */`
           else if(ty>3.5&&ty<4.5){ on=1.; vec3 t=TX(.30,6.); A=t*t*vec3(.62,.56,.52); nn=TN(.30,6.); R=.5; float tr=smoothstep(.16,.09,t.r); emHT+=vec3(2.6,.55,.06)*tr*(.35+.65*smoothstep(.4,.7,texture(uBruit,q*.02+uTempsM*.01).r))*(.5+uNuit); }
           else if(ty>5.5&&ty<6.5){ on=.92; vec3 t=TX(.12,0.); A=t*t*vec3(.42,.38,.37)*(.5+moy.r); nn=TN(.12,0.); R=.9; A=mix(A,vec3(.14,.055,.03)*(.6+t.r),smoothstep(.55,.72,big.g*.6+moy.g*.5)); }
           else if(ty>6.5){ float d=length(q-vec2(-400.,440.)), k=(d-34.)/23., f=fract(k); on=step(k,5.)*max(smoothstep(.86,.90,f),smoothstep(-.2,-.25,k)); vec3 t=TX(.26,1.); A=t*t*1.3; nn=TN(.26,1.); R=.75; }
-          maHT=on*w; A*=.86+.3*big.r; alb=mix(alb,A,maHT); float pz=(1.-smoothstep(50.*uFin,150.*uFin,dist)); m=normalize(mix(m,normalize(N+vec3(nn.x,0.,nn.y)*.55*pz),maHT)); a=mix(a,1.,maHT); v*=1.-maHT; rugHT=R; emHT*=w; ndHT=nn.xy*pz; }
+          maHT=on*w; A*=.86+.3*big.r; alb=mix(alb,A,maHT); float pz=(1.-smoothstep(50.*uFin,150.*uFin,dist)); m=normalize(mix(m,normalize(N+vec3(nn.x,0.,nn.y)*.55*pz),maHT)); a=mix(a,1.,maHT); v*=1.-maHT; rugHT=R; emHT*=w; ndHT=nn.xy*pz; if(uPluv>.01){ emHT=mix(emHT,mix(emHT,vec3(dot(emHT,vec3(.34,.46,.20)))*vec3(1.25,.80,.42),.7)*.42,uPluv); alb=mix(alb,mix(vec3(dot(alb,vec3(.33))),alb,.6)*vec3(.80,.81,.84)*mix(1.,.62,smoothstep(.42,.70,moy.r*.6+big.g*.4)),maHT*uPluv); rugHT=mix(rugHT,.34,uPluv*.8); } }
         else if(w>.01&&ty>.5&&ty!=5.&&ty<6.5){ maHT=w; alb=mix(alb,vec3(.19,.19,.185),w); v*=1.-w; } }`;
 // le sol du style « chemin de pluie » : ses matières, les ronds des gouttes, l'éclat des lanternes sur la pierre mouillée
 const PLUIE_SOL = `uniform highp sampler2DArray uSC,uSN;
@@ -161,9 +161,9 @@ ${COMBAT ? SOL_HT : ''}
       ${COMBAT ? `
       #ifndef SIMPLE
       if(maHT>.01&&uMouille>.05&&abs(vP.y-9.)<.7&&dist<190.){ // la chaussée mouillée : miroir net dans les flaques, longues traînées ailleurs
-        float fl=smoothstep(.545,.60,texture(uBruit,vP.xz*.027).r*.70+texture(uBruit,vP.xz*.105+.3).r*.30), g=grain(gl_FragCoord.xy); vec4 pr=uMatR*vec4(vP.x,9.,vP.z,1.); vec2 ru=pr.xy/pr.w+ndHT*mix(.020,.004,fl); vec3 rf=vec3(0.); float et=mix(.15,.004,fl), W=0., te=1.6/float(textureSize(uReflet,0).x);
+        float fl=smoothstep(mix(.545,.478,uPluv),mix(.60,.560,uPluv),texture(uBruit,vP.xz*.027).r*.70+texture(uBruit,vP.xz*.105+.3).r*.30), g=grain(gl_FragCoord.xy); vec4 pr=uMatR*vec4(vP.x,9.,vP.z,1.); vec2 ru=pr.xy/pr.w+ndHT*mix(.020,.004,fl); vec3 rf=vec3(0.); float et=mix(.15,.004,fl), W=0., te=1.6/float(textureSize(uReflet,0).x);
         for(int i=0;i<4;i++){ float q=(float(i)+g)/4.*2.-1., k=1.-abs(q)*.7; vec2 u=ru+vec2((fract(g*7.3+float(i)*.75)-.5)*max(et*.06,te),q*et); u=1.-abs(1.-abs(u)); vec3 ec=min(texture(uReflet,u).rgb,vec3(5.)); k/=1.+max(ec.r,max(ec.g,ec.b)); rf+=ec*k; W+=k; }
-        float fr2=.10+.90*pow(1.-nv,3.2); col*=mix(1.,.55,fl*maHT); col+=rf/W*fr2*mix(.70,1.15,fl)*maHT*min(uMouille*1.25,1.)*(1.-smoothstep(120.,190.,dist)); }
+        float fr2=.10+.90*pow(1.-nv,3.2); col*=mix(1.,.55,fl*maHT); col+=rf/W*fr2*mix(.70,1.15,fl)*mix(1.,1.30,uPluv)*maHT*min(uMouille*1.25,1.)*(1.-smoothstep(120.,190.,dist)); }
       #endif` : ''}
       gl_FragColor=vec4(brume(col,vP),1.); }`,
 });

@@ -65,9 +65,9 @@ export class Rendu {
         if(k>.0008){ vec3 s=vec3(0.); float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); for(int i=0;i<7;i++){ float q=(float(i)+j)/7.; s+=texture(a,F(v-d*k*q)).rgb; } c=s/7.; c.r=mix(c.r,texture(a,F(v-d*k*1.3)).r,.3); }
         else { vec3 n=texture(a,F(v+vec2(0.,px.y))).rgb,s=texture(a,F(v-vec2(0.,px.y))).rgb,e=texture(a,F(v+vec2(px.x,0.))).rgb,o=texture(a,F(v-vec2(px.x,0.))).rgb; vec3 mo=(n+s+e+o)*.25; float l=lum(c),m=lum(mo); float g=clamp((l-m)/(m+.05),-.30,.30)*${COMBAT ? '.62' : '.24'}; c*=1.+g; } // netteté
         vec4 ai=texture(air,v); c*=mix(ai.a,1.,smoothstep(.9,2.6,lum(c))); c+=ai.rgb;
-        c+=texture(halo,v).rgb*mix(.055,.095,uNuitP)+texture(ray,v).rgb*mix(.30,.60,uNuitP);
-        c*=expo*mix(1.,1.24,uPluvP*(1.-uLieuP)); c=aces(c); c*=teinte;
-        float l=lum(c); c=mix(vec3(l),c,mix(1.10,1.02,uPluvP)*(1.-gris)); if(uPluvP>.01){ c=mix(c,c*c*(3.-2.*c),.10*uPluvP); c=mix(c,c*vec3(.94,1.01,1.04),(1.-smoothstep(.05,.5,l))*.7*uPluvP); }
+        c+=texture(halo,v).rgb*mix(.055,.095,uNuitP)${COMBAT ? '*(1.+1.5*uPluvP)' : ''}+texture(ray,v).rgb*mix(.30,.60,uNuitP);
+        c*=expo*mix(1.,${COMBAT ? '1.26' : '1.24'},uPluvP*(1.-uLieuP)); c=aces(c); c*=teinte;
+        float l=lum(c); c=mix(vec3(l),c,mix(1.10,${COMBAT ? '.94' : '1.02'},uPluvP)*(1.-gris)); if(uPluvP>.01){ c=mix(c,c*c*(3.-2.*c),.10*uPluvP); c=mix(c,c*vec3(.94,1.01,1.04),(1.-smoothstep(.05,.5,l))*.7*uPluvP); }
         c=mix(c,c*vec3(.90,1.,1.10),(1.-smoothstep(0.,.45,l))*.6); c=mix(c,c*vec3(1.07,1.,.92),smoothstep(.35,1.,l)*.7);
         float vg=length((v-.5)*vec2(1.05,1.1)); c*=1.-smoothstep(.38,.92,vg)*.26;
         if(trait>0.){ float q=smoothstep(.10,.17,l); c=mix(c,vec3(1.-q),trait); } // l'image d'un coup décisif : à l'encre
