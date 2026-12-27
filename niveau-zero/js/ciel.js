@@ -11,7 +11,9 @@ const ton = v => { const a = U.uPal.value[4], b = U.uPal.value[5]; return v.set(
 const rapport = (o, t) => { const n = ton(NT), q = (a, b) => Math.min(3, Math.max(.15, a / Math.max(b, .01))); return o.set(q(n.x, t.x), q(n.y, t.y), q(n.z, t.z)); }, NT = new THREE.Vector3;
 export function faireCiel(scene, L = 1536) {
   const H = L / 3 | 0, BANDES = 256, t = [0, 1, 2].map(() => { const r = new THREE.WebGLRenderTarget(L, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); r.texture.wrapS = THREE.RepeatWrapping; return r; });
-  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uPas: { value: 0 } }, vertexShader: `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: GLSL + /* glsl */`
+  // un panorama se peint en une seule lumière, celle du moment où il commence : sinon, quand le ciel change vite, deux couleurs se touchent et une bande nette barre l'image
+  const FIGE = { uPal: { value: U.uPal.value.map(v => v.clone()) }, uOrage: { value: 0 }, uNuages: { value: 0 } }, figer = () => { FIGE.uPal.value.forEach((v, i) => v.copy(U.uPal.value[i])); FIGE.uOrage.value = U.uOrage.value; FIGE.uNuages.value = U.uNuages.value; }, ecartCiel = () => { let e = Math.abs(FIGE.uNuages.value - U.uNuages.value) + Math.abs(FIGE.uOrage.value - U.uOrage.value); for (const i of [0, 1, 2, 5]) { const a = FIGE.uPal.value[i], b = U.uPal.value[i]; e += (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)) / (a.x + a.y + a.z + b.x + b.y + b.z + .02); } return e; };
+  const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, ...FIGE, uPas: { value: 0 } }, vertexShader: `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: GLSL + /* glsl */`
     varying vec2 v; uniform float uPas;
     const float BA=700., HA=1800.;
     float n3(vec2 q,float y,float k){ float i=floor(y), f=y-i; f=f*f*(3.-2.*f); vec4 a=texture(uBruit,q+i*vec2(.37,.19)), b=texture(uBruit,q+(i+1.)*vec2(.37,.19)); return k<.5?mix(a.r,b.r,f):mix(a.g,b.g,f); }
@@ -32,8 +34,8 @@ export function faireCiel(scene, L = 1536) {
       gl_FragColor=vec4(c,al); }` });
   const q = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), mat), qc = new THREE.Camera(); q.frustumCulled = false; let n = -1;
   const peindre = (r, cible, i, nb) => { cible.scissorTest = true; if (!i) ton(cible.ton ||= new THREE.Vector3); const w = Math.ceil(L / nb); cible.scissor.set(i * w, 0, w, H); r.setRenderTarget(cible); r.render(q, qc); };
-  const maj = r => { if (n < 0) { mat.uniforms.uPas.value = U.uTempsM.value; for (const c of [t[0], t[1]]) peindre(r, c, 0, 1); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; n = 0; }
-    if (n === 0) mat.uniforms.uPas.value = U.uTempsM.value + 5; peindre(r, t[2], n, BANDES); PANO.uFondu.value = ++n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } rapport(PANO.uTonA.value, t[0].ton); rapport(PANO.uTonB.value, t[1].ton); };
+  const maj = r => { if (n < 0) { figer(); mat.uniforms.uPas.value = U.uTempsM.value; for (const c of [t[0], t[1]]) peindre(r, c, 0, 1); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; n = 0; }
+    for (let k = ecartCiel() > .5 ? 6 : 1; k > 0 && n < BANDES; k--) { if (n === 0) { figer(); mat.uniforms.uPas.value = U.uTempsM.value + 5; } peindre(r, t[2], n++, BANDES); } PANO.uFondu.value = n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } rapport(PANO.uTonA.value, t[0].ton); rapport(PANO.uTonB.value, t[1].ton); };
   const m = new THREE.Mesh(new THREE.SphereGeometry(6000, 40, 24), matiere({
     side: THREE.BackSide, depthWrite: false, uniforms: PANO,
     vert: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
@@ -51,7 +53,7 @@ export function faireCiel(scene, L = 1536) {
         c=c*(1.-n.a*.985)+n.rgb; c=mix(c,ciel(vec3(d.x,.03,d.z)),1.-smoothstep(-.01,.075,d.y));
         gl_FragColor=vec4(c,1.);
       }` }));
-  m.name = 'ciel'; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return maj;
+  m.name = 'ciel'; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); maj.neuf = () => { n = -1; }; return maj;
 }
 
 // ---------- lacs de lave ----------
@@ -106,6 +108,7 @@ export function faireMer(scene) { // la mer et toutes les eaux : un seul maillag
         vec3 ref=texture(uReflet,clamp(uv,.002,.998)).rgb, rv=reflect(-V,n); rv.y=abs(rv.y); float loin=smoothstep(.8,3.5,abs(L-'+PLAN+')); if(loin>.01) ref=mix(ref,ciel(rv),loin);
         float haut=smoothstep(-9.,-.5,-dep), so=soleilVu(vec3(p.x,vP.y+.3,p.y),vec3(0.,1.,0.));
         vec3 fond=mix(vec3(.010,.075,.130),mix(vec3(.050,.170,.150),vec3(.075,.330,.330),mer),haut*haut);
+        fond=mix(fond,mix(vec3(.012,.020,.024),vec3(.040,.056,.052),haut*haut),uPluv*.85);
         vec3 la=lueurs(vec3(p.x,vP.y+.4,p.y),vec3(0.,1.,0.)), am=ambiance(vec3(0.,1.,0.));
         // lumière qui traverse la crête des vagues, face au soleil
         float sss=pow(max(dot(-V,normalize(vec3(uSoleil.x,.05,uSoleil.z))),0.),3.)*(smoothstep(.35,1.1,ho.x)+smoothstep(.12,.7,gl)*.8)*(.4+.6*max(0.,on.x*uSoleil.x+on.y*uSoleil.z+.5));
