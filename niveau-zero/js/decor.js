@@ -26,7 +26,7 @@ const matVille = (mode = 0) => matiere({
       #elif MODE==2
         float b=uTempsM*1.3+aVar.x*50.; float s=sin(b)*.10*(1.+uOrage); q.xy=mat2(cos(s),sin(s),-sin(s),cos(s))*q.xy;
       #endif
-      vE=uNuit;
+      vE=max(uNuit,uPluv*.62);
       vec4 p=instanceMatrix*q;
       vP=p.xyz; vN=mat3(instanceMatrix)*normal; vU=aUV; vV=aVar; vS=aAO; vTe=fract(sin(vec4(aVar.x*7.1+.3,aVar.x*13.7+.1,aVar.x*5.3+.7,aVar.x*3.1)*91.17)*437.585); vTe.w=aVar.y; // teintes de ce bâtiment-ci
       gl_Position=projectionMatrix*viewMatrix*p; }`,
@@ -46,7 +46,9 @@ const matVille = (mode = 0) => matiere({
       else if(L==1.) t*=mix(vec3(.72,.70,.72),vec3(1.30,1.16,1.02),vTe.z);
       vec4 sa=texture(uBruit,vP.xz*.045+vP.y*.03); float us=smoothstep(.45,.75,sa.r); if(L==6.) t=mix(t,vec3(.76,.36,.045)*(.5+lu),.78)*mix(1.12,.88,us); else if(L!=2.&&L!=7.) t*=mix(1.12,.62,us); // patine, coulures, mousse
       if(L==4.||L<.5) t=mix(t,vec3(.045,.075,.026),smoothstep(.55,.78,sa.r+n.y*.12)*(L<.5?.45:.7));
-      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.30+.70*uMouille, bas=1.; t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,.6,vP.y)); t*=mix(1.,.12,vV.w); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,smoothstep(.3,.7,ba.x))*smoothstep(.35,.7,n.y); t=mix(t,vec3(.86,.91,.98),nei);
+      float ruis=0.; if(uPluv>.01){ float g=dot(t,vec3(.30,.55,.15)); vec4 sb=texture(uBruit,vec2(dot(vP.xz,vec2(.71,.70))*.43,vP.y*.16)); vec3 r=L<.5?mix(vec3(g)*vec3(.62,.68,.76),t,.22)*.62:L==5.?mix(t*vec3(.66,.36,.34),vec3(g)*vec3(.62,.52,.46)*.7,smoothstep(.50,.74,sb.r*.7+sa.r*.35)):L==3.?mix(vec3(g),t,.30)*vec3(.70,.66,.60)*mix(1.,.62,smoothstep(.45,.75,sb.r)):L==1.?mix(vec3(g),t,.45)*vec3(.62,.55,.50)*.80:L==6.?t*vec3(.42,.40,.38):L==4.?mix(vec3(g),t,.35)*.62:t; // le bois, la tuile et la laque de la même île, délavés par des années de pluie
+        ruis=smoothstep(.52,.70,texture(uBruit,vec2(dot(vP.xz,vec2(.71,.70))*.55,vP.y*.045+uTempsM*.018)).r)*smoothstep(.55,.0,abs(n.y))*pres; t=mix(t,r,uPluv); if(L<.5||L==4.||L==1.) t=mix(t,vec3(.040,.066,.018)*(.5+1.1*sa.g),smoothstep(.58,.80,sa.r*.7+sa.g*.25+max(n.y,0.)*.22)*(L<.5?.55:.35)*uPluv); }
+      vec3 V=normalize(cameraPosition-vP), H=normalize(V+uSoleil); float mou=.30+.70*uMouille+ruis*.6*uPluv, bas=1.; t*=mix(1.,.80,uOrage)*mix(.5,1.,smoothstep(-.4,.6,vP.y)); t*=mix(1.,.12,vV.w); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,smoothstep(.3,.7,ba.x))*smoothstep(.35,.7,n.y); t=mix(t,vec3(.86,.91,.98),nei);
       float so=soleilVu(vP,n), nl=max(dot(m,uSoleil),0.); vec3 am=ambiance(m), la=lueurs(vP,m);
       vec3 col=t*(jourSoleil()*nl*so*1.15+am*1.25*ao+la*(.3+.7*ao));
       float nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), li=(L<.5||L==5.||L==6.)?1.:L==4.?.4:.22; vec3 R=reflect(-V,m); vec3 en=ciel(vec3(R.x,abs(R.y),R.z)); if(L==6.) en*=vec3(1.5,1.0,.5);
@@ -75,7 +77,7 @@ const matPiece = () => matiere({ uniforms: { uMeC: MEU.c, uMeN: MEU.n }, // aC :
     uniform sampler2D uMeC,uMeN; varying vec3 vP,vN; varying vec2 vU; varying vec4 vC,vV;
     void main(){ float g=grain(gl_FragCoord.xy), dc=distance(vP,cameraPosition); if(dc<.35+.5*g||ouvrirVue(vP,grain(gl_FragCoord.xy+7.),vV.x,vC.x>19.5?-1.:0.)) discard;
       float L=floor(vC.x+.5); vec3 t,q; vec2 u=vU; if(L>19.){ t=texture(uMeC,u).rgb; q=texture(uMeN,u).xyz; } else { if(L==2.||L==3.) u.y=1.-u.y; t=texture(uMatC,vec3(u,L)).rgb; q=texture(uMatN,vec3(u,L)).xyz; } float lu=dot(t,vec3(.33)); t*=t;
-      vec3 n=normalize(vN),T,B; repere(vP,u,n,T,B); n=normalize(n+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*(L>19.?.9:1.)); t*=mix(1.,.12,vV.w);
+      vec3 n=normalize(vN),T,B; repere(vP,u,n,T,B); n=normalize(n+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*(L>19.?.9:1.)); t*=mix(1.,.12,vV.w); if(L==5.) t*=mix(vec3(1.),vec3(.50,.42,.44),uPluv);
       vec3 V=normalize(cameraPosition-vP); float so=soleilVu(vP,normalize(vN)), nl=max(dot(n,uSoleil),0.), jour=1.-uNuit, li=L>19.?.35:L==5.||L==6.?1.:L==1.?.45:.08;
       float vac=.93+.07*sin(uTempsM*7.+vV.x*90.)*sin(uTempsM*4.3+vV.y*50.); vec3 lampe=vec3(1.,.56,.25)*vC.w*mix(4.6,4.2,jour)*vac*(1.-vV.w);
       vec3 ciel_=(ambiance(vec3(n.x,.6,n.z))*2.4+jourSoleil()*.30)*(vC.z+.05*vC.y); // le jour entre par la porte et le papier des fenêtres
@@ -114,6 +116,7 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       else if(fe<.5){ repere(vP,vU,n,T,B); vec2 u=vU*vec2(-1.,1.); t=texture(uMatC,vec3(u,13.)).rgb; vec3 q=texture(uMatN,vec3(u,13.)).xyz; t*=t*q.z*1.3; n=normalize(n+(T*(1.-2.*q.x)+B*(q.y*2.-1.))*.9); float mo=smoothstep(.1,.6,n.y+vV.y*.5-.2); t=mix(t,vec3(.055,.085,.030),mo*.6); }
       else { repere(vP,vU,n,T,B); vec3 q=texture(uRamN,vU).xyz; float w=max(fwidth(q.z),.0001); a=clamp((q.z-.42)/w+.5,0.,1.); if(a<.12) discard; t=texture(uRamC,vU).rgb; t*=t;
         n=normalize(n+(T*(q.x*2.-1.)-B*(q.y*2.-1.))*.55); if(vU.x<.5&&vU.y<.25){ t=mix(vec3(dot(t,vec3(.4))),t,1.22)*mix(vec3(1.15,.80,.92),vec3(1.32,1.10,1.12),vV.y)*(.88+.34*vF.z); } else t*=mix(vec3(.72,.88,.80),vec3(1.38,1.20,.72),vV.y*.6+vF.z*.4)*1.25; rug=.13; }
+      if(uPluv>.01){ float lu=dot(t,vec3(.30,.55,.15)); vec3 r=fe<.5?mix(vec3(lu),t,.5)*vec3(.62,.58,.54):vU.x<.5&&vU.y<.25?mix(vec3(lu*lu*.7+lu*.60)*vec3(1.75,.10,.05),vec3(lu)*vec3(1.30,.20,.05),vV.y)*(.72+.5*vF.z):mix(vec3(lu)*vec3(.52,.72,.42),t*vec3(.52,.60,.46),.35)*(.70+.5*vF.z); t=mix(t,r,uPluv); } // cèdres sombres, érables rouges
       if(vT.x>.01){ float gg=texture(uBruit,vP.xz*.13+vP.y*.09).g; t=mix(t,mix(vec3(.24,.46,.62),vec3(.80,.90,.98),smoothstep(-.2,.7,n.y)*.6+gg*.5),vT.x*.88); rug=mix(rug,.7,vT.x); }
       if(vT.y>.01){ usee=vF.z*.5+texture(uBruit,vU*5.+vF.z*7.).g*.36+texture(uBruit,vU*17.).r*.24; if(fe>.5&&usee<vT.y*1.15-.02) discard; t=mix(t,vec3(.030,.022,.016),fe>.5?smoothstep(.34,.04,usee-vT.y*1.15):smoothstep(0.,.5,vT.y)*.92); }
       vec3 V=normalize(cameraPosition-vP); float so=soleilVu(vP,n*.8), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.);
@@ -123,10 +126,12 @@ const matPlante = (bande, sol) => matiere({ // bande : [apparaît, disparaît] e
       #else
         float ao=vF.y;
       #endif
-      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.25))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
+      vec3 c=t*(jourSoleil()*(li+tr)*so*.80+ambiance(n)*mix(vec3(1.),vec3(1.75,1.05,.95),fe*step(vU.x,.5)*step(vU.y,.25)*(1.-uPluv))*1.10*ao+lueurs(vP,n)*(.35+.65*ao)); vec3 ba,bb; biomes(vP.xz,ba,bb); float nei=max(uNeige,ba.x)*smoothstep(.1,.6,n.y)*fe; t=t; c=mix(c,vec3(.8,.86,.95)*(jourSoleil()*so*.4+ambiance(n)),nei*.8);
       c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),22.)*so*rug*(1.+uOrage)*step(0.,nl)*ao;
+      c+=ambiance(vec3(0.,1.,0.))*pow(1.-abs(dot(n,V)),4.)*.05*uMouille*uPluv*ao;
       if(vB>.01){ vec4 b1=texture(uBruit,vec2(atan(vN.x,vN.z)*.09,vP.y*.045)), b2=texture(uBruit,vec2(atan(vN.x,vN.z)*.03,vP.y*.02-uTempsM*.01)); float ve=smoothstep(.085,.0,abs(b1.r-.5))*smoothstep(.42,.62,b2.r); c+=vec3(3.4,.80,.10)*vB*(fe<.5?ve*(.6+.4*sin(uTempsM*3.+vP.y*2.)):smoothstep(.075,.0,usee-vT.y*1.15+.02)*(.7+.3*sin(uTempsM*9.+vF.z*40.))*1.1); } // braises dans l'écorce, feuilles qui rougeoient avant de tomber
       gl_FragColor=vec4(brume(c,vP),a); }` });
+export const HABIT = { f: null, debut() {}, fin() {} }; // le style « chemin de pluie » (pluie.js) dessine à notre place les arbres proches
 class Semis { // une essence : trois lots (proche, moyen, loin) refaits au fil du vol
   constructor(scene, liste, geos, seuils, nom) {
     this.l = liste; this.s = seuils; this.nom = nom; const [S0, S1] = seuils, b = [[-99, S0], [S0, S1], [S1, 1e6]], n = liste.length;
@@ -136,7 +141,7 @@ class Semis { // une essence : trois lots (proche, moyen, loin) refaits au fil d
   }
   maj(c, ombres) { const [S0, S1] = this.s, L = this.lots; for (let i = 0; i < (ombres ? 6 : 4); i++) L[i].k = 0;
     const met = (o, q) => { if (o.k >= o.cap) return; o.m.instanceMatrix.array.set(q.m, o.k * 16); o.v.array[o.k * 3] = q.a; o.v.array[o.k * 3 + 1] = q.b; o.v.array[o.k++ * 3 + 2] = q.feu || 0; };
-    for (const q of this.l) { if (q.mort) continue; const d = hy3(q.x - c.x, q.y - c.y, q.z - c.z); if (ombres && d < 350) met(L[d < 62 ? 4 : 5], q); if (d > 640 || !dansChamp(q.x, q.z, 6 + 7 * q.s)) continue;
+    for (const q of this.l) { if (q.mort) continue; const d = hy3(q.x - c.x, q.y - c.y, q.z - c.z); if (ombres && d < 350) met(L[d < 62 ? 4 : 5], q); if (d > 640 || !dansChamp(q.x, q.z, 6 + 7 * q.s)) continue; if (HABIT.f && !q.feu && HABIT.f(q, d, this.esp)) { if (d < S0 - FONDU) met(L[3], q); continue; }
       if (d < S0 + 6) { met(L[0], q); if (d < S0 - FONDU) met(L[3], q); } if (d > S0 - FONDU - 6 && d < S1 + 6) met(L[1], q); if (d > S1 - FONDU - 6) met(L[2], q); }
     for (let i = 0; i < (ombres ? 6 : 4); i++) { const o = L[i]; o.m.count = o.k; o.m.visible = o.k > 0; if (o.k) { for (const a of [o.m.instanceMatrix, o.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.k * a.itemSize); a.needsUpdate = true; } } } }
 }
@@ -207,7 +212,7 @@ const SECT = Math.PI / 16; function faireHerbe(n, pas, ray, haut, brins, lod) {
         ve+=brise(o)*1.15; vec2 q=o-uPied.xz; float l=length(q)+.05; ve+=q/l*smoothstep(1.1,.2,l)*1.4*step(abs(h-uPied.y),1.5);
         p.xz+=ve*t*t*s; p.y-=dot(ve,ve)*t*t*s*.22; p+=vec3(o.x,h-.05-(1.-n.y)*.3,o.y); p.y+=dot(position.xz,vec2(-n.x,-n.z))/n.y; vB=vec3(b1.x,b2.x,b2.y); vec3 N=normalize(n+vec3(ve.x,0.,ve.y)*.30*t+vec3(sin(aB.x),0.,-cos(aB.x))*.22), V=normalize(cameraPosition-p); float so=soleilSom(p+vec3(0.,.22,0.)), nl=max(dot(N,uSoleil),0.), tv=pow(max(dot(-V,uSoleil),0.),4.)*1.5+.25; vL=jourSoleil()*(nl*.8+tv*t)*so*1.15+ambiance(N)*(.48+.80*t)*1.15+lueurs(p,N)*(.3+.7*t); vF=brumeV(p); /* lumière et brume : par sommet */ vC=vec4(t,b,mo,cult+step(.90,a)*step(.2,et.g)*(1.-cult)*2.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     frag: /* glsl */`varying vec3 vB,vL; varying vec4 vC,vF; varying float vG; void main(){ float t=vC.x; vec3 c=mix(vec3(.070,.120,.026),mix(vec3(.165,.285,.050),vec3(.31,.33,.10),smoothstep(.42,.70,vC.z)*.65+vC.y*.28),t*.85+.10); c=mix(c,mix(vec3(.10,.075,.02),vec3(.72,.52,.13),t),step(.5,vC.w)*step(vC.w,1.5)); if(vC.w>1.5&&t>.72) c=vC.y<.33?vec3(.85,.80,.92):vC.y<.66?vec3(.95,.62,.08):vec3(.62,.16,.55);
-      c=mix(c,c*vec3(1.0,.72,2.3)+vec3(.02,0.,.06)*t,vB.y*.8); c=mix(c,c*vec3(.55,.80,.72),vB.z*.7); c=mix(c,vec3(.66,.71,.79),max(uNeige,vB.x)*smoothstep(.15,.8,t)*.85); c=mix(c,mix(vec3(.16,.34,.46),vec3(.72,.88,.98),t),vG*.9); gl_FragColor=vec4(mix(c*vL,vF.rgb,vF.a),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; m.userData.cadrer = () => { const C = CHAMP; m.geometry = C.plein ? liste(0, 9) : liste(Math.round(C.yaw / SECT) & 31, Math.ceil((C.demi + SECT / 2) * 5) / 5); }; scene.add(m); return m;
+      c=mix(c,c*vec3(1.0,.72,2.3)+vec3(.02,0.,.06)*t,vB.y*.8); c=mix(c,c*vec3(.55,.80,.72),vB.z*.7); c=mix(c,vec3(.66,.71,.79),max(uNeige,vB.x)*smoothstep(.15,.8,t)*.85); if(uPluv>.01){ float lu=dot(c,vec3(.35,.5,.15)); c=mix(c,mix(vec3(lu)*vec3(.74,.88,.42),c,.30)*mix(.62,1.16,t),uPluv*(1.-max(uNeige,vB.x)*.8)); } c=mix(c,mix(vec3(.16,.34,.46),vec3(.72,.88,.98),t),vG*.9); gl_FragColor=vec4(mix(c*vL,vF.rgb,vF.a),1.); }` })); m.layers.set(1); m.frustumCulled = false; m.name = 'herbe'; m.userData.cadrer = () => { const C = CHAMP; m.geometry = C.plein ? liste(0, 9) : liste(Math.round(C.yaw / SECT) & 31, Math.ceil((C.demi + SECT / 2) * 5) / 5); }; scene.add(m); return m;
 }
 export let herbes = [];
 
@@ -246,4 +251,4 @@ let sousAv = 0; export function majDecor(cam, dt) { if (sousAv !== U.uSous.value
 export const etatDecor = { neuf: false, gen: 0 }; let vuN = -1;
 export function cadrerDecor(cam) { // après la caméra : listes de ce qui est à l'image, et de ce qui fait de l'ombre
   const loin = hy3(cam.x - px, cam.y - py, cam.z - pz) > 5, tourne = vuN !== CHAMP.n; vuN = CHAMP.n; if (foretSale || mauvais) etatDecor.neuf = true;
-  if (loin || foretSale || tourne) for (const s of semis) s.maj(cam, loin || foretSale); if (loin || mauvais || tourne) for (const t in lots) lots[t].maj(cam, loin || mauvais); if (loin) { px = cam.x; py = cam.y; pz = cam.z; } foretSale = mauvais = false; for (const h of herbes) h.userData.cadrer(); }
+  if (loin || foretSale || tourne) { HABIT.debut(); for (const s of semis) s.maj(cam, loin || foretSale); HABIT.fin(); } if (loin || mauvais || tourne) for (const t in lots) lots[t].maj(cam, loin || mauvais); if (loin) { px = cam.x; py = cam.y; pz = cam.z; } foretSale = mauvais = false; for (const h of herbes) h.userData.cadrer(); }

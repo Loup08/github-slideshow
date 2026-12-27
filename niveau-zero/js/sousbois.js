@@ -46,7 +46,7 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
         float pied=smoothstep(.42,.0,vH+(br.g-.5)*.35); t=mix(t,vec3(.060,.055,.030),pied*.55); ao*=mix(1.,.42,smoothstep(.5,0.,vH)); // la terre remonte sur la pierre, l'ombre se tasse au pied
         t*=mix(1.,.52,uMouille*.8); rug=mix(.80,.34,uMouille*(1.-mo)); if(vT.y>.01) t=mix(t,vec3(.030,.026,.022),vT.y*.75);
       #else
-        t*=mix(vec3(.90,.98,.80),vec3(1.26,1.16,.96),vV.a*.6+vF.z*.4)*vV.rgb*1.75; t=mix(t,t*vec3(.50,.52,.46),uLieu); ao*=mix(1.,.62+.38*vF.x,uLieu); if(vT.y>.01) t=mix(t,vec3(.030,.022,.016)*(.6+vF.z),vT.y*.92); rug=.62;
+        t*=mix(vec3(.90,.98,.80),vec3(1.26,1.16,.96),vV.a*.6+vF.z*.4)*vV.rgb*1.75; float sb=max(uLieu,uPluv); if(uPluv>.01) t=mix(t,mix(vec3(dot(t,vec3(.35,.5,.15))),t,.45),uPluv*(1.-uLieu)); t=mix(t,t*vec3(.50,.52,.46),sb); ao*=mix(1.,.62+.38*vF.x,sb); if(vT.y>.01) t=mix(t,vec3(.030,.022,.016)*(.6+vF.z),vT.y*.92); rug=.62;
       #endif
       float nei=max(uNeige,ba.x)*smoothstep(.25,.7,n.y+(br.r-.5)*.4); t=mix(t,vec3(.80,.86,.94),nei*.88); if(vT.x>.01){ t=mix(t,mix(vec3(.24,.46,.62),vec3(.82,.92,.98),smoothstep(-.2,.7,n.y)*.7),vT.x*.85); rug=mix(rug,.22,vT.x); }
       #ifdef DUR
@@ -56,7 +56,7 @@ const matiereSB = (dur, bande) => matiere({ uniforms: { uPlC: PL.c, uPlN: PL.n, 
         float dv=max(dot(-V,uSoleil),0.); vec3 c=t*(jourSoleil()*(max(nl*.62+.38,0.)+pow(dv,3.)*1.3+.10)*so*.92+ambiance(n)*1.25*ao+lueurs(vP,n)*(.35+.65*ao)); c+=jourSoleil()*pow(max(dot(n,normalize(V+uSoleil)),0.),18.)*so*.07*(1.+uMouille*2.)*ao;
         c+=vec3(3.,.75,.10)*smoothstep(.78,.95,textureLod(uTrace,vP.xz/MONDE+.5,0.).r)*step(.35,vF.z)*.5; // braises
       #endif
-      c+=ciel(vec3(0.,.5,0.))*pow(1.-abs(dot(n,V)),3.)*.10*uMouille*uLieu*ao; gl_FragColor=vec4(brume(c*mix(1.,.72,uLieu),vP),a); }` });
+      c+=ciel(vec3(0.,.5,0.))*pow(1.-abs(dot(n,V)),3.)*.10*uMouille*max(uLieu,uPluv)*ao; gl_FragColor=vec4(brume(c*mix(1.,.72,max(uLieu,uPluv)),vP),a); }` });
 
 // ---------- le semis ----------
 const PETIT = { cote: 5, ray: 50, n: 6, pres: 7.5 }, GROS = { cote: 15, ray: 175, n: 5, pres: 19 }, BUIS = { ...GROS, ray: 95, pres: 12 };

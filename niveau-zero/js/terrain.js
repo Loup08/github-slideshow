@@ -2,7 +2,7 @@
 import { hy2, hy3 } from './calc.js';
 import { X as QUI, sous } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
-import { TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux, trame } from './commun.js';
+import { SOLS, TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux, trame } from './commun.js';
 import MONDE from './lieu.js';
 import { COMBAT } from './quel.js';
 import * as HT from './monde2.js';
@@ -73,8 +73,13 @@ const SOL_HT = /* glsl */`
           else if(ty>6.5){ float d=length(q-vec2(-400.,440.)), k=(d-34.)/23., f=fract(k); on=step(k,5.)*max(smoothstep(.86,.90,f),smoothstep(-.2,-.25,k)); vec3 t=TX(.26,1.); A=t*t*1.3; nn=TN(.26,1.); R=.75; }
           maHT=on*w; A*=.86+.3*big.r; alb=mix(alb,A,maHT); float pz=(1.-smoothstep(50.*uFin,150.*uFin,dist)); m=normalize(mix(m,normalize(N+vec3(nn.x,0.,nn.y)*.55*pz),maHT)); a=mix(a,1.,maHT); v*=1.-maHT; rugHT=R; emHT*=w; ndHT=nn.xy*pz; }
         else if(w>.01&&ty>.5&&ty!=5.&&ty<6.5){ maHT=w; alb=mix(alb,vec3(.19,.19,.185),w); v*=1.-w; } }`;
+// le sol du style « chemin de pluie » : ses matières, les ronds des gouttes, l'éclat des lanternes sur la pierre mouillée
+const PLUIE_SOL = `uniform highp sampler2DArray uSC,uSN;
+    vec3 gouttes(vec2 p,float t){ vec3 s=vec3(0.); for(int k=0;k<3;k++){ float e=k==0?2.1:k==1?3.4:1.3; vec2 q=p*e+float(k)*7.3, c=floor(q), f=fract(q)-.5; vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9))))*43758.5453); float u=fract(t*(.75+.5*h.z)+h.z*9.), r=length(f-(h.xy-.5)*.5), R=u*.42, w=(r-R)*38.; float a=exp(-w*w*.12)*sin(w*1.4)*(1.-u)*smoothstep(0.,.06,u)*step(.35,h.x); vec2 d=(f-(h.xy-.5)*.5)/max(r,.01); s+=vec3(d*a,abs(a)); } return s; }
+    vec3 brillant(vec3 p,vec3 n,vec3 V,float r){ vec3 c=vec3(0.); float a=r*r,a2=a*a; for(int i=0;i<uNbL;i++){ vec3 l=uLum[i].xyz-p; float d2=dot(l,l)+.02, R=uLum[i].w, k=1.-d2/(R*R*2.2); if(k<=0.) continue; l*=inversesqrt(d2); vec3 H=normalize(l+V); float nh=max(dot(n,H),0.), q=nh*nh*(a2-1.)+1.; c+=uLumC[i]*k*k*min(a2/(3.14*q*q*max(dot(l,H),.25)*(r+.4)),30.)*max(dot(n,l),0.); } return c; }
+`;
 const matRoche = corps => matiere({
-  ombre: true, defines: corps ? { CORPS: 1 } : {}, uniforms: { ...(corps ? { uOrig: { value: new THREE.Vector3 } } : {}), ...(COMBAT ? { ...HT.TECH, uReflet: REFLET.uReflet, uMatR: REFLET.uMatR } : {}) },
+  ombre: true, defines: corps ? { CORPS: 1 } : {}, uniforms: { ...(corps ? { uOrig: { value: new THREE.Vector3 } } : {}), ...(COMBAT ? { ...HT.TECH, uReflet: REFLET.uReflet, uMatR: REFLET.uMatR } : SOLS) },
   vert: /* glsl */`attribute vec4 aP,aN,aM; varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA; uniform vec3 uOrig;
     void main(){ vec3 l=aP.xyz*63.998046875;
       #ifndef CORPS
@@ -87,12 +92,12 @@ const matRoche = corps => matiere({
         vQ=p.xyz;
       #endif
       gl_Position=projectionMatrix*viewMatrix*p; }`,
-  frag: /* glsl */`${COMBAT ? 'uniform sampler2D uPlan; uniform highp sampler2DArray uTC,uTN; \n#ifndef SIMPLE\nuniform sampler2D uReflet; uniform mat4 uMatR;\n#endif\n' : ''} varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA;
+  frag: /* glsl */`${COMBAT ? 'uniform sampler2D uPlan; uniform highp sampler2DArray uTC,uTN; \n#ifndef SIMPLE\nuniform sampler2D uReflet; uniform mat4 uMatR;\n#endif\n' : PLUIE_SOL} varying vec3 vP,vN,vQ; varying vec4 vM; varying vec2 vA;
     vec4 cellules(vec3 p){ vec3 i=floor(p), f=p-i, id=vec3(0.); float d1=9.,d2=9.; for(int z=-1;z<2;z++) for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec3 g=vec3(x,y,z), c=i+g; vec3 h=fract(sin(vec3(dot(c,vec3(12.7,31.1,7.4)),dot(c,vec3(26.9,18.3,24.6)),dot(c,vec3(11.3,27.1,9.2))))*4375.5); vec3 r=g+h*.9-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=h; } else if(d<d2) d2=d; } return vec4(id,sqrt(d2)-sqrt(d1)); }
     void main(){
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=normalize(vN); float ao=vA.x, plat=smoothstep(.55,.80,N.y);
       vec4 big=texture(uBruit,vQ.xz*.0061), moy=texture(uBruit,vQ.xz*.037+vQ.y*.01);
-      vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float a=.8, pres=(1.-smoothstep(70.,330.,dist/uFin))*(1.-uSimple);
+      vec3 dx=dFdx(vQ),dy=dFdy(vQ),c=vec3(.47),d=vec3(0.); float pav=0., hsol=.5, a=.8, pres=(1.-smoothstep(70.,330.,dist/uFin))*(1.-uSimple);
       vec2 us0=vP.xz/MONDE+.5; vec3 m=N, roche=vec3(.3), alb=vec3(.3), ba=vec3(0.), bb2=vec3(0.); float v=0.;
       ${COMBAT ? 'bool rueV=N.y>.985&&vM.x+vM.z+vM.w<.004&&max(abs(vP.x),abs(vP.z))<366.&&abs(vP.y-9.)<.45&&abs(texelFetch(uPlan,ivec2(us0*1024.+.5),0).b*255./32.-1.)<.5; if(!rueV)' : ''}{ // dans la rue de Haute-Tension, le bitume cachera tout : rien de la terre d'en dessous n'est calculé
       // roche
@@ -105,6 +110,7 @@ const matRoche = corps => matiere({
       biomes(vP.xz+(big.rg-.5)*46.+(moy.rg-.5)*4.,ba,bb2);
       { float st=texture(uBruit,vec2(vQ.y*.085+big.r*.22+moy.r*.05,.71)).r, lum=dot(c,vec3(.4)); vec3 can=mix(vec3(.42,.135,.055),mix(vec3(.60,.27,.11),vec3(.70,.46,.27),smoothstep(.55,.72,st)),smoothstep(.36,.52,st))*(.35+lum*1.7); roche=mix(roche,can,ba.y); // grès rayé
         roche=mix(roche,roche*vec3(.20,.18,.19),ba.z); roche=mix(roche,roche*vec3(.80,.94,1.12),ba.x); roche=mix(roche,roche*vec3(.78,.72,1.10),bb2.x*.8); roche=mix(roche,mix(roche*vec3(.75,.80,.68),vec3(.05,.085,.025)*(.4+moy.r*1.3),smoothstep(.35,.6,moy.g+N.y*.35)*.75),bb2.y); roche=mix(roche,(roche*.5+.18)*vec3(1.05,1.0,.90),bb2.z*.7); }
+      ${COMBAT ? '' : 'if(uPluv>.01){ float lr=dot(roche,vec3(.35,.45,.20)), ru=smoothstep(.50,.72,texture(uBruit,vec2(vQ.x*.7+vQ.z*.71,vQ.y*.05)*.11).r)*(1.-plat); vec3 rr=mix(vec3(lr)*vec3(.94,.98,1.04),roche,.30+.25*ba.y)*mix(.66,.42,ru); rr=mix(rr,vec3(.036,.058,.018)*(.5+moy.r*1.3),smoothstep(.40,.62,moy.g*.8+N.y*.40)*.70*(1.-ba.y)*(1.-ba.z)*(1.-ba.x)); roche=mix(roche,rr,uPluv); }'}
       vec3 terre=mix(vec3(.20),mix(vec3(dot(c,vec3(.33))),c,.5),.62)*vec3(.86,.60,.41); roche=mix(roche,mix(terre,roche*1.15,smoothstep(.42,.58,moy.g*.5+big.g*.5)),vM.x*(1.-vM.y));
       // sol vivant
       vec4 et=texture(uEtat,us0); v=smoothstep(.30,.60,plat*1.05+(moy.r-.5)*.28+(big.r-.5)*.16)*(1.-vM.x)*(1.-vM.z)*(1.-vM.w);
@@ -116,9 +122,14 @@ const matRoche = corps => matiere({
         vec3 te=g2*g2*vec3(1.25,.98,.72)*1.5; float ch=smoothstep(.30,.62,et.r+(moy.g-.5)*.35); vec3 cu=mix(te*.75,vec3(.46,.40,.10)*(.6+g1.g),smoothstep(.5,.62,et.g)); 
         vec3 sab=vec3(.47,.385,.255)*(.7+.6*g2.g); float bb=smoothstep(.35,.6,et.b+(moy.r-.5)*.3);
         herbe=mix(herbe,cu,step(.5,et.g)*.9); herbe=mix(herbe,te,ch); herbe=mix(herbe,sab,bb*(1.-ch)); herbe=mix(herbe,te*.8,smoothstep(.55,.25,plat)*.6);
+        ${COMBAT ? '' : `if(uPluv>.01){ float lh=dot(herbe,vec3(.35,.5,.15)), kp=(1.-smoothstep(70.*uFin,130.*uFin,dist))*(1.-uSimple); vec3 hr=mix(vec3(lh)*vec3(.82,.88,.54),herbe,.30)*.66; float nu=(1.-ch)*(1.-bb)*(1.-ba.y)*(1.-ba.z)*(1.-bb2.x)*(1.-step(.5,et.g));
+          if(kp>.01){ if(nu>.02){ vec2 u1=q/2.3, u2=q*mat2(.8,.6,-.6,.8)/3.1; vec3 cf=textureGrad(uSC,vec3(u1,1.),dx.xz/2.3,dy.xz/2.3).rgb, qf=textureGrad(uSN,vec3(u1,1.),dx.xz/2.3,dy.xz/2.3).xyz, cm=textureGrad(uSC,vec3(u2,2.),dx.xz/3.1,dy.xz/3.1).rgb, qm=textureGrad(uSN,vec3(u2,2.),dx.xz/3.1,dy.xz/3.1).xyz; cf*=cf; cm*=cm; // litière et mousse
+            float mm=smoothstep(.40,.60,moy.r*.62+big.g*.25+(qm.z-qf.z)*.30); float roug=smoothstep(.46,.66,big.r*.75+moy.g*.25)*smoothstep(.25,.65,moy.r); vec3 cs=mix(mix(cf*vec3(.85,.80,.75),cf.ggg*vec3(2.1,.34,.20)+vec3(.012,0.,0.),roug*.7),mix(cm,cm.ggg*vec3(.80,.95,.42),.45)*vec3(.62,.66,.52)*(.6+.8*moy.g),mm), qs=mix(qf,qm,mm); hr=mix(hr,cs*1.25,kp*nu*.88); gn=mix(gn,vec3(qs.xy,.55+.45*qs.z),kp*nu*uPluv); hsol=mix(hsol,qs.z,nu); }
+            if(ch>.01){ vec3 cp=textureGrad(uSC,vec3(q/2.9,0.),dx.xz/2.9,dy.xz/2.9).rgb, qp=textureGrad(uSN,vec3(q/2.9,0.),dx.xz/2.9,dy.xz/2.9).xyz; cp*=cp; float pv=smoothstep(.30,.55,et.r+(moy.g-.5)*.30+(qp.z-.5)*.30)*plat; vec3 mj=vec3(.030,.052,.012)*(.5+1.2*moy.g); cp=mix(cp*(1.15+.65*moy.r),mj,smoothstep(.42,.12,qp.z)*smoothstep(.30,.62,moy.g+.2*big.r)*.9); hr=mix(hr,mix(cp,te*.55,1.-kp),pv); gn=mix(gn,vec3(qp.xy,.45+.55*qp.z),pv*kp*uPluv); hsol=mix(hsol,qp.z,pv); pav=pv*kp*uPluv; } } // les chemins de terre deviennent des pavés
+          herbe=mix(herbe,hr,uPluv); }`}
         float cha=ch*.8+.0; herbe=mix(herbe,vec3(.50,.215,.085)*(.6+.8*g2.g),ba.y*(1.-cha*.5)*smoothstep(.12,.55,ba.y+moy.g*.35)); herbe=mix(herbe,vec3(.040,.036,.038)*(.5+g2.g*1.6),ba.z*(1.-cha*.6)); herbe=mix(herbe,herbe*vec3(.55,.72,.62),bb2.y*.8*(1.-ch)); herbe=mix(herbe,herbe*vec3(.95,.72,1.9)+vec3(.012,.0,.03),bb2.x*.75*(1.-ch));
         ${COMBAT ? '' : 'if(vP.x<-370.&&vP.x>-434.){ float pl=smoothstep(29.,21.,abs(vP.x+402.-4.2*sin((vP.z-24.)*.037)))*smoothstep(46.,40.,vP.z)*smoothstep(-150.,-143.,vP.z); herbe=mix(herbe,vec3(.040,.030,.021)*(.45+1.1*g2.g),pl); }'} // le chemin de pluie : sous les pavés, de la terre
-        alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))),v)); a=mix(a,gn.z,v); } }
+        ${COMBAT ? '' : 'herbe=mix(herbe,mix(vec3(dot(herbe,vec3(.35,.5,.15))),herbe,.55)*mix(1.,.72,ba.y),uPluv*max(ba.y,max(ba.z,bb2.x)*.6)); '}alb=mix(roche,herbe,v); m=normalize(mix(m,normalize(N+vec3(gn.x*2.-1.,0.,gn.y*2.-1.)*.85*(1.-smoothstep(40.*uFin,130.*uFin,dist))*(1.+.35*pav)),v)); a=mix(a,gn.z,v); } }
 ${COMBAT ? SOL_HT : ''}
       // chaleur des impacts récents, glace, cristal, or
       vec3 em=${COMBAT ? 'emHT' : 'vec3(0.)'}; if(ba.z>.05){ float cl=texture(uBruit,vP.xz*.013+3.1).r, q1=texture(uBruit,vQ.xz*.011+.7).r-.5, q2=texture(uBruit,vQ.zx*.013+.2).r-.5; vec2 w=vec2(q1,q2)*.55; float r1=abs(texture(uBruit,vQ.xz*.016+w+vQ.y*.01).r-.5), r2=abs(texture(uBruit,vQ.zx*.041+w*1.7).r-.5), fx=smoothstep(.030,.004,r1)+.55*smoothstep(.020,.003,r2)*smoothstep(.16,.03,r1), li=smoothstep(.09,.0,r1); float k=smoothstep(.47,.62,cl)*ba.z*smoothstep(.1,.7,N.y)*(.65+.35*sin(uTempsM*1.1+cl*40.)); em+=(vec3(3.4,.85,.10)*fx+vec3(.55,.06,.01)*li)*k; }
@@ -135,16 +146,16 @@ ${COMBAT ? SOL_HT : ''}
       if(vM.w>.01){ float pr=texture(uBruit,(vQ-V*.7).xy*.17+(vQ-V*.7).z*.13).g, fe=smoothstep(.050,.0,ce.w); alb=mix(alb,mix(vec3(.050,.018,.13),vec3(.36,.20,.66),pr*.6+ce.y*.4)+fe*vec3(.25,.18,.35),vM.w); em+=vec3(.40,.13,1.15)*vM.w*(.05+pow(1.-max(dot(m,V),0.),3.)*.55+fe*.55+smoothstep(.58,.80,pr)*.40); poli=max(poli,vM.w); }
       float nei=max(uNeige*smoothstep(.30,.72,N.y+(moy.r-.5)*.4),smoothstep(.25,.7,ba.x+(moy.r-.5)*.5)*smoothstep(.34,.66,N.y+(moy.g-.5)*.45)*(1.-vM.z)*(1.-vM.w)*smoothstep(1.,4.,vP.y)); alb=mix(alb,vec3(.66,.71,.79),nei); a=mix(a,1.,nei*.7);
       if(gi>.01){ float cg=texture(uBruit,vQ.xz*.16).g; vec3 vg=mix(vec3(.22,.46,.62),vec3(.74,.86,.95),smoothstep(.1,.6,cg)*.6+.4*moy.r); alb=mix(alb,vg,gi*.88); poli=max(poli,gi*.8); }
-      float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uMouille*.62*(1.-v*.55)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,.74,uMouille);
-      float flaq=uMouille*smoothstep(.955,.992,N.y)*smoothstep(.55,.63,moy.g*.6+big.g*.4+uMouille*.05)*step(dist,160.)*(1.-nei)*(1.-gi); if(flaq>.01){ hum=max(hum,flaq); alb*=mix(1.,.55,flaq); vec2 rp=(texture(uBruit,vQ.xz*.5+uTempsM*vec2(.10,.07)).ba-.5)*(.03+.16*uOrage); m=normalize(mix(m,normalize(vec3(rp.x,1.,rp.y)),flaq)); } // les flaques gardent le ciel
+      float eau=max((1.-smoothstep(.15,1.1,vP.y+moy.r*.8))*step(vP.y,sousL+1.4),mo2*.85), hum=max(max(eau,uMouille*.62*(1.-v*.55)),poli*.9); alb*=mix(1.,.45,eau)*mix(1.,mix(.74,.62,pav),uMouille);
+      float flaq=uMouille*smoothstep(.955,.992,N.y)*smoothstep(.55,.63,moy.g*.6+big.g*.4+uMouille*.05)*step(dist,160.)*(1.-nei)*(1.-gi); if(flaq>.01){ hum=max(hum,flaq); alb*=mix(1.,.55,flaq); vec2 rp=(texture(uBruit,vQ.xz*.5+uTempsM*vec2(.10,.07)).ba-.5)*(.03+.16*uOrage); m=normalize(mix(m,normalize(vec3(rp.x,1.,rp.y)),flaq)); }${COMBAT ? '' : ` float film=v; if(uPluv>.01){ film=v*(1.-pav); float fl=smoothstep(0.,.07,uMouille*(.40+.42*smoothstep(.36,.62,moy.g*.45+moy.r*.6))-hsol+.08)*smoothstep(.975,.998,N.y)*pav*(1.-nei)*(1.-gi); hum=max(hum,pav*uMouille*.92*(1.-nei)); if(max(fl,flaq)>.01&&dist<26.){ vec3 go=gouttes(vP.xz,uTempsM)*smoothstep(26.,6.,dist); m=normalize(mix(m,normalize(vec3(go.x*.34*uOrage*2.,1.,go.y*.34*uOrage*2.)),max(fl,flaq*uPluv))); em+=ambiance(vec3(0.,1.,0.))*go.z*.08*uOrage*2.*max(fl,flaq); } if(fl>.01){ alb*=mix(1.,.55,fl); flaq=max(flaq,fl); hum=max(hum,fl); } }`} // les flaques gardent le ciel
       float prof=sousL-vP.y; if(prof>.03&&dist<130.){ vec2 q=vP.xz*.115; float t=uTempsM*.055; float a1=texture(uBruit,q+vec2(t,t*.6)).g, a2=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; float ca=pow(1.-min(1.,abs(a1-a2)*4.2),5.); alb*=1.+ca*1.7*smoothstep(.10,1.1,prof)*exp(-prof*.22)*(1.-smoothstep(70.,130.,dist)); }
       if(uSous>.5){ float ks=smoothstep(.4,5.,uNivS-vP.y)*v; vec3 sm=vec3(.56,.47,.335)*(.62+.62*moy.g); alb=mix(alb,sm*(alb/max(vec3(dot(alb,vec3(.33))),vec3(.02))*.35+.65)*(1.+caustique(vP)*1.7*exp(-(uNivS-vP.y)*.045)),ks*.9); m=normalize(mix(m,N,ks*.7)); hum*=1.-ks; } // vue du dessous, la plage descend jusqu'au fond
       ao*=mix(1.,a,.35+.5*pres);
-      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum*(1.-.8*v)); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
+      float nl=max(dot(m,uSoleil),0.), so=nl>0.?soleilVu(vP,N):0., nv=max(dot(m,V),0.), fr=pow(1.-nv,4.), rug=clamp(mix(mix(.92,.58,smoothstep(.10,.55,c.g))+(moy.r-.5)*.3,.90,v),.35,.95); rug=mix(rug,.20,hum*(1.-.8*${COMBAT ? 'v' : 'film'})); rug=mix(rug,.42,nei*.6);${COMBAT ? 'rug=mix(rug,rugHT,maHT); hum=max(hum,maHT*(1.-rugHT)*.75); ao*=cielVu(vP);' : ''}
       vec3 col=alb*(jourSoleil()*nl*so+ambiance(m)*ao*1.12+lueurs(vP,m)*(.4+.6*a));
       ${COMBAT ? 'col+=alb*vec3(.30,.20,.46)*uNuit*smoothstep(8.8,6.,vP.y)*(.55+.45*m.y)*(.5+.5*a);' : ''} // au fond d'un trou, la ville éclaire encore un peu
       col+=alb*jourSoleil()*(1.-so)*.045*ao;
-      float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum*(1.-.88*v)),flaq*tranche(nv,.05,.02))*ao+lueurs(vP,Rm)*hum*.30)*a;
+      float f0=mix(.035,.055,poli); vec3 Rm=reflect(-V,m); Rm.y=abs(Rm.y); col+=(jourSoleil()*so*reflet(m,V,rug)*tranche(nv,f0,rug)*1.5+ciel(Rm)*max(fr*mix(.03,.40,hum*(1.-.88*${COMBAT ? 'v' : 'film'})),flaq*tranche(nv,.05,.02)${COMBAT ? '' : '+pav*uMouille*tranche(nv,.032,.28)*1.7'})*ao+lueurs(vP,Rm)*hum*.30${COMBAT ? '' : '+(uPluv>.01&&hum>.05&&dist<48.?brillant(vP,m,V,max(rug,.12))*.10*hum*(.25+pav)*uPluv:vec3(0.))'})*a;
       if(nei>.05&&dist<60.){ float ec=step(.985,fract(sin(dot(floor(vQ*21.),vec3(12.9,78.2,37.7)))*43758.5+dot(V,vec3(3.,7.,5.)))); col+=jourSoleil()*so*ec*nei*.5*(1.-dist/60.); } // la neige scintille
       col+=v*alb*jourSoleil()*pow(max(dot(-V,uSoleil),0.),3.)*so*.55; col+=em;
       ${COMBAT ? `
