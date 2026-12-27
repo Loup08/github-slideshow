@@ -12,22 +12,33 @@ import { VISAGE, matHeros, habiller, vivre, vivreAutre, visage, doigts, CHEVEUX 
 import { articuler, reperes, rejoindre } from './bras.js';
 import { poserAiles } from './ailes.js';
 import { poserArmure } from './armures-pieces.js';
-import { TENUE, habit, chargerTissus } from './kimono.js';
+import { TENUE, TIS, habit, chargerTissus } from './kimono.js';
 import { chargerTenue, poserTenue } from './tenue.js';
 import { COMBAT } from './quel.js';
 
 export { TEINTES, CHEVEUX } from './heros.js';
-const matPeau = (c, n, os, nb, bord = .8765, bete = false) => matiere({
+export const NOBLE = { uOeil: { value: 0 } }; // le dernier gardien porte de vraies étoffes et du vieil or ; uOeil : ses yeux s'ouvrent
+const matPeau = (c, n, os, nb, bord = .8765, bete = false, noble = false) => matiere({
   ombre: `varying float vT; varying vec3 vL,vCo; varying vec4 vTr; float percee(vec3 p){ if(vTr.w==0.) return 9.; vec2 d=vTr.w>0.?p.xy-vTr.xy:p.zy-vTr.zy; float a=atan(d.y,d.x); return length(d)/(abs(vTr.w)*(1.+.10*sin(a*5.+vTr.x*40.)+.07*sin(a*9.+vTr.y*30.))); }  float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } void main(){ if(vCo.x>.5||percee(vL)<1.||vT>0.&&hh(vL*14.)<vT) discard; gl_FragColor=vec4(1.); }`, side: THREE.DoubleSide,
-  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os }, uPres: VISAGE.uPres, uNb: { value: nb }, uBord: { value: bord } }, defines: bete ? { BETE: 1 } : {}, // un seul programme pour tous les corps : le nombre d'os est une valeur, sinon chaque nouveau gardien fait compiler le sien en plein combat
+  uniforms: { uC: { value: c }, uN: { value: n }, uOs: { value: os }, uPres: VISAGE.uPres, uNb: { value: nb }, uBord: { value: bord }, ...(noble ? { ...TIS, uOeil: NOBLE.uOeil } : {}) }, defines: bete ? { BETE: 1 } : noble ? { NOBLE: 1 } : {}, // un seul programme pour tous les corps : le nombre d'os est une valeur, sinon chaque nouveau gardien fait compiler le sien en plein combat
   vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; uniform float uNb; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT;
     attribute vec4 aCo; varying vec4 vTr; varying vec3 vCo; float drap(float b){ int i=int(b+.5); return texelFetch(uOs,ivec2(int(uNb)*3+i/4,int(aEt.w+.5)),0)[i%4]; } void couper(){ vTr=aCo.w>.5?texelFetch(uOs,ivec2(textureSize(uOs,0).x-1,int(aEt.w+.5)),0):vec4(0.); vCo=vec3(0.,aCo.y,aCo.z); if(aCo.x>.5) vCo.x=drap(aOs.x)*aPd.x+drap(aOs.y)*aPd.y+drap(aOs.z)*aPd.z+drap(aOs.w)*aPd.w; } // le membre perdu, le sang, sa couleur
     mat4 os(float b){ int x=int(b+.5)*3,y=int(aEt.w+.5); vec4 a=texelFetch(uOs,ivec2(x,y),0),c=texelFetch(uOs,ivec2(x+1,y),0),d=texelFetch(uOs,ivec2(x+2,y),0); return transpose(mat4(a,c,d,vec4(0.,0.,0.,1.))); }
     void main(){ mat4 M=os(aOs.x)*aPd.x; if(aPd.y>0.) M+=os(aOs.y)*aPd.y; if(aPd.z>0.) M+=os(aOs.z)*aPd.z; if(aPd.w>0.) M+=os(aOs.w)*aPd.w; vec4 p=M*vec4(position,1.); vP=p.xyz; vL=position; vN=mat3(M)*normal; vX=normalize(M[0].xyz); vY=normalize(M[1].xyz); vZ=normalize(M[2].xyz); vU=aUv; vTe=aTe; vEt=aEt; vT=aEt.y; couper(); gl_Position=projectionMatrix*viewMatrix*p; }`,
-  frag: /* glsl */`uniform sampler2D uC,uN; uniform float uPres,uBord; varying vec3 vP,vN,vX,vY,vZ,vL; varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
+  frag: /* glsl */`uniform sampler2D uC,uN; uniform float uPres,uBord; varying vec3 vP,vN,vX,vY,vZ,vL;
+    #ifdef NOBLE
+      uniform highp sampler2DArray uTis; uniform float uOeil;
+    #endif
+    varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
     varying vec3 vCo; varying vec4 vTr; float percee(vec3 p){ if(vTr.w==0.) return 9.; vec2 d=vTr.w>0.?p.xy-vTr.xy:p.zy-vTr.zy; float a=atan(d.y,d.x); return length(d)/(abs(vTr.w)*(1.+.10*sin(a*5.+vTr.x*40.)+.07*sin(a*9.+vTr.y*30.))); } vec3 ensang(vec3 t){ float b=max(smoothstep(.10,.42,vCo.x),1.-smoothstep(1.12,1.75,percee(vL))); if(vCo.y>.02){ vec4 g=texture(uBruit,vL.xy*.55+vL.z*.4), h=texture(uBruit,vL.zy*1.9+vL.x); float s=.98-vCo.y*.50; b=max(b,smoothstep(s,s+.07,g.r*.62+h.g*.42)); } vec3 c=vCo.z>1.5?vec3(.02,.01,.05):vCo.z>.5?vec3(1.6,1.0,.25):vec3(.10,.003,.005); return mix(t,c,b*.93); }
     float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); }
-    void main(){ if(vCo.x>.5||percee(vL)<1.) discard; float dc=distance(vP,cameraPosition); if(dc*uPres<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc*uPres)) discard; float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25; if(vT>0.&&h<vT) discard;
+    void main(){ if(vCo.x>.5||percee(vL)<1.) discard; float dc=distance(vP,cameraPosition); if(dc*uPres<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc*uPres)) discard; 
+      #ifdef NOBLE
+        float h=0.; if(vT>0.) h=clamp(.10+.50*smoothstep(.26,.74,texture(uBruit,vL.xy*.42+vL.z*.31).r*.62+texture(uBruit,vL.yx*1.7+vL.z*.9).g*.38)+.40*clamp(vL.y/8.,0.,1.),0.,1.); // il brûle par le bas, comme du papier
+      #else
+        float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25;
+      #endif
+      if(vT>0.&&h<vT) discard;
       float toile=step(uBord,vU.y); vec2 uq=vU;
       vec3 t=texture(uC,uq).rgb, q=texture(uN,vU).xyz*2.-1., n; vec3 V=normalize(cameraPosition-vP); vec3 g=normalize(vN);
       if(toile>.5){ n=g; if(dot(n,V)<0.) n=-n; } else { q=normalize(q); n=normalize(vX*q.x+vY*q.y+vZ*q.z); }
@@ -40,8 +51,18 @@ const matPeau = (c, n, os, nb, bord = .8765, bete = false) => matiere({
       #endif
      
       float fin=(1.-smoothstep(3.,11.,dc))*(1.-uSimple); if(fin>.01){ vec4 gr=texture(uBruit,vU*vec2(13.,13.)), gt=texture(uBruit,vU*41.); vec2 w=(gr.ba-.5)*.42+(gt.ba-.5)*.30; n=normalize(n+(vX*w.x+vZ*w.y)*fin*mix(1.,.55,or)); t*=mix(1.,.80+.42*gr.r,fin); }
+      #ifdef NOBLE
+        // la robe : brocart et coton trempés, fil d'or ; le métal : du vieil or, patiné dans les creux
+        float lum=dot(t,vec3(.3,.5,.2)), drap=(1.-or)*(1.-em)*smoothstep(1.05,1.6,t.b/(t.r+.012))*step(lum,.25), pourpre=(1.-or)*(1.-em)*(1.-drap)*smoothstep(.55,.30,t.g/(t.r+.01))*step(lum,.2), ti=max(max(drap,pourpre),toile);
+        { vec3 gn=abs(cross(dFdx(vL),dFdy(vL))); bool ha=gn.y>max(gn.x,gn.z)*1.4, la=gn.x>gn.z; vec2 w=ha?vL.xz:la?vL.zy:vL.xy; vec3 A1=la&&!ha?vZ:vX, B1=ha?vZ:vY; float pr=1.-smoothstep(9.,26.,dc), L=drap>pourpre&&!(vL.y>4.62&&vL.z>.1&&abs(vL.x)<.50)?2.:0., e=L==2.?1.15:1.9, lod=max(0.,log2(dc*.42*e)); vec3 x=textureLod(uTis,vec3(w*e,L),lod).rgb, y=textureLod(uTis,vec3(w.yx*4.6,1.),lod+2.).rgb; vec4 pl=texture(uBruit,w*vec2(.55,.09));
+          if(ti>.02){ vec3 k=drap>.3||toile>.5?vec3(.0105,.0115,.021):vec3(.050,.0075,.0125); k*=(.45+1.5*sqrt(lum/.03+.05))*.72; k*=mix(1.,x.b*2.,1.3)*mix(1.,y.b*2.,.6); k=mix(k,vec3(.30,.175,.055)*x.b*1.7,smoothstep(.52,.66,x.b)*.42*step(1.5,L)*pr); t=mix(t,max(k,vec3(.0015)),ti*.96); n=normalize(n+(A1*(x.r*2.-1.+.8*(y.r*2.-1.)+(pl.b-.5)*1.1)+B1*(x.g*2.-1.+.8*(y.g*2.-1.)))*ti*1.15*pr); }
+          float us=smoothstep(.22,.85,texture(uBruit,w*.7).r*.6+texture(uBruit,w*3.1).g*.25+texture(uBruit,w*13.).r*.15); t=mix(t,vec3(.50,.30,.10)*(.42+.60*us)*(.5+1.3*lum/(lum+.12)),or*.9); n=normalize(n+(A1*(texture(uBruit,w*6.).b-.5)+B1*(texture(uBruit,w*6.).a-.5))*or*.32*pr); etoffe=max(etoffe*(1.-or),ti); }
+      #endif
       float rug=mix(mix(.62,.86,etoffe),.30,or); rug=mix(rug,.46,peau);
       rug=clamp(rug+(texture(uBruit,vU*5.).g-.5)*.34,.2,.95); rug=mix(rug,.26,uMouille*.6*smoothstep(-.2,.7,n.y));
+      #ifdef NOBLE
+        rug=mix(rug,mix(.74,.50,uMouille*clamp(.5+.6*n.y,0.,1.)),ti); rug=mix(rug,.24+.26*texture(uBruit,vL.xy*1.3+vL.z).r,or);
+      #endif
       if(vTe.w>.5){ float l=dot(t,vec3(.33)); t=mix(vec3(.012,.010,.030),vTe.rgb*.35,l*2.); } else t*=vTe.rgb; if(vCo.x>0.||vCo.y>0.||vTr.w!=0.) t=ensang(t); // armée d'ombre
       float so=soleilVu(vP,g*sign(dot(g,uSoleil)+.2)), nl=dot(n,uSoleil), dv=max(dot(-V,uSoleil),0.); float li=mix(max(nl,0.),abs(nl)*.55+.25,toile);
       float cr=dot(n,V), nv=clamp(cr,0.,1.), dos=smoothstep(-.45,-.02,cr)*smoothstep(-.05,.25,dot(g*(toile>.5?sign(dot(g,V)):1.),V)+.10), fr=pow(1.-nv,3.)*dos; vec3 f0=mix(vec3(.04),t*vec3(1.9,1.45,1.1),or); // dos : rien ne luit au creux d'une manche
@@ -53,8 +74,17 @@ const matPeau = (c, n, os, nb, bord = .8765, bete = false) => matiere({
       c+=etoffe*t*(ambiance(n)*1.6+jourSoleil()*so*.5)*pow(1.-nv,2.5)*dos*.75; // duvet de l'étoffe
       c+=(jourSoleil()*so*(.05+.38*pow(dv,2.))+ciel(vec3(0.,.35,0.))*.13)*fr*(1.-smoothstep(12.,60.,dc)*.6); // liseré de contre-jour
       
-      vec3 lu=vTe.w>.5?vTe.rgb*2.2:brut*brut; c+=lu*em*(1.6+vEt.z*2.5); c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
-      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
+      vec3 lu=vTe.w>.5?vTe.rgb*2.2:brut*brut; c+=lu*em*max(0.,1.6+vEt.z*2.5);
+      #ifdef NOBLE
+        { float fe=smoothstep(.020,.004,abs(vL.y-5.238-.16*(abs(vL.x)-.13)))*smoothstep(.080,.050,abs(abs(vL.x)-.135))*step(.45,vL.z)*step(5.,vL.y)*step(vL.y,5.5); c=mix(c,vec3(9.,.55,.16),fe*uOeil)+vec3(1.,.05,.015)*uOeil*.9*exp(-14.*length((vL-vec3(sign(vL.x)*.135,5.24,.55))*vec3(.8,1.6,1.))); }
+      #endif
+ c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
+      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))
+        #ifdef NOBLE
+          *smoothstep(.035,.0,h-vT)*step(.001,vT)*1.3; if(vT>0.) c*=mix(.12,1.,smoothstep(.0,.16,h-vT)+smoothstep(.03,.0,h-vT));
+        #else
+          *smoothstep(.10,.0,h-vT)*step(.001,vT);
+        #endif
       gl_FragColor=vec4(brume(c,vP),1.); }`,
 });
 const tm = new Float32Array(9);
@@ -70,7 +100,7 @@ export class Espece {
   // la table des os, les couleurs et les maillages ; un jumeau garde les mêmes triangles et n'a que sa propre table
   monter(scene, g, max) { const d = this.def, [c, n] = this.im, { nom, vis, bete } = this; this.te = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.co = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aCo', this.co); this.et = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute('aTe', this.te); g.setAttribute('aEt', this.et); g.instanceCount = 0;
     this.lo = this.nb * 3 + Math.ceil(this.nb / 4); this.lg = this.lo + (d.m ? 6 : 0) + 1; this.vetu = !!d.m; this.T = new Float32Array(this.lg * 4 * max); this.tex = new THREE.DataTexture(this.T, this.lg, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d, false, vis, this.nb) : matPeau(c, n, this.tex, this.nb, d.t, bete)), d.h > 5 ? 1 | OMB_A | OMB_B : 1 | OMB_A); if (d.m) { this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true, vis, this.nb)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; if (nom === 'heros' && !COMBAT) this.hab = habit(this, scene, vis || VISAGE); }
+    this.m = ombreur(new THREE.Mesh(g, d.m ? matHeros(c, n, this.tex, d, false, vis, this.nb) : matPeau(c, n, this.tex, this.nb, d.t, bete, nom === 'premier' && !COMBAT)), d.h > 5 ? 1 | OMB_A | OMB_B : 1 | OMB_A); if (d.m) { this.m2 = new THREE.Mesh(g, matHeros(c, n, this.tex, d, true, vis, this.nb)); this.m2.frustumCulled = false; this.m2.matrixAutoUpdate = false; this.m2.layers.mask = VUE; this.m.add(this.m2); } this.m.frustumCulled = false; this.m.name = nom; this.m.matrixAutoUpdate = false; this.m.visible = false; scene.add(this.m); this.k = 0; if (nom === 'heros' && !COMBAT) this.hab = habit(this, scene, vis || VISAGE); }
   // la tenue de voyage remplace l'habit d'origine : du corps il ne reste que le visage, les cheveux, le cou et les mains
   vetir(oui) { const g = this.gt, l = this.gl, nu = ix => { const M = g.attributes.aMt.array, a = ix.array, o = []; for (let i = 0; i < a.length; i += 3) { const m = M[a[i] * 4]; if (m < 8 || m === 10) o.push(a[i], a[i + 1], a[i + 2]); } return new THREE.BufferAttribute(Uint16Array.from(o), 1); }; this.IX ||= [[g.index, l.index], [nu(g.index), nu(l.index)]]; const [p, q] = this.IX[oui ? 1 : 0]; g.setIndex(p); l.setIndex(q); this.pr?.setIndex(p); this.gf?.setIndex(q); this.habille = oui; (this.vis || VISAGE).uReel.value = oui ? 1 : 0; if (this.bis) { this.bis.plein = p; this.bis.fin0 = q; this.bis.m.geometry.setIndex(p); this.bis.habille = oui; } }
   debut() { this.k = 0; }
@@ -183,7 +213,7 @@ ANIM.ithuriel = (e, o) => { ANIM.archange(e, o); const t = e.t; o('brasG', -.45,
 ANIM.ouroth = (e, o) => { const t = e.t, a = Math.min(1, e.al * 1.2), n = t * (1.5 + a), pu = Math.pow(Math.max(0, S(n)), 2), cl = Math.pow(Math.max(0, S(t * .6 + 1)), 70); // il nage dans l'air comme une méduse
   o('corps', a * .25 + S(t * .6) * .06, S(t * .3) * .06, S(t * .5) * .07); o('oeil', S(t * .9) * .10, S(t * .63) * .22, 0); o('paupH', .6 * cl + S(t * .8) * .04, 0, 0); o('paupB', -.5 * cl, 0, 0); o('ceint', S(t * .4) * .10, t * .45, K(t * .35) * .08); for (let i = 0; i < 6; i++) o('c' + i, (i < 3 ? -1 : 1) * (.03 + .04 * S(t * .9 + i)), 0, S(t * .7 + i * 1.3) * .02);
   for (let i = 0; i < 9; i++) { const s = i / 9 * 6.283 + .35, k = .30 * S(n - .3 + i * .15) - .12 + pu * .25; o('t' + i, -S(s) * k + a * .45, 0, K(s) * k); const k2 = .42 * S(n - 1.2 + i * .15); o('u' + i, -S(s) * k2 + a * .25, S(t + i) * .1, K(s) * k2); const k3 = .55 * S(n - 2.1 + i * .15); o('v' + i, -S(s) * k3 + a * .2, 0, K(s) * k3); } };
-ANIM.premier = (e, o) => { const t = e.t, a = Math.min(1, e.al * 1.2), l = S(t * 1.0); // il ne marche pas : il avance, et tout le reste suit
+ANIM.premier = (e, o) => { if (!e.tord) NOBLE.uOeil.value = (e.att ? 1 : .5) * (1 - (e.fonte || 0)); const t = e.t, a = Math.min(1, e.al * 1.2), l = S(t * 1.0); // il ne marche pas : il avance, et tout le reste suit
   o('bassin', a * .38, 0, S(t * .7) * .03); o('buste', l * .03 - a * .08, S(t * .43) * .06, 0); o('tete', -a * .28 + S(t * .6) * .05, S(t * .37) * .14, 0); o('halo', S(t * .5) * .04, 0, t * .22); o('halo2', 0, 0, -t * .15); o('jupe1', a * .22 + S(t * 1.2) * .05, 0, S(t * .9) * .04); o('jupe2', a * .30 + S(t * 1.2 - .8) * .09, 0, S(t * .9 - .8) * .07); o('jupe3', a * .35 + S(t * 1.2 - 1.6) * .14, 0, S(t * .9 - 1.6) * .11); o('livre', S(t * .9) * .05, 0, S(t * .7) * .04); const pg = S(t * 1.7) * .06; o('livG', 0, 0, pg); o('livD', 0, 0, -pg);
   for (let k = 0; k < 3; k++) for (const [n, s] of [['G', 1], ['D', -1]]) { const w = t * (.8 + k * .13) + k * 1.9 + (s < 0 ? 1 : 0); o('b' + k + n, S(w) * .10 + a * .25, 0, s * K(w) * .08); o('b' + k + 'b' + n, S(w - .8) * .14, s * K(w * .7) * .08, 0); o('b' + k + 'c' + n, S(w - 1.5) * .20, 0, s * K(w - 1.5) * .15); } o('baton', a * -.1, 0, S(t * .8) * .02); pendre(o, 3, t, a, 1.2); };
 export const apresPose = { f: null, neuf: null, tenue: null }; // les moignons, et ce qui se prépare quand un corps arrive (gore.js)
@@ -194,4 +224,4 @@ function mutile(e, E, dt) { const m = e.perdus | 0, o = e.os, id = E.id, p = e.p
 const PM = new THREE.Vector3, PC = new THREE.Vector3;
 function pencher(e) { const c = e.esp === 'heros' && !e.scene ? e.chute || 0 : 0; if (!e.incl && c < .01) return null; const av = [e.tang || 0, e.roul || 0, e.dy || 0]; if (e.incl) { e.tang = av[0] + e.incl[0]; e.roul = av[1] + e.incl[1]; } else { e.tang = av[0] - 1.48 * c; } const k = Math.abs(Math.sin(e.tang)); if (e.esp === 'heros') e.dy = (e.dy || 0) + .13 * k * (e.tang ? 1 : 0); return av; }
 function poignes(e, E) { for (const c of ['D', 'G']) { const m = e.mains[c]; if (!m || m.w <= 0 || (e.perdus | 0) & (c === 'D' ? 12 : 3)) continue; m.f(PC); const i = E.id['main' + c] * 3; PM.set(E.wp[i], E.wp[i + 1], E.wp[i + 2]).lerp(PC, m.w); if (Number.isFinite(PM.x)) rejoindre(E, c, PM, e.ech, .25); } }
-export function animer(e, dt) { const E = e.skin && TROUPES[e.skin] || TROUPES[e.esp]; if (!E) return null; e.dt = dt; const poseA = e.att > 0 && e.geste && POSES[e.esp]?.[e.geste], q0 = e.att; if (!e.os || e.os.length !== E.nb * 3) e.os = new Float32Array(E.nb * 3); if (poseA) e.att = 0; ANIM[e.esp](e, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] = x; e.os[i + 1] = y; e.os[i + 2] = z; }); if (poseA) { e.att = q0; poseA(q0, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] += x; e.os[i + 1] += y; e.os[i + 2] += z; }, e); } if (e.esp === 'heros') { poserGeste(e, E); doigts(e, E, CORPS_H.ax, dt); if (E.vis) vivreAutre(e, dt, E.vis); else if (e.vivant) vivre(e, dt); e.tour0 = e.tour; } e.tord?.(e, E); let rx = 0, rz = 0; if (e.esp === 'heros' && (e.perdus || e.rampe || e.rp > .02)) { const r = mutile(e, E, dt) * .95 * e.ech; if (r) { rx = Math.sin(e.cap) * r; rz = Math.cos(e.cap) * r; e.p.x -= rx; e.p.z -= rz; } } else if (e.esp === 'heros' && e.rp !== undefined) { e.rp = undefined; e.tang = e.roul = 0; } const pen = pencher(e); E.pose(e); if (pen) { e.tang = pen[0]; e.roul = pen[1]; e.dy = pen[2]; } if (rx || rz) { e.p.x += rx; e.p.z += rz; } if (e.esp === 'heros') { const o = e.os; for (const c of ['G', 'D']) { o[E.id['avant' + c] * 3 + 1] = torsion(e, 'avant' + c); if (e.ge?.g.vrai || !(e.vole > .1)) o[E.id['main' + c] * 3] = 0; } if (!(e.rp > .3)) articuler(e, E); if (e.mains) poignes(e, E); } if (e.scene) { const a = (E.k - 1) * E.lg * 4; (e.Tvu?.length === E.nb * 12 ? e.Tvu : e.Tvu = new Float32Array(E.nb * 12)).set(E.T.subarray(a, a + E.nb * 12)); } apresPose.f?.(E, e); if (e.ailes) poserAiles(e, E); apresPose.tenue?.(e, E, dt); if (e.armure) poserArmure(e, E); if (e.apres) e.apres(e, E, dt); return E; }
+export function animer(e, dt) { const E = e.skin && TROUPES[e.skin] || TROUPES[e.esp]; if (!E) return null; e.dt = dt; const poseA = e.att > 0 && e.geste && POSES[e.esp]?.[e.geste], q0 = e.att; if (!e.os || e.os.length !== E.nb * 3) e.os = new Float32Array(E.nb * 3); if (poseA) e.att = 0; ANIM[e.esp](e, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] = x; e.os[i + 1] = y; e.os[i + 2] = z; }); if (poseA) { e.att = q0; poseA(q0, (n, x, y, z) => { const i = E.id[n] * 3; e.os[i] += x; e.os[i + 1] += y; e.os[i + 2] += z; }, e); } if (e.esp === 'heros') { poserGeste(e, E); doigts(e, E, CORPS_H.ax, dt); if (E.vis) vivreAutre(e, dt, E.vis); else if (e.vivant) vivre(e, dt); e.tour0 = e.tour; } e.tord?.(e, E); let rx = 0, rz = 0; if (e.esp === 'heros' && (e.perdus || e.rampe || e.rp > .02)) { const r = mutile(e, E, dt) * .95 * e.ech; if (r) { rx = Math.sin(e.cap) * r; rz = Math.cos(e.cap) * r; e.p.x -= rx; e.p.z -= rz; } } else if (e.esp === 'heros' && e.rp !== undefined) { e.rp = undefined; e.tang = e.roul = 0; } const pen = pencher(e); E.pose(e); if (pen) { e.tang = pen[0]; e.roul = pen[1]; e.dy = pen[2]; } if (rx || rz) { e.p.x += rx; e.p.z += rz; } if (e.esp === 'heros') { const o = e.os; for (const c of ['G', 'D']) { o[E.id['avant' + c] * 3 + 1] = torsion(e, 'avant' + c); if (e.ge?.g.vrai || !(e.vole > .1)) o[E.id['main' + c] * 3] = 0; } if (!(e.rp > .3)) articuler(e, E); if (e.mains) poignes(e, E); e.tient?.(e, E, dt); } if (e.scene) { const a = (E.k - 1) * E.lg * 4; (e.Tvu?.length === E.nb * 12 ? e.Tvu : e.Tvu = new Float32Array(E.nb * 12)).set(E.T.subarray(a, a + E.nb * 12)); } apresPose.f?.(E, e); if (e.ailes) poserAiles(e, E); apresPose.tenue?.(e, E, dt); if (e.armure) poserArmure(e, E); if (e.apres) e.apres(e, E, dt); return E; }

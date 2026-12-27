@@ -1,6 +1,7 @@
 // Le chemin de pluie : où il est et quelle forme il a. Ne dépend de rien : le relief, les arbres, le sous-bois, le climat et le lieu lui-même (pluie.js) le lisent.
 import { COMBAT } from './quel.js';
 export const PLAN = { x: -402, y: 8, debut: 24, fin: -101, demi: 2.5, clair: { z: -117, r: 13 }, lisiere: 27, bord: 41 }; // demi : la moitié des pavés ; lisiere : jusqu'où la forêt est la nôtre ; bord : où l'on retrouve l'île
+export const PAS = { f: null }; // un pied posé sur le sol trempé : pluie.js y fait un rond dans l'eau
 export const LIEU = { w: 0, dedans: false }; // w : 0 dehors, 1 au cœur du lieu ; suivi par pluie.js d'après la caméra
 export const axe = z => PLAN.x + 4.2 * Math.sin((z - 24) * .037), AXE = 'float axe(float z){ return -402.+4.2*sin((z-24.)*.037); }';
 const lis = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, onde = (x, z) => Math.sin(x * .31 + z * .17) * .5 + Math.sin(x * .13 - z * .23 + 2) * .35 + Math.sin(z * .41 + x * .07) * .15;
