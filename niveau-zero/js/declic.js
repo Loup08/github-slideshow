@@ -1,7 +1,7 @@
 // Le déclic : au départ d'un grand pouvoir, un plan d'une seconde. Le temps se suspend, les gouttes restent en l'air ; la main s'ouvre et s'allume, le bord du chapeau se lève sur le regard, un souffle prend la cape, et le sort part.
 // Rare exprès : la première fois de chaque grand pouvoir, puis de loin en loin. Un appui le passe. Jamais en duel ni en ligne.
 import * as THREE from '../lib/three.module.min.js';
-import { matiere, U, CIELS, serre, mel, VUE } from './commun.js';
+import { PEINTRE, matiere, U, CIELS, serre, mel, VUE } from './commun.js';
 import { J, corpsMage, lieuMage, ev } from './jeu.js';
 import * as Ci from './cine.js';
 import { jouer, lire, majGeste, BRAS, TORSE } from './gestes.js';
@@ -26,8 +26,8 @@ export function chargerDeclic(scene) { const quad = n => { const g = n ? new THR
   for (const m of [gouttes, noyau]) { m.frustumCulled = false; m.visible = false; m.layers.mask = VUE; m.matrixAutoUpdate = false; m.renderOrder = m === noyau ? 7 : 3; m.name = 'declic'; scene.add(m); } }
 // ---------- la lumière du chemin de pluie, le temps du plan ----------
 let garde = null; const CLIMAT = { uMouille: .9, uOrage: .5, uNuages: .8, uBrume: 1.7, uNuit: 0, uEtoiles: 0, uNeige: 0, uArc: 0 };
-function teinter() { if (LIEU.w > .5) return; if (!garde) { garde = { pal: U.uPal.value.map(v => v.clone()) }; for (const k in CLIMAT) garde[k] = U[k].value; } const c = CIELS.pluie; U.uPal.value.forEach((v, i) => v.set(...c[i])); for (const k in CLIMAT) U[k].value = CLIMAT[k]; }
-function rendre() { if (!garde) return; U.uPal.value.forEach((v, i) => v.copy(garde.pal[i])); for (const k in CLIMAT) U[k].value = garde[k]; garde = null; }
+function teinter() { if (LIEU.w > .5) return; if (!garde) { garde = { pal: U.uPal.value.map(v => v.clone()) }; PEINTRE.attend = true; for (const k in CLIMAT) garde[k] = U[k].value; } const c = CIELS.pluie; U.uPal.value.forEach((v, i) => v.set(...c[i])); for (const k in CLIMAT) U[k].value = CLIMAT[k]; }
+function rendre() { if (!garde) return; U.uPal.value.forEach((v, i) => v.copy(garde.pal[i])); for (const k in CLIMAT) U[k].value = garde[k]; garde = null; PEINTRE.attend = false; }
 // ---------- tourner ----------
 export function tourner(P, fin) { const E = EL[P.el] || EL.arcane; Dc.dernier = U.uTemps.value; Dc.vus.add(P.nom); const c = corpsMage; Dc.film = { P, E, fin, t: 0, vu: 0, iP: -1, O: J.p.clone(), cap: J.cap, v: J.v.clone(), sol: rayon(J.p.x, J.p.y + 1, J.p.z, 0, -1, 0, 6), av: { poing: c.poing, lueur: c.lueur, elan: c.elan, elt: c.elt }, mx: J.mx, mz: J.mz }; J.cap = c.cap = J.cam.l; Dc.film.cap = J.cap; c.capeNeuve = 1; c.elt = E; jouer(c, { ...lire('.17 dm re w1 d|.44 dm re w1 d|.26 dm re w2 d|.22 dm re w2 d|.13 ar re p f|9 ar re p f'), libre: true }); for (let i = 0; i < 8; i++) majGeste(c, .02);
   uG.uO.value.copy(J.p); uG.uEcl.value = uG.uSuite.value = uG.uNo.value = 0; uG.uCo.value.set(...E.a).multiplyScalar(1 / Math.max(.6, ...E.a) * 1.6); uG.uCb.value.set(...E.b).multiplyScalar(1 / Math.max(.6, ...E.b) * 2.0); gouttes.visible = noyau.visible = true; ev.son?.('el-' + (E.vers || E.id), .8, J.p.x, J.p.z); ev.son?.('appel', .7, J.p.x, J.p.z);

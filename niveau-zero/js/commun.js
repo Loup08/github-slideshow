@@ -7,7 +7,7 @@ import { COMBAT } from './quel.js';
 export const TAILLE = 1536;          // côté du monde, en mètres
 export const NB_LUEURS = 8;
 // Le style « chemin de pluie » étendu à toute l'île (réglage « Style du monde ») : ciel gris, bruine, brume, sols trempés, couleurs passées, lumières chaudes aux fenêtres.
-export const REEL = { oui: false, w: 0, vite: 0 };
+export const REEL = { oui: false, w: 0, vite: 0 }, PEINTRE = { attend: false }; // PEINTRE : le ciel ne se repeint pas pendant un plan court dont la lumière n'est que de passage
 const vide_ = n => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * 4 * 4 * n).fill(128), 4, 4, n); t.needsUpdate = true; return t; }; export const SOLS = { uSC: { value: vide_(3) }, uSN: { value: vide_(3) } }; // pavés, litière, mousse (img/pluie-s-*.webp), partagés avec pluie.js
 export const SOLEIL = (COMBAT ? new THREE.Vector3(-.66, .44, -.52) : new THREE.Vector3(-.50, .56, -.62)).normalize();
 
