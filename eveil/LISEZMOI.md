@@ -21,7 +21,7 @@ Sur téléphone, des boutons s'affichent à l'écran.
 
 Pour que la progression soit enregistrée : publier le jeu, puis activer « Enable Studio Access to API Services » dans les paramètres du jeu, onglet Sécurité. Sans cela le jeu marche, sans sauvegarde.
 
-Dans Studio, tout est débloqué pour essayer (`toutOuvertDansStudio` dans `Reglages.luau`). En ligne, on gagne des éclats avec les K.O.
+Dans Studio, et en ligne pour le créateur du jeu, tout est débloqué pour essayer (`toutOuvertDansStudio` et `toutOuvertAuCreateur` dans `Reglages.luau`). Les autres joueurs gagnent des éclats avec les K.O.
 
 ## Le corps
 

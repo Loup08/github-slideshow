@@ -282,6 +282,7 @@ local function copier(reel, parent)
 	return objet
 end
 local jeu = creer("Folder")
+interne[jeu].valeurs.CreatorId, interne[jeu].valeurs.CreatorType = 999, roblox.Enum.CreatorType.User
 local services = {}
 local function service(nom)
 	if not services[nom] then
@@ -882,6 +883,14 @@ local Menu = service("ReplicatedStorage").Reseau.Menu
 -- Sans argent, un pouvoir payant reste verrouillé.
 Menu:FireServer("acheter", "givre")
 assert(moi:GetAttribute("Pouvoir") == "brasier" and not moi:GetAttribute("Debloque_givre"), "givre verrouillé")
+-- Le créateur du jeu, lui, a tout.
+interne[jeu].valeurs.CreatorId = 1
+Menu:FireServer("choisir", "givre")
+assert(moi:GetAttribute("Pouvoir") == "givre", "tout est ouvert au créateur")
+Menu:FireServer("choisir", "brasier")
+interne[jeu].valeurs.CreatorId = 999
+Menu:FireServer("choisir", "givre")
+assert(moi:GetAttribute("Pouvoir") == "brasier", "refermé pour les autres")
 -- Demandes absurdes : le serveur doit les ignorer.
 local Action = service("ReplicatedStorage").Reseau.Action
 

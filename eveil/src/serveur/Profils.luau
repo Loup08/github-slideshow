@@ -50,14 +50,20 @@ function Profils.niveau(xp: number): number
 	return math.floor((1 + math.sqrt(1 + xp * 4 / 50)) / 2)
 end
 
+-- Le créateur du jeu essaie tout, partout ; les autres joueurs débloquent avec leurs éclats.
+local function toutOuvert(joueur: Player): boolean
+	return (Reglages.toutOuvertDansStudio == true and RunService:IsStudio())
+		or (Reglages.toutOuvertAuCreateur == true and game.CreatorType == Enum.CreatorType.User and joueur.UserId == game.CreatorId)
+end
+
 function Profils.possede(joueur: Player, id: string): boolean
 	local p = charges[joueur]
-	return p ~= nil and (p.debloques[id] == true or Pouvoirs.liste[id].prix == 0 or (Reglages.toutOuvertDansStudio and RunService:IsStudio()))
+	return p ~= nil and (p.debloques[id] == true or Pouvoirs.liste[id].prix == 0 or toutOuvert(joueur))
 end
 
 function Profils.possedeArme(joueur: Player, id: string): boolean
 	local p = charges[joueur]
-	return p ~= nil and (p.armes[id] == true or Armes.liste[id].prix == 0 or (Reglages.toutOuvertDansStudio and RunService:IsStudio()))
+	return p ~= nil and (p.armes[id] == true or Armes.liste[id].prix == 0 or toutOuvert(joueur))
 end
 
 function Profils.publier(joueur: Player)

@@ -56,6 +56,7 @@ return {
 	-- Dans Roblox Studio, tous les grimoires sont ouverts pour pouvoir les essayer.
 	-- Sans effet dans le jeu publié.
 	toutOuvertDansStudio = true,
+	toutOuvertAuCreateur = true, -- pour essayer le jeu publié, sur téléphone par exemple
 
 	-- Des bots complètent l'arène jusqu'à ce nombre de combattants (0 = aucun bot).
 	combattantsMin = 4,
