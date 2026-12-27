@@ -1,7 +1,7 @@
 # Le découpage de la bande-annonce. PLANS : [début, fin, source, départ dans la source, options] (fond : fondu enchaîné en s ; coup : recul de l'image à l'impact ; sec : secousse en points ; eclair : éclat blanc ; avance : lent zoom ; v : vitesse).
 # Coupes calées sur la musique : titre0 joué depuis 18,28 s (grande entrée à 38,24), combat1 dont la première frappe (0,62) tombe à 33,10, boss0 pris à 34,40.
 G=lambda m:33.10+m-.62; Q=lambda k:51.20+k*.855
-C={'coup':.055,'sec':5}; I={'coup':.075,'sec':9,'eclair':.55}
+C={'coup':.030}; I={'coup':.040,'sec':3,'eclair':.45}
 PLANS=[
  (0,4.4,'lacO',0,{}),(4.4,8.1,'village',0,{'fond':.6}),(8.1,11.0,'cerisierB',0,{'fond':.6}),(11.0,14.5,'dos',0,{'fond':.6}),(14.5,19.96,'etincelle',0,{'fond':.4}),
  (19.96,22.0,'f1',2.0,{}),(22.0,24.02,'volcan',0,{}),(24.02,25.5,'givre',0,{}),(25.5,27.5,'cristal',0,{}),(27.5,29.27,'lagune',0,{}),(29.27,31.84,'baleine',0,{}),

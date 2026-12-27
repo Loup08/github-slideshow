@@ -12,7 +12,7 @@ import { LIEU } from './pluie-plan.js';
 export const Dc = { film: null, oui: true, partir: null, dernier: -1e9, vus: new Set, essai: false };
 const V3 = THREE.Vector3, S = Math.sin, K = Math.cos, va = (a, b) => a + (b - a) * Math.random(), doux = u => u * u * (3 - 2 * u), NB = 340, PLANS = [0, .46, .92], FIN = 1.26, MAIN = new V3, TETE = new V3, A = new V3, B = new V3, L = new V3;
 const GRANDS = new Set(['fin', 'combo', 'genese', 'ruptures', 'montagnes', 'meteore', 'domaine', 'dragon', 'execution', 'trou_noir', 'seisme', 'royaume', 'effacer', 'offrande', 'satellite', 'avatar', 'zero']);
-BRAS.dm = [-.80, .50, .43, -1.25, 0, -1.4, 0]; TORSE.w1 = [0, 0, 0, .14, .10, 0, .46, -.06, 0]; TORSE.w2 = [0, 0, 0, .02, .10, 0, -.06, -.04, 0];
+BRAS.dm = [-.80, -.45, .05, -.10, -.58, 1.03, -.80]; TORSE.w1 = [0, 0, 0, .14, .10, 0, .46, -.06, 0]; TORSE.w2 = [0, 0, 0, .02, .10, 0, -.06, -.04, 0];
 export const grand = P => P.cd >= 11 || GRANDS.has(P.f);
 export function vouloir(P) { if (!(Dc.oui || Dc.essai) || !gouttes || Dc.film || J.plonge || J.perdus & 15 || J.ech > 1.6 || J.scene || J.ko > 0 || !grand(P)) return false; const d = U.uTemps.value - Dc.dernier; return Dc.essai || d > (Dc.vus.has(P.nom) ? 75 : 25); }
 // ---------- les gouttes suspendues et le cœur de lumière ----------

@@ -33,7 +33,7 @@ export class Rendu {
       ivec2 T; // taille de la scène en points. On lit toujours un point entier et on se place à son centre : à cheval entre deux points, ou juste au bord, la pente du sol serait fausse et une ligne sombre barrerait l'écran
       vec3 lieu(ivec2 i){ i=clamp(i,ivec2(0),T-1); vec4 p=inv*vec4((vec2(i)+.5)/vec2(T)*2.-1.,texelFetch(z,i,0).r*2.-1.,1.); return p.xyz/p.w; }
       void main(){
-        T=ivec2(1./px+.5); ivec2 I=ivec2(v*vec2(T)); vec3 P=lieu(I), r=P-oeil; float d=length(r); r/=d; float g=grain(gl_FragCoord.xy), ao=1.;
+        T=ivec2(1./px+.5); ivec2 I=ivec2(v*vec2(T)); vec3 P=lieu(I), r=P-oeil; float d=length(r); r/=d; if(texelFetch(z,clamp(I,ivec2(0),T-1),0).r>.999999) d=4000.; float g=grain(gl_FragCoord.xy), ao=1.;
         if(d<240.){ // disque d'échantillons autour du point, pesés contre sa normale
           vec3 e=lieu(I+ivec2(1,0))-P,e2=P-lieu(I-ivec2(1,0)),f=lieu(I+ivec2(0,1))-P,f2=P-lieu(I-ivec2(0,1)); if(I.x>=T.x-1||I.x>0&&dot(e2,e2)<dot(e,e)) e=e2; if(I.y>=T.y-1||I.y>0&&dot(f2,f2)<dot(f,f)) f=f2;
           vec3 n=normalize(cross(e,f)); if(dot(n,r)>0.) n=-n; float R=min(1.1+d*.020,.34*d/foc), s=0.; vec2 k=vec2(px.x/px.y,1.)*min(R*foc/d*.5,.16); // tout près, le rayon se réduit avec l'image : sinon le sol noircit
@@ -106,7 +106,7 @@ export class Rendu {
     const av = cam.getWorldDirection(this.av); av.y = 0; av.normalize(); let fait = false;
     this.casc.forEach((c, i) => {
       const k = this.v3.copy(cam.position).addScaledVector(av, c.avant); k.y = i ? 25 : cam.position.y - 3;
-      if (!i && this.q.alterne && this.n & 1 && !this.neuf) return; if (i && k.distanceTo(c.c) < 32 && !this.neuf && (this.n - this.nL < (this.geant ? 4 : 240))) return; if (i) this.nL = this.n; c.c.copy(k);
+      /* un sort qui creuse et qui casse salit les ombres à chaque instant : la carte large attend un tiers de seconde entre deux dessins, la proche suit son tour */ if (!i && this.q.alterne && this.n & 1 && !this.tout && c.c.x < 1e8) return; if (i) { const d = k.distanceTo(c.c), e = this.n - this.nL; this.neufL ||= this.neuf; if (!this.tout && d < 32 && e < (this.geant ? 4 : 240) && !(this.neufL && e >= 20)) return; this.nL = this.n; this.neufL = false; } c.c.copy(k);
       const o = c.cam; o.position.copy(k).addScaledVector(SOLEIL, c.recul); o.lookAt(k); o.updateMatrixWorld(); // calage sur la grille de l'ombre : pas de scintillement
       const e = o.matrixWorldInverse.copy(o.matrixWorld).invert().elements, px = 2 * c.l / c.rt.width, py = 2 * c.h / c.rt.height; const x = e[12] - Math.round(e[12] / px) * px, y = e[13] - Math.round(e[13] / py) * py; o.translateX(x); o.translateY(y); o.updateMatrixWorld();
       c.u.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);
@@ -129,7 +129,7 @@ export class Rendu {
   image(scene, cam, fx) {
     if (!this.sonde && REFLET.mer) this.sonder(); const r = this.r; r.info.reset(); this.n++; scene.matrixWorldAutoUpdate = false; scene.updateMatrixWorld(); cam.updateMatrixWorld();
     this.ciel?.(r); this.vif?.(r, cam); this.ombres(scene, cam);
-    this.camV = cam; this.rue = COMBAT ? Math.max(Math.abs(cam.position.x), Math.abs(cam.position.z)) < 386 && cam.position.y > 9.1 && cam.position.y < 90 && 9 : LIEU.dedans && cam.position.y > PLAN.y + .15 && cam.position.y < PLAN.y + 45 && PLAN.y + .04; if (this.n & 1 && (--this.eauVue > 0 || this.rue)) this.reflet(scene, cam); // en ville, le miroir sert à la chaussée mouillée
+    this.camV = cam; this.rue = COMBAT ? Math.max(Math.abs(cam.position.x), Math.abs(cam.position.z)) < 386 && cam.position.y > 9.1 && cam.position.y < 90 && 9 : LIEU.dedans && cam.position.y > PLAN.y + .15 && cam.position.y < PLAN.y + 45 && PLAN.y + .04; if (this.tout || this.n & 1 && (!this.lent || this.n & 2) && (--this.eauVue > 0 || this.rue)) this.reflet(scene, cam); /* lent : beaucoup d'eau en mouvement, le miroir du monde se refait deux fois moins souvent */ // en ville, le miroir sert à la chaussée mouillée
     this.w = Math.max(8, Math.round(this.W * this.part)); this.h = Math.max(8, Math.round(this.H * this.part)); this.scene.viewport.set(0, 0, this.w, this.h); this.e.value.set(this.w / this.W, this.h / this.H); this.bord.value.set((this.w - .5) / this.W, (this.h - .5) / this.H);
     const TE = this.tem, e8 = cam.projectionMatrix.elements, p8 = e8[8], p9 = e8[9]; let g = null; if (TE) { g = GIGUE[this.n % 16]; const q = this.mTem.uniforms; q.av.value.copy(this.vpA); this.vpA.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); q.gi.value.set(g[0], g[1]); const d = cam.getWorldDirection(this.av); q.neuf.value = this.cA.distanceTo(cam.position) > 14 || d.dot(this.dA) < .7 ? 1 : 0; this.cA.copy(cam.position); this.dA.copy(d); this.mob.forEach((o, i) => { if (i < MOB) { q.mo.value[i].set(o.p.x, o.p.y, o.p.z, o.r); q.md.value[i].copy(o.d); } }); for (let i = this.mob.length; i < MOB; i++) q.mo.value[i].w = 0; e8[8] -= 2 * g[0] / this.w; e8[9] -= 2 * g[1] / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); U.uTrame.value = this.n % 16; }
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, cam);

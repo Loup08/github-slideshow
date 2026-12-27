@@ -18,7 +18,7 @@ def image(t):
         if src is None: im=np.zeros((H,W,3),np.float32)
         else:
             i=round(de*FPS)+int((n-a+fond//2)*o.get('v',1)); p=fichier(src,i); im=Image.open(p).convert('RGB') if p else Image.new('RGB',(W,H),(60,0,60)); s=(n-a)/FPS; z=1+o.get('coup',0)*(1-sort(s/.45))+o.get('avance',0)*s
-            if o.get('sec') and s<.4: rg=np.random.default_rng(n); q=o['sec']*(1-s/.4); dx,dy=rg.uniform(-q,q,2); z=max(z,1.012)
+            if o.get('sec') and s<.4: q=o['sec']*(1-s/.4)**2; dx,dy=q*np.sin(s*36),q*.7*np.sin(s*31+1); z=max(z,1.012) # un frémissement qui s'éteint, jamais de sauts au hasard
             else: dx=dy=0
             if z>1.0005: w,h=W/z,H/z; x,y=(W-w)/2+dx,(H-h)/2+dy; x=min(max(x,0),W-w); y=min(max(y,0),H-h); im=im.resize((W,H),Image.BICUBIC,box=(x,y,x+w,y+h))
             elif im.size!=(W,H): im=im.resize((W,H),Image.LANCZOS)

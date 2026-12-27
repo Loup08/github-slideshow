@@ -110,6 +110,13 @@ Piste :
 4. Ville : `js/monde.js`, `js/maisons.js`, `js/murs.js`, `js/pieces.js`, `js/interieurs.js` montrent comment les bâtiments sont faits de blocs destructibles et ont un intérieur. Néons, pluie, reflets mouillés, circulation.
 5. Livrer par étapes jouables : la ville et une vingtaine de combattants, puis les autres, puis l’histoire.
 
+## Distance de vue, gros sorts allégés, coudes (27 décembre 2026)
+
+- **Distance de vue** (`r-loin` en pause : Courte / Moyenne / Longue ; courte par défaut au doigt, moyenne à la souris) : `PORTEE` dans `commun.js`. On ne fabrique, n'affiche et n'ombre rien au-delà ; la brume se ferme juste avant (`uHoriz`) et les îlots s'effacent dans le vrai ciel, nuages compris (`cielNu`). La bande-annonce se rend en « longue ».
+- **Gros sorts** : ce qui faisait ramer un raz-de-marée n'était pas le dessin mais le calcul. (1) L'eau s'étalait sans fin : calcul réécrit (`vitesses`, eau simple sans gel ; `vitessesTout` pour le reste), 12 à 150 carrés selon le temps qu'il prend (2 ms par pas au plus), les flaques de moins de 30 cm s'infiltrent en une vingtaine de secondes, les mares restent, moins de carrés envoyés à la carte. (2) `vague` creusait, cassait et jetait des gouttes à chaque image : c'est compté au temps. `creuser` ignore un trou refait au même endroit. (3) Ombre large et reflet du monde refaits moins souvent pendant la bagarre (`neufL`, `lent` ; `rendu.tout = true` pour tout refaire à chaque image, films seulement). (4) Un morceau de terrain ou un bloc n'est refabriqué que de temps en temps pendant qu'on le creuse (`quand`).
+- **Coudes** : `degager` (`bras.js`) sort le coude du torse, du bassin au menton, sans bouger la main ; devant la gorge si les bras sont croisés. `coudes.js` : 0 geste sur 200 avec le coude dedans (92 avant). Pose `dm` du déclic refaite.
+- Mesurer : `calcul.js` (fonctions qui coûtent, avec `profiler` du studio), `triangles.js` (qui dessine quoi, passe par passe), `eau-cout.js`, `temps-sort.js` (planche d'un sort dans le temps), `gestes-planche.js`, `loin.js`.
+
 ## Tester
 
 Tout est dans `atelier/essais/`. Les résultats vont dans `$S` (`/tmp/essais` par défaut).

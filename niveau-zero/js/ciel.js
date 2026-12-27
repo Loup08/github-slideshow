@@ -5,7 +5,7 @@ import { REEL, PEINTRE, GLSL, graine, matiere, U } from './commun.js';
 
 // ---------- ciel ----------
 // Les nuages sont calculés en volume dans un panorama, une bande par image, pendant que l'on fond le précédent dans le nouveau.
-const PANO = { uPanA: { value: null }, uPanB: { value: null }, uFondu: { value: 0 }, uTonA: { value: new THREE.Vector3(1, 1, 1) }, uTonB: { value: new THREE.Vector3(1, 1, 1) } };
+const PANO = { uPanA: U.uPanA, uPanB: U.uPanB, uFondu: U.uFondu, uTonA: U.uTonA, uTonB: U.uTonB };
 // La couleur du ciel change plus vite que le panorama : on retient la lumière du moment où il a été peint, et on corrige.
 const ton = v => { const a = U.uPal.value[4], b = U.uPal.value[5]; return v.set(a.x * .35 + b.x, a.y * .35 + b.y, a.z * .35 + b.z); };
 const rapport = (o, t) => { const n = ton(NT), q = (a, b) => Math.min(3, Math.max(.15, a / Math.max(b, .01))); return o.set(q(n.x, t.x), q(n.y, t.y), q(n.z, t.z)); }, NT = new THREE.Vector3;
@@ -39,7 +39,7 @@ export function faireCiel(scene, L = 1536) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(6000, 40, 24), matiere({
     side: THREE.BackSide, depthWrite: false, uniforms: PANO,
     vert: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-    frag: /* glsl */`varying vec3 vD; uniform sampler2D uPanA,uPanB; uniform float uFondu; uniform vec3 uTonA,uTonB;
+    frag: /* glsl */`varying vec3 vD;
       vec4 pano(sampler2D t,vec2 u){ vec2 e=vec2(.62/1536.,.62/512.); return (textureLod(t,u+e*vec2(1.,.4),0.)+textureLod(t,u+e*vec2(-.4,1.),0.)+textureLod(t,u+e*vec2(-1.,-.4),0.)+textureLod(t,u+e*vec2(.4,-1.),0.))*.25; }
       float hs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       void main(){
