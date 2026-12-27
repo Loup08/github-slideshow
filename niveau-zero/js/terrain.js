@@ -2,7 +2,7 @@
 import { hy2, hy3 } from './calc.js';
 import { X as QUI, sous } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
-import { SOLS, TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux, trame } from './commun.js';
+import { PORTEE, SOLS, TAILLE, SOLEIL, U, matiere, serre, ombreur, VUE, REFL, OMB_A, OMB_B, Carreaux, trame } from './commun.js';
 import MONDE from './lieu.js';
 import { COMBAT } from './quel.js';
 import * as HT from './monde2.js';
@@ -172,9 +172,9 @@ ${COMBAT ? SOL_HT : ''}
 const tuiles = [], blocs = [], VIDE = new THREE.BufferGeometry; let scene, mat, convoi; VIDE.setAttribute('position', new THREE.BufferAttribute(new Int16Array(4), 4)); VIDE.setIndex([]);
 const BC = 4, NB = NCX / BC, T5 = T4 * BC;
 class Tuile { // la version fine a son dessin à elle, la moyenne voyage dans le convoi
-  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = null; this.l = convoi.lot(this.x, this.y, this.z, T4 * .92); this.sale = [true, true]; this.fait = [false, false]; this.part = [false, false]; this.no = [0, 0]; this.pres = false; }
+  constructor(i, j, k) { this.i = i; this.j = j; this.k = k; this.x = X0 + (i + .5) * T4; this.y = Y0 + (j + .5) * T4; this.z = X0 + (k + .5) * T4; this.m = null; this.l = convoi.lot(this.x, this.y, this.z, T4 * .92); this.sale = [true, true]; this.fait = [false, false]; this.part = [false, false]; this.no = [0, 0]; this.quand = [-1e9, -1e9]; this.pres = false; }
   faire(f, loin) { // f : 0 fin, 1 moyen
-    const pas = f ? 2 : 1, n = C / pas; this.sale[f] = false; const no = this.no[f] = ++numero;
+    const pas = f ? 2 : 1, n = C / pas; this.quand[f] = performance.now(); /* un endroit qu'un sort creuse sans arrêt n'est refait que de temps en temps */ this.sale[f] = false; const no = this.no[f] = ++numero;
     if (loin) { this.part[f] = true; confier(this.i * C, this.j * C, this.k * C, n, n, n, pas, f, f, g => { if (this.no[f] !== no) return; this.poser(f, g); etatRelief.neuf = true; }); } else this.poser(f, mailler(D, NX, NY, NX, this.i * C, this.j * C, this.k * C, n, n, n, pas, f, true, 0, ALT, f));
   }
   poser(f, r) { this.part[f] = false;
@@ -187,19 +187,19 @@ class Tuile { // la version fine a son dessin à elle, la moyenne voyage dans le
   calques() { const v = this.b.proche, p = v && this.pres && this.fait[0]; if (this.m) this.m.layers.mask = p ? VUE | OMB_A | OMB_B : 0; this.l.v = !v || p ? 0 : VUE | OMB_A | OMB_B; this.l.vl = v ? REFL : 0; }
 }
 class Bloc { // 4×3×4 tuiles vues de loin, d'un seul tenant
-  constructor(i, k) { this.i = i; this.k = k; this.x = X0 + (i + .5) * T5; this.z = X0 + (k + .5) * T5; this.t = []; this.proche = false; this.sale = true; this.m = null; this.charge = false; }
-  faire(f, loin) { const a = [this.i * BC * C, 0, this.k * BC * C, C, NY / 4, C, 4, 1]; this.sale = false; const no = this.no = ++numero; if (loin) { this.part = true; confier(...a, 1, g => { if (this.no === no) this.poser(g); }); } else this.poser(mailler(D, NX, NY, NX, ...a, true, 0, ALT, 1)); }
+  constructor(i, k) { this.i = i; this.k = k; this.x = X0 + (i + .5) * T5; this.z = X0 + (k + .5) * T5; this.t = []; this.proche = false; this.sale = true; this.m = null; this.charge = false; this.quand = -1e9; }
+  faire(f, loin) { this.quand = performance.now(); const a = [this.i * BC * C, 0, this.k * BC * C, C, NY / 4, C, 4, 1]; this.sale = false; const no = this.no = ++numero; if (loin) { this.part = true; confier(...a, 1, g => { if (this.no === no) this.poser(g); }); } else this.poser(mailler(D, NX, NY, NX, ...a, true, 0, ALT, 1)); }
   poser(r) { this.part = false; this.m ||= convoi.lot(this.x, Y0 + 72, this.z, 168); if (r) convoi.remplir(this.m, [r.p, r.n, r.m], r.i, r.l, 3073 + this.k * NB + this.i); else convoi.vider(this.m); this.voir(); }
-  voir() { const m = this.m; if (!m) return; const v = !this.proche, loin = this.d > etatRelief.fin; m.v = v && !loin ? VUE : 0; m.vl = v ? loin ? 1 : REFL : 0; } // au bout du monde, la version légère sert aussi à l'image
+  voir() { const m = this.m; if (!m) return; const v = !this.proche && !(this.d > PORTEE.max * 1.1), loin = this.d > etatRelief.fin; m.v = v && !loin ? VUE : 0; m.vl = v ? loin ? 1 : REFL : 0; } // au bout du monde, la version légère sert aussi à l'image
 }
 export const etatRelief = { fin: 420, portee: 100, moyen: 250, neuf: false, gen: 0 };
 const V = new THREE.Vector3, liste = [], fiches = [], PROCHES = (a, b) => a.d - b.d, noter = (t, f, d) => { const n = liste.length, q = fiches[n] ||= { t: null, f: 0, d: 0 }; q.t = t; q.f = f; q.d = d; liste.push(q); }; // les fiches resservent d'une image à l'autre
 let coup = -1e9; // ce qu'on ne voit pas de près attend la fin de la bagarre
 export function majTuiles(cam, budget = 5) {
-  const t0 = performance.now(), o = file[0]; if (o) coup = t0; const calme = budget >= 30 || t0 - coup > 1400; liste.length = 0; if (o) o.t0 ||= t0; const enCours = o && t0 - o.t0 < 350 ? t => (t.i + 1) * C >= o.x0 - 4 && t.i * C <= o.x1 + 4 && (t.k + 1) * C >= o.z0 - 4 && t.k * C <= o.z1 + 4 : () => false; // un endroit encore en train de changer attend d'être fini : on ne le redessine qu'une fois
-  for (const b of blocs) { const d = b.d = hy2(Math.max(0, Math.abs(cam.x - b.x) - T5 / 2), Math.max(0, Math.abs(cam.z - b.z) - T5 / 2)); b.voir(); if (b.sale && !b.part && (calme || !b.proche || !b.m)) noter(b, 2, d + (b.proche ? 900 : b.m ? 40 : -50));
-    const veut = d < etatRelief.moyen + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; b.voir(); for (const t of b.t) t.calques(); } if (b.charge && d > etatRelief.moyen + 190) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
-    b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, hy3(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } const att = (t.sale[0] || t.sale[1]) && enCours(t); if (!t.fait[1]) pret = false; if (t.sale[1] && !t.part[1] && !(att && t.fait[1]) && (calme || !p || !t.fait[1])) noter(t, 1, e + (p && t.fait[1] ? 60 : 0)); if (p && t.sale[0] && !t.part[0] && !(att && t.fait[0])) noter(t, 0, e - (t.fait[0] ? 40 : 0)); }
+  const LO = PORTEE.max, MO = Math.min(etatRelief.moyen, LO * .62), t0 = performance.now(), o = file[0]; if (o) coup = t0; const calme = budget >= 30 || t0 - coup > 1400; liste.length = 0; if (o) o.t0 ||= t0; const enCours = o && t0 - o.t0 < 350 ? t => (t.i + 1) * C >= o.x0 - 4 && t.i * C <= o.x1 + 4 && (t.k + 1) * C >= o.z0 - 4 && t.k * C <= o.z1 + 4 : () => false; // un endroit encore en train de changer attend d'être fini : on ne le redessine qu'une fois
+  for (const b of blocs) { const d = b.d = hy2(Math.max(0, Math.abs(cam.x - b.x) - T5 / 2), Math.max(0, Math.abs(cam.z - b.z) - T5 / 2)); b.voir(); if (d < LO * 1.35 && b.sale && !b.part && (calme || !b.proche || !b.m) && !(b.m && !calme && t0 - b.quand < 900)) noter(b, 2, d + (b.proche ? 900 : b.m ? 40 : -50));
+    const veut = d < MO + (b.proche ? 45 : 0); if (!veut) { if (b.proche) { b.proche = false; b.voir(); for (const t of b.t) t.calques(); } if (b.charge && d > MO + Math.min(190, LO * .5)) { b.charge = false; for (const t of b.t) t.oublier(); } continue; }
+    b.charge = true; let pret = true; for (const t of b.t) { const e = Math.max(0, hy3(t.x - cam.x, t.y - cam.y, t.z - cam.z) - T4 * .7), p = e < etatRelief.portee + (t.pres ? 14 : 0); if (p !== t.pres) { t.pres = p; t.calques(); } const att = (t.sale[0] || t.sale[1]) && enCours(t); if (!t.fait[1]) pret = false; if (t.sale[1] && !t.part[1] && !(att && t.fait[1]) && (calme || !p || !t.fait[1]) && !(t.fait[1] && !calme && t0 - t.quand[1] < 420)) noter(t, 1, e + (p && t.fait[1] ? 60 : 0)); if (p && t.sale[0] && !t.part[0] && !(att && t.fait[0]) && !(t.fait[0] && !calme && t0 - t.quand[0] < 160)) noter(t, 0, e - (t.fait[0] ? 40 : 0)); }
     if (pret && !b.proche) { b.proche = true; b.voir(); for (const t of b.t) t.calques(); etatRelief.neuf = true; } }
   if (!liste.length) return 0; liste.sort(PROCHES); let n = 0; const loin = budget < 30 && chantier.max; if (loin) { if (trame.plus('tuiles')) return liste.length; budget = .7; }
   for (const { t, f } of liste) { if (loin && chantier.enCours >= chantier.max) break; t.faire(f, loin); n++; etatRelief.neuf = true; if (performance.now() - t0 > budget) break; } return liste.length - n;
@@ -231,7 +231,8 @@ export function majMatiere(budget = 260000) {
 function brulerSol(o, za, zf) { for (let z = za; z <= zf; z++) for (let x = o.x0; x <= o.x1; x++) { const h = haut[z * NX + x], y = serre((h - .6 - Y0) / VX | 0, 0, NY - 1); if (o.nature && o.f(X0 + x * VX, h, X0 + z * VX) > -2.2 && alt[(y >> 1) * AX * AX + (z >> 1) * AX + (x >> 1)]) etat[(z * NX + x) * 4 + 3] = 0; } cEtat.marquer(o.x0, za, o.x1, zf); }
 const SIN = Float32Array.from({ length: 4097 }, (_, i) => Math.sin(i / 4096 * Math.PI * 2)), KS = 4096 / (Math.PI * 2), sn = v => { v *= KS; const i = Math.floor(v), f = v - i, k = i & 4095, a = SIN[k]; return a + (SIN[k + 1] - a) * f; }; // sinus en table : ces bruits se calculent des milliers de fois par explosion
 const bruitD = (x, y, z) => sn(x * .9 + z * .37) * sn(y * .8 + x * .21) * .5 + sn(z * 1.3 + y * .5) * sn(x * .47 - z * .61) * .5;
-export const creuser = (x, y, z, r, nature = BRUT, fini) => { const e = Math.min(r * .16, 2.6); return modifier(x - r - 5, y - r - 5, z - r - 5, x + r + 5, y + r + 5, z + r + 5, (a, b, c) => { const X = a - x, Y = (b - y) * 1.12, Z = c - z, d = r - Math.sqrt(X * X + Y * Y + Z * Z); return d < -6 - e || d > 6 + e ? d : d + bruitD(a, b, c) * e; }, 0, nature, fini); }; // loin du bord, le bruit ne change rien
+const faits = []; // un sort qui creuse à chaque image au même endroit : une fois suffit, chaque trou fait refabriquer du terrain et des ombres
+export const creuser = (x, y, z, r, nature = BRUT, fini) => { if (!fini) { const t = performance.now(); while (faits.length && t - faits[0].t > 300) faits.shift(); for (const f of faits) { const d = hy3(x - f.x, y - f.y, z - f.z); if (f.r > r * .93 && (d < r * .32 || t - f.t < 45 && d < r * .8)) return f.o; } if (faits.length < 40) faits.push({ x, y, z, r, t, o: null }); } const e = Math.min(r * .16, 2.6); const o = modifier(x - r - 5, y - r - 5, z - r - 5, x + r + 5, y + r + 5, z + r + 5, (a, b, c) => { const X = a - x, Y = (b - y) * 1.12, Z = c - z, d = r - Math.sqrt(X * X + Y * Y + Z * Z); return d < -6 - e || d > 6 + e ? d : d + bruitD(a, b, c) * e; }, 0, nature, fini); if (!fini && faits.length) faits[faits.length - 1].o = o; return o; }; // loin du bord, le bruit ne change rien
 export const boule = (x, y, z, r, nature = BRUT, fini) => { const e = Math.min(r * .2, 2); return modifier(x - r - 5, y - r - 5, z - r - 5, x + r + 5, y + r + 5, z + r + 5, (a, b, c) => { const X = a - x, Y = b - y, Z = c - z, d = r - Math.sqrt(X * X + Y * Y + Z * Z); return d < -6 - e || d > 6 + e ? d : d + bruitD(a, b, c) * e; }, 1, nature, fini); };
 
 // ---------- blocs détachés : ils tombent, ou obéissent à un sort ----------

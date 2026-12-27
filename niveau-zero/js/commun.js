@@ -7,6 +7,8 @@ import { COMBAT } from './quel.js';
 export const TAILLE = 1536;          // côté du monde, en mètres
 export const NB_LUEURS = 8;
 // Le style « chemin de pluie » étendu à toute l'île (réglage « Style du monde ») : ciel gris, bruine, brume, sols trempés, couleurs passées, lumières chaudes aux fenêtres.
+// Jusqu'où on génère et on dessine (réglage « Distance de vue »). La brume se ferme juste avant : la limite ne se voit pas.
+export const PORTEE = { max: 3000, regler(m) { this.max = m; U.uHoriz.value = m < 2000 ? m : 1e5; } };
 export const REEL = { oui: false, w: 0, vite: 0 }, PEINTRE = { attend: false }; // PEINTRE : le ciel ne se repeint pas pendant un plan court dont la lumière n'est que de passage
 const vide_ = n => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * 4 * 4 * n).fill(128), 4, 4, n); t.needsUpdate = true; return t; }; export const SOLS = { uSC: { value: vide_(3) }, uSN: { value: vide_(3) } }; // pavés, litière, mousse (img/pluie-s-*.webp), partagés avec pluie.js
 export const SOLEIL = (COMBAT ? new THREE.Vector3(-.66, .44, -.52) : new THREE.Vector3(-.50, .56, -.62)).normalize();
@@ -104,7 +106,7 @@ const teindreNeons = k => { if (k === kNeon) return; kNeon = k; NEONS.forEach((c
 export const U = {
   ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null }, uTrame: { value: 0 } } : {}),
   uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
-  uPluv: { value: 0 }, uLieu: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
+  uHoriz: { value: 1e5 }, uPanA: { value: null }, uPanB: { value: null }, uFondu: { value: 0 }, uTonA: { value: new THREE.Vector3(1, 1, 1) }, uTonB: { value: new THREE.Vector3(1, 1, 1) }, uPluv: { value: 0 }, uLieu: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
   uLum: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector4(0, -999, 0, 1)) }, uLumC: { value: Array.from({ length: NB_LUEURS }, () => new THREE.Vector3) }, uNbL: { value: 0 },
@@ -158,7 +160,7 @@ export async function preparerMatieres() { U.uBruit.value = textureBruit(); [U.u
 export const GLSL = /* glsl */`
 uniform float uFin; // jusqu'où le sol montre ses détails (1 : au plus loin)
 uniform float uSous,uNivS; // la caméra est sous l'eau ; hauteur de la surface au-dessus d'elle
-uniform vec2 uGel; uniform float uPresF; uniform float uPluv,uLieu,uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
+uniform vec2 uGel; uniform float uPresF; uniform float uHoriz,uPluv,uLieu,uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
 uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform sampler2D uLiq; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
 uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
@@ -254,12 +256,24 @@ void biplan(vec3 p,vec3 dx,vec3 dy,vec3 n,float L,out vec3 c,out vec3 d,out floa
 // Sous l'eau : la lumière se perd en descendant, le rouge d'abord, et le lointain se fond dans le bleu.
 vec3 diffusEau(vec3 r,float prof){ vec3 c=mix(vec3(.010,.050,.125),vec3(.030,.235,.310),exp(-prof*.040)); c*=.42+.95*smoothstep(-.75,.95,r.y); return c*(uPal[5]*1.25+uPal[4]*.16*(1.+1.6*pow(max(dot(r,uSoleil),0.),4.)))*exp(-prof*.021)*mix(1.,.55,uOrage)+vec3(.0012,.0045,.0095); }
 float caustique(vec3 p){ vec2 q=(p.xz-uSoleil.xz/max(uSoleil.y,.3)*(p.y-uNivS))*.085; float t=uTempsM*.045; float a=texture(uBruit,q+vec2(t,t*.6)).g, b=texture(uBruit,q*1.31-vec2(t*.8,-t*.5)+.37).g; return pow(1.-min(1.,abs(a-b)*4.6),4.); }
-vec4 brumeV(vec3 p){
+#ifdef EN_FRAG
+uniform sampler2D uPanA,uPanB; uniform float uFondu; uniform vec3 uTonA,uTonB;
+#endif
+${COMBAT ? '' : `#ifdef EN_FRAG
+// le ciel tel qu'on le voit, nuages compris : ce qui est trop loin s'y efface, sans laisser de silhouette
+vec3 cielNu(vec3 d){ vec2 u=vec2(atan(d.x,d.z)/6.28318+.5,sqrt(clamp(d.y,0.,1.))); vec4 n=mix(textureLod(uPanA,u,0.)*vec4(uTonA,1.),textureLod(uPanB,u,0.)*vec4(uTonB,1.),uFondu); n*=smoothstep(0.,.055,d.y); return mix(ciel(d)*(1.-n.a*.985)+n.rgb,ciel(vec3(d.x,.03,d.z)),1.-smoothstep(-.01,.075,d.y)); }
+#endif
+`}vec4 brumeV(vec3 p){
   vec3 v=p-cameraPosition; float d=length(v); if(uSous>.5) return vec4(diffusEau(v/d,max(uNivS-cameraPosition.y,0.)),1.-exp(-d*.036)); vec3 r=v/d; float k=.016, dy=v.y;
   float e=exp(-k*max(cameraPosition.y,0.)), t=k*dy, it=abs(t)>.001?(1.-exp(-t))/t:1.; float dens=mix(.00085,.0030,max(uOrage*.8,uNuages*.35))+uBrume*.0052;
   float f=1.-exp(-max(d-12.,0.)*(dens*.45+dens*1.2*e*it));
+  f=1.-(1.-f)*(1.-smoothstep(uHoriz*.52,uHoriz*.95,length(v*vec3(1.,.5,1.)))); // le bout du monde généré se perd dans la brume
   vec3 fc=ciel(normalize(vec3(r.x,max(r.y,0.)*.6+.045,r.z)));
-  return vec4(fc,clamp(f,0.,1.));
+  ${COMBAT ? '' : `
+  #ifdef EN_FRAG
+  if(uHoriz<9e3){ float q=smoothstep(uHoriz*.45,uHoriz*.85,d); if(q>0.) fc=mix(fc,cielNu(r),q); }
+  #endif
+  `}return vec4(fc,clamp(f,0.,1.));
 }
 vec3 brume(vec3 c,vec3 p){ if(uSous>.5){ vec3 v=p-cameraPosition; float d=length(v); vec3 T=exp(-d*vec3(.072,.036,.030)); c*=exp(-max(uNivS-p.y,0.)*vec3(.042,.013,.009)); return c*T+diffusEau(v/d,max(uNivS-cameraPosition.y,0.))*(1.-T); } vec4 b=brumeV(p); ${COMBAT ? 'if(uPluv>.01){ vec3 q=quartier(p).rgb; q=mix(q,vec3(dot(q,vec3(.32,.48,.20)))*vec3(1.45,.90,.50),.75); b.rgb+=q*q*.85*uPluv*exp(-max(p.y-9.,0.)*.050); } ' : ''}return mix(c,b.rgb,b.a); }
 `; // en ville, sous la pluie, les lampadaires éclairent la brume
