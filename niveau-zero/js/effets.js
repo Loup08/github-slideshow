@@ -24,6 +24,7 @@ class Particules { // anneau de N particules ; leur vol se calcule sur la carte 
         float s=aI.y*(K==0.?mix(.35,1.,pow(t,.6))*(1.-t*.25):K==1.?mix(.35,1.35,sqrt(t)):K==2.?1.-t*.7:K==3.?1.-t*t*.8:K==5.?min(1.,(1.-t)*4.):K==6.?sin(t*3.14):1.); vec4 q=viewMatrix*vec4(p,1.); float D=length(q.xyz);
         if(K<1.5||K==3.){ vF=smoothstep(.4,2.2,D); if(K==1.) vF*=smoothstep(s*.2,s*1.15+.6,D); // un gros nuage ne bouche pas la vue de celui qui est dedans
           if(vF<.02||q.z>s) return; s=min(s,D*(K==1.?.52:.62)); } // et ne remplit jamais tout l'écran
+        if(K==4.){ s=min(s*smoothstep(.35,1.6,D),D*.045); if(s<.001) return; } // une feuille au ras de l'œil n'en fait pas une tache
         if(K==1.||K==4.||K==5.){ // la lumière et la brume se calculent une fois par grain, pas à chaque point de l'image
           vFond=brume(vec3(0.),p); vec3 A=(brume(vec3(1.),p)-vFond)*vC, S=jourSoleil(); if(K==4.) vBas=A*(ambiance(vec3(0.,1.,0.))*1.4+S*.4);
           else { vec3 b=K==1.?S*.10+lueurs(p,normalize(cameraPosition-p))*${COMBAT ? '.42' : '1.'}:lueurs(p,normalize(cameraPosition-p)); float a=K==1.?1.3:1.2; if(K==1.) A*=${COMBAT ? '.55' : '1.'}; vBas=A*(ambiance(vec3(0.,-1.,0.))*a+b); vHaut=A*(ambiance(vec3(0.,1.,0.))*a+b); vSol=A*S*(K==1.?.65:.9); } }
