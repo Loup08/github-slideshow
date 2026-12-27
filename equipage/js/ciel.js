@@ -1,0 +1,45 @@
+// Ciel, mer de nuages, nuages, pluie : tout défile autour du vaisseau, qui reste au centre
+import { THREE, U, AIR, airU, serre, al } from './base.js';
+const V = (...a) => new THREE.Vector3(...a);
+// trois moments du voyage
+const HEURES = [
+  { uSun: V(.42, .20, -.885), cSol: V(3.4, 1.72, .74), cHaut: V(.085, .19, .40), cHor: V(.52, .36, .36), cHorS: V(1.35, .62, .27), cBas: V(.34, .20, .21), uBrume: .0030, uCouv: .12, uLampes: .55, uMouille: 0, expo: .92 },
+  { uSun: V(.42, .30, -.855), cSol: V(.34, .42, .56), cHaut: V(.016, .028, .046), cHor: V(.075, .108, .145), cHorS: V(.165, .20, .225), cBas: V(.040, .056, .078), uBrume: .0052, uCouv: 1, uLampes: 1.2, uMouille: 1, expo: 1.35 },
+  { uSun: V(.42, .27, -.865), cSol: V(3.1, 2.05, 1.30), cHaut: V(.13, .27, .50), cHor: V(.62, .52, .56), cHorS: V(1.35, .86, .60), cBas: V(.40, .31, .36), uBrume: .0026, uCouv: .05, uLampes: .5, uMouille: .55, expo: .92 }];
+
+export class Ciel {
+  constructor(scene, tactile) {
+    this.scene = scene; this.expo = 1; this.vent = 0;
+    const dome = env => new THREE.Mesh(new THREE.SphereGeometry(env ? 40 : 900, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: !env, uniforms: { ...airU(), uCouv: U.uCouv, tMerA: U.tMerA, tMerB: U.tMerB, uBord: U.uBord }, vertexShader: 'varying vec3 d; void main(){d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; ' + (env ? 'gl_Position=p;' : '') + '}',
+      fragmentShader: AIR + `varying vec3 d; uniform float uCouv; uniform sampler2D tMerA,tMerB; uniform vec3 uBord;
+void main(){ vec3 n=normalize(d); vec3 c=ciel(n); ${env ? 'c=mix(c,cBas*1.1,lisse_(.0,-.25,n.y));' : ''}
+  float s=clamp(dot(n,uSun),0.,1.); vec2 p=n.xz/(max(n.y,0.)+.10)*.11+uBord.xz*.00025; vec4 a=texture2D(tMerA,p*vec2(1.,.55)+temps*.0006); float h=texture2D(tMerB,p*vec2(1.,.55)+temps*.0006).b; float ha=smoothstep(.02,.22,n.y);
+  float ci=smoothstep(.45,.95,h*texture2D(tMerB,p*.31+.4).b*1.7)*ha*(1.-uCouv)*.55; c=mix(c,mix(cHor,cHorS,.6)*1.05+cSol*.16,ci);        // cirrus dorés
+  float pl=uCouv*uCouv*smoothstep(-.02,.16,n.y); vec3 g=mix(cHaut*.75,cHor*1.15,a.g*.55+a.b*.45)+uEclair*vec3(.55,.62,.85)*pow(a.b,3.)*.9; c=mix(c,g,pl*.92);     // plafond d'orage
+  ${env ? '' : 'c+=cSol*(smoothstep(.9994,.9998,s)*9.)*(1.-uCouv);'} gl_FragColor=vec4(sain(c),1.); }` }));
+    this.dome = dome(false); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome); this.envS = new THREE.Scene(); this.envS.add(dome(true));
+    // ---------- mer de nuages : relief et lumière cuits dans deux images raccordables ----------
+    const n = tactile ? 120 : 170, g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); P.setXYZ(i, Math.sign(x) * Math.abs(x) ** 2.1 * 640, 0, Math.sign(z) * Math.abs(z) ** 2.1 * 640); }
+    this.mer = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...airU(), tMerA: U.tMerA, tMerB: U.tMerB, uBord: U.uBord }, vertexShader: `varying vec3 vP; varying vec2 vQ; uniform sampler2D tMerB; uniform vec3 uBord; void main(){ vec3 p=position; p.z-=90.; vQ=p.xz+uBord.xz; float h=textureLod(tMerB,vQ/330.,1.).b, g=textureLod(tMerB,vQ/1210.+.3,2.).b; p.y=-46.-uBord.y+h*30.+g*22.; vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: AIR + `varying vec3 vP; varying vec2 vQ; uniform sampler2D tMerA,tMerB; void main(){ vec3 a=texture2D(tMerA,vQ/330.).rgb,b=texture2D(tMerB,vQ/330.).rgb; float g=texture2D(tMerB,vQ/1210.+.3).b, d=texture2D(tMerA,vQ/71.).b; vec2 s=normalize(uSun.xz);
+  float l=a.r*max(s.x,0.)*max(s.x,0.)+a.g*max(-s.x,0.)*max(-s.x,0.)+b.r*max(s.y,0.)*max(s.y,0.)+b.g*max(-s.y,0.)*max(-s.y,0.); l=l*l*1.25; float cr=smoothstep(.05,.75,b.b*.7+g*.4);
+  vec3 c=cSol*l*(.30+.25*uSun.y)*(.55+.65*cr)*(.85+.3*d)+mix(cHaut,cHor,.35)*a.b*(.55+.75*cr)+cBas*.35; c+=uEclair*vec3(.5,.6,.9)*a.b*.7; gl_FragColor=vec4(sain(air(c,vP)),1.); }` })); this.mer.frustumCulled = false; scene.add(this.mer);
+    // ---------- nuages dressés ----------
+    this.N = tactile ? 86 : 130; this.L = []; for (let i = 0; i < this.N; i++) this.L.push(this.naitre({}, 60 - Math.random() * 560)); const q = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); q.index = pl.index; q.setAttribute('position', pl.attributes.position); this.A = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.B = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 3), 3).setUsage(THREE.DynamicDrawUsage); q.setAttribute('iA', this.A); q.setAttribute('iB', this.B); q.instanceCount = this.N;
+    this.nuages = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...airU(), tNuA: U.tNuA, tNuB: U.tNuB }, vertexShader: `attribute vec4 iA; attribute vec3 iB; varying vec2 vU; varying vec3 vP,vS; varying float vK,vH; uniform vec3 uSun; void main(){ vec3 f=normalize(cameraPosition-iA.xyz); vec3 r=normalize(vec3(f.z,0.,-f.x)); vec3 u=normalize(mix(vec3(0.,1.,0.),cross(f,r),.55)); float s=iB.y>0.?1.:-1.; vec3 p=iA.xyz+r*position.x*iA.w+u*(position.y+.22)*iA.w*.5; vP=p; vK=iB.z*smoothstep(10.,46.,distance(cameraPosition,iA.xyz)); vS=vec3(dot(uSun,r)*s,dot(uSun,u),dot(uSun,f)); vH=position.y+.5;
+    vec2 c=vec2(mod(iB.x,2.),floor(iB.x*.5)); vec2 q=vec2(position.x*s+.5,.5-position.y); vU=(c+clamp(q,.004,.996))*vec2(.5,.25); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: AIR + `varying vec2 vU; varying vec3 vP,vS; varying float vK,vH; uniform sampler2D tNuA,tNuB; void main(){ vec4 a=texture2D(tNuA,vU); if(a.a<.01)discard; vec3 b=texture2D(tNuB,vU).rgb; vec3 p=max(vS,0.),m=max(-vS,0.); p*=p; m*=m;
+  float l=a.r*p.x+a.g*m.x+a.b*p.y+b.r*m.y+b.g*p.z+b.b*m.z*1.35; l=l*l*1.5; vec3 c=cSol*l*.62+mix(cHaut,cHor,.45)*(a.b*.75+b.g*.35)+cBas*b.r*.55; c+=uEclair*vec3(.6,.7,1.)*(.25+a.b*.6); float al=a.a*vK*smoothstep(0.,.16,vH); gl_FragColor=vec4(sain(air(c,vP)),clamp(al,0.,1.)); }` })); this.nuages.frustumCulled = false; this.nuages.renderOrder = 2; scene.add(this.nuages);
+    // ---------- pluie ----------
+    const np = tactile ? 420 : 800, pg = new THREE.BufferGeometry(), pp = new Float32Array(np * 6 * 1), pe = new Float32Array(np * 2); for (let i = 0; i < np; i++) { const a = [Math.random(), Math.random(), Math.random()]; pp.set([...a, ...a], i * 6); pe[i * 2 + 1] = 1; } pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('e', new THREE.BufferAttribute(pe, 1));
+    this.pluie = new THREE.LineSegments(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...airU(), k: { value: 0 }, dec: { value: new THREE.Vector3() } }, vertexShader: `attribute float e; uniform float temps; uniform vec3 dec; varying float vA; void main(){ vec3 b=vec3(26.,15.,26.), v=vec3(.8,-17.,9.); vec3 p=position*b+v*temps-cameraPosition; p=mod(p,b)-b*.5; float d=length(p); p+=cameraPosition-v*e*.030; vA=smoothstep(1.,4.,d)*(1.-smoothstep(9.,13.,d))*(1.-e*.8); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: AIR + `uniform float k; varying float vA; void main(){ gl_FragColor=vec4(cHorS*1.5+.03+uEclair*.3,vA*k*.42); }` })); this.pluie.frustumCulled = false; this.pluie.renderOrder = 5; scene.add(this.pluie);
+  }
+  naitre(o, z) { const loin = Math.random(), haut = Math.random() < .26; let x = (Math.random() - .5) * 760; if (haut && Math.abs(x) < 120) x += Math.sign(x || 1) * 120; o.x = x; o.y = haut ? -6 + Math.random() * 46 : -31 + Math.random() * 13; o.z = z; o.s = haut ? 60 + Math.random() * 90 : 46 + Math.random() * 74; o.v = Math.random() * 8 | 0; o.f = Math.random() < .5 ? -1 : 1; o.k = 1; o.ne = 0;
+    if (!haut && Math.random() < .10) { o.x = (Math.random() - .5) * 60; o.y = -7 + Math.random() * 12; o.s = 26 + Math.random() * 16; o.k = .30; } return o; }
+  /** h : 0 couchant, 1 orage, 2 aube ; dx, dy, dz : déplacement du vaisseau */
+  maj(dt, h, bord, dx, dy, dz) {
+    const i = Math.min(1, h | 0), t = h - i, a = HEURES[i], b = HEURES[i + 1]; for (const k of ['uSun', 'cSol', 'cHaut', 'cHor', 'cHorS', 'cBas']) U[k].value.lerpVectors(a[k], b[k], t); U.uSun.value.normalize(); for (const k of ['uBrume', 'uCouv', 'uLampes', 'uMouille']) U[k].value = al(a[k], b[k], t); this.expo = al(a.expo, b.expo, t); U.uBord.value.copy(bord); this.pluie.material.uniforms.k.value = serre((U.uCouv.value - .55) * 2.4, 0, 1); this.pluie.visible = U.uCouv.value > .55;
+    for (const n of this.L) { n.x -= dx; n.y -= dy; n.z += dz; n.ne = Math.min(1, n.ne + dt * .5); if (n.z > 70) this.naitre(n, n.z - 570); if (n.x > 400) n.x -= 780; if (n.x < -400) n.x += 780; }
+  }
+  trier(cam) { const c = cam.position; for (const n of this.L) n.d = (n.x - c.x) ** 2 + (n.y - c.y) ** 2 + (n.z - c.z) ** 2; this.L.sort((a, b) => b.d - a.d); let i = 0; for (const n of this.L) { this.A.setXYZW(i, n.x, n.y, n.z, n.s); this.B.setXYZ(i++, n.v, n.f, n.k * n.ne); } this.A.needsUpdate = this.B.needsUpdate = true; this.dome.position.copy(c); }
+}
