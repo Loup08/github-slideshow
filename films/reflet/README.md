@@ -16,6 +16,7 @@ Pour le regarder sans exporter : ouvrir `index.html` et cliquer.
 ## Aussi dans ce dossier
 
 - `court.js` / `court.html` : version courte (20 s, en boucle), un remontage de `film.js`. Son : `tools/son_court.py`.
+- `cache-oeil.js` : L'ŒIL caché dans la version courte, dans le miroir « vide » (de 9,7 s à 10,9 s).
 - `terminus-3.js` / `terminus-3.html` : TERMINUS, partie 3, redessinée avec ce moteur. Son : `../terminus/tools/son3.py`, sans changement.
 
 ```bash
