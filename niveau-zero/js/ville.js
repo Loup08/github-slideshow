@@ -1,7 +1,7 @@
 // Haute-Tension : les immeubles. Chacun est fait de cellules de 6 × 4 × 6 m ; on y entre, on les casse étage par étage, et ce qui n'est plus porté tombe.
 import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
-import { matiere, ombreur, OMBREURS, VUE, REFL, OMB_A, OMB_B, U, couches, serre, mel, graine, dansChamp, NEONS } from './commun.js';
+import { matiere, ombreur, OMBREURS, VUE, REFL, OMB_A, OMB_B, U, couches, serre, mel, graine, dansChamp, NEONS, uNEONS } from './commun.js';
 import { LIEUX, TRAME, enVille, TECH as MATIERES } from './monde2.js';
 import { couvrir } from './terrain.js';
 import { Convoi } from './convoi.js';
@@ -64,10 +64,10 @@ export const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, omb
     void main(){ vec3 q=position*(65535./90.); vec4 p=modelMatrix*vec4(q,1.), F=floor(aF*255.+.5); int f=int(F.x); vR=f==0?vec3(1.,0.,0.):f==1?vec3(-1.,0.,0.):f==2?vec3(0.,0.,1.):f==3?vec3(0.,0.,-1.):f==4?vec3(0.,1.,0.):vec3(0.,-1.,0.); mat3 m=mat3(modelMatrix); vN=m*vR; vQ=q; vP=p.xyz; vVr=transpose(m)*(cameraPosition-p.xyz); vF=F; gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`uniform highp sampler2DArray uTC,uTN; uniform float uCh; uniform vec3 uPeint[8]; varying vec3 vP,vQ,vVr; flat varying vec3 vN,vR; flat varying vec4 vF;
     float h1(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
-    uniform vec3 uNeons[6]; vec3 lampe(float h){ return h<.36?vec3(1.0,.72,.42):h<.60?vec3(.80,.92,1.0):h<.74?vec3(1.0,.22,.62):h<.88?vec3(.22,.85,1.0):vec3(.62,.30,1.0); }
+    uniform vec3 uNeons[6]; vec3 lampe(float h){ if(uPluv>.5) return h<.62?vec3(1.0,.64,.33):h<.90?vec3(.86,.90,.92):vec3(.45,.80,.86); return h<.36?vec3(1.0,.72,.42):h<.60?vec3(.80,.92,1.0):h<.74?vec3(1.0,.22,.62):h<.88?vec3(.22,.85,1.0):vec3(.62,.30,1.0); }
     // l'intérieur vu par la fenêtre : une vraie boîte derrière la vitre, avec ses murs, son plafonnier et ses meubles
     vec3 piece(vec2 p,vec3 d,vec3 id,float style,out float allume){
-      float a=h1(id+3.1), b=h1(id*1.7+9.2), nu=max(uNuit,.0); allume=step(a,mix(.16,.66,nu)); d.z=max(d.z,1e-3); d.xy+=vec2(1e-5);
+      float a=h1(id+3.1), b=h1(id*1.7+9.2), nu=max(uNuit,.0); allume=step(a,mix(.16,mix(.66,.44,uPluv),nu)); d.z=max(d.z,1e-3); d.xy+=vec2(1e-5);
       vec3 t=vec3(((d.x>0.?6.:0.)-p.x)/d.x,((d.y>0.?3.72:.28)-p.y)/d.y,5.4/d.z); float m=min(t.x,min(t.y,t.z)); vec3 h=vec3(p+d.xy*m,d.z*m);
       vec3 mur=mix(vec3(.62,.58,.52),mix(vec3(.20,.33,.36),vec3(.66,.34,.16),step(.5,b)),step(.72,h1(id+7.7))), c;
       if(m==t.y){ if(d.y>0.){ vec2 q=abs(fract(vec2(h.x/3.,h.z/2.7))-.5); c=mix(vec3(.55),vec3(6.)*lampe(b)*allume+vec3(.6)*(1.-allume),step(max(q.x-.16,q.y-.10),0.)); return c*(allume*.9+.10); } c=mix(vec3(.20,.15,.11),vec3(.24,.25,.27),step(.5,b)); }
@@ -77,7 +77,7 @@ export const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, omb
       float tz=(1.7+b*1.6)/d.z; if(tz<m){ vec2 f=p+d.xy*tz; float x0=1.2+a*2.4, w=1.1+b, me=step(abs(f.x-x0),w)*step(f.y,.28+.78)*step(.28,f.y), ec=step(abs(f.x-x0-.2),.42)*step(abs(f.y-1.42),.27), di=step(abs(f.x-x0+w*.5),.30)*step(f.y,1.35)*step(.28,f.y); if(me+di>.5){ c=vec3(.12,.11,.10)+.06*b; } if(ec>.5) c=vec3(.10,.35,.42)*(allume*2.+.15); }
       float prof=1.-h.z/9.; return c*(allume>.5?lampe(b)*(1.15+.55*nu)*(.55+.45*h.y/4.)*prof:(ambiance(vec3(0.,.4,0.))*.17+jourSoleil()*.012)*prof*prof); }
     void main(){
-      if(vF.y>8.5&&vF.y<9.5){ vec3 q=vQ; float l=q.y+q.x+q.z, g=vF.w, d0=distance(vP,cameraPosition), va=fract(sin(floor(uTempsM*7.+g)*91.7)*437.5), mal=step(236.,g)*step(va,.30), on=pow(.5+.5*sin(l*.09-uTempsM*(1.6+mod(g,3.))+g),18.); vec3 c=uNeons[int(vF.z+.5)]*(1.15+2.2*on)*(1.-.85*mal)*(.35+.95*uNuit); c+=vec3(.55)*(1.-smoothstep(4.,40.,d0)); gl_FragColor=vec4(brume(c,vP),1.); return; }
+      if(vF.y>8.5&&vF.y<9.5){ vec3 q=vQ; float l=q.y+q.x+q.z, g=vF.w, d0=distance(vP,cameraPosition), va=fract(sin(floor(uTempsM*7.+g)*91.7)*437.5), mal=step(236.,g)*step(va,.30), on=pow(.5+.5*sin(l*.09-uTempsM*(1.6+mod(g,3.))+g),18.); vec3 c=uNeons[int(vF.z+.5)]*(1.15+2.2*on)*(1.-.85*mal)*(.35+.95*uNuit)*mix(1.,.46,uPluv); c+=vec3(.55)*(1.-smoothstep(4.,40.,d0))*(1.-uPluv*.8); gl_FragColor=vec4(brume(c,vP),1.); return; }
       float dist=distance(vP,cameraPosition); vec3 V=(cameraPosition-vP)/dist, N=vN, vr=normalize(vVr); bool ar=!gl_FrontFacing; int fa=int(vF.x+.5), ge=int(vF.y+.5); float st=floor(vF.z+.5), g0=vF.w; vec3 ce=floor((vQ-vR*.02)/vec3(6.,4.,6.)); if(ar) N=-N;
       vec3 id=ce+g0*vec3(.37,.11,.71); float hc=h1(id), nu=uNuit, pres=(1.-smoothstep(45.*uFin,150.*uFin,dist))*(1.-uSimple); vec3 pe=uPeint[int(mod(g0,8.))], pe2=uPeint[int(mod(g0*3.+2.,8.))];
       vec3 alb=vec3(.5), em=vec3(0.), nm=vec3(0.,0.,1.); float rug=.75, met=0., oc=1., so=-1.; vec3 refl=vec3(0.); 
@@ -136,11 +136,14 @@ export const matVille = (chute = false) => matiere({ side: THREE.DoubleSide, omb
       } else if(fa==4){ vec2 m=vQ.xz; if(ge==4){ vec3 t=texture(uTC,vec3(m*.19,1.)).rgb; alb=t*t*1.1; float de=texture(uBruit,m*.09).r; alb=mix(alb,vec3(.10,.09,.085),smoothstep(.45,.6,de)); rug=.95; } else if(ge==8){ alb=mix(vec3(.55),pe,.3)*.8; }
           else { vec3 t=texture(uTC,vec3(m*.13,h1(vec3(g0,1.,1.))<.5?0.:1.)).rgb; t*=t; float ga=texture(uBruit,m*.035).r, fl=smoothstep(.60,.70,ga); alb=t*mix(vec3(1.25,1.2,1.12),vec3(.62,.60,.58),h1(vec3(g0,2.,1.))); alb*=1.-.45*fl; rug=mix(.9,.25,fl*.7); vec3 tn=texture(uTN,vec3(m*.13,1.)).xyz; nm=vec3((tn.xy*2.-1.)*.5*(1.-fl),1.); } }
       else { vec2 m=vQ.xz; vec3 t=texture(uTC,vec3(m*.25,4.)).rgb; alb=t*t*.9; vec2 q=abs(fract(m/3.)-.5); em=vec3(1.,.78,.5)*step(q.x,.42)*step(q.y,.03)*(.25+2.2*nu); rug=.6; }
+      if(uPluv>.01){ // béton trempé, traînées noires sous chaque rebord, rouille, peinture passée
+        float g=dot(alb,vec3(.33)); if(dist>150.) alb=mix(alb,mix(vec3(g),alb,.42)*.64,uPluv); else { float k1=texture(uBruit,vec2(dot(vQ.xz,vec2(1.,1.))*.21+g0*.13,vQ.y*.018)).r, k2=texture(uBruit,vec2(dot(vQ.xz,vec2(1.,1.))*.83,vQ.y*.06+g0*.31)).r, ta=texture(uBruit,vec2(dot(vQ.xz,vec2(1.,1.)),vQ.y)*.045+g0*.21).r, cou2=smoothstep(.46,.70,k1*.62+k2*.42)*(fa<4?1.:.4), rou=smoothstep(.60,.74,k2*.6+ta*.45)*step(.55,h1(vec3(g0,4.,7.)));
+        vec3 al=mix(vec3(g)*vec3(1.02,1.,.96),alb,.42)*mix(.92,.40,cou2)*(.72+.5*ta); al=mix(al,vec3(.150,.062,.030)*(.6+g),rou*.55); alb=mix(alb,al,uPluv); rug=mix(rug,mix(rug*.62,.22,smoothstep(.55,.72,texture(uBruit,vec2(dot(vP.xz,vec2(.71,.70))*.55,vP.y*.045+uTempsM*.018)).r)),uPluv*(fa==5?.2:1.)); } }
       vec3 n=N; if(pres>.01&&nm.z<2.&&abs(nm.x)+abs(nm.y)>.001){ vec3 T=fa<2?vec3(0.,0.,1.):vec3(1.,0.,0.), B=fa<4?vec3(0.,1.,0.):vec3(0.,0.,1.); if(uCh<.5) n=normalize(N+(T*nm.x+B*nm.y)*pres*.6); }
       float nl=max(dot(n,uSoleil),0.); if(so<0.) so=nl>0.?soleilVu(vP,N):0.; float cv=cielVu(vP); oc*=mix(cv,1.,fa==4?.0:.15);
       vec3 col=alb*(1.-met*.5)*(jourSoleil()*nl*so+ambiance(n)*oc*1.12+lueurs(vP,n)); vec3 R=reflect(-V,n); float nv=max(dot(n,V),0.); vec3 F=mix(vec3(.04),alb*1.6+.04,met); F+=(max(vec3(1.-rug),F)-F)*pow(1.-nv,5.); col+=jourSoleil()*so*reflet(n,V,rug)*F*1.2+ciel(vec3(R.x,abs(R.y),R.z))*F*(1.-rug)*oc+lueurs(vP,R)*F*(1.-rug);
       col+=em; gl_FragColor=vec4(brume(col,vP),1.); }` });
-const TECH = { ...MATIERES, uPeint: { value: PEINT.map(c => new THREE.Vector3(...c)) }, uNeons: { value: NEONS.map(c => new THREE.Vector3(...c)) } };
+const TECH = { ...MATIERES, uPeint: { value: PEINT.map(c => new THREE.Vector3(...c)) }, uNeons: uNEONS };
 
 // ---------- des cellules aux murs ----------
 const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
