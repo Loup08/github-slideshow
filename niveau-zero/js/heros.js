@@ -1,4 +1,5 @@
 // Le héros : un vrai modèle dessiné (base VRoid, voir atelier/heros.py), rendu façon manhwa : ombres franches et teintées, reflet dans les mèches, trait de contour.
+import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, oct } from './commun.js';
 export const TEINTES = { chatain: [.150, .080, .046], noir: [.014, .015, .022], blond: [.46, .30, .12], blanc: [.62, .64, .70], roux: [.32, .080, .024] }, CHEVEUX = new THREE.Vector3(...TEINTES.chatain); // la couleur des cheveux se règle
@@ -26,7 +27,7 @@ export const matHeros = (c, n, os, d, contour, vis = VISAGE, nb = 27) => matiere
       bool peau=m<1.5&&q.z>.75, chev=m==10.||m==5.||m<1.5&&q.z<=.75, oeil=m==2.||m==3.||m==4.||m==7., tissu=m==8.||m==9.||m==11.||m>11.5;
       if(!gl_FrontFacing&&m!=10.) { g=-g; n=g; } else if(m==10.&&dot(g,V)<0.){ g=-g; n=g; }
       if(!oeil&&m!=5.&&m!=6.){ vec3 T,B; repere(vP,vU,g,T,B); float f=(m==10.?.9:peau?.35:1.15)*(1.-smoothstep(9.,28.,dc))*(1.-uSimple); n=normalize(g+(T*(q.x*2.-1.)+B*(q.y*2.-1.))*f); }
-      vec3 brut=t, AC=vA.w>.5?vC:vec3(.22,.95,2.6); t=teindre(t,m,peau); if(chev) t=vCh*(m==10.?.72+dot(t,vec3(.33))*14.:m==5.?.8:.72);
+      vec3 brut=t, AC=vA.w>.5?vC:vec3(.22,.95,2.6); t=teindre(t,m,peau); ${COMBAT ? 'const float clair=0.; vec3 chv=vCh;' : 'float clair=smoothstep(.02,.20,dot(vCh,vec3(.33))); vec3 chv=vCh*mix(1.,.40,clair);'} if(chev) t=chv*(m==10.?min(.72+dot(t,vec3(.33))*14.,mix(30.,1.25,smoothstep(.012,.075,dot(vCh,vec3(.33))))):m==5.?.8:.72);
       if(m==0.&&!chev&&max(t.r,t.g)<.12) { peau=false; tissu=true; }
       if(tissu&&m!=11.){ float fin=(1.-smoothstep(2.,8.,dc))*(1.-uSimple); vec2 w=vU*vec2(4096.,2048.)*1.1; float tr=.5+.5*sin(w.x+w.y), g2=texture(uBruit,vU*vec2(26.,13.)).r; t*=1.+((tr-.5)*.10+(g2-.5)*.22)*fin; t*=1.-uMouille*.35; }
       if(vTe.w>.5){ float l=dot(t,vec3(.33)); t=mix(vec3(.012,.010,.030),vTe.rgb*.35,l*2.); } else t*=vTe.rgb; if(vCo.x>0.||vTr.w!=0.||vCo.y>0.&&!oeil) t=ensang(t);
@@ -40,10 +41,10 @@ export const matHeros = (c, n, os, d, contour, vis = VISAGE, nb = 27) => matiere
         if(oeil||m==6.||m==5.) v=mix(c,c*mix(1.,.72,cha),.8); c=mix(c,v,uReel*(oeil?1.:.86)); }
       if(peau) c+=t*vec3(1.,.22,.12)*sol*so*smoothstep(-.30,.02,nl)*(1.-smoothstep(.02,.22,nl))*.16; // la limite de l'ombre rougit
       if(oeil||m==6.){ c=t*(sol*.42*mix(so,1.,.4)+ambiance(vec3(0.,.3,0.))*1.5+lueurs(vP,g)); if(m==4.) c=vec3(1.)*(sol*.8+ambiance(vec3(0.,1.,0.))); if(m==3.) c+=(vA.w>.5?vC:vec3(.35,1.1,2.8))*smoothstep(.03,.30,dot(brut,vec3(.33)))*(.05+min(1.4,vEt.z)*1.25); }
-      if(m==10.){ float re=q.z*(.35+.65*l1)*pow(clamp(dot(n,normalize(V+vec3(0.,.55,0.)))*.5+.5,0.,1.),3.); c+=(vCh*3.2+.035)*re*(sol*.55+amb*.8)*(1.-smoothstep(20.,50.,dc)); }
+      if(m==10.){ float re=q.z*(.35+.65*l1)*pow(clamp(dot(n,normalize(V+vec3(0.,.55,0.)))*.5+.5,0.,1.),3.); c+=(chv*3.2+.035)*re*(sol*.55+amb*.8)*(1.-smoothstep(20.,50.,dc)); }
       if(tissu){ float r=m==9.||m==13.?.42:m==14.?.24:.55; if(m==14.){ vec3 R=reflect(-V,n); c+=ciel(vec3(R.x,abs(R.y),R.z))*t*1.1+sol*so*reflet(n,V,r)*.5; } float acc=(m==8.||m==12.)?smoothstep(1.6,2.6,brut.b/(brut.r+.02))*smoothstep(.10,.30,brut.b):0.; c+=AC*acc*(.10+uEffort*1.5+min(1.,vEt.z)*.8); c+=sol*so*reflet(n,V,r)*vec3(.035)*1.4+ciel(vec3(reflect(-V,n).x,abs(reflect(-V,n).y),reflect(-V,n).z))*(.02+.10*pow(1.-nv,4.))*(m==11.?.3:.8+uMouille); }
       if(m==11.){ float et=q.z; c+=t*(.6+vEt.z*1.6)+(vA.w>.5?vC:vec3(.55,1.1,2.4))*et*(.5+vEt.z*1.6)*(.65+.35*sin(uTemps*1.6+vU.x*170.+vU.y*230.)); } // la doublure étoilée ne se voit que quand le manteau s'ouvre
-      float fr=smoothstep(.50,.86,1.-nv); c+=(sol*so*(.07+.62*pow(dv,1.5))*(chev?vCh*2.+.12:t*.9+.10)+amb*(t*.5+.03)*.55)*fr*(oeil?0.:1.)*(1.-smoothstep(14.,70.,dc)*.6); // liseré de contre-jour
+      float fr=smoothstep(.50,.86,1.-nv); c+=(sol*so*(.07+.62*pow(dv,1.5))*(chev?chv*2.+.12:t*.9+.10)+amb*(t*.5+.03)*.55)*fr*(oeil?0.:1.)*(1.-smoothstep(14.,70.,dc)*.6); // liseré de contre-jour
       if(vTe.w>.5) c+=vTe.rgb*(pow(1.-nv,3.)*2.4+.05); 
       c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
       gl_FragColor=vec4(brume(c,vP),1.); }` });

@@ -28,7 +28,7 @@ const FENTE = /* glsl */`float h1(float x){ return fract(sin(x*127.1)*43758.5453
 export function chargerDechirure(lot) {
   // profondeur : elle s'inscrit dans l'image comme un objet plein, sinon l'air ensoleillé du fond passe par-dessus la nuit et la grise
   // le mode porte deux nombres, l'ouverture (partie entière, sur 99) et la couture (décimales)
-  lot('dechirure', modele(), { max: 9, profondeur: 1, attributs: ['aK', 'aL'], entV: `attribute vec4 aK,aL; ${FENTE}`,
+  lot('dechirure', modele(), { max: 16, profondeur: 1, attributs: ['aK', 'aL'], entV: `attribute vec4 aK,aL; ${FENTE}`,
     deform: /* glsl */`float ou=floor(aQ.x)/99., co=fract(aQ.x)/.98, G=aQ.z, ty=aK.x, t=aK.y, s=aK.z, w=aK.w; vX=vec4(ty,t,ou,co); vT=vec2(w,s);
       if(ty<.5){ float x0=bord(t,-1.,ou,G), x1=bord(t,1.,ou,G); l=vec3(mix(x0,x1,w),t,-.05*sin(3.14159*w)*ou); }
       else if(ty<1.5){ float b=aL.y, on=sin(t*(17.+b*6.)+uTemps*(2.2+b)+G*20.+s*2.)*.5+.5, x=bord(t,s,ou,G); float lo=s*(.004+b*.017*(.4+on))*(.4+.6*ou), la=(b<.5?.0105:.0058-b*.0008)*(.5+.9*on)*smoothstep(0.,.05,t)*smoothstep(1.,.95,t); l=vec3(x+lo*1.5+(w-.5)*la*2.,t,.012+b*.010); vX.w=on; }
