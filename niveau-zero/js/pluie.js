@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, U, couches, texImage, VUE, REFL, graine, serre, CHAMP, dansChamp } from './commun.js';
 import { REFLET } from './ciel.js';
-import { PLAN, LIEU, axe, AXE, ecart, pose, marche, poids } from './pluie-plan.js';
+import { PLAN, LIEU, PAS, axe, AXE, ecart, pose, marche, poids } from './pluie-plan.js';
 import { hauteur } from './terrain.js';
 import { lueur } from './effets.js';
 import { RAM } from './decor.js';
@@ -42,9 +42,10 @@ const matLieu = (inst, porte) => matiere({ side: THREE.DoubleSide, uniforms: { .
       vec3 o=c*(1.-met)*li+(re*F*(1.-rug*.75)*(1.+mou*1.6)*ao+brillant(vP,N,V,max(rug,.13))*mix(vec3(f0*4.),c*6.,met)*(.35+mou*(te==1.?.55:1.2))*ao)*(met>.5?1.6:1.)+c*met*re*1.6+em*(1.-uSimple*.0);
       gl_FragColor=vec4(brume(o,vP),1.); }` });
 // ---------- le sol ----------
-const matSol = () => matiere({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...TX, uTeintes: { value: TEINTES }, uReflet: REFLET.uReflet, uMatR: REFLET.uMatR },
+const ONDES = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)); let io = 0; export const onde = (x, z, f = 1) => { if (LIEU.w > .3) ONDES[io++ % 6].set(x, z, U.uTempsM.value, f); }; PAS.f = onde; // les ronds dans l'eau autour des pas
+const matSol = () => matiere({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...TX, uTeintes: { value: TEINTES }, uReflet: REFLET.uReflet, uMatR: REFLET.uMatR, uOnde: { value: ONDES } },
   vert: /* glsl */`attribute float aH; varying vec3 vP,vN; varying vec2 vA; uniform mat4 uMatR; varying vec4 vR; ${AXE} void main(){ vec2 o=position.xz, u=o/MONDE+.5; float e=1.5/MONDE, h=textureLod(uMap,u,0.).r; vec3 n=vec3(textureLod(uMap,u-vec2(e,0.),0.).r-textureLod(uMap,u+vec2(e,0.),0.).r,3.,textureLod(uMap,u-vec2(0.,e),0.).r-textureLod(uMap,u+vec2(0.,e),0.).r); float a=o.x-axe(o.y), tr=abs(h-aH); if(tr<.22) h=aH; vA=vec2(a,tr); vec3 p=vec3(o.x,h+.035,o.y); vP=p; vN=normalize(n); vR=uMatR*vec4(p,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-  frag: COMMUN + /* glsl */`uniform sampler2D uReflet; varying vec3 vP,vN; varying vec2 vA; varying vec4 vR;
+  frag: COMMUN + /* glsl */`uniform sampler2D uReflet; uniform vec4 uOnde[6]; varying vec3 vP,vN; varying vec2 vA; varying vec4 vR;
     // les ronds de la pluie : une goutte par case, qui recommence
     vec3 gouttes(vec2 p,float t){ vec3 s=vec3(0.); for(int k=0;k<3;k++){ float e=k==0?2.1:k==1?3.4:1.3; vec2 q=p*e+float(k)*7.3, c=floor(q), f=fract(q)-.5; vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9))))*43758.5453); float u=fract(t*(.75+.5*h.z)+h.z*9.), r=length(f-(h.xy-.5)*.5), R=u*.42, w=(r-R)*38.; float a=exp(-w*w*.12)*sin(w*1.4)*(1.-u)*smoothstep(0.,.06,u)*step(.35,h.x); vec2 d=(f-(h.xy-.5)*.5)/max(r,.01); s+=vec3(d*a,abs(a)); } return s; }
     void main(){ vec3 V=normalize(cameraPosition-vP); float dc=distance(vP,cameraPosition); vec4 b0=texture(uBruit,vP.xz*.021), b1=texture(uBruit,vP.xz*.083+.31), b2=texture(uBruit,vP.xz*.37); if(vA.y>.22+.25*b1.r) discard; { float bo=max(abs(vA.x)-22.,max(vP.z-37.,-141.-vP.z))/6.5; if(bo>0.&&b1.r*.55+b2.g*.6<bo*.95+.12) discard; } // un trou de sort montre la vraie terre ; au bord, la litière s'éparpille
@@ -57,7 +58,7 @@ const matSol = () => matiere({ side: THREE.DoubleSide, polygonOffset: true, poly
       vec3 mj=vec3(.030,.052,.012)*(.5+1.2*b2.r); cp=mix(cp*(.72+.5*b1.r),mj,smoothstep(.42,.12,hp)*smoothstep(.30,.62,b1.g+.25*b0.r)*.9); cp=mix(cp,mj*1.2,smoothstep(.60,.80,b1.r)*smoothstep(1.,2.6,a)*.6);
       vec3 c=mix(cs,cp,allee), q=mix(qs,qp,allee); float hs=mix(.35+.5*qs.z,hp,allee); vec3 N=normalize(n0+vec3(q.x*2.-1.,0.,q.y*2.-1.)*mix(1.05,1.25,allee)*smoothstep(70.,14.,dc));
       // l'eau : elle emplit les joints, puis les creux ; ailleurs un film
-      float plat=smoothstep(.985,.999,n0.y), niv=uMouille*(.40+.42*smoothstep(.36,.62,b0.g*.45+b1.r*.6))*mix(.72,1.,allee)-.02, fl=smoothstep(.0,.07,niv-hs+.10)*plat*mix(smoothstep(.55,.72,b1.r),1.,allee)*smoothstep(${(PLAN.debut + 1.5).toFixed(1)},${(PLAN.debut - .5).toFixed(1)},vP.z), pr=smoothstep(26.,6.,dc); vec3 go=dc<26.?gouttes(vP.xz,uTempsM):vec3(0.);
+      float plat=smoothstep(.985,.999,n0.y), niv=uMouille*(.40+.42*smoothstep(.36,.62,b0.g*.45+b1.r*.6))*mix(.72,1.,allee)-.02, fl=smoothstep(.0,.07,niv-hs+.10)*plat*mix(smoothstep(.55,.72,b1.r),1.,allee)*smoothstep(${(PLAN.debut + 1.5).toFixed(1)},${(PLAN.debut - .5).toFixed(1)},vP.z), pr=smoothstep(26.,6.,dc); vec3 go=dc<26.?gouttes(vP.xz,uTempsM):vec3(0.); if(dc<14.) for(int i=0;i<6;i++){ vec4 q=uOnde[i]; float t=uTempsM-q.z; if(t<0.||t>1.5) continue; vec2 d=vP.xz-q.xy; float r=length(d), w=(r-t*.62-.05)*mix(46.,20.,t/1.5), a=exp(-w*w*.045)*sin(w)*(1.-t/1.5)*(1.-t/1.5)*q.w*1.5; go+=vec3(d/max(r,.01)*a,abs(a)*.6); }
       vec3 Ne=normalize(vec3(0.,1.,0.)+vec3(go.x,0.,go.y)*.34*pr*uOrage*2.+vec3(b2.b-.5,0.,b2.a-.5)*.018); float film=min(1.,uMouille*1.15)*mix(.50,1.,allee)*smoothstep(-.1,.8,N.y);
       c*=mix(1.,mix(.60,.46,allee),uMouille); c=mix(c,c*vec3(.50,.52,.50),fl*.75); N=normalize(mix(N,Ne,fl)); float rug=mix(mix(.86,.25-.07*hs,film),.045,fl), ao=mix(mix(.50,1.,smoothstep(.0,.7,hs)),1.,fl*.6)*mix(.62,1.,smoothstep(9.,3.,a)*.5+.5), nv=max(dot(N,V),.015), F=tranche(nv,.028,rug), ouv=couvert(vP);
       vec3 li=ambiance(N)*ouv*ao*1.15+jourSoleil()*max(dot(N,uSoleil),0.)*.35*ouv+lueurs(vP,N)*(.35+.65*ao);
