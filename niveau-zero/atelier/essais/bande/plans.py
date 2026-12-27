@@ -1,4 +1,5 @@
 # Le découpage de la bande-annonce. PLANS : [début, fin, source, départ dans la source, options] (fond : fondu enchaîné en s ; coup : recul de l'image à l'impact ; sec : secousse en points ; eclair : éclat blanc ; avance : lent zoom ; v : vitesse).
+# 'frappe' : les trois images à l'encre du coup (f2, 444 à 446), ralenties sans répétition : ffmpeg minterpolate=fps=96 sur f2 440 à 451, images 16 à 27.
 # Coupes calées sur la musique : titre0 joué depuis 18,28 s (grande entrée à 38,24), combat1 dont la première frappe (0,62) tombe à 33,10, boss0 pris à 34,40.
 G=lambda m:33.10+m-.62; Q=lambda k:51.20+k*.855
 C={'coup':.030}; I={'coup':.040,'sec':3,'eclair':.45}
@@ -8,7 +9,7 @@ PLANS=[
  (31.84,33.10,'declic',0,{}),
  (G(.62),G(2.5),'trounoir',0,I),(G(2.5),G(4.36),'exti',0,C),(G(4.36),G(5.18),'orage',0,C),(G(5.18),G(6.2),'trombe',0,C),(G(6.2),G(7.44),'geodeB',0,C),(G(7.44),G(9.12),'dragB',0,C),(G(9.12),G(10.12),'vagueH',.42,C),(G(10.12),G(11.78),'mont',0,C),(G(11.78),G(13.24),'casB',0,I),(G(13.24),G(15.12),'ange',0,{}),(G(15.12),G(17.34),'demon',0,{}),(G(17.34),G(18.72),'finB',0,I),
  (Q(0),Q(1),'vorn',0,C),(Q(1),Q(2),'azgarod',0,C),(Q(2),Q(3),'serael',0,C),(Q(3),Q(4),'morkhaim',0,C),(Q(4),Q(5),'ithuriel',0,C),(Q(5),Q(6),'ouroth',0,C),
- (Q(6),57.61,'f2',6.1,{}),(57.61,58.47,'f2',10.6,{}),(58.47,59.33,'f2',13.5,{}),(59.33,60.19,'f2',15.5,{}),(60.19,61.36,'f2',17.33,{}),(61.36,61.90,'f2',18.5,{'v':.23}),(61.90,63.2,None,0,{}),
+ (Q(6),57.61,'f2',6.1,{}),(57.61,58.47,'f2',10.6,{}),(58.47,59.33,'f2',13.5,{}),(59.33,60.19,'f2',15.5,{}),(60.19,61.36,'f2',17.33,{}),(61.36,61.90,'frappe',0,{}),(61.90,63.2,None,0,{}),
  (63.2,65.4,'flammeN',.05,{}),(65.4,72.4,'titreP',0,{}),
 ]
 DUREE=72.4

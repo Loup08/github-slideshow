@@ -117,6 +117,10 @@ Piste :
 - **Coudes** : `degager` (`bras.js`) sort le coude du torse, du bassin au menton, sans bouger la main ; devant la gorge si les bras sont croisés. `coudes.js` : 0 geste sur 200 avec le coude dedans (92 avant). Pose `dm` du déclic refaite.
 - Mesurer : `calcul.js` (fonctions qui coûtent, avec `profiler` du studio), `triangles.js` (qui dessine quoi, passe par passe), `eau-cout.js`, `temps-sort.js` (planche d'un sort dans le temps), `gestes-planche.js`, `loin.js`.
 
+## Bande-annonce, deuxième version (27 décembre 2026)
+
+Retours de l'utilisateur : sauts de caméra, reflets saccadés, coude dans le corps. `bande/base.js` : la hauteur du sol n'est prise qu'aux points de passage (`survol`), la place du héros est figée (`ancre`), le tremblement est continu au lieu d'être tiré au hasard ; `rendu.tout = true` refait reflets et ombres à chaque image. Le lagon passe au-dessus des arbres. `bande/tout.sh` enchaîne le rendu (environ 1 h 30 à trois navigateurs). Vérifier les à-coups : corrélation entre images voisines, le village était à 2,6 points par image, il est à 0,05.
+
 ## Le coup final (27 décembre 2026)
 
 Demandé par l'utilisateur : la scène du temple tuait déjà le Premier Mage, donc elle est maintenant la vraie fin du combat. À zéro de vie, `tuer` (`jeu.js`) appelle `ev.coupFinal` (`main.js`) : « Pas ici. », ralenti, voyage au temple, puis `Fmg.tourner(cam, fin, 8.9, titre)` prend la scène quand la vague part (21 s, un appui la passe). `finirFinale` le tue pour de bon au temple (`o.doux` : ni gerbe ni ondes), la faille y est déplacée pour se fermer, mission et récompenses suivent. Les ailes se replient avant. À deux, dans Haute-Tension et pour les autres boss : rien ne change. Essais : `coup-final.js` (VOLET passer | tout), `coup-final2.js`.
