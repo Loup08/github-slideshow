@@ -52,7 +52,7 @@ if sys.argv[1]=='planche':
     P.save(sys.argv[2],quality=88)
 else:
     son,out=sys.argv[1:3]; a=float(sys.argv[3]) if len(sys.argv)>3 else 0; b=float(sys.argv[4]) if len(sys.argv)>4 else DUREE; from multiprocessing import Pool
-    p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(a),'-i',son,'-shortest','-c:v','libx264','-crf','18','-preset','slow','-pix_fmt','yuv420p','-colorspace','bt709','-c:a','aac','-b:a','192k','-movflags','+faststart',out],stdin=subprocess.PIPE)
+    p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-ss',str(a),'-i',son,'-shortest','-c:v','libx264','-crf','21','-preset','medium','-pix_fmt','yuv420p','-colorspace','bt709','-c:a','aac','-b:a','192k','-movflags','+faststart',out],stdin=subprocess.PIPE)
     with Pool(4) as q:
         for im in q.imap(rend,[n/FPS for n in range(round(a*FPS),round(b*FPS))],chunksize=6): p.stdin.write(im.tobytes())
     p.stdin.close(); p.wait(); print('fini',out,os.path.getsize(out)//1024,'Ko')
