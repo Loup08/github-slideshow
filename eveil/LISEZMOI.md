@@ -45,9 +45,9 @@ Roblox demande de remplir le questionnaire de maturité du jeu : y déclarer le 
 - `src/partage/Reglages.luau` : points de vie, vitesse, combo, garde, récompenses, nombre de bots.
 - `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout. `Blessures.luau` gère le corps, `Eveils.luau` les transformations, `Ville.luau` la destruction.
 - `src/client/` : commandes, effets, interface. `Poses.luau` contient les animations (où vont les mains, les pieds, l'arme), `Postures.luau` le moteur qui les joue.
+- `outils/carte.luau` : fabrique la ville.
 
 L'énergie : une barre de 100 pour toutes les techniques. Elle remonte seule, plus vite en frappant au corps à corps, et très vite en se concentrant (mais on est presque immobile, et un coup reçu coupe tout). Les nombres sont dans `Reglages.luau`.
-- `outils/carte.luau` : fabrique la ville.
 
 ### La ville
 

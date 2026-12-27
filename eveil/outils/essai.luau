@@ -666,7 +666,7 @@ local function decrire(o)
 	for _, e in i.enfants do table.insert(d.enfants, decrire(e)) end
 	return d
 end
-local vue = process.args[2] and process.args[3]
+local vue = mode == "partie" and process.args[3] ~= "r6" and process.args[3]
 if vue then
 	fs.writeFile(vue .. "-menu.json", serde.encode("json", decrire(ecran)))
 	ecran.Menu.arme.Activated:tirer()
