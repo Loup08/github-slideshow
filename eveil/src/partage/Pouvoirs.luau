@@ -7,6 +7,8 @@
 --   zone        frappe l'endroit visé           autour     frappe autour de soi
 --   charge      fonce tout droit                clignement téléportation derrière la cible
 --   ligne       frappes successives au sol      attraction attire la cible
+--   vague       rayon continu, traverse tout     sphere     grosse sphère lente, traverse tout
+--   puits       aspire puis implose              barriere   intouchable un instant
 --   voile       invisibilité, prochain coup renforcé
 
 export type Competence = {
@@ -88,6 +90,34 @@ local liste: { [string]: Pouvoir } = {
 			{ nom = "Domaine des ténèbres", description = "Un dôme qui ralentit et dévore.", genre = "autour", posture = "ultime", recharge = 0, degats = 5.5, preparation = 0.6, portee = 0, rayon = 30, coups = 11, intervalle = 0.4, ralentit = 1, perceGarde = true },
 		},
 	},
+	energie = {
+		nom = "Énergie",
+		devise = "Crie plus fort, frappe plus fort.",
+		prix = 600,
+		couleur = Color3.fromRGB(255, 196, 40),
+		clair = Color3.fromRGB(255, 250, 200),
+		sombre = Color3.fromRGB(120, 70, 10),
+		competences = {
+			{ nom = "Rafale", description = "Cinq boules d'énergie d'un coup.", genre = "projectile", posture = "tir", recharge = 6, degats = 5, preparation = 0.15, portee = 110, rayon = 4, vitesse = 135, nombre = 5, eventail = 5, etourdit = 0.2 },
+			{ nom = "Explosion d'aura", description = "Repousse tout le monde autour de toi.", genre = "autour", posture = "leve", recharge = 10, degats = 13, preparation = 0.25, portee = 0, rayon = 15, repousse = 65, souleve = 25, etourdit = 0.6 },
+			{ nom = "Transmission", description = "Apparaît derrière la cible et frappe.", genre = "clignement", posture = "taille", recharge = 10, degats = 11, preparation = 0.1, portee = 55, rayon = 9, etourdit = 0.6 },
+			{ nom = "Vague absolue", description = "Un rayon géant qui traverse les immeubles.", genre = "vague", posture = "ultime", recharge = 0, degats = 7, preparation = 0.9, portee = 170, rayon = 7, coups = 8, intervalle = 0.18, etourdit = 0.3, perceGarde = true },
+		},
+	},
+	vide = {
+		nom = "Vide",
+		devise = "Attire, repousse, efface.",
+		prix = 1200,
+		couleur = Color3.fromRGB(120, 80, 255),
+		clair = Color3.fromRGB(220, 200, 255),
+		sombre = Color3.fromRGB(30, 12, 70),
+		competences = {
+			{ nom = "Répulsion", description = "Une onde rouge qui projette à travers les murs.", genre = "projectile", posture = "tir", recharge = 6, degats = 12, preparation = 0.22, portee = 110, rayon = 7, vitesse = 125, repousse = 85, souleve = 15, etourdit = 0.5 },
+			{ nom = "Attraction", description = "Un point bleu aspire tout, puis implose.", genre = "puits", posture = "leve", recharge = 12, degats = 2.5, preparation = 0.25, portee = 65, rayon = 16, coups = 5, intervalle = 0.22, etourdit = 0.35 },
+			{ nom = "Barrière", description = "Intouchable 1,5 s, tant que tu n'attaques pas.", genre = "barriere", posture = "leve", recharge = 15, degats = 3, preparation = 0.05, portee = 0, rayon = 9, duree = 1.5, repousse = 40 },
+			{ nom = "Effacement", description = "Une sphère qui raye une rue de la carte.", genre = "sphere", posture = "ultime", recharge = 0, degats = 42, preparation = 0.9, portee = 150, rayon = 12, vitesse = 65, repousse = 60, souleve = 30, etourdit = 1, perceGarde = true },
+		},
+	},
 	givre = {
 		nom = "Givre",
 		devise = "Le combat s'arrête quand il le décide.",
@@ -106,5 +136,5 @@ local liste: { [string]: Pouvoir } = {
 
 return {
 	liste = liste,
-	ordre = { "brasier", "foudre", "ombre", "givre" },
+	ordre = { "brasier", "foudre", "ombre", "energie", "givre", "vide" },
 }

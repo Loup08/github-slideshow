@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Pouvoirs = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Pouvoirs")) :: any
 local Postures = require(script.Parent:WaitForChild("Postures")) :: any
 
@@ -15,10 +16,6 @@ local HAUT = Vector3.new(0, 1, 0)
 local dossier = Instance.new("Folder")
 dossier.Name = "Effets"
 dossier.Parent = workspace
-
-local filtre = RaycastParams.new()
-filtre.FilterType = Enum.RaycastFilterType.Include
-filtre.FilterDescendantsInstances = { workspace:WaitForChild("Carte") }
 
 local Effets = {}
 Effets.dossier = dossier
@@ -181,6 +178,8 @@ local SONS: { [string]: { any } } = {
 	touche = { "swordlunge.wav", 1.3, 0.5 },
 	bloc = { "unsheath.wav", 1.6, 0.6 },
 	explosion = { "collide.wav", 0.35, 1 },
+	mur = { "collide.wav", 0.8, 0.6 },
+	verre = { "collide.wav", 2.2, 0.5 },
 	tir = { "Rocket shot.wav", 1.4, 0.4 },
 	eclair = { "electronicpingshort.wav", 0.5, 0.6 },
 	esquive = { "swordlunge.wav", 0.7, 0.35 },
@@ -239,6 +238,12 @@ local function eclatDImpact(centre: Vector3, id: string, rayon: number)
 	elseif id == "ombre" then
 		bouffee(centre, "fumee", p.sombre, 18, rayon * 0.4, 1, rayon * 2)
 		bouffee(centre, "etincelle", p.clair, 14, 0.7, 0.7, rayon * 4)
+	elseif id == "energie" or id == "vide" then
+		bouffee(centre, "etincelle", p.couleur, 30, 1, 0.8, rayon * 4)
+		for _ = 1, 7 do
+			local d = hasard:NextUnitVector()
+			segment(centre + d * rayon * 0.4, centre + d * rayon * 1.3, 0.35, p.clair, 0.3)
+		end
 	else
 		bouffee(centre, "etincelle", p.clair, 26, 0.8, 0.9, rayon * 4)
 		for i = 1, 6 do
@@ -396,7 +401,7 @@ function liste.tir(numero: any, position: any, direction: any, vitesse: any, por
 	elseif id == "givre" then
 		piece = bloc(Vector3.new(0.9, 0.9, 6), CFrame.new(position), p.clair)
 	else
-		piece = bloc(Vector3.one * 3, CFrame.new(position), p.clair, Enum.PartType.Ball)
+		piece = bloc(Vector3.one * 3, CFrame.new(position), if id == "vide" then Color3.fromRGB(255, 60, 70) else p.clair, Enum.PartType.Ball)
 	end
 	local sorte = if id == "brasier" then "feu" elseif id == "ombre" then "fumee" else "etincelle"
 	local traine = emetteur(piece, sorte, ColorSequence.new(p.couleur, p.sombre), if lame then 1.4 else 2.6, 0.5, 4)
@@ -481,6 +486,10 @@ function liste.frappeZone(centre: any, rayon: any, id: any, ultime: any, repete:
 			local sol = centre + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
 			segment(sol, sol + Vector3.new(hasard:NextNumber(-3, 3), hasard:NextNumber(6, 13), hasard:NextNumber(-3, 3)), 0.6, p.couleur, 0.4)
 		end
+	elseif id == "energie" or id == "vide" then
+		sphere(centre + HAUT * 2, rayon * 0.4, rayon * 2, 0.45, p.couleur, 0.35)
+		sphere(centre + HAUT * 2, rayon * 0.3, rayon * 1.4, 0.3, p.clair, 0.1)
+		bouffee(centre + HAUT * 2, "etincelle", p.clair, 40, 1, 0.9, rayon * 4)
 	else
 		for i = 1, if grand then 26 else 9 do
 			local a = i * 2.4
@@ -609,6 +618,196 @@ function liste.ultime(modele: any, id: any, nom: any, preparation: any)
 	gravats(r.Position - HAUT * 3, 7, 8)
 	chiffre(r.Position + HAUT * 2, string.upper(nom), p.clair, 34)
 	secouer(r.Position, 1.4)
+end
+
+-- La ville qui se casse ---------------------------------------------------------------
+
+local GRIS = Color3.fromRGB(176, 168, 160)
+local debrisMax = if UserInputService.TouchEnabled then 90 else 240
+local debrisVivants = 0
+
+function liste.debris(centre: any, force: any, positions: any, tailles: any, couleurs: any, verre: any)
+	for i, position in positions do
+		if debrisVivants >= debrisMax then
+			break
+		end
+		debrisVivants += 1
+		local p = Instance.new("Part")
+		p.Size = tailles[i] * 0.88
+		p.Color = couleurs[i]
+		p.Material = if verre[i] then Enum.Material.Glass else Enum.Material.Concrete
+		p.Transparency = if verre[i] then 0.4 else 0
+		p.CollisionGroup = "Debris"
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.CFrame = CFrame.new(position)
+		p.Parent = dossier
+		local ecart = position - centre
+		local dir = if ecart.Magnitude > 0.2 then ecart.Unit else hasard:NextUnitVector()
+		-- force 0 : effondrement, les morceaux tombent presque droit.
+		p.AssemblyLinearVelocity = if force > 0
+			then dir * hasard:NextNumber(12, 42) + HAUT * hasard:NextNumber(8, 32)
+			else hasard:NextUnitVector() * 5
+		p.AssemblyAngularVelocity = hasard:NextUnitVector() * hasard:NextNumber(1, if force > 0 then 9 else 3)
+		task.delay(hasard:NextNumber(2.2, 3.8), function()
+			debrisVivants -= 1
+			disparaitre(p, 0.5, { Size = p.Size * 0.2 })
+		end)
+	end
+	local n = #positions
+	if n >= 3 and force > 0 then
+		bouffee(centre, "fumee", GRIS, math.min(4 + n // 3, 16), math.clamp(force * 0.45, 1.5, 6), 1.4, force * 1.6)
+	end
+	son(if verre[1] then "verre" else "mur", centre)
+end
+
+function liste.effondrement(a: any, b: any, sol: any)
+	local milieu = (a + b) / 2
+	local base = Vector3.new(milieu.X, sol + 2, milieu.Z)
+	local largeur = math.max(b.X - a.X, b.Z - a.Z)
+	secouer(base, 2.5)
+	son("explosion", milieu)
+	-- La poussière roule au sol quand les étages arrivent en bas.
+	for i = 0, 3 do
+		task.delay(0.25 + i * 0.2, function()
+			bouffee(base, "fumee", GRIS, 26, largeur * 0.32, 2.8, largeur * 1.5)
+			onde(base, largeur * 0.9, 0.7, GRIS, 1)
+			secouer(base, 1.8)
+			son("lourd", base)
+		end)
+	end
+end
+
+function liste.explosionVoiture(centre: any)
+	eclatDImpact(centre, "brasier", 9)
+	onde(centre - HAUT * 2, 12, 0.4, Color3.fromRGB(255, 170, 80))
+	son("explosion", centre)
+	secouer(centre, 1.8)
+end
+
+function liste.reconstruit(a: any, b: any)
+	local taille = b - a
+	if taille.Magnitude < 25 then
+		return
+	end
+	-- Un balayage lumineux monte le long du bâtiment.
+	local plan = bloc(Vector3.new(taille.X + 1, 0.4, taille.Z + 1), CFrame.new((a.X + b.X) / 2, a.Y, (a.Z + b.Z) / 2), Color3.fromRGB(150, 230, 255))
+	plan.Transparency = 0.45
+	disparaitre(plan, 1.2, { Position = Vector3.new((a.X + b.X) / 2, b.Y, (a.Z + b.Z) / 2) })
+end
+
+-- Énergie et Vide ---------------------------------------------------------------------------
+
+function liste.vague(modele: any, direction: any, portee: any, rayon: any, duree: any, id: any)
+	local r = racine(modele)
+	if not r then
+		return
+	end
+	local p = Pouvoirs.liste[id]
+	local couche = CFrame.Angles(0, math.pi / 2, 0) -- l'axe d'un cylindre est X
+	local coeur = bloc(Vector3.one, r.CFrame, p.clair, Enum.PartType.Cylinder)
+	local gaine = bloc(Vector3.one, r.CFrame, p.couleur, Enum.PartType.Cylinder)
+	local tete = bloc(Vector3.one * rayon * 2.4, r.CFrame, p.clair, Enum.PartType.Ball)
+	local bouche = bloc(Vector3.one * rayon * 1.5, r.CFrame, p.clair, Enum.PartType.Ball)
+	gaine.Transparency = 0.5
+	tete.Transparency = 0.1
+	son("explosion", r.Position)
+	task.spawn(function()
+		local debut = os.clock()
+		while os.clock() - debut < duree and r.Parent do
+			local avance = (os.clock() - debut) / duree
+			local depart = r.Position + direction * 3
+			local longueur = math.max(portee * math.min(avance / 0.6, 1), 1)
+			local bat = 1 + 0.12 * math.sin(os.clock() * 45)
+			local place = CFrame.lookAt(depart + direction * longueur / 2, depart + direction * longueur) * couche
+			coeur.Size = Vector3.new(longueur, rayon * 1.2 * bat, rayon * 1.2 * bat)
+			gaine.Size = Vector3.new(longueur, rayon * 2 * bat, rayon * 2 * bat)
+			coeur.CFrame, gaine.CFrame = place, place
+			tete.CFrame = CFrame.new(depart + direction * longueur)
+			bouche.CFrame = CFrame.new(depart)
+			secouer(r.Position, 1.6)
+			RunService.RenderStepped:Wait()
+		end
+		for _, piece in { coeur, gaine } do
+			disparaitre(piece, 0.3, { Size = Vector3.new(piece.Size.X, 0.1, 0.1) })
+		end
+		disparaitre(tete, 0.3, { Size = Vector3.one * rayon * 4 })
+		disparaitre(bouche, 0.3)
+	end)
+end
+
+function liste.sphere(position: any, direction: any, vitesse: any, portee: any, rayon: any, id: any)
+	local p = Pouvoirs.liste[id]
+	local duree = portee / vitesse
+	local coeur = bloc(Vector3.one * rayon * 1.5, CFrame.new(position), p.sombre, Enum.PartType.Ball)
+	local gaine = bloc(Vector3.one * rayon * 2, CFrame.new(position), p.couleur, Enum.PartType.Ball)
+	gaine.Transparency = 0.45
+	local l = Instance.new("PointLight")
+	l.Color = p.couleur
+	l.Range = 50
+	l.Brightness = 6
+	l.Parent = coeur
+	emetteur(gaine, "etincelle", ColorSequence.new(p.clair :: Color3), 2.4, 0.7, 20).Rate = 90
+	for _, piece in { coeur, gaine } do
+		vers(piece, duree, { Position = position + direction * portee }, Enum.EasingStyle.Linear)
+	end
+	son("explosion", position)
+	task.spawn(function()
+		local fin = os.clock() + duree
+		while os.clock() < fin do
+			local ici = coeur.Position
+			foudre(ici, ici + hasard:NextUnitVector() * rayon * 1.7, p, 0.35, 2)
+			secouer(ici, 1.8)
+			task.wait(0.07)
+		end
+		eclatDImpact(coeur.Position, id, rayon)
+		coeur:Destroy()
+		gaine:Destroy()
+	end)
+end
+
+function liste.puits(centre: any, rayon: any, duree: any, _id: any)
+	local BLEU = Color3.fromRGB(70, 150, 255)
+	local coeur = bloc(Vector3.one, CFrame.new(centre), Color3.fromRGB(210, 235, 255), Enum.PartType.Ball)
+	vers(coeur, duree, { Size = Vector3.one * 5 })
+	Debris:AddItem(coeur, duree)
+	lumiere(centre, BLEU, 40, duree + 0.3)
+	son("eclair", centre)
+	task.spawn(function()
+		local fin = os.clock() + duree
+		while os.clock() < fin do
+			-- Des traits filent vers le centre.
+			for _ = 1, 4 do
+				local bord = centre + hasard:NextUnitVector() * rayon
+				local trait = bloc(Vector3.new(0.3, 0.3, 5), CFrame.lookAt(bord, centre), BLEU)
+				disparaitre(trait, 0.25, { Position = centre })
+			end
+			sphere(centre, rayon * 1.6, 2, 0.25, BLEU, 0.8)
+			task.wait(0.05)
+		end
+	end)
+end
+
+function liste.barriere(modele: any, duree: any, id: any)
+	local r = racine(modele)
+	if not r then
+		return
+	end
+	local p = Pouvoirs.liste[id]
+	local b = bloc(Vector3.one * 3, r.CFrame, p.clair, Enum.PartType.Ball)
+	b.Material = Enum.Material.ForceField
+	vers(b, 0.15, { Size = Vector3.one * 11 })
+	onde(r.Position - HAUT * 2.5, 9, 0.35, p.couleur)
+	son("bloc", r.Position)
+	task.spawn(function()
+		local fin = os.clock() + duree
+		while os.clock() < fin and r.Parent do
+			b.CFrame = r.CFrame
+			RunService.RenderStepped:Wait()
+		end
+		disparaitre(b, 0.2)
+	end)
 end
 
 function Effets.jouer(nom: string, ...: any)

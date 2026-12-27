@@ -1,5 +1,6 @@
 --!strict
 -- Point d'entrée du serveur : arrivée des joueurs, demandes des clients, bots, K.O.
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,9 +12,16 @@ local Combat = require(script.Parent:WaitForChild("Combat")) :: any
 local Competences = require(script.Parent:WaitForChild("Competences")) :: any
 local Bots = require(script.Parent:WaitForChild("Bots")) :: any
 local Profils = require(script.Parent:WaitForChild("Profils")) :: any
+local Ville = require(script.Parent:WaitForChild("Ville")) :: any
 local Action = Reseau:WaitForChild("Action") :: RemoteEvent
 local Menu = Reseau:WaitForChild("Menu") :: RemoteEvent
 local Retour = Reseau:WaitForChild("Retour") :: RemoteEvent
+
+Combat.casser = Ville.exploser
+PhysicsService:RegisterCollisionGroup("Debris")
+PhysicsService:RegisterCollisionGroup("Combattants")
+PhysicsService:CollisionGroupSetCollidable("Debris", "Combattants", false)
+PhysicsService:CollisionGroupSetCollidable("Debris", "Debris", false)
 
 local apparitions = workspace:WaitForChild("Carte"):WaitForChild("Apparitions"):GetChildren() :: { any }
 local hasard = Random.new()
@@ -189,6 +197,13 @@ end)
 RunService.Heartbeat:Connect(function(dt)
 	Combat.pas(dt)
 	Competences.pas(dt)
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		Ville.entretenir()
+	end
 end)
 
 -- Complète l'arène avec des bots, et les retire quand de vrais joueurs arrivent.

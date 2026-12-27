@@ -204,7 +204,7 @@ RunService:BindToRenderStep("Eveil", Enum.RenderPriority.Camera.Value - 1, funct
 		enMenu = true
 		local angle = os.clock() * 0.06
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(Vector3.new(math.cos(angle) * 125, 48, math.sin(angle) * 125), Vector3.new(0, 6, 0))
+		camera.CFrame = CFrame.lookAt(Vector3.new(math.cos(angle) * 165, 92, math.sin(angle) * 165), Vector3.new(0, 8, 0))
 	elseif enMenu then
 		enMenu = false
 		camera.CameraType = Enum.CameraType.Custom

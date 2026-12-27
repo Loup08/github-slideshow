@@ -66,7 +66,10 @@ for _, n in { "Died", "Running", "OnServerEvent", "OnClientEvent", "PlayerAdded"
 	SIGNAUX[n] = true
 end
 -- Propriétés absentes des fichiers Roblox, donc inconnues de Lune.
-local LIBRES = { Transform = true, Position = true, Health = true, Jump = true, MoveDirection = true, Character = true, UserId = true, DisplayName = true, CameraType = true, CameraSubject = true, CurrentCamera = true, ViewportSize = true, IsPlaying = true, LocalPlayer = true, CFrame = true, TouchEnabled = true, KeyboardEnabled = true, MouseEnabled = true, Size = true, WalkSpeed = true, Color = true, Looped = true }
+-- Blocs de la carte, pour les rayons et les recherches de voisinage.
+local solides = {}
+local carteDuJeu = nil
+local LIBRES = { CollisionGroup = true, AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, Transform = true, Position = true, Health = true, Jump = true, MoveDirection = true, Character = true, UserId = true, DisplayName = true, CameraType = true, CameraSubject = true, CurrentCamera = true, ViewportSize = true, IsPlaying = true, LocalPlayer = true, CFrame = true, TouchEnabled = true, KeyboardEnabled = true, MouseEnabled = true, Size = true, WalkSpeed = true, Color = true, Looped = true }
 
 local function changer(objet, nom)
 	local i = interne[objet]
@@ -122,6 +125,15 @@ meta.__newindex = function(objet, nom, v)
 		if v then
 			table.insert(interne[v].enfants, objet)
 		end
+		if i.boite then
+			local dedans = false
+			local p = v
+			while p do
+				dedans = dedans or p == carteDuJeu
+				p = interne[p].parent
+			end
+			solides[i.boite] = if dedans then true else nil
+		end
 		return
 	elseif nom == "Name" then
 		i.nom = v
@@ -138,6 +150,9 @@ meta.__newindex = function(objet, nom, v)
 	end
 	local avant = i.valeurs[nom]
 	i.valeurs[nom] = v
+	if i.boite and (nom == "Size" or nom == "CFrame" or nom == "Position") then
+		i.boite.perimee = true
+	end
 	if nom == "Health" and avant and avant > 0 and v <= 0 then
 		objet.Died:tirer()
 	end
@@ -149,6 +164,9 @@ function creer(classe, reel)
 	interne[objet] = { classe = classe, nom = reel and reel.Name or classe, enfants = {}, attributs = {}, signaux = {}, changements = {}, valeurs = {}, reel = reel or roblox.Instance.new(classe) }
 	if objet:IsA("BasePart") then
 		interne[objet].valeurs.CFrame = interne[objet].reel.CFrame or CFrame.identity
+	end
+	if classe == "Part" then
+		interne[objet].boite = { objet = objet, perimee = true }
 	end
 	if classe == "Motor6D" or classe == "AnimationConstraint" then
 		interne[objet].valeurs.Transform = CFrame.identity
@@ -207,6 +225,18 @@ function Methodes:Destroy()
 		e:Destroy()
 	end
 end
+function Methodes:Clone()
+	local i = interne[self]
+	local c = creer(i.classe, i.reel:Clone())
+	interne[c].nom = i.nom
+	for n, v in i.valeurs do
+		interne[c].valeurs[n] = v
+	end
+	for _, e in i.enfants do
+		e:Clone().Parent = c
+	end
+	return c
+end
 function Methodes:PivotTo(cf) self:WaitForChild("HumanoidRootPart").CFrame = cf end
 function Methodes:CanSetNetworkOwnership() return self.Parent ~= nil end
 function Methodes:SetNetworkOwner() end
@@ -221,6 +251,12 @@ function Methodes:MoveTo(p) interne[self].but = p end
 local place = roblox.deserializePlace(fs.readFile("Eveil.rbxlx"))
 local function copier(reel, parent)
 	local objet = creer(reel.ClassName, reel)
+	if reel.Name == "Carte" then
+		carteDuJeu = objet
+	end
+	for n, v in reel:GetAttributes() do
+		interne[objet].attributs[n] = v
+	end
 	if parent then
 		objet.Parent = parent
 	end
@@ -248,16 +284,63 @@ monde.CurrentCamera.ViewportSize = Vector2.new(1280, 720)
 monde.CurrentCamera.CFrame = CFrame.new(0, 20, 60)
 Methodes.WorldToViewportPoint = function(_, p) return Vector3.new(640 + p.X, 360 + p.Z, 1), true end
 Methodes.ViewportPointToRay = function(_, x, y) return { Origin = Vector3.new(x - 640, 50, y - 360), Direction = Vector3.new(0, -1, 0) } end
--- Le sol de l'arène, et rien d'autre.
+local function boite(s)
+	if s.perimee then
+		local p, t = s.objet.Position, s.objet.Size / 2
+		s.x0, s.y0, s.z0, s.x1, s.y1, s.z1 = p.X - t.X, p.Y - t.Y, p.Z - t.Z, p.X + t.X, p.Y + t.Y, p.Z + t.Z
+		s.actif = s.objet.CanQuery ~= false
+		s.perimee = false
+	end
+	return s
+end
 Methodes.Raycast = function(_, o, d)
-	if o.Y >= 0 and o.Y + d.Y < 0 then
-		local p = o + d * (o.Y / -d.Y)
-		if Vector3.new(p.X, 0, p.Z).Magnitude < 92 then
-			return { Position = p }
+	local ox, oy, oz, dx, dy, dz = o.X, o.Y, o.Z, d.X, d.Y, d.Z
+	local ix, iy, iz = 1 / (dx + 1e-9), 1 / (dy + 1e-9), 1 / (dz + 1e-9)
+	local proche, objet = 1, nil
+	for s in solides do
+		if s.perimee then boite(s) end
+		if s.actif then
+			local ax, bx = (s.x0 - ox) * ix, (s.x1 - ox) * ix
+			if ax > bx then ax, bx = bx, ax end
+			local ay, by = (s.y0 - oy) * iy, (s.y1 - oy) * iy
+			if ay > by then ay, by = by, ay end
+			local az, bz = (s.z0 - oz) * iz, (s.z1 - oz) * iz
+			if az > bz then az, bz = bz, az end
+			local entree, sortie = math.max(ax, ay, az), math.min(bx, by, bz)
+			if entree <= sortie and entree >= 0 and entree < proche then
+				proche, objet = entree, s.objet
+			end
 		end
 	end
-	return nil
+	return if objet then { Position = o + d * proche, Instance = objet } else nil
 end
+Methodes.GetPartBoundsInRadius = function(_, c, r)
+	local l = {}
+	local cx, cy, cz = c.X, c.Y, c.Z
+	for s in solides do
+		if s.perimee then boite(s) end
+		local x, y, z = math.clamp(cx, s.x0, s.x1) - cx, math.clamp(cy, s.y0, s.y1) - cy, math.clamp(cz, s.z0, s.z1) - cz
+		if x * x + y * y + z * z <= r * r then
+			table.insert(l, s.objet)
+		end
+	end
+	return l
+end
+Methodes.CreatePath = function()
+	local depart, but
+	return {
+		Status = roblox.Enum.PathStatus.Success,
+		ComputeAsync = function(_, a, b) depart, but = a, b fauxTask.wait(0.05) end,
+		-- Par la rue la plus proche : suffisant pour un essai.
+		GetWaypoints = function()
+			local marche = roblox.Enum.PathWaypointAction.Walk
+			local rue = if depart.X < 0 then -38 else 38
+			return { { Position = depart, Action = marche }, { Position = Vector3.new(rue, 3, depart.Z), Action = marche }, { Position = Vector3.new(rue, 3, but.Z), Action = marche }, { Position = but, Action = marche } }
+		end,
+	}
+end
+Methodes.RegisterCollisionGroup = function() end
+Methodes.CollisionGroupSetCollidable = function() end
 
 -- Réseau -----------------------------------------------------------------------------
 local moi
@@ -351,6 +434,7 @@ local env = {
 	Instance = { new = function(c) return creer(c) end },
 	os = setmetatable({ clock = function() return temps end }, { __index = os }),
 	RaycastParams = { new = function() return {} end },
+	OverlapParams = { new = function() return {} end },
 	TweenInfo = { new = function(d) return { duree = d } end },
 	Random = RandomFaux, typeof = typeof,
 	warn = function(...) erreur("warn : " .. table.concat({ ... }, " ")) end,
@@ -395,9 +479,19 @@ local function bouger(dt)
 					rot = CFrame.lookAt(Vector3.zero, ecart).Rotation
 				end
 			end
-			local plat = Vector3.new(p.X, 0, p.Z).Magnitude
-			if (plat < 92 or p.X > 1400) and p.Y < 3 and p.Y > -4 then
-				p = Vector3.new(p.X, 3, p.Z)
+			-- Murs : on s'arrête devant. Sol : on se pose dessus.
+			local ancien = r.CFrame.Position
+			local pas = (p - ancien) * Vector3.new(1, 0, 1)
+			if pas.Magnitude > 0.01 and monde:Raycast(ancien - Vector3.new(0, 0.5, 0), pas + pas.Unit) then
+				p = Vector3.new(ancien.X, p.Y, ancien.Z)
+				if h.Jump then
+					i.vy = 45
+				end
+			end
+			h.Jump = false
+			local sol = monde:Raycast(Vector3.new(p.X, math.max(p.Y, ancien.Y), p.Z), Vector3.new(0, -3.2, 0))
+			if sol and i.vy <= 0 then
+				p = Vector3.new(p.X, sol.Position.Y + 3, p.Z)
 				i.vy = 0
 			end
 			if p ~= p or p.Magnitude > 1e5 then
@@ -508,6 +602,60 @@ local ordre = modules[service("ReplicatedStorage").Partage.Pouvoirs].ordre
 local Profils = modules[service("ServerScriptService").Serveur.Profils]
 local Combat = modules[service("ServerScriptService").Serveur.Combat]
 Profils.lire(moi).eclats = 5000
+
+-- Avec l'option vue : enregistre la ville dans son état actuel, pour la dessiner.
+local function photographier(nom)
+	if not vue then
+		return
+	end
+	local l = {}
+	for b in solides do
+		local o = b.objet
+		table.insert(l, { s = { o.Size.X, o.Size.Y, o.Size.Z }, c = { o.CFrame:GetComponents() }, k = "#" .. o.Color:ToHex(), n = o.Material.Name == "Neon", t = o.Transparency > 0, f = "Block" })
+	end
+	fs.writeFile(vue .. "-ville-" .. nom .. ".json", serde.encode("json", l))
+end
+
+-- La ville : découpe exacte, effondrement, reconstruction.
+local Ville = modules[service("ServerScriptService").Serveur.Ville]
+local intacts = Ville.total
+do
+	local tour, trottoir
+	for _, g in Ville.groupes do
+		if g.dossier.Name == "Immeuble1" then tour = g end
+		if g.dossier.Name == "Trottoir22" then trottoir = g end
+	end
+	local avant = trottoir.volume
+	local n = Ville.exploser(Vector3.new(-8, 0.5, 21), 4, nil)
+	local cellule = 25 / 7
+	assert(n > 0 and math.abs(avant - trottoir.volume - n * cellule * cellule * 0.5) < 0.01, "la découpe conserve le volume")
+	local haut = tour.max.Y
+	Ville.exploser(Vector3.new(-76, 30, -60), 6, nil)
+	assert(tour.volume > tour.volumeInitial * 0.9, "un trou au milieu d'un mur ne fait pas tomber la tour")
+	for _, p in { { -96, -92 }, { -76, -92 }, { -56, -92 }, { -96, -60 }, { -76, -60 }, { -56, -60 }, { -96, -76 }, { -56, -76 } } do
+		Ville.exploser(Vector3.new(p[1], 6, p[2]), 9, nil)
+	end
+	local reste = 0
+	for p in tour.pieces do reste = math.max(reste, p.max.Y) end
+	assert(reste < 14, "sans rez-de-chaussée, la tour s'effondre (reste " .. reste .. " sur " .. haut .. ")")
+	-- Une vague d'énergie à travers l'immeuble du sud, et un soleil sur celui de l'est.
+	for z = 50, 100, 6 do
+		Ville.exploser(Vector3.new(4, 20, z), 7, nil)
+	end
+	Ville.exploser(Vector3.new(66, 3, -6), 23, nil)
+	Ville.exploser(Vector3.new(-62, 22, 4), 9, nil)
+	Ville.exploser(Vector3.new(14, 30, -66), 8, nil)
+	photographier("scene")
+	for _, g in Ville.groupes do
+		Ville.reconstruire(g)
+	end
+	assert(Ville.total == intacts, "toute la ville est revenue")
+	Ville.reconstruire(tour)
+	Ville.reconstruire(trottoir)
+	assert(math.abs(tour.volume - tour.volumeInitial) < 0.01, "la tour est reconstruite à l'identique")
+	controler()
+end
+
 for _, id in ordre do
 	Menu:FireServer("acheter", id)
 	assert(moi:GetAttribute("Pouvoir") == id, "achat de " .. id)
@@ -528,6 +676,7 @@ for _, id in ordre do
 	local images = 0
 	while temps < fin and not next(erreurs) do
 		images += 1
+		statistiques.maxBlocs = math.max(statistiques.maxBlocs or 0, Ville.total)
 		local c = Combat.combattants[moi.Character]
 		if c then
 			local proche, d = nil, math.huge
@@ -548,6 +697,7 @@ for _, id in ordre do
 		avancer(0.2)
 	end
 	controler()
+	photographier(id)
 	entrees.WindowFocusReleased:tirer()
 	-- Retour au menu : refusé en plein combat, accepté au calme.
 	local essais = 0
@@ -567,6 +717,7 @@ avancer(1)
 local restes = 0
 for _, m in monde:GetChildren() do if m.Name == "Effets" then restes = #m:GetChildren() end end
 print(`{math.floor(temps)} s simulées, aucune erreur`)
+print(`ville : {intacts} blocs au départ, {Ville.total} à la fin, {statistiques.maxBlocs} au plus`)
 print("effets :", serde.encode("json", statistiques.effets))
 print("K.O. par pouvoir :", serde.encode("json", statistiques.ko))
 print("sauvegarde :", disque.joueur_1)

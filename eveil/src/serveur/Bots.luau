@@ -1,5 +1,6 @@
 --!strict
 -- Adversaires contrôlés par le serveur, pour jouer même seul.
+local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
@@ -120,6 +121,46 @@ local function choisirCible(c: any): any
 	return meilleure
 end
 
+local filtre = RaycastParams.new()
+filtre.FilterType = Enum.RaycastFilterType.Include
+filtre.FilterDescendantsInstances = { workspace:WaitForChild("Carte") }
+
+-- Va vers un point : tout droit si la voie est libre, sinon par un itinéraire.
+local function allerVers(c: any, memoire: any, but: Vector3)
+	local position = c.racine.Position
+	local t = os.clock()
+	if not workspace:Raycast(position, but - position, filtre) then
+		memoire.chemin = nil
+		c.humanoide:MoveTo(but)
+		return
+	end
+	if t > memoire.prochainChemin then
+		memoire.prochainChemin = t + 1.3
+		task.spawn(function()
+			local itineraire = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = true })
+			local ok = pcall(function()
+				itineraire:ComputeAsync(position, but)
+			end)
+			memoire.chemin = if ok and itineraire.Status == Enum.PathStatus.Success then itineraire:GetWaypoints() else nil
+			memoire.etape = 2
+		end)
+	end
+	local chemin = memoire.chemin
+	if chemin and chemin[memoire.etape] then
+		local point = chemin[memoire.etape]
+		if plat(point.Position - position).Magnitude < 3 then
+			memoire.etape += 1
+			point = chemin[memoire.etape] or point
+		end
+		if point.Action == Enum.PathWaypointAction.Jump then
+			c.humanoide.Jump = true
+		end
+		c.humanoide:MoveTo(point.Position)
+	else
+		c.humanoide:MoveTo(but)
+	end
+end
+
 local function reflechir(c: any, memoire: any)
 	local cible = choisirCible(c)
 	local position = c.racine.Position
@@ -127,7 +168,7 @@ local function reflechir(c: any, memoire: any)
 		Combat.garder(c, false)
 	end
 	if not cible then
-		c.humanoide:MoveTo(Vector3.zero)
+		allerVers(c, memoire, Vector3.new(0, position.Y, 20))
 		return
 	end
 	local ecart = plat(cible.racine.Position - position)
@@ -136,19 +177,24 @@ local function reflechir(c: any, memoire: any)
 
 	-- Rester loin du bord : on ne suit pas une cible qui tombe.
 	local but = cible.racine.Position - direction * 4
-	if plat(but).Magnitude > Reglages.rayonArene - 8 then
-		but = plat(but).Unit * (Reglages.rayonArene - 8)
-	end
-	if distance > 5 or plat(position).Magnitude > Reglages.rayonArene - 6 then
-		c.humanoide:MoveTo(but)
+	local limite = Reglages.demiVille - 7
+	but = Vector3.new(math.clamp(but.X, -limite, limite), but.Y, math.clamp(but.Z, -limite, limite))
+	local auBord = math.max(math.abs(position.X), math.abs(position.Z)) > limite + 2
+	if distance > 5 or auBord then
+		allerVers(c, memoire, but)
 	else
 		c.humanoide:MoveTo(position + c.racine.CFrame.RightVector * memoire.cote * 6)
 	end
 
 	-- Bloqué contre un obstacle : sauter et changer de côté.
 	if distance > 8 and plat(position - memoire.position).Magnitude < 0.4 and c.humanoide.WalkSpeed > 0 then
-		c.humanoide.Jump = true
 		memoire.cote = -memoire.cote
+		-- Rien ne vaut une porte qu'on fait soi-même.
+		if Combat.peutAgir(c) and hasard:NextNumber() < 0.6 then
+			Combat.frapper(c, direction)
+		else
+			c.humanoide.Jump = true
+		end
 	end
 	memoire.position = position
 
@@ -174,8 +220,10 @@ local function reflechir(c: any, memoire: any)
 	if os.clock() > memoire.prochaineTechnique then
 		local n = hasard:NextInteger(1, 3)
 		local tech = Pouvoirs.liste[c.pouvoir].competences[n]
-		local utile = if tech.genre == "autour" then tech.rayon - 3 elseif tech.genre == "voile" then 40 else tech.portee * 0.8
-		if distance < utile then
+		local utile = if tech.genre == "autour" then tech.rayon - 3 elseif tech.genre == "voile" then 40 elseif tech.genre == "barriere" then 12 else tech.portee * 0.8
+		-- À travers un mur : seulement de temps en temps, pour le plaisir de tout casser.
+		local degage = not workspace:Raycast(position, cible.racine.Position - position, filtre)
+		if distance < utile and (degage or de < 0.12) then
 			c.racine.CFrame = CFrame.lookAt(position, position + direction)
 			if Competences.lancer(c, n, visee) then
 				memoire.prochaineTechnique = os.clock() + hasard:NextNumber(2, 4.5)
@@ -218,7 +266,7 @@ function Bots.ajouter(placer: () -> CFrame)
 	animer(c.humanoide)
 
 	task.spawn(function()
-		local memoire = { finGarde = 0, prochaineTechnique = os.clock() + 2, cote = 1, position = Vector3.zero }
+		local memoire = { finGarde = 0, prochaineTechnique = os.clock() + 2, cote = 1, position = Vector3.zero, prochainChemin = 0, etape = 2 }
 		while c.vivant and modele.Parent do
 			reflechir(c, memoire)
 			task.wait(0.15)

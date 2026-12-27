@@ -34,6 +34,8 @@ export type Combattant = {
 	ult: number,
 	lentJusqua: number,
 	voileJusqua: number,
+	barriereJusqua: number,
+	figeJusqua: number,
 	bonusVoile: number,
 	transparences: { [any]: number },
 	bruleJusqua: number,
@@ -52,12 +54,17 @@ export type Coup = {
 	ralentit: number?,
 	fort: boolean?,
 	ultime: boolean?,
+	percute: boolean?, -- vient d'un choc contre un mur
 }
 
 local Combat = {}
 Combat.combattants = {} :: { [Model]: Combattant }
 -- Remplacé par Main : appelé une fois à chaque K.O.
 Combat.surKO = function(_victime: Combattant, _auteur: Combattant?) end
+-- Remplacé par Main : casse la ville dans une sphère, renvoie le nombre de morceaux.
+Combat.casser = function(_centre: Vector3, _rayon: number, _auteur: Combattant?): number
+	return 0
+end
 
 local function ilYaMoinsDe(quand: number, duree: number): boolean
 	return os.clock() - quand < duree
@@ -89,10 +96,16 @@ function Combat.inscrire(modele: Model, joueur: Player?, nom: string, pouvoir: s
 		invincibleJusqua = maintenant + Reglages.protectionApparition,
 		jeton = 0, combo = 0, dernierCoup = 0, prochainCoup = 0, prochaineEsquive = 0,
 		recharges = {}, enGarde = false, garde = Reglages.garde, ult = 0,
-		lentJusqua = 0, voileJusqua = 0, bonusVoile = 1, transparences = {},
+		lentJusqua = 0, voileJusqua = 0, barriereJusqua = 0, figeJusqua = 0, bonusVoile = 1, transparences = {},
 		bruleJusqua = 0, bruleForce = 0, bruleAuteur = nil, agresseur = nil, agresseurQuand = 0,
 	}
 	Combat.combattants[modele] = c
+	-- Les débris ne bousculent pas les personnages.
+	for _, piece in modele:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.CollisionGroup = "Combattants"
+		end
+	end
 	modele:SetAttribute("Pouvoir", pouvoir)
 	modele:SetAttribute("Ult", 0)
 	modele:SetAttribute("EnGarde", false)
@@ -188,9 +201,30 @@ local function chargerUlt(c: Combattant, gain: number)
 	c.modele:SetAttribute("Ult", math.floor(c.ult))
 end
 
+-- Un coup violent envoie la cible à travers les murs.
+local function projeter(auteur: Combattant, cible: Combattant, direction: Vector3)
+	task.spawn(function()
+		local blesse = false
+		for _ = 1, 8 do
+			if not cible.vivant then
+				return
+			end
+			if Combat.casser(cible.racine.Position + direction * 3, 3.8, auteur) > 0 and not blesse then
+				blesse = true
+				Combat.blesser(auteur, cible, { degats = Reglages.degatsMur, etourdit = 0.5, percute = true })
+			end
+			task.wait(0.06)
+		end
+	end)
+end
+
 -- Renvoie vrai si le coup a porté (même bloqué).
 function Combat.blesser(auteur: Combattant, cible: Combattant, coup: Coup): boolean
 	local t = os.clock()
+	if cible.vivant and cible ~= auteur and t < cible.barriereJusqua then
+		Combat.effet("bloque", cible.modele, cible.pouvoir)
+		return false
+	end
 	if not cible.vivant or cible == auteur or t < cible.invincibleJusqua then
 		return false
 	end
@@ -239,6 +273,10 @@ function Combat.blesser(auteur: Combattant, cible: Combattant, coup: Coup): bool
 	end
 	if coup.pousse and t >= cible.armureJusqua then
 		Combat.pousser(cible, coup.pousse, 0.18)
+		local plat = coup.pousse * Vector3.new(1, 0, 1)
+		if plat.Magnitude > 35 and not coup.percute then
+			projeter(auteur, cible, plat.Unit)
+		end
 	end
 	-- Un ultime ne recharge pas sa propre jauge.
 	if not coup.ultime then
@@ -272,6 +310,7 @@ function Combat.frapper(c: Combattant, direction: Vector3)
 	end
 	c.combo = if t - c.dernierCoup < Reglages.fenetreCombo then c.combo % 4 + 1 else 1
 	c.dernierCoup = t
+	c.barriereJusqua = 0
 	c.prochainCoup = t + (if c.combo == 4 then Reglages.delaiFinCombo else Reglages.delaiCoup)
 	local combo, jeton = c.combo, c.jeton
 	Combat.effet("posture", c.modele, "coup" .. combo)
@@ -298,6 +337,8 @@ function Combat.frapper(c: Combattant, direction: Vector3)
 				})
 			end
 		end
+		-- Les poings cassent aussi le décor, surtout le dernier coup.
+		Combat.casser(c.racine.Position + direction * 4 + Vector3.new(0, 1, 0), if combo == 4 then 4.5 else 2.6, c)
 	end)
 end
 
@@ -336,7 +377,7 @@ function Combat.dansRayon(centre: Vector3, rayon: number, hauteur: number, sauf:
 end
 
 local function vitesseVoulue(c: Combattant, t: number): number
-	if t < c.etourdiJusqua then
+	if t < c.etourdiJusqua or t < c.figeJusqua then
 		return 0
 	end
 	local v = if c.enGarde then Reglages.vitesseGarde else Reglages.vitesse

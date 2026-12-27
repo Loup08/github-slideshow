@@ -30,7 +30,7 @@ local function aPlat(v: Vector3, defaut: Vector3): Vector3
 end
 
 local function auSol(p: Vector3): Vector3
-	local touche = workspace:Raycast(p + HAUT * 12, HAUT * -60, filtre)
+	local touche = workspace:Raycast(p + HAUT * 3, HAUT * -120, filtre)
 	return if touche then touche.Position else Vector3.new(p.X, 0, p.Z)
 end
 
@@ -51,6 +51,20 @@ end
 local function frapperAutour(c: C, tech: Technique, centre: Vector3, rayon: number, hauteur: number)
 	for _, cible in Combat.dansRayon(centre, rayon, hauteur, c) do
 		Combat.blesser(c, cible, coupDe(tech, aPlat(cible.racine.Position - centre, c.racine.CFrame.LookVector)))
+	end
+end
+
+local function auHasard(centre: Vector3, rayon: number): Vector3
+	local a, d = math.random() * math.pi * 2, rayon * math.sqrt(math.random())
+	return centre + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+end
+
+-- Une frappe unique rase la zone ; une frappe répétée la grignote.
+local function casserZone(c: C, tech: Technique, centre: Vector3)
+	if (tech.coups or 1) > 1 then
+		Combat.casser(auHasard(centre, tech.rayon * 0.8) + HAUT * 4, 7, c)
+	else
+		Combat.casser(centre + HAUT * 3, tech.rayon * 0.9, c)
 	end
 end
 
@@ -95,6 +109,7 @@ function Competences.pas(dt: number)
 		if touche or mur or tir.reste <= 0 then
 			tirs[id] = nil
 			Combat.effet("finTir", id, apres, tech.rayon, tir.auteur.pouvoir)
+			Combat.casser(apres, math.max(tech.rayon * 0.85, 3), tir.auteur)
 			for _, cible in Combat.copie() do
 				if cible ~= tir.auteur and (cible.racine.Position - apres).Magnitude <= math.max(tech.rayon, 3.6) then
 					Combat.blesser(tir.auteur, cible, coupDe(tech, tir.direction * PLAT))
@@ -112,6 +127,7 @@ function genres.rayon(c: any, tech: any, direction: Vector3, _visee: Vector3)
 		fin = mur.Position
 	end
 	Combat.effet("eclair", depart, fin, c.pouvoir)
+	Combat.casser(fin, tech.rayon + 1.5, c)
 	for _, cible in Combat.copie() do
 		if cible ~= c and Competences.distanceSegment(cible.racine.Position, depart, fin) <= tech.rayon then
 			Combat.blesser(c, cible, coupDe(tech, direction * PLAT))
@@ -124,7 +140,7 @@ function genres.zone(c: any, tech: any, _direction: Vector3, visee: Vector3)
 	if ecart.Magnitude > tech.portee then
 		ecart = ecart.Unit * tech.portee
 	end
-	local centre = auSol(c.racine.Position + ecart)
+	local centre = auSol(Vector3.new(c.racine.Position.X + ecart.X, visee.Y, c.racine.Position.Z + ecart.Z))
 	local coups = tech.coups or 1
 	local ultime = tech.perceGarde == true
 	Combat.effet("annonce", centre, tech.rayon, tech.delai or 0, c.pouvoir, ultime)
@@ -134,6 +150,7 @@ function genres.zone(c: any, tech: any, _direction: Vector3, visee: Vector3)
 			return
 		end
 		Combat.effet("frappeZone", centre, tech.rayon, c.pouvoir, ultime, coups > 1)
+		casserZone(c, tech, centre)
 		frapperAutour(c, tech, centre, tech.rayon, 14)
 		if i < coups then
 			task.wait(tech.intervalle)
@@ -150,6 +167,7 @@ function genres.autour(c: any, tech: any, _direction: Vector3, _visee: Vector3)
 			return
 		end
 		Combat.effet("frappeZone", c.racine.Position - HAUT * 3, tech.rayon, c.pouvoir, ultime, coups > 1)
+		casserZone(c, tech, c.racine.Position - HAUT * 2)
 		frapperAutour(c, tech, c.racine.Position, tech.rayon, 14)
 		if i < coups then
 			task.wait(tech.intervalle)
@@ -164,6 +182,7 @@ function genres.charge(c: any, tech: any, direction: Vector3, _visee: Vector3)
 	local deja: { [any]: boolean } = {}
 	local fin = os.clock() + tech.duree + 0.12
 	while c.vivant and os.clock() < fin do
+		Combat.casser(c.racine.Position + dir * 4 + HAUT * 2.5, 5, c)
 		for _, cible in Combat.dansRayon(c.racine.Position, tech.rayon, 7, c) do
 			if not deja[cible] then
 				deja[cible] = true
@@ -231,6 +250,7 @@ function genres.ligne(c: any, tech: any, direction: Vector3, _visee: Vector3)
 		end
 		local sol = auSol(point)
 		Combat.effet("pic", sol, dir, i, c.pouvoir)
+		Combat.casser(sol + HAUT * 3, 4.5, c)
 		for _, cible in Combat.dansRayon(sol, tech.rayon, 9, c) do
 			if not deja[cible] then
 				deja[cible] = true
@@ -252,6 +272,92 @@ function genres.attraction(c: any, tech: any, direction: Vector3, _visee: Vector
 			Combat.pousser(cible, trajet / 0.25 + HAUT * 6, 0.25)
 		end
 	end
+end
+
+-- Rayon continu qui avance et traverse tout, bâtiments compris.
+function genres.vague(c: any, tech: any, direction: Vector3, _visee: Vector3)
+	local duree = tech.coups * tech.intervalle
+	c.figeJusqua = os.clock() + duree
+	c.occupeJusqua = os.clock() + duree
+	c.armureJusqua = os.clock() + duree
+	Combat.effet("posture", c.modele, "vague", duree / 2.2)
+	Combat.effet("vague", c.modele, direction, tech.portee, tech.rayon, duree, c.pouvoir)
+	local pas = tech.rayon * 1.3
+	local fait = 3
+	for i = 1, tech.coups do
+		if not c.vivant then
+			return
+		end
+		local depart = c.racine.Position + direction * 2
+		local longueur = tech.portee * math.min(i / (tech.coups * 0.6), 1)
+		while fait < longueur do
+			fait += pas
+			Combat.casser(depart + direction * fait, tech.rayon, c)
+		end
+		for _, cible in Combat.copie() do
+			if cible ~= c and Competences.distanceSegment(cible.racine.Position, depart, depart + direction * longueur) <= tech.rayon + 1.5 then
+				Combat.blesser(c, cible, coupDe(tech, aPlat(direction, c.racine.CFrame.LookVector)))
+			end
+		end
+		task.wait(tech.intervalle)
+	end
+end
+
+-- Sphère lente qui efface tout sur son passage.
+function genres.sphere(c: any, tech: any, direction: Vector3, _visee: Vector3)
+	local position = c.racine.Position + direction * (tech.rayon + 2)
+	Combat.effet("sphere", position, direction, tech.vitesse, tech.portee, tech.rayon, c.pouvoir)
+	local deja: { [any]: boolean } = {}
+	local parcouru, avant = 0, os.clock()
+	while parcouru < tech.portee and c.vivant do
+		Combat.casser(position, tech.rayon, c)
+		for _, cible in Combat.copie() do
+			if cible ~= c and not deja[cible] and (cible.racine.Position - position).Magnitude < tech.rayon + 2 then
+				deja[cible] = true
+				Combat.blesser(c, cible, coupDe(tech, aPlat(direction, c.racine.CFrame.LookVector)))
+			end
+		end
+		task.wait(0.08)
+		local avance = tech.vitesse * (os.clock() - avant)
+		avant = os.clock()
+		position += direction * avance
+		parcouru += avance
+	end
+end
+
+-- Point qui aspire les adversaires, puis implose.
+function genres.puits(c: any, tech: any, _direction: Vector3, visee: Vector3)
+	local ecart = visee - c.racine.Position
+	if ecart.Magnitude > tech.portee then
+		visee = c.racine.Position + ecart.Unit * tech.portee
+	end
+	local centre = auSol(visee) + HAUT * 5
+	Combat.effet("puits", centre, tech.rayon, tech.coups * tech.intervalle, c.pouvoir)
+	for i = 1, tech.coups do
+		if not c.vivant then
+			return
+		end
+		local dernier = i == tech.coups
+		Combat.casser(auHasard(centre, tech.rayon * 0.5), if dernier then tech.rayon * 0.6 else 4, c)
+		for _, cible in Combat.dansRayon(centre, tech.rayon, 14, c) do
+			local vers = centre - cible.racine.Position
+			local coup = coupDe(tech, Vector3.zero)
+			coup.degats = if dernier then tech.degats * 3 else tech.degats
+			coup.fort = dernier
+			if Combat.blesser(c, cible, coup) and cible.vivant and vers.Magnitude > 2 then
+				Combat.pousser(cible, vers.Unit * math.min(vers.Magnitude / tech.intervalle, 60), tech.intervalle * 0.8)
+			end
+		end
+		task.wait(tech.intervalle)
+	end
+	Combat.effet("finTir", 0, centre, tech.rayon * 0.7, c.pouvoir)
+end
+
+-- Intouchable un court instant ; attaquer y met fin.
+function genres.barriere(c: any, tech: any, _direction: Vector3, _visee: Vector3)
+	c.barriereJusqua = os.clock() + tech.duree
+	Combat.effet("barriere", c.modele, tech.duree, c.pouvoir)
+	frapperAutour(c, tech, c.racine.Position, tech.rayon, 8)
 end
 
 function genres.voile(c: any, tech: any, _direction: Vector3, _visee: Vector3)
@@ -276,6 +382,7 @@ function Competences.lancer(c: C, numero: number, visee: Vector3): boolean
 		c.armureJusqua = t + tech.preparation + (tech.delai or 0)
 	end
 	c.recharges[numero] = t + tech.recharge
+	c.barriereJusqua = 0
 	c.occupeJusqua = t + tech.preparation + 0.15
 	if c.joueur and not ultime then
 		Retour:FireClient(c.joueur, "recharge", numero, tech.recharge)

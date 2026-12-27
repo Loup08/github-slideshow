@@ -254,7 +254,7 @@ local function rafraichir()
 		local actif = id == choisi
 		b.bouton.BackgroundTransparency = if actif then 0.05 else 0.3
 		b.trait.Transparency = if actif then 0 else 1
-		b.etat.Text = if possede(id) then "" else `{Pouvoirs.liste[id].prix} éclats`
+		b.etat.Text = if possede(id) then "" else tostring(Pouvoirs.liste[id].prix)
 	end
 	for i = 1, 4 do
 		local mien = Pouvoirs.liste[(moi:GetAttribute("Pouvoir") :: any) or choisi]
@@ -268,16 +268,16 @@ end
 for i, id in Pouvoirs.ordre do
 	local p = Pouvoirs.liste[id]
 	local bouton = creer("TextButton", menu, {
-		Name = id, Position = UDim2.fromOffset(0, 126 + (i - 1) * 111), Size = UDim2.fromOffset(300, 101), Text = "", AutoButtonColor = false,
+		Name = id, Position = UDim2.fromOffset(0, 126 + (i - 1) * 73), Size = UDim2.fromOffset(300, 69), Text = "", AutoButtonColor = false,
 		BackgroundColor3 = p.sombre:Lerp(ENCRE, 0.35),
 	})
 	coins(bouton, 14)
-	local pastille = creer("Frame", bouton, { Position = UDim2.fromOffset(20, 24), Size = UDim2.fromOffset(52, 52), Rotation = 45, BackgroundColor3 = p.couleur })
+	local pastille = creer("Frame", bouton, { Position = UDim2.fromOffset(20, 18), Size = UDim2.fromOffset(33, 33), Rotation = 45, BackgroundColor3 = p.couleur })
 	coins(pastille, 8)
 	local coeur = creer("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45), BackgroundColor3 = p.clair })
 	coins(coeur, 4)
-	texte(bouton, p.nom, 98, 18, 190, 42, 38, TITRE, PAPIER)
-	local etat = texte(bouton, "", 98, 60, 190, 22, 16, GRAS, p.clair)
+	texte(bouton, p.nom, 76, 0, 130, 69, 34, TITRE, PAPIER)
+	local etat = texte(bouton, "", 186, 0, 98, 69, 16, GRAS, p.clair, Enum.TextXAlignment.Right)
 	boutons[id] = { bouton = bouton, trait = contour(bouton, p.couleur, 3), etat = etat }
 	bouton.Activated:Connect(function()
 		choisi = id

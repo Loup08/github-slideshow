@@ -1,6 +1,6 @@
 # Éveil
 
-Jeu Roblox de combat JcJ avec des pouvoirs d'animé : quatre pouvoirs originaux, une arène flottante, des bots pour jouer même seul.
+Jeu Roblox de combat JcJ avec des pouvoirs d'animé : six pouvoirs, une petite ville entièrement destructible, des bots pour jouer même seul.
 
 ## Y jouer
 
@@ -23,9 +23,13 @@ Pour que la progression soit enregistrée : publier le jeu, puis activer « Enab
 
 - `src/partage/Pouvoirs.luau` : les pouvoirs, leurs dégâts, recharges, couleurs et prix. Un nouveau pouvoir se fait en copiant un bloc ; ses dessins d'effets se choisissent par son identifiant dans `src/client/Effets.luau`.
 - `src/partage/Reglages.luau` : points de vie, vitesse, combo, garde, récompenses, nombre de bots.
-- `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout.
+- `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout. `Ville.luau` gère la destruction.
 - `src/client/` : commandes, effets, animations, interface.
-- `outils/carte.luau` : fabrique la carte.
+- `outils/carte.luau` : fabrique la ville.
+
+### La ville
+
+Chaque dossier de `Workspace/Carte/Ville` est un objet destructible. On peut en ajouter dans Studio : un dossier, des blocs ancrés et droits (tournés de 0° seulement), et l'attribut `Genre` (`batiment`, `voiture`, `decor` ou `sol`). Un `batiment` a aussi l'attribut `HauteurEtage` ; il s'effondre quand un étage perd trop de murs. Seule la chaussée est incassable. Solidité et délai de reconstruction : `soutienMin` et `delaiReconstruction` dans `Reglages.luau`.
 
 Après une modification ici (outils : [Lune](https://github.com/lune-org/lune) et [Rojo](https://github.com/rojo-rbx/rojo)) :
 

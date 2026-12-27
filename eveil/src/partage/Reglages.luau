@@ -43,7 +43,15 @@ return {
 	-- Des bots complètent l'arène jusqu'à ce nombre de combattants (0 = aucun bot).
 	combattantsMin = 4,
 
-	rayonArene = 92,
+	-- Ville
+	demiVille = 110, -- la moitié du côté de l'île
+	delaiReconstruction = 60, -- secondes sans dégât avant qu'un bâtiment se reconstruise
+	soutienMin = 0.62, -- part des murs d'un étage en dessous de laquelle tout s'effondre
+	blocsMax = 6000, -- au-delà, les blocs ne sont plus découpés mais cassés en entier
+	degatsEffondrement = 14,
+	degatsVoiture = 12,
+	degatsMur = 5, -- être projeté à travers un mur
+
 	profondeurMort = -45,
 	protectionApparition = 2,
 	delaiRetourMenu = 5, -- secondes sans combattre avant de pouvoir quitter l'arène
