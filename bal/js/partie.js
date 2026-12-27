@@ -2,7 +2,7 @@
 // Chacun fait marcher son propre personnage chez lui ; le reste est montré avec un léger retard, assez pour rester fluide.
 import { Reseau } from './reseau.js';
 import { Invite, TETES, COUL } from './foule.js';
-export const MAX = 8; const V = 1, PAS = .1, RETARD = 190;
+export const MAX = 8; const V = 2, PAS = .1, RETARD = 190;
 const c2 = v => Math.round(v * 100), al = (a, b, t) => a + (b - a) * t, ang = (a, b, t) => { let d = (b - a) % 6.28318531; if (d > Math.PI) d -= 6.28318531; if (d < -Math.PI) d += 6.28318531; return a + d * t; };
 const num = (v, a, b, d = 0) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, ent = (v, a, b) => Math.round(num(v, a, b, a));
 export const prenom = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Invité';
@@ -29,16 +29,17 @@ export class Partie {
       this.gens.set(id, { id, nom: prenom(d.nom), cle: String(d.cle).slice(0, 20), de, g, vivant: false }); this.net.dire({ t: 'oui', id, te: [TETES.indexOf(g.tete), COUL.indexOf(g.c)], bal: this.ouvert }, de); this.liste(); if (this.ouvert) this.h.dire(`${prenom(d.nom)} arrive au bal`); return; }
     if (!j) return; const g = j.g;
     if (d.t === 'adieu') { this.net.partir(de); return; }
-    if (d.t === 'j' && Array.isArray(d.s) && d.s.every(Number.isFinite) && d.s.length >= 10) { const s = d.s, q = { x: num(s[0] / 100, -9, 9), z: num(s[1] / 100, -13, 13), h: num(s[2] / 100, 0, 3), cap: s[3] / 100, vx: num(s[4] / 100, -3, 3), vz: num(s[5] / 100, -3, 3), ly: num(s[6] / 100, -1, 1), t: performance.now() }; g.cible = q; g.tete = TETES[ent(s[7], 0, 5)]; g.c = COUL[ent(s[8], 0, COUL.length - 1)]; if (g.ns !== undefined && s[9] !== g.nsR) g.saluer(); g.nsR = s[9]; if (!j.vivant) { j.vivant = true; Object.assign(g, { x: q.x, z: q.z, h: q.h, cap: q.cap, capP: q.cap }); this.F.autres.set(j.id, g); } return; }
+    if (d.t === 'j' && Array.isArray(d.s) && d.s.every(Number.isFinite) && d.s.length >= 10) { const s = d.s, q = { x: num(s[0] / 100, -9, 9), z: num(s[1] / 100, -13, 13), h: num(s[2] / 100, 0, 3), cap: s[3] / 100, vx: num(s[4] / 100, -3, 3), vz: num(s[5] / 100, -3, 3), ly: num(s[6] / 100, -1, 1), t: performance.now() }; if (g.attend > q.t) return; g.cible = q; if (!this.jeu?.on) { g.tete = TETES[ent(s[7], 0, 5)]; g.c = COUL[ent(s[8], 0, COUL.length - 1)]; } if (g.ns !== undefined && s[9] !== g.nsR) g.saluer(); g.nsR = s[9]; if (!j.vivant) { j.vivant = true; Object.assign(g, { x: q.x, z: q.z, h: q.h, cap: q.cap, capP: q.cap }); this.F.autres.set(j.id, g); this.jeu?.arrive(j); } return; }
+    if (d.t === 'frappe' && j.vivant) return this.jeu?.frapper(this.jeu.joueurs.find(q => q.g === g), this.jeu.qui(ent(d.r, 0, 107)));
     if (d.t === 'danse' && j.vivant) return this.inviter(g); if (d.t === 'accepte') return this.accord(g); if (d.t === 'stop' && g.duo) return this.F.terminer(g.duo);
   }
-  sorti(de) { const j = [...this.gens.values()].find(j => j.de === de); if (!j) return; if (j.g.duo) this.F.terminer(j.g.duo); this.att = this.att.filter(a => a.a !== j.g && a.p !== j.g); this.gens.delete(j.id); this.F.autres.delete(j.id); this.liste(); this.h.dire(`${j.nom} est parti`); }
+  sorti(de) { const j = [...this.gens.values()].find(j => j.de === de); if (!j) return; if (j.g.duo) this.F.terminer(j.g.duo); this.jeu?.partir(j.g); this.att = this.att.filter(a => a.a !== j.g && a.p !== j.g); this.gens.delete(j.id); this.F.autres.delete(j.id); this.liste(); this.h.dire(`${j.nom} est parti`); }
   a_dire(g, m) { if (g === this.F.moi) return this.h.dire(m); const j = [...this.gens.values()].find(j => j.g === g); if (j) this.net.dire({ t: 'mot', m }, j.de); }
   // ---------- danse : on tend la main, l'autre accepte (un joueur choisit, un bot dit oui au bout d'un instant) ----------
   danser() { if (this.maitre) this.inviter(this.F.moi); else this.net.dire({ t: 'danse' }); }
   arreter() { const d = this.F.moi.duo; if (!d) return; if (this.maitre) this.F.terminer(d); else this.net.dire({ t: 'stop' }); }
   accepter() { this.invitation = 0; if (this.maitre) this.accord(this.F.moi); else this.net.dire({ t: 'accepte' }); }
-  inviter(a) { if (this.att.some(q => q.a === a)) return; const r = this.h.nuit() ? { non: 'Pas de valse dans le noir. Attends le retour des bougies.' } : this.F.chercher(a, p => !this.att.some(q => q.p === p || q.a === p)); if (r.non) return this.a_dire(a, r.non); const bot = !this.F.estJoueur(r.p); this.att.push({ a, p: r.p, bot, t: 0, d: bot ? .5 + Math.random() * 1.3 : 9 }); this.a_dire(a, 'Tu tends la main à quelqu’un…'); if (!bot) { if (r.p === this.F.moi) this.invite(); else this.net.dire({ t: 'invite' }, [...this.gens.values()].find(j => j.g === r.p).de); } }
+  inviter(a) { if (a.absent || this.att.some(q => q.a === a)) return; const r = this.h.nuit() ? { non: 'Pas de valse dans le noir. Attends le retour des bougies.' } : this.F.chercher(a, p => !this.att.some(q => q.p === p || q.a === p)); if (r.non) return this.a_dire(a, r.non); const bot = !this.F.estJoueur(r.p); this.att.push({ a, p: r.p, bot, t: 0, d: bot ? .5 + Math.random() * 1.3 : 9 }); this.a_dire(a, 'Tu tends la main à quelqu’un…'); if (!bot) { if (r.p === this.F.moi) this.invite(); else this.net.dire({ t: 'invite' }, [...this.gens.values()].find(j => j.g === r.p).de); } }
   invite() { this.invitation = 9; this.h.dire('On t’invite à danser. Tu acceptes ?'); }
   accord(p) { const q = this.att.find(q => q.p === p); if (!q) return; this.att.splice(this.att.indexOf(q), 1); this.lancer(q); }
   lancer({ a, p, bot }) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (d > (bot ? 6 : 3)) { this.a_dire(a, bot ? 'Trop loin. Rapproche-toi pour danser.' : 'Rapprochez-vous pour danser.'); if (!bot) this.a_dire(p, 'Rapprochez-vous pour danser.'); return; } const m = this.F.commencer(a, p); if (m) this.a_dire(a, m); }
@@ -48,6 +49,7 @@ export class Partie {
     if (d.t === 'oui') { this.id = ent(d.id, 1, 7); const m = this.F.moi; if (Array.isArray(d.te)) { m.tete = TETES[ent(d.te[0], 0, 5)]; m.c = COUL[ent(d.te[1], 0, COUL.length - 1)]; } this.repond?.fin(); this.repond?.ok(); if (d.bal) this.h.bal(); return; }
     if (d.t === 'non') { this.repond?.fin(); this.repond?.ko({ clair: String(d.m).slice(0, 120) }); return; }
     if (d.t === 'liste' && Array.isArray(d.l)) { this.l = d.l.slice(0, MAX).map(j => ({ id: ent(j?.id, 0, 7), nom: prenom(j?.nom) })); this.noms = !!d.noms; return this.h.liste(); }
+    if (['pr', 'regles', 'carnet', 'renais', 'pris', 'bilan', 'peur', 'coup'].includes(d.t)) return this.jeu?.recu(d);
     if (d.t === 'bal') return this.h.bal(); if (d.t === 'adieu') return this.perdu('L’hôte a fermé le bal.'); if (d.t === 'mot') return this.h.dire(String(d.m).slice(0, 120)); if (d.t === 'invite') return this.invite(); if (d.t === 'ecl') return this.h.eclair(num(d.k, 0, 1));
     if (d.t === 'e' && Number.isFinite(d.h) && Array.isArray(d.g) && Array.isArray(d.j) && Array.isArray(d.d)) { const n = performance.now(), e = n - d.h; this.dec = this.dec === null || Math.abs(e - this.dec) > 3000 ? e : e < this.dec ? e : al(this.dec, e, .01); if (d.h > (this.vus.at(-1)?.h ?? -1e9)) this.vus.push(d); if (this.vus.length > 30) this.vus.shift(); this.recuA = n; }
   }

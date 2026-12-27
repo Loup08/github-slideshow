@@ -80,17 +80,17 @@ void tissu(inout vec3 p,inout vec3 n){ float w=clamp((.99-p.y)/.99,0.,1.); w=w*w
       .replace('#include <begin_vertex>', `vec3 transformed=pT; vT=vec4(teinte.rgb*teinte.rgb,teinte.a); vAo=ao.r; vC=iC; vD=iD; vE=iE; vU=uv; vPos=(modelMatrix*instanceMatrix*vec4(pT,1.)).xyz; vNW=normalize(mat3(instanceMatrix)*objectNormal);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${TETE}\nvarying vec3 vC,vD,vE; varying vec2 vU; varying float vAo; uniform vec2 uSol0; uniform vec4 uSolA;
 vec2 auSol(vec2 q){ q=clamp(q,vec2(-8.6,-5.6),vec2(8.6,12.6)); return uSol0+q.x*uSolA.xy+q.y*uSolA.zw; }`)
-      .replace('#include <map_fragment>', `float a=vT.a,r=.62,me=0.; vec3 c=max(vT.rgb,0.); float mo=texture2D(uDamas,vU*vec2(2.6,1.75)).r;
-if(a>.94){c=vC*mix(.95,1.9,mo); r=mix(.7,.42,mo);} else if(a>.82){c=vE; c*=mix(.8,1.9,mo); r=mix(.7,.4,mo);} else if(a>.62){c=mix(vD,or_(.8),mo*.85); me=mo*.8; r=.42;} else if(a>.35){c=or_(.85); me=1.; r=.3;} else if(c.r<.01){r=.15;}
+      .replace('#include <map_fragment>', `float a=vT.a,r=.62,me=0.,yeux=0.; vec3 c=max(vT.rgb,0.); float mo=texture2D(uDamas,vU*vec2(2.6,1.75)).r;
+if(a>.94){c=vC*mix(.95,1.9,mo); r=mix(.7,.42,mo);} else if(a>.82){c=vE; c*=mix(.8,1.9,mo); r=mix(.7,.4,mo);} else if(a>.62){c=mix(vD,or_(.8),mo*.85); me=mo*.8; r=.42;} else if(a>.35){c=or_(.85); me=1.; r=.3;} ${tete === 'loup' ? 'else if(a>.1){c=vec3(.9,.4,.05); yeux=1.; r=.2;}' : ''} else if(c.r<.01){r=.15;}
 diffuseColor.rgb=c; vec3 nW=normalize(vNW)*(gl_FrontFacing?1.:-1.);
 vec3 e1=textureLod(uCarteC,auSol(vPos.xz),3.).rgb; e1*=e1; vec3 dC=normalize(vec3(-vPos.x*.55,3.2,clamp(1.6-vPos.z,-3.,3.)*.35));
 vec3 E=e1*uMx.x*uChaud*max(.34,.74+.66*dot(nW,dC))*1.35;
 vec2 om=vPos.xz+vec2(1.,-.2)*vPos.y/.72; float e2=textureLod(uCarteF,auSol(om),.5).r, e3=textureLod(uCarteF,auSol(vPos.xz),4.).r; vec3 dF=normalize(vec3(-1.,.72,.2));
-E+=${FROID}*lune(max(0.,uMx.y*uFroid*(e2*e2*max(dot(nW,dF),0.)*1.3+e3*e3*(.75+.6*dot(nW,normalize(vec3(-1.,.3,0.))))))); E+=vec3(.040,.026,.017)*uChaud+vec3(.006,.009,.016)*uFroid; E*=pow(clamp(vAo,0.,1.),1.6);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me*.84;').replace('#include <opaque_fragment>', SORTIE)
+E+=${FROID}*lune(max(0.,uMx.y*uFroid*(e2*e2*max(dot(nW,dF),0.)*1.3+e3*e3*(.75+.6*dot(nW,normalize(vec3(-1.,.3,0.))))))); E+=vec3(.040,.026,.017)*uChaud+vec3(.017,.027,.045)*uFroid; E*=pow(clamp(vAo,0.,1.),1.6);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=r;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me*.84;').replace('#include <emissivemap_fragment>', tete === 'loup' ? 'totalEmissiveRadiance+=vec3(1.,.40,.04)*yeux*1.6+vec3(.045,.075,.13)*uFroid*(.10+pow(clamp(1.-abs(dot(nW,normalize(cameraPosition-vPos+1e-4))),0.,1.),2.))*(1.-yeux);' : '').replace('#include <opaque_fragment>', SORTIE)
       .replace('#include <lights_fragment_maps>', LUMIERE.replace('irradiance += PI * E;', 'irradiance += PI * E * (1.+1.3*pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.));'));
   };
-  m.customProgramCacheKey = () => 'etoffe' + !!tete; return m;
+  m.customProgramCacheKey = () => 'etoffe' + tete; return m;
 }
 
 /** reflet plan : rend la scène vue de l'autre côté du plan (point p, normale n) */
