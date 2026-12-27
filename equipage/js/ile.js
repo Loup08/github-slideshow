@@ -1,4 +1,5 @@
 // Le monde sans fin : chaque case du ciel tire son île au sort, toujours la même pour un même voyage. Aucune image ici.
+import { REGIONS, QUETE } from './tables.js';
 const serre = (x, a, b) => Math.min(b, Math.max(a, x)), al = (a, b, t) => a + (b - a) * t, H = Math.hypot;
 export const doux = (a, b, x) => { const t = serre((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export function hasard(n) { let a = n >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -8,11 +9,19 @@ export function nuage(x, y, s, n = 4) { let v = 0, a = .5, f = 1; for (let i = 0
 export const CASE = 250, LARGE = 16;     // LARGE : du bord du quai à l'axe du vaisseau
 const GENRES = ['chenaie', 'cerisaie', 'sapiniere', 'lande'], RUINES = ['cabane', 'epave', 'temple', 'fanal', null];
 const A = ['Brume', 'Corne', 'Vieille', 'Haute', 'Pierre', 'Mousse', 'Claire', 'Sourde', 'Grive', 'Cendre'], B = ['du Pendu', 'aux Loirs', 'du Vent', 'des Mousses', 'perdue', 'aux Pies', 'du Guet', 'des Tisserands', 'endormie', 'du Fanal'];
+// ---------- régions : de grandes taches de 1 km, tirées au sort elles aussi ----------
+export const PAS = 1050; const SITES = new Map();
+export function site(g, a, b) { const k = g + ':' + a + ',' + b; let s = SITES.get(k); if (!s) { if (SITES.size > 3000) SITES.clear(); if (!a && !b) s = { a, b, x: 0, z: -180, t: 'clair' }; else { const r = hasard(mele(a, b, g + 777) * 4294967296); s = { a, b, x: (a + (r() - .5) * .6) * PAS, z: (b + (r() - .5) * .6) * PAS, t: r() < .10 ? 'clair' : QUETE[Math.floor(r() * 5)] }; } s.id = Math.floor(s.x / CASE + .5) + ',' + Math.floor(s.z / CASE + .5); SITES.set(k, s); } return s; }
+export function regionDe(g, x, z) { const a = Math.round(x / PAS), b = Math.round(z / PAS); let m = null, d = 1e12; for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const s = site(g, i, j), q = (s.x - x) ** 2 + (s.z - z) ** 2; if (q < d) { d = q; m = s; } } return m; }
+/** les gardiens les plus proches, par région encore à vaincre */
+export function gardiens(g, x, z, faits) { const a = Math.round(x / PAS), b = Math.round(z / PAS), L = {}; for (let i = a - 5; i <= a + 5; i++) for (let j = b - 5; j <= b + 5; j++) { const s = site(g, i, j); if (s.t === 'clair' || faits.has(s.t)) continue; const d = H(s.x - x, s.z - z); if (!L[s.t] || d < L[s.t].d) L[s.t] = { s, d }; } return Object.values(L).sort((p, q) => p.d - q.d); }
 /** fiche d'une île (légère) ; null si la case est vide */
 export function fiche(graine, ci, cj) {
-  const r = hasard(mele(ci, cj, graine) * 4294967296), depart = ci === 0 && cj === -1; if (!depart && r() > .78) return null; if (ci === 0 && cj === 0) return null;
-  const R = depart ? 34 : 25 + r() * 15, m = CASE / 2 - R - 24, genre = depart ? 'chenaie' : GENRES[Math.floor(r() * 4)], base = depart ? 'cabane' : RUINES[Math.floor(r() * 5)];
-  return { id: ci + ',' + cj, X: depart ? 30 : (ci + .5) * CASE - CASE / 2 + (r() * 2 - 1) * m, Z: depart ? -205 : (cj + .5) * CASE - CASE / 2 + (r() * 2 - 1) * m, R, genre, base, s: Math.floor(r() * 1e6), nom: `Île ${A[Math.floor(r() * 10)]} ${B[Math.floor(r() * 10)]}`.replace(/Île (Haute|Vieille|Claire|Sourde)/, '$1 île'), a: null, D: R + LARGE };
+  const r = hasard(mele(ci, cj, graine) * 4294967296), depart = ci === 0 && cj === -1, libre = graine >= 1e9, id = ci + ',' + cj, x0 = ci * CASE, z0 = cj * CASE, S = regionDe(graine, x0, z0), arene = S.id === id && S.t !== 'clair'; if (!depart && r() > .78 && !arene) return null; if (ci === 0 && cj === 0) return null;
+  const R = depart ? 34 : arene ? 38 : 25 + r() * 15, m = CASE / 2 - R - 24; let genre = GENRES[Math.floor(r() * 4)], base = RUINES[Math.floor(r() * 5)]; if (depart && !libre) { genre = 'chenaie'; base = 'cabane'; }
+  const X = depart ? 30 : (ci + .5) * CASE - CASE / 2 + (r() * 2 - 1) * m, Z = depart ? -205 : (cj + .5) * CASE - CASE / 2 + (r() * 2 - 1) * m, s = Math.floor(r() * 1e6), nom = `Île ${A[Math.floor(r() * 10)]} ${B[Math.floor(r() * 10)]}`.replace(/Île (Haute|Vieille|Claire|Sourde)/, '$1 île');
+  const G = REGIONS[S.t].genres; if (G) genre = G[Math.floor(r() * G.length)]; const q = r(); let lieu = depart ? null : arene ? 'arene' : q < .15 ? 'marchand' : q < .29 ? 'autel' : q < .47 ? 'camp' : q < .60 ? 'stele' : q < .73 ? 'nid' : q < .80 ? 'tertre' : null; if (['arene', 'marchand', 'autel'].includes(lieu)) base = null;
+  return { id, X, Z, R, genre, base, s, nom: arene ? 'Sanctuaire ' + B[Math.floor(r() * 10)] : nom, a: null, D: R + LARGE, reg: S.t, lieu, niv: 1 + Math.floor(H(X, Z) / 620), depart };
 }
 const bord = (i, t) => { const c = i.c, k = doux(.1, .75, Math.abs(Math.atan2(Math.sin(t), Math.cos(t)))); return i.R * (1 + k * (.085 * Math.sin(2 * t + c[0]) + .055 * Math.sin(3 * t + c[1]) + .035 * Math.sin(5 * t + c[2]) + .018 * Math.sin(9 * t + c[3]))); };
 export const rayon = bord;
@@ -21,8 +30,8 @@ export const N = 121;
 /** relief, chemins, plantes, choses à ramasser. Repère de l'île : le quai est vers +x */
 export function former(i) { if (!i.pret) { i.gen ||= etapes(i); for (const _ of i.gen); i.gen = null; } return i; }
 export function* etapes(i) {
-  const r = hasard(i.s * 7 + 3), sg = r() < .5 ? -1 : 1, R = i.R; i.c = [r() * 6, r() * 6, r() * 6, r() * 6]; const g = i.s % 9999;
-  const polar = (a, d) => [Math.cos(a) * d * R, Math.sin(a) * d * R], col = polar(Math.PI - sg * (.5 + r() * .4), .48), cr = R * (.40 + r() * .08), ch = (i.genre === 'lande' ? 8 : 5) + r() * 6, base = i.base ? polar(sg * (1.15 + r() * .25), .47) : polar(sg * 1.2, .45), rb = i.base ? { cabane: 7.5, epave: 7.5, temple: 7.2, fanal: 4.5 }[i.base] : 3, ab = Math.atan2(-base[1], R * .45 - base[0]);
+  let r = hasard(i.s * 7 + 3); const sg = r() < .5 ? -1 : 1, R = i.R; i.c = [r() * 6, r() * 6, r() * 6, r() * 6]; const g = i.s % 9999;
+  const polar = (a, d) => [Math.cos(a) * d * R, Math.sin(a) * d * R], col = polar(Math.PI - sg * (.5 + r() * .4), .48), cr = R * (.40 + r() * .08), ch = (i.genre === 'lande' ? 8 : 5) + r() * 6, base = i.base ? polar(sg * (1.15 + r() * .25), .47) : polar(sg * 1.2, .45), rb = i.base ? { cabane: 7.5, epave: 7.5, temple: 7.2, fanal: 4.5 }[i.base] : { arene: 7, marchand: 3.8, autel: 3.8 }[i.lieu] || 3, ab = Math.atan2(-base[1], R * .45 - base[0]);
   const mare = r() < .66 || i.genre === 'cerisaie' ? polar(-sg * (1.1 + r() * .3), .50) : null, rm = 4.2 + r() * 1.6, am = mare ? Math.atan2(mare[1], mare[0]) : 0, chemin = [[R - 3, 0], [R * .62, sg * 1.5], [R * .36, sg * R * .14], [base[0] + Math.cos(ab) * (rb - 1.4), base[1] + Math.sin(ab) * (rb - 1.4)]], sentier = [chemin[2], [col[0] * .3 + R * .06, col[1] * .35], [col[0] * .72, col[1] * .72]];
   const brut = (x, z) => { const d = H(x - col[0], z - col[1]) / cr + nuage(x * .09, z * .09, g + 5, 3) * .34, dv = Math.atan2(z - col[1], x - col[0]) - Math.atan2(-col[1], -col[0]), k = Math.max(0, Math.cos(dv)) ** 2, m = 1 - doux(.62 - .55 * k, .98, d); const t = m * ch, p = Math.floor(t / 2.6) * 2.6 + 2.6 * doux(.35, .75, (t % 2.6) / 2.6); return 1.0 + nuage(x * .045, z * .045, g, 4) * 2.4 + al(p, t, .35 + .65 * k); };
   const hb = brut(...base) * .6 + .5, he = mare ? Math.min(brut(...mare), 1.2) - .1 : 0; i.eau = mare ? { x: mare[0], z: mare[1], r: rm, a: am, y: he } : null;
@@ -47,6 +56,15 @@ export function* etapes(i) {
   for (let k = 0; k < nb; k++) { const p = place(2.6 + r() * 1.6, { quai: 13, b: 2.6, c: 2.1, t: 16 }); if (k % 12 === 0) yield; if (p) chose('arbre', ...p, { e: ESS[r() * ESS.length | 0], k: .72 + r() * .55, r: .34 }); }
   const dec = (t, nn, d, o, k0, k1, ray = 0) => { for (let k = 0; k < nn; k++) { const p = place(d, o); if (p) i.decor.push({ t, x: p[0], z: p[1], y: alt(i, ...p), a: r() * 6.28, k: k0 + r() * (k1 - k0), r: ray, g: r() }); } };
   for (let k = 0; k < 3; k++) dec('rocher' + k, 4, 1.9, { p: 1.6, quai: 8 }, .5, 1.5, .8); dec(i.genre === 'cerisaie' ? 'rosier' : 'buisson', 26, 1.1, { p: .9, c: 1.5 }, .7, 1.5); dec('fougere', 46, .8, { p: 1.0, c: 1.3 }, .6, 1.25);
+  // ---------- ce que l'aventure ajoute, avec un autre tirage : rien de ce qui précède ne bouge ----------
+  r = hasard(i.s * 13 + 41); const RG = REGIONS[i.reg], B0 = i.baseP; if (i.lieu === 'arene') chose('obelisque', B0.x, B0.z, { y: hb, r: 1.65, a: B0.a, fixe: 1 }); if (i.lieu === 'marchand') chose('etal', B0.x, B0.z, { y: hb, r: 1.25, a: B0.a, fixe: 1 }); if (i.lieu === 'autel') chose('autel', B0.x, B0.z, { y: hb, r: 1.15, a: B0.a, fixe: 1 });
+  if (i.lieu === 'stele') { const p = place(1.8, { p: .5, q: .8, t: 60 }); if (p) chose('stele', ...p, { r: .5, fixe: 1, a: r() * 6.28 }); } if (i.lieu === 'tertre') { const p = place(1.8, { p: .5, q: .85, t: 60 }); if (p) chose('tertre', ...p, { r: .3 }); }
+  for (const [t, nn, k0, ray] of [['roche', 3, 1, .8], ['baies', i.reg === 'jardins' ? 5 : 3, .9, .3], ['champi', i.reg === 'braise' ? 1 : 2, .9, .22], ...(RG.roc ? [[RG.roc, 4, 1, .5]] : [])]) for (let k = 0; k < nn; k++) { const p = place(1.9, { p: .85, q: .88 }); if (p) chose(t, ...p, { r: ray, k: k0 * (.85 + r() * .35) }); }
+  if (RG.decor) dec(RG.decor, 7, 2.6, { p: .8, quai: 11, b: 2 }, .7, RG.decor === 'geant' ? 1.5 : 1.25, RG.decor === 'geant' ? .36 : .6);
+  i.betes = []; let nq = 0; const bete = (t, x, z, o) => i.betes.push({ i: nq++, t, x, z, ...o }), tire = () => i.depart ? 'gelee' : i.niv > 2 && r() < .10 ? 'golem' : RG.betes[Math.floor(r() * RG.betes.length)], nb2 = i.depart ? 2 : Math.min(9, 3 + Math.floor(r() * 3 + i.niv * .5));
+  if (i.lieu === 'camp') { const p = place(3, { p: .45, q: .72, t: 90 }); if (p) { chose('coffre', ...p, { r: .55, garde: 1, riche: 1 }); for (let k = 0; k < 3; k++) { const a = k * 2.1 + r(), x = p[0] + Math.cos(a) * 3, z = p[1] + Math.sin(a) * 3; if (H(x, z) < R * .85) bete(tire(), x, z, { garde: 1, elite: k === 0 ? r() : 0 }); } } }
+  if (i.lieu === 'nid') { const p = place(3, { p: .45, q: .75, t: 90 }); if (p) bete('nid', ...p, {}); }
+  for (let k = 0; k < nb2; k++) { const p = place(2.2, { p: .7, quai: i.depart ? 24 : 15, q: .82 }); if (p) bete(tire(), ...p, { elite: !i.depart && r() < .05 + .02 * Math.min(10, i.niv) ? r() + .001 : 0 }); }
   yield; // obstacles, rangés par cases de 3 m
   i.obst = new Map(); const obs = (x, z, q, o) => { const a = Math.floor((x - q) / 3), b = Math.floor((x + q) / 3), c = Math.floor((z - q) / 3), d = Math.floor((z + q) / 3); for (let u = a; u <= b; u++) for (let v = c; v <= d; v++) { const k = u + ',' + v; i.obst.has(k) || i.obst.set(k, []); i.obst.get(k).push([x, z, q, o]); } };
   for (const o of i.choses) if (o.r) obs(o.x, o.z, o.r * (o.t === 'arbre' ? 1 : o.k), o); for (const o of i.decor) if (o.r) obs(o.x, o.z, o.r * o.k, o); const mur = (a, b, c, d) => { const l = H(c - a, d - b), k = Math.ceil(l / .3); for (let q = 0; q <= k; q++) obs(...tour(a + (c - a) * q / k, b + (d - b) * q / k), .14, null); };
@@ -64,4 +82,4 @@ export function marche(i, x, z) {
   if (i.base === 'temple') { const d = H(dx, dz); if (d < 6.3) h = Math.max(h, b.y + (d < 5.1 ? .62 : d < 5.7 ? .44 : .22)); } else if (i.base === 'cabane') { const c = Math.cos(b.a), s = Math.sin(b.a), u = dx * c - dz * s, v = dx * s + dz * c; if (Math.abs(u) < 3 && Math.abs(v) < 2.55) h = Math.max(h, b.y + .13); }
   return h;
 }
-export function bute(i, x, z, r) { for (const o of i.obst.get(Math.floor(x / 3) + ',' + Math.floor(z / 3)) || []) if (!(o[3]?.pris) && (o[0] - x) ** 2 + (o[1] - z) ** 2 < (o[2] + r) ** 2) return true; return false; }
+export function bute(i, x, z, r) { for (const o of i.obst.get(Math.floor(x / 3) + ',' + Math.floor(z / 3)) || []) if (!(o[3]?.pris && !o[3].fixe) && (o[0] - x) ** 2 + (o[1] - z) ** 2 < (o[2] + r) ** 2) return true; return false; }
