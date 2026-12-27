@@ -1,7 +1,7 @@
 // Ciel, mer, pluie, neige, pétales, grues.
 import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
-import { GLSL, graine, matiere, U } from './commun.js';
+import { REEL, PEINTRE, GLSL, graine, matiere, U } from './commun.js';
 
 // ---------- ciel ----------
 // Les nuages sont calculés en volume dans un panorama, une bande par image, pendant que l'on fond le précédent dans le nouveau.
@@ -35,7 +35,7 @@ export function faireCiel(scene, L = 1536) {
   const q = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), mat), qc = new THREE.Camera(); q.frustumCulled = false; let n = -1;
   const peindre = (r, cible, i, nb) => { cible.scissorTest = true; if (!i) ton(cible.ton ||= new THREE.Vector3); const w = Math.ceil(L / nb); cible.scissor.set(i * w, 0, w, H); r.setRenderTarget(cible); r.render(q, qc); };
   const maj = r => { if (n < 0) { figer(); mat.uniforms.uPas.value = U.uTempsM.value; for (const c of [t[0], t[1]]) peindre(r, c, 0, 1); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; n = 0; }
-    for (let k = ecartCiel() > .5 ? 6 : 1; k > 0 && n < BANDES; k--) { if (n === 0) { figer(); mat.uniforms.uPas.value = U.uTempsM.value + 5; } peindre(r, t[2], n++, BANDES); } PANO.uFondu.value = n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } rapport(PANO.uTonA.value, t[0].ton); rapport(PANO.uTonB.value, t[1].ton); };
+    /* une bande par image, jamais plus en jeu : chacune coûte un huitième d'image */ if (!PEINTRE.attend) for (let k = REEL.vite > 0 && ecartCiel() > .5 ? 2 : 1; k > 0 && n < BANDES; k--) { if (n === 0) { figer(); mat.uniforms.uPas.value = U.uTempsM.value + 5; } peindre(r, t[2], n++, BANDES); } PANO.uFondu.value = n / BANDES; if (n === BANDES) { t.push(t.shift()); PANO.uPanA.value = t[0].texture; PANO.uPanB.value = t[1].texture; PANO.uFondu.value = 0; n = 0; } rapport(PANO.uTonA.value, t[0].ton); rapport(PANO.uTonB.value, t[1].ton); };
   const m = new THREE.Mesh(new THREE.SphereGeometry(6000, 40, 24), matiere({
     side: THREE.BackSide, depthWrite: false, uniforms: PANO,
     vert: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
