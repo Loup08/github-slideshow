@@ -34,8 +34,8 @@ export class Invite {
   saluer() { if (this.sT > 2.4) { this.sT = 0; this.ns = (this.ns + 1) % 64; } }
 }
 export class Foule {
-  constructor(scene, G, info) {
-    this.lieu = new Lieu(info); const mc = etoffe(false), mt = etoffe(true); this.lots = { couple: new Lot(scene, G, 'couple', 14, mc), domino: new Lot(scene, G, 'domino', 34, mc), dame: new Lot(scene, G, 'dame', 34, mc) }; for (const t of TETES) this.lots[t] = new Lot(scene, G, 'tete_' + t, 60, mt);
+  constructor(scene, G, info, G2) {
+    this.lieu = new Lieu(info); const mc = etoffe(false), mt = etoffe(true); this.lots = { couple: new Lot(scene, G, 'couple', 14, mc), domino: new Lot(scene, G, 'domino', 34, mc), dame: new Lot(scene, G, 'dame', 34, mc) }; this.lots.loup = new Lot(scene, G2, 'tete_loup', 10, etoffe('loup')); this.lots.masque = new Lot(scene, G2, 'masque_sol', 14, mt); this.restes = []; for (const t of TETES) this.lots[t] = new Lot(scene, G, 'tete_' + t, 60, mt);
     this.ombres = this.ombre(scene, 60); this.valse = 1; this.phase = 0; this.t = 0; this.zero = { A: [0, 0, 0, 0], B: [0, 0, 0, 0] };
     this.couples = Array.from({ length: 7 }, (_, i) => ({ i, c: COUL[[0, 1, 3, 8, 2, 7, 6][i]], t: [i % 2 ? 'chat' : 'colombine', ['volto', 'peste', 'arlequin', 'volto', 'lune', 'volto', 'arlequin'][i]], r: 0, a: i * 1.3 }));
     // promenade : deux allées, une traverse devant les portes
@@ -77,7 +77,9 @@ export class Foule {
         const K = 1 - Math.exp(-dt * 9), tenir = (x, z, m) => { const ex = c.x - x, ez = c.z - z, l = Math.hypot(ex, ez); if (l < m && l > .01) { c.x += ex / l * (m - l) * K; c.z += ez / l * (m - l) * K; } }; for (const [x, y] of this.lieu.c) tenir(x, -y, 1.35); for (const g of this.tous()) if (!g.duo && g.h < .1) tenir(g.x, g.z, 1.25); for (const o of this.couples) tenir(o.x, o.z, 1.7); }
     }
   }
-  terminer(d) { const i = this.duos.indexOf(d); if (i >= 0) this.duos.splice(i, 1); d.a.duo = d.p.duo = null; for (const g of [d.a, d.p]) { if (g === this.moi ? d.e === 2 : !this.estJoueur(g) && d.e === 2) this.ressortir(g, d); if (!this.estJoueur(g)) { g.vx = g.vz = 0; if (g.marche) { let b = 99; this.noeuds.forEach((n, k) => { const q = Math.hypot(n.x - g.x, n.z - g.z); if (q < b && n.z > -5) { b = q; g.n = k; } }); g.av = undefined; g.att = 1.2; g.vue = undefined; } else g.but = d.e !== 1 || Math.hypot(g.x - g.x0, g.z - g.z0) > .1; } } }
+  terminer(d) { const i = this.duos.indexOf(d); if (i >= 0) this.duos.splice(i, 1); d.a.duo = d.p.duo = null; for (const g of [d.a, d.p]) { if (g === this.moi ? d.e === 2 : !this.estJoueur(g) && d.e === 2) this.ressortir(g, d); if (!this.estJoueur(g)) { g.vx = g.vz = 0; if (g.marche) this.reprendre(g); else g.but = d.e !== 1 || Math.hypot(g.x - g.x0, g.z - g.z0) > .1; } } }
+  /** un promeneur reprend sa ronde au point le plus proche */
+  reprendre(g) { let b = 99; this.noeuds.forEach((n, k) => { const q = Math.hypot(n.x - g.x, n.z - g.z); if (q < b && n.z > -5) { b = q; g.n = k; } }); g.av = undefined; g.att = 1.2; g.vue = undefined; g.but = false; g.vx = g.vz = 0; }
   /** au bout de la danse, chacun se retrouve de son côté */
   ressortir(g, d) { const c = d.c, r = this.tourne() + c.a, s = g === c.f ? 1 : -1, X = c.x + Math.sin(r) * .62 * s, Z = c.z + Math.cos(r) * .62 * s; for (let q = 0; q < 6; q += .25) for (let k = 0; k < 12; k++) { const x = X + q * Math.cos(k * Math.PI / 6), z = Z + q * Math.sin(k * Math.PI / 6); if (!this.lieu.libre(x, z, 0) || this.lieu.hauteur(x, z) > .05) continue; let ok = true; for (const o of this.tous()) if (o !== g && !o.duo && o !== d.a && o !== d.p && Math.hypot(o.x - x, o.z - z) < 1) ok = false; if (ok) { g.x = x; g.z = z; g.h = 0; g.vx = g.vz = 0; g.cap = g.capP = r + (s > 0 ? Math.PI : 0); g.sT = 9; return; } } }
   /** marche vers un point en contournant colonnes, gens et danseurs */
@@ -98,9 +100,9 @@ export class Foule {
     const n = N[g.n], X = n.x + (g.dx || 0), Z = n.z + (g.dz || 0), dx = X - g.x, dz = Z - g.z, d = Math.hypot(dx, dz); if (d < .35) { if (Math.random() < .5) { g.att = 3 + Math.random() * 7; g.vue = Math.abs(n.x) > 5 ? (n.x > 0 ? 1 : -1) * Math.PI / 2 * (Math.random() < .6 ? 1 : -1) : Math.random() < .5 ? Math.PI : 0; } else g.att = .01; return; }
     this.vers(g, X, Z, dt, .95);
   }
-  *tous() { yield* this.gens; yield* this.autres.values(); yield this.moi; }
+  *tous() { for (const g of this.gens) if (!g.absent) yield g; for (const g of this.autres.values()) if (!g.absent) yield g; if (!this.moi.absent) yield this.moi; }
   estJoueur(g) { return !g.bot; }
-  ecarter() { for (const g of this.gens) if (g.marche && !g.duo) for (const o of this.gens) if (o !== g && o.duo?.e !== 2) { const ex = g.x - o.x, ez = g.z - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.1 : .84; if (q < m && q > .001) { const k = (m - q) * (o.marche ? .5 : 1) / q; if (this.lieu.libre(g.x + ex * k, g.z + ez * k, g.h)) { g.x += ex * k; g.z += ez * k; } } } }
+  ecarter() { for (const g of this.gens) if (g.marche && !g.duo && !g.absent) for (const o of this.gens) if (o !== g && !o.absent && o.duo?.e !== 2) { const ex = g.x - o.x, ez = g.z - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.1 : .84; if (q < m && q > .001) { const k = (m - q) * (o.marche ? .5 : 1) / q; if (this.lieu.libre(g.x + ex * k, g.z + ez * k, g.h)) { g.x += ex * k; g.z += ez * k; } } } }
   avancer(g, dt) { // glisse le long des obstacles, écarte les gens
     let nx = g.x + g.vx * dt, nz = g.z + g.vz * dt; if (!this.lieu.libre(nx, nz, g.h)) { if (this.lieu.libre(nx, g.z, g.h)) nz = g.z; else if (this.lieu.libre(g.x, nz, g.h)) nx = g.x; else { nx = g.x; nz = g.z; } }
     for (const o of this.tous()) if (o !== g && o.duo?.e !== 2 && Math.abs(o.h - g.h) < 1) { const ex = nx - o.x, ez = nz - o.z, q = Math.hypot(ex, ez), m = DAME[g.tete] || DAME[o.tete] ? 1.08 : .82; if (q < m && q > .001) { nx += ex / q * (m - q); nz += ez / q * (m - q); } }
@@ -124,11 +126,12 @@ export class Foule {
     }
     for (const g of this.tous()) {
       if (g.duo?.e === 2) continue;
-      if (g.bot) { if (g.duo || g.net) ; else if (g.but) this.rentrer(g, dt); else if (g.marche) { if (this.maitre) this.promener(g, dt * (.25 + .75 * V)); } else { g.cap = ang(g.cap, g.cap0 + .12 * Math.sin(this.t * .23 + g.g), .05); if (Math.random() < dt * .018) g.saluer(); } const d = Math.hypot(this.moi.x - g.x, this.moi.z - g.z); let y = .35 * Math.sin(this.t * .31 + g.g) * Math.sin(this.t * .17 + g.g * 2); if (d < 3.2 && Math.abs(g.h - this.moi.h) < 1) { const w = ang(0, Math.atan2(this.moi.x - g.x, this.moi.z - g.z) - g.cap, 1); if (Math.abs(w) < 1.5) y = serre(w, -.62, .62); } g.ly = al(g.ly, y, 1 - Math.exp(-dt * 2.5)); g.lp = .05 * Math.sin(this.t * .9 + g.g) * (g.marche ? .4 : 1); }
+      if (g.bot) { if (g.duo || g.net || g.pilote) ; else if (g.but) this.rentrer(g, dt); else if (g.marche) { if (this.maitre) this.promener(g, dt * (.25 + .75 * V)); } else { g.cap = ang(g.cap, g.cap0 + .12 * Math.sin(this.t * .23 + g.g), .05); if (Math.random() < dt * .018) g.saluer(); } const d = Math.hypot(this.moi.x - g.x, this.moi.z - g.z); let y = .35 * Math.sin(this.t * .31 + g.g) * Math.sin(this.t * .17 + g.g * 2); if (d < 3.2 && Math.abs(g.h - this.moi.h) < 1) { const w = ang(0, Math.atan2(this.moi.x - g.x, this.moi.z - g.z) - g.cap, 1); if (Math.abs(w) < 1.5) y = serre(w, -.62, .62); } g.ly = al(g.ly, y, 1 - Math.exp(-dt * 2.5)); g.lp = .05 * Math.sin(this.t * .9 + g.g) * (g.marche ? .4 : 1); }
       this.suivre(g, dt); const da = DAME[g.tete], co = da ? 'dame' : 'domino', w = Math.min(1, g.vit / 1.2), bob = .014 * Math.abs(Math.sin(g.pas)) * w; Eu.set(.035 * w, g.cap, .016 * Math.sin(g.pas) * w + .006 * Math.sin(this.t * .8 + g.g)); const MB = new THREE.Matrix4().compose(P.set(g.x, g.h + bob, g.z), Q.setFromEuler(Eu), UN), pres = g === this.moi || cam.distanceToSquared(P) < fin;
       if (g !== this.moi && Math.hypot(cam.x - g.x, cam.z - g.z) < loin) continue;
-      this.lots[co].pose(pres, MB, { A: [g.tx, g.tz, g.tr, g.pas], B: [w * .9, g.salut, 0, g.g], c: g.c }); const hy = (da ? 1.60 : 1.665) - .98, hz = da ? .01 : 0, cb = Math.cos(g.salut), sb = Math.sin(g.salut); tete(g.tete, MB, .98 + hy * cb - hz * sb, hy * sb + hz * cb, g.ly, g.salut * 1.25 + g.lp, 0, g.c, pres); const e = da ? 1.75 : 1.2; if (Math.abs(g.h - this.lieu.hauteur(g.x, g.z)) < .06 && (g.h < .05 || g.h > 2.1)) om(g.x, g.h, g.z, e, e, 0);
+      this.lots[co].pose(pres, MB, { A: [g.tx, g.tz, g.tr, g.pas], B: [w * .9, g.salut, 0, g.g], c: g.c }); const hy = (da ? 1.60 : 1.665) - .98, hz = da ? .01 : 0, cb = Math.cos(g.salut), sb = Math.sin(g.salut); if (g.loup > 0) { const k = serre(g.loup / .25, 0, 1) * serre((2.8 - g.loup) / .18, 0, 1); UN.setScalar(.9 + .32 * k); tete('loup', MB, .98 + hy - .02 + .05 * k, .02, g.ly * .4, .08 - .2 * k, .03 * Math.sin(this.t * 17) * k, g.c, true); UN.setScalar(1); } else tete(g.tete, MB, .98 + hy * cb - hz * sb, hy * sb + hz * cb, g.ly, g.salut * 1.25 + g.lp, 0, g.c, pres); const e = da ? 1.75 : 1.2; if (Math.abs(g.h - this.lieu.hauteur(g.x, g.z)) < .06 && (g.h < .05 || g.h > 2.1)) om(g.x, g.h, g.z, e, e, 0);
     }
+    for (const r of this.restes) { H.compose(P.set(r.x, r.h + .03, r.z), Q.setFromEuler(Eu.set(-Math.PI / 2 + .12, r.r, 0)), UN); this.lots.masque.pose(true, H, { ...this.zero, c: r.c }); }   // masques tombés
     for (const l of Object.values(this.lots)) l.fin(); O.instanceMatrix.needsUpdate = true;
   }
 }
