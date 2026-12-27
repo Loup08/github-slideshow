@@ -1,6 +1,6 @@
 // Chaîne d'image : ombres du soleil, reflet de la mer, scène HDR, occlusion et lumière dans l'air, halo, étalonnage.
 import * as THREE from '../lib/three.module.min.js';
-import { SOLEIL, U, GLSL, OMBREURS } from './commun.js';
+import { SOLEIL, U, GLSL, OMBREURS, CHAMP } from './commun.js';
 import { REFLET } from './ciel.js';
 import { COMBAT } from './quel.js';
 import { LIEU, PLAN } from './pluie-plan.js';
@@ -110,14 +110,14 @@ export class Rendu {
       const o = c.cam; o.position.copy(k).addScaledVector(SOLEIL, c.recul); o.lookAt(k); o.updateMatrixWorld(); // calage sur la grille de l'ombre : pas de scintillement
       const e = o.matrixWorldInverse.copy(o.matrixWorld).invert().elements, px = 2 * c.l / c.rt.width, py = 2 * c.h / c.rt.height; const x = e[12] - Math.round(e[12] / px) * px, y = e[13] - Math.round(e[13] / py) * py; o.translateX(x); o.translateY(y); o.updateMatrixWorld();
       c.u.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(o.projectionMatrix).multiply(o.matrixWorldInverse);
-      if (!fait) { fait = true; for (const q of OMBREURS) q.m.material = q.o; }
+      if (!fait) { fait = true; for (const q of OMBREURS) { q.m.material = q.o; const f = q.m.userData.foule; if (f) q.m.count = f.o; } }
       this.r.setRenderTarget(c.rt); this.r.clear(); this.r.render(scene, o);
     });
-    if (fait) for (const q of OMBREURS) q.m.material = q.v; this.neuf = false;
+    if (fait) for (const q of OMBREURS) { q.m.material = q.v; const f = q.m.userData.foule; if (f) q.m.count = f.v; } this.neuf = false;
   }
   reflet(scene, cam) { // caméra jumelle sous l'eau, plan de coupe oblique au ras de la surface
     const c = this.camR; cam.updateMatrixWorld(); const p = this.v3.setFromMatrixPosition(cam.matrixWorld), e = cam.matrixWorld.elements;
-    const rue = this.rue, y0 = rue || REFLET.uPlan.value; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
+    const rue = this.rue, y0 = rue || REFLET.uPlan.value; CHAMP.my = y0; c.position.set(p.x, 2 * y0 - p.y, p.z); const vise = new THREE.Vector3(p.x - e[8], 2 * y0 - (p.y - e[9]), p.z - e[10]); c.up.set(-e[4], e[5], -e[6]); c.lookAt(vise); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     REFLET.uMatR.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     if (this.tem) { const g = GIGUE[(this.n >> 1) % 16], k = c.projectionMatrix.elements; k[8] -= 2 * g[0] / this.miroir.width; k[9] -= 2 * g[1] / this.miroir.height; } // le miroir aussi se décale un peu : ses néons perdent leurs marches
     const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, y0 + (rue === 9 ? .16 : rue ? .05 : -.25), 0)).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix, k = P.elements;
