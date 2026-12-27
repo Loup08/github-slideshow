@@ -7,17 +7,22 @@ local RunService = game:GetService("RunService")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Reseau = ReplicatedStorage:WaitForChild("Reseau")
 local Reglages = require(Partage:WaitForChild("Reglages")) :: any
+local Armes = require(Partage:WaitForChild("Armes")) :: any
 local Pouvoirs = require(Partage:WaitForChild("Pouvoirs")) :: any
 local Combat = require(script.Parent:WaitForChild("Combat")) :: any
 local Competences = require(script.Parent:WaitForChild("Competences")) :: any
 local Bots = require(script.Parent:WaitForChild("Bots")) :: any
 local Profils = require(script.Parent:WaitForChild("Profils")) :: any
+local Blessures = require(script.Parent:WaitForChild("Blessures")) :: any
+local Eveils = require(script.Parent:WaitForChild("Eveils")) :: any
 local Ville = require(script.Parent:WaitForChild("Ville")) :: any
 local Action = Reseau:WaitForChild("Action") :: RemoteEvent
 local Menu = Reseau:WaitForChild("Menu") :: RemoteEvent
 local Retour = Reseau:WaitForChild("Retour") :: RemoteEvent
 
 Combat.casser = Ville.exploser
+Combat.surBlessure = Blessures.entamer
+Combat.surSoin = Blessures.toutSoigner
 PhysicsService:RegisterCollisionGroup("Debris")
 PhysicsService:RegisterCollisionGroup("Combattants")
 PhysicsService:CollisionGroupSetCollidable("Debris", "Combattants", false)
@@ -54,7 +59,7 @@ local function entrer(joueur: Player)
 	if not modele or not profil or combattant(joueur) then
 		return
 	end
-	local c = Combat.inscrire(modele, joueur, joueur.DisplayName, profil.pouvoir)
+	local c = Combat.inscrire(modele, joueur, joueur.DisplayName, profil.pouvoir, profil.arme)
 	if c then
 		modele:PivotTo(placer())
 	end
@@ -113,6 +118,7 @@ Combat.surKO = function(victime: any, auteur: any)
 	end
 	if auteur and auteur.vivant then
 		auteur.humanoide.Health = math.min(Reglages.pv, auteur.humanoide.Health + Reglages.soinKO)
+		Blessures.soignerUn(auteur)
 	end
 	Combat.effet("journal", if auteur then auteur.nom else nil, victime.nom, if auteur then auteur.pouvoir else nil)
 end
@@ -141,6 +147,10 @@ Action.OnServerEvent:Connect(function(joueur: Player, quoi: any, a: any, b: any)
 	end
 	if quoi == "garde" then
 		Combat.garder(c, a == true)
+	elseif quoi == "eveil" then
+		Eveils.lancer(c)
+	elseif quoi == "bandage" then
+		Blessures.bander(c)
 	elseif quoi == "coup" or quoi == "esquive" then
 		if not vecteurValide(a) then
 			return
@@ -169,12 +179,25 @@ Menu.OnServerEvent:Connect(function(joueur: Player, quoi: any, id: any)
 		if not pouvoir or combattant(joueur) then
 			return
 		end
-		if quoi == "acheter" and not profil.debloques[id] and profil.eclats >= pouvoir.prix then
+		if quoi == "acheter" and not Profils.possede(joueur, id) and profil.eclats >= pouvoir.prix then
 			profil.eclats -= pouvoir.prix
 			profil.debloques[id] = true
 		end
-		if profil.debloques[id] then
+		if Profils.possede(joueur, id) then
 			profil.pouvoir = id
+		end
+		Profils.publier(joueur)
+	elseif quoi == "arme" or quoi == "acheterArme" then
+		local arme = if type(id) == "string" then Armes.liste[id] else nil
+		if not arme or arme.cachee or combattant(joueur) then
+			return
+		end
+		if quoi == "acheterArme" and not Profils.possedeArme(joueur, id) and profil.eclats >= arme.prix then
+			profil.eclats -= arme.prix
+			profil.armes[id] = true
+		end
+		if Profils.possedeArme(joueur, id) then
+			profil.arme = id
 		end
 		Profils.publier(joueur)
 	elseif quoi == "combattre" then
@@ -196,6 +219,7 @@ end)
 
 RunService.Heartbeat:Connect(function(dt)
 	Combat.pas(dt)
+	Blessures.pas(dt)
 	Competences.pas(dt)
 end)
 

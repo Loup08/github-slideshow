@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Reseau = ReplicatedStorage:WaitForChild("Reseau")
+local Armes = require(Partage:WaitForChild("Armes")) :: any
 local Reglages = require(Partage:WaitForChild("Reglages")) :: any
 local Impulsion = require(Partage:WaitForChild("Impulsion")) :: any
 local Postures = require(script.Parent:WaitForChild("Postures")) :: any
@@ -27,6 +28,8 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.G] = "technique4",
 	[Enum.KeyCode.Q] = "esquive",
 	[Enum.KeyCode.C] = "garde",
+	[Enum.KeyCode.Y] = "eveil",
+	[Enum.KeyCode.H] = "bandage",
 	-- Manette
 	[Enum.KeyCode.ButtonR2] = "coup",
 	[Enum.KeyCode.ButtonX] = "technique1",
@@ -35,6 +38,8 @@ local TOUCHES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonL1] = "technique4",
 	[Enum.KeyCode.ButtonB] = "esquive",
 	[Enum.KeyCode.ButtonL2] = "garde",
+	[Enum.KeyCode.DPadUp] = "eveil",
+	[Enum.KeyCode.DPadDown] = "bandage",
 }
 
 local function corps(): (Model?, BasePart?)
@@ -101,11 +106,12 @@ local function frapper()
 	if not modele or not racine or t < prochainCoup or not libre(modele) then
 		return
 	end
+	local arme = Armes.liste[(modele:GetAttribute("Arme") :: any) or "mains"]
 	combo = if t - dernierCoup < Reglages.fenetreCombo then combo % 4 + 1 else 1
 	dernierCoup = t
-	prochainCoup = t + (if combo == 4 then Reglages.delaiFinCombo else Reglages.delaiCoup)
+	prochainCoup = t + (if combo == 4 then arme.delaiFin else arme.delai)
 	local direction = seTourner(racine, viser(racine))
-	Effets.posture(modele, "coup" .. combo)
+	Effets.posture(modele, arme.gestes[combo])
 	Impulsion(racine, direction * 16, 0.1)
 	Action:FireServer("coup", direction)
 end
@@ -124,6 +130,8 @@ local function agir(nom: string, appui: boolean)
 		return
 	elseif nom == "coup" then
 		frapper()
+	elseif nom == "eveil" or nom == "bandage" then
+		Action:FireServer(nom)
 	elseif nom == "esquive" then
 		local humanoide = modele:FindFirstChildOfClass("Humanoid")
 		local sens = if humanoide and humanoide.MoveDirection.Magnitude > 0.1 then humanoide.MoveDirection else racine.CFrame.LookVector
@@ -191,7 +199,7 @@ end)
 
 -- Les recharges repartent de zéro à chaque nouvelle vie.
 moi.CharacterAdded:Connect(function()
-	for i = 1, 5 do
+	for _, i in { 1, 2, 3, 5, 8, 9 } do
 		Interface.recharge(i, 0.01)
 	end
 end)

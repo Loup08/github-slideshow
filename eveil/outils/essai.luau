@@ -1,5 +1,9 @@
 -- Fait tourner tout le jeu sans Roblox Studio, dans un faux moteur en temps simulé :
---   lune run outils/essai.luau [minutes] [vue]
+--   lune run outils/essai.luau [minutes] [clavier|tactile] [vue]   partie complète
+--   lune run outils/essai.luau techniques    chaque technique et chaque éveil, un par un
+--   lune run outils/essai.luau armes         chaque arme sur une cible, et les membres qu'elle coûte
+--   lune run outils/essai.luau corps         membres arrachés, hémorragie, pansement
+--   lune run outils/essai.luau equilibre [minutes]   bots seuls : K.O. par grimoire et par arme
 -- Un joueur robot utilise chaque pouvoir contre les bots. Toute erreur de script arrête l'essai.
 -- Ce n'est PAS le vrai moteur : ni collisions fines, ni rendu, ni réseau.
 local fs = require("@lune/fs")
@@ -7,8 +11,19 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
-local Vector3, CFrame, Vector2, UDim2 = roblox.Vector3, roblox.CFrame, roblox.Vector2, roblox.UDim2
+local Vector3, Vector2, UDim2 = roblox.Vector3, roblox.Vector2, roblox.UDim2
+-- Le lookAt de Lune inverse l'axe Z : on le refait comme dans Roblox (l'avant est -Z).
+local CFrame = setmetatable({
+	lookAt = function(de, vers, haut)
+		local arriere = (de - vers).Unit
+		local droite = (haut or Vector3.yAxis):Cross(arriere)
+		droite = if droite.Magnitude < 1e-4 then Vector3.xAxis else droite.Unit
+		local h = arriere:Cross(droite)
+		return roblox.CFrame.new(de.X, de.Y, de.Z, droite.X, h.X, arriere.X, droite.Y, h.Y, arriere.Y, droite.Z, h.Z, arriere.Z)
+	end,
+}, { __index = roblox.CFrame })
 
+local mode = if tonumber(process.args[1]) or not process.args[1] then "partie" else process.args[1]
 local minutes = tonumber(process.args[1]) or 6
 local temps = 0
 local erreurs = {}
@@ -248,6 +263,7 @@ function Methodes:LoadAnimation() return creer("Animation") end
 function Methodes:MoveTo(p) interne[self].but = p end
 
 -- Le vrai fichier du jeu -------------------------------------------------------------
+assert((CFrame.lookAt(Vector3.zero, Vector3.new(1, 0, -2)).LookVector - Vector3.new(1, 0, -2).Unit).Magnitude < 1e-3, "lookAt")
 local place = roblox.deserializePlace(fs.readFile("Eveil.rbxlx"))
 local function copier(reel, parent)
 	local objet = creer(reel.ClassName, reel)
@@ -282,7 +298,12 @@ local monde = service("Workspace")
 monde.CurrentCamera = creer("Camera")
 monde.CurrentCamera.ViewportSize = Vector2.new(1280, 720)
 monde.CurrentCamera.CFrame = CFrame.new(0, 20, 60)
-Methodes.WorldToViewportPoint = function(_, p) return Vector3.new(640 + p.X, 360 + p.Z, 1), true end
+local moi
+-- Vue de dessus centrée sur le joueur : le plus proche du viseur est le plus proche de lui.
+Methodes.WorldToViewportPoint = function(_, p)
+	local o = if moi and moi.Character then moi.Character.HumanoidRootPart.Position else Vector3.zero
+	return Vector3.new(640 + (p.X - o.X) * 3, 360 + (p.Z - o.Z) * 3, 1), true
+end
 Methodes.ViewportPointToRay = function(_, x, y) return { Origin = Vector3.new(x - 640, 50, y - 360), Direction = Vector3.new(0, -1, 0) } end
 local function boite(s)
 	if s.perimee then
@@ -343,7 +364,6 @@ Methodes.RegisterCollisionGroup = function() end
 Methodes.CollisionGroupSetCollidable = function() end
 
 -- Réseau -----------------------------------------------------------------------------
-local moi
 local statistiques = { effets = {}, ko = {}, bots = {} }
 Methodes.FireAllClients = function(self, ...)
 	local nom, a, b, c = ...
@@ -364,14 +384,14 @@ local function personnage(nom)
 	local h = creer("Humanoid")
 	h.Parent = m
 	h.Health = 100
-	for _, n in { "HumanoidRootPart", "Head", "UpperTorso", "RightUpperArm" } do
+	for _, n in { "HumanoidRootPart", "Head", "UpperTorso", "LowerTorso", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" } do
 		local p = creer("Part")
 		p.Name = n
 		p.CFrame = CFrame.new(1500, 3, 0)
 		p.Parent = m
 	end
 	m.HumanoidRootPart.Transparency = 1
-	for _, n in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee", "Waist" } do
+	for _, n in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightWrist", "LeftWrist", "Waist" } do
 		local a = creer("Motor6D")
 		a.Name = n
 		a.Parent = m.UpperTorso
@@ -443,6 +463,7 @@ local env = {
 for _, n in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Enum", "NumberSequence", "NumberSequenceKeypoint", "NumberRange", "ColorSequence" } do
 	env[n] = roblox[n]
 end
+env.CFrame = CFrame
 local modules = {}
 local function executer(script)
 	local e = table.clone(env)
@@ -568,6 +589,8 @@ local function decrire(o)
 		local ok, v = pcall(function() return o[n] end)
 		if ok and type(v) ~= "table" then d[n] = v end
 	end
+	local okDefile, defile = pcall(function() return o.CanvasPosition end)
+	if okDefile and typeof(defile) == "Vector2" then d.Defile = defile.Y end
 	for _, n in { "Position", "Size" } do
 		local ok, v = pcall(function() return o[n] end)
 		if ok and typeof(v) == "UDim2" then d[n] = { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } end
@@ -588,7 +611,271 @@ local function decrire(o)
 	return d
 end
 local vue = process.args[2] and process.args[3]
-if vue then fs.writeFile(vue .. "-menu.json", serde.encode("json", decrire(ecran))) end
+if vue then
+	fs.writeFile(vue .. "-menu.json", serde.encode("json", decrire(ecran)))
+	ecran.Menu.arme.Activated:tirer()
+	ecran.Menu.Liste_arme.Katana.Activated:tirer()
+	fs.writeFile(vue .. "-armes.json", serde.encode("json", decrire(ecran)))
+	ecran.Menu.grimoire.Activated:tirer()
+end
+
+if mode ~= "partie" then
+	local S = service("ServerScriptService").Serveur
+	local P = service("ReplicatedStorage").Partage
+	local Combat, Competences, Bots = modules[S.Combat], modules[S.Competences], modules[S.Bots]
+	local Blessures, Eveils = modules[S.Blessures], modules[S.Eveils]
+	local Pouvoirs, Armes, Reglages = modules[P.Pouvoirs], modules[P.Armes], modules[P.Reglages]
+	local PLACE = Vector3.new(38, 3, 20)
+	local avancerVrai = avancer
+	local function avancer(duree)
+		avancerVrai(duree)
+		controler()
+	end
+
+	local function mannequin(nom, pouvoir, arme)
+		local m = personnage(nom)
+		m.Parent = monde
+		return assert(Combat.inscrire(m, nil, nom, pouvoir, arme or "mains"), "inscription de " .. nom)
+	end
+	local function face(a, b, ecart)
+		a.racine.CFrame = CFrame.lookAt(PLACE, PLACE + Vector3.new(0, 0, -1))
+		b.racine.CFrame = CFrame.lookAt(PLACE + Vector3.new(0, 0, -ecart), PLACE)
+	end
+	local function neuf(c)
+		Blessures.toutSoigner(c)
+		c.humanoide.Health = 100
+		c.invincibleJusqua, c.etourdiJusqua, c.occupeJusqua, c.figeJusqua, c.contreJusqua, c.agresseurQuand = 0, 0, 0, 0, 0, -100
+		c.recharges, c.garde, c.quandMembre = {}, 100, 0
+	end
+	local function oter(c)
+		Combat.retirer(c.modele)
+		if not interne[c.modele].detruit then c.modele:Destroy() end
+	end
+	local function viderBots()
+		Reglages.combattantsMin = 0
+		for m in table.clone(Bots.actifs) do
+			Bots.actifs[m] = nil
+			Combat.retirer(m)
+			m:Destroy()
+		end
+		-- Seul le sol autour du test compte : les rayons vont bien plus vite.
+		for s in table.clone(solides) do
+			boite(s)
+			if s.x0 < 1000 and (s.x1 < PLACE.X - 45 or s.x0 > PLACE.X + 45 or s.z1 < PLACE.Z - 45 or s.z0 > PLACE.Z + 45 or s.y0 > 1) then
+				solides[s] = nil
+			end
+		end
+	end
+
+	if mode == "techniques" then
+		viderBots()
+		avancer(1)
+		local SANS_DEGATS = { contre = true, eveil = true, retour = true, voile = true, barriere = true, temps = true, attraction = true }
+		local lignes = 0
+		for _, id in Pouvoirs.ordre do
+			for _, eveille in if Pouvoirs.liste[id].eveil then { false, true } else { false } do
+				local a, b = mannequin("A", id), mannequin("B", "aucun")
+				avancer(0.1)
+				if eveille then
+					neuf(a)
+					Eveils.lancer(a)
+					assert(not a.mode, id .. " : pas d'éveil à pleine vie")
+					a.humanoide.Health = 40
+					Blessures.arracher(a, "BD", Vector3.xAxis, b)
+					Eveils.lancer(a)
+					assert(a.mode and a.modele:FindFirstChild("Parure") and next(a.perdus) == nil, id .. " : éveillé et entier")
+					avancer(0.8)
+				end
+				for n = 1, 4 do
+					local tech = Combat.technique(a, n)
+					if not eveille or Pouvoirs.liste[id].eveil.competences[n] then
+						if not b.vivant then
+							oter(b)
+							b = mannequin("B", "aucun")
+							avancer(0.1)
+						end
+						neuf(a)
+						neuf(b)
+						a.ult = 100
+						face(a, b, 8)
+						interne[a.humanoide].but, interne[b.humanoide].but = nil, nil
+						assert(Competences.lancer(a, n, b.racine.Position), `{id} {n} refusée`)
+						if tech.genre == "contre" then
+							avancer(0.15)
+							Combat.frapper(b, (a.racine.Position - b.racine.Position).Unit)
+						end
+						local bas = 100
+						for _ = 1, 12 do
+							avancer(0.25)
+							bas = math.min(bas, b.humanoide.Health)
+						end
+						controler()
+						lignes += 1
+						local perte = math.floor(100 - bas + 0.5)
+						assert(SANS_DEGATS[tech.genre] or perte > 0, `{id}{if eveille then " éveillé" else ""} : « {tech.nom} » ({tech.genre}) ne touche pas`)
+						assert(tech.genre ~= "contre" or perte > 0, id .. " : la riposte ne renvoie rien")
+						print(`{id}{if eveille then "*" else ""}\t{tech.nom}\t{tech.genre}\t-{perte}`)
+					end
+				end
+				if eveille then
+					for _ = 1, 80 do if a.mode then avancer(0.25) end end
+					assert(not a.mode and not a.modele:FindFirstChild("Parure"), id .. " : l'éveil se termine")
+				end
+				oter(a)
+				oter(b)
+				avancer(0.1)
+				controler()
+			end
+		end
+		print(`{lignes} techniques essayées, {math.floor(temps)} s simulées, aucune erreur`)
+	elseif mode == "armes" then
+		viderBots()
+		avancer(1)
+		local chance = Reglages.chanceMembre
+		Reglages.chanceMembre = 0
+		for _, id in Armes.ordre do
+			local a, b = mannequin("A", "brasier", id), mannequin("B", "brasier")
+			neuf(a)
+			neuf(b)
+			face(a, b, Armes.liste[id].portee - 1.5)
+			assert(a.modele:GetAttribute("Arme") == id and (id == "mains") == (a.modele:FindFirstChild("Arme") == nil), id .. " en main")
+			local debut, coups = temps, 0
+			while b.vivant and temps - debut < 30 do
+				face(a, b, Armes.liste[id].portee - 1.5)
+				b.saigne = 0
+				b.humanoide.Health = math.min(b.humanoide.Health, 100)
+				Combat.frapper(a, Vector3.new(0, 0, -1))
+				avancer(0.05)
+			end
+			controler()
+			assert(not b.vivant, id .. " : K.O. possible")
+			print(`{id}\tK.O. en {string.format("%.1f", temps - debut)} s sur une cible immobile`)
+			oter(a)
+			oter(b)
+		end
+		Reglages.chanceMembre = chance
+		-- Fréquence des membres perdus sur de vrais échanges.
+		for _, arme in { "mains", "katana", "hache" } do
+			local pertes, morts = 0, 0
+			for _ = 1, 40 do
+				local x, y = mannequin("X", "brasier", arme), mannequin("Y", "brasier")
+				neuf(x)
+				neuf(y)
+				local n = 0
+				while y.vivant and n < 40 do
+					n += 1
+					Combat.blesser(x, y, { degats = Armes.liste[arme].degats[1], tranchant = Armes.liste[arme].tranchant })
+					avancer(0.1)
+					if n % 4 == 0 then avancer(0.4) end
+				end
+				for _ in y.perdus do pertes += 1 end
+				morts += if y.vivant then 0 else 1
+				oter(x)
+				oter(y)
+			end
+			controler()
+			print(`{arme} : {pertes / 40} membre(s) perdu(s) par K.O., {morts} K.O. sur 40`)
+		end
+		print(`armes : tout est bon, {math.floor(temps)} s simulées`)
+	elseif mode == "corps" then
+		viderBots()
+		avancer(1)
+		local a, b = mannequin("A", "brasier", "katana"), mannequin("B", "brasier", "pelle")
+		avancer(0.1)
+		neuf(b)
+		-- Un bras : l'arme à deux mains tombe, l'ultime est refusé, une technique simple passe.
+		Blessures.arracher(b, "BD", Vector3.xAxis, a)
+		assert(b.modele.RightHand.Transparency == 1 and b.modele:FindFirstChild("MoignonBD") and b.modele:GetAttribute("Perdu_BD"), "bras caché")
+		assert(b.modele:GetAttribute("Arme") == "mains", "la pelle tombe")
+		b.ult = 100
+		assert(not Competences.lancer(b, 4, PLACE), "ultime à deux mains refusé")
+		assert(b.ult == 100, "la jauge est gardée")
+		assert(Competences.lancer(b, 1, PLACE), "technique à une main permise")
+		avancer(1)
+		Blessures.arracher(a, "BD", Vector3.xAxis, b)
+		assert(a.modele:GetAttribute("Arme") == "katana", "le katana change de main")
+		-- Une jambe puis deux : plus lent, plus d'esquive.
+		neuf(b)
+		avancer(0.1)
+		local normale = b.humanoide.WalkSpeed
+		Blessures.arracher(b, "JD", Vector3.xAxis, a)
+		avancer(0.1)
+		local boite = b.humanoide.WalkSpeed
+		Blessures.arracher(b, "JG", Vector3.xAxis, a)
+		avancer(0.1)
+		local rampe = b.humanoide.WalkSpeed
+		assert(rampe < boite and boite < normale and rampe > 0, `vitesses {normale} > {boite} > {rampe}`)
+		print(`vitesse : entier {normale}, une jambe {string.format("%.1f", boite)}, sans jambes {string.format("%.1f", rampe)}`)
+		-- Hémorragie : elle coagule seule, mais elle peut achever.
+		neuf(b)
+		Blessures.saigner(b, 4, a)
+		avancer(5)
+		assert(b.humanoide.Health < 90 and b.vivant and b.saigne < 4, "saigne et coagule")
+		b.occupeJusqua = 0
+		Blessures.bander(b)
+		avancer(2.5)
+		assert(b.saigne == 0, "le pansement arrête l'hémorragie")
+		-- Interrompu par un coup.
+		neuf(b)
+		b.prochainBandage = 0
+		Blessures.saigner(b, 3, a)
+		Blessures.bander(b)
+		avancer(0.5)
+		Combat.blesser(a, b, { degats = 1, etourdit = 0.5 })
+		avancer(2.5)
+		assert(b.saigne > 0, "un coup interrompt le pansement")
+		-- Repousse au calme.
+		neuf(a)
+		neuf(b)
+		Blessures.arracher(b, "BG", Vector3.xAxis, a)
+		b.saigne = 0
+		avancer(Reglages.delaiRepousse + 1)
+		assert(not b.perdus.BG and b.modele.LeftHand.Transparency == 0 and not b.modele:FindFirstChild("MoignonBG"), "le bras repousse")
+		neuf(b)
+		b.humanoide.Health = 3
+		local koAvant = statistiques.ko.brasier or 0
+		Blessures.saigner(b, 4, a)
+		avancer(2)
+		assert(not b.vivant and (statistiques.ko.brasier or 0) == koAvant + 1, "mort d'hémorragie, créditée à l'auteur")
+		print(`corps : tout est bon, {math.floor(temps)} s simulées`)
+	elseif mode == "equilibre" then
+		-- Bots seuls. On compte le temps de présence de chacun pour comparer à égalité.
+		local presence, ko, morts = {}, {}, {}
+		local arme = {}
+		service("ReplicatedStorage").Reseau.Effet.OnClientEvent.ecoutes = {}
+		local blesserVrai = Combat.surKO
+		Combat.surKO = function(victime, auteur, ...)
+			local cle = victime.pouvoir
+			morts[cle] = (morts[cle] or 0) + 1
+			if auteur then
+				ko[auteur.pouvoir] = (ko[auteur.pouvoir] or 0) + 1
+				arme[auteur.armeId] = arme[auteur.armeId] or { 0, 0 }
+				arme[auteur.armeId][1] += 1
+			end
+			return blesserVrai(victime, auteur, ...)
+		end
+		Combat.casser = function() return 0 end
+		Reglages.combattantsMin = 10
+		-- Terrain plat et sans affichage : on compare les grimoires, pas la ville.
+		for s in table.clone(solides) do
+			if boite(s).y1 > 1.5 then solides[s] = nil end
+		end
+		table.clear(rendus)
+		course.PreSimulation.ecoutes, course.RenderStepped.ecoutes = {}, {}
+		local fin = temps + (tonumber(process.args[2]) or 10) * 60
+		while temps < fin and not next(erreurs) do
+			avancer(0.5)
+			for _, c in Combat.copie() do
+				presence[c.pouvoir] = (presence[c.pouvoir] or 0) + 0.5
+				arme[c.armeId] = arme[c.armeId] or { 0, 0 }
+				arme[c.armeId][2] += 0.5
+			end
+		end
+		controler()
+		print("DONNEES " .. serde.encode("json", { presence = presence, ko = ko, morts = morts, arme = arme }))
+	end
+	process.exit(0)
+end
 
 assert(moi:GetAttribute("EnArene") == false, "le joueur commence au menu")
 local Menu = service("ReplicatedStorage").Reseau.Menu
@@ -601,7 +888,7 @@ local Action = service("ReplicatedStorage").Reseau.Action
 local ordre = modules[service("ReplicatedStorage").Partage.Pouvoirs].ordre
 local Profils = modules[service("ServerScriptService").Serveur.Profils]
 local Combat = modules[service("ServerScriptService").Serveur.Combat]
-Profils.lire(moi).eclats = 5000
+Profils.lire(moi).eclats = 50000
 
 -- Avec l'option vue : enregistre la ville dans son état actuel, pour la dessiner.
 local function photographier(nom)
@@ -685,14 +972,18 @@ for _, id in ordre do
 				if autre ~= c and e < d then proche, d = autre, e end
 			end
 			if proche then
-				interne[c.humanoide].but = proche.racine.Position:Lerp(Vector3.zero, 0.1)
+				-- Trop loin : on l'amène au contact, sinon il passe son temps contre un mur.
+				if d > 14 then
+					c.racine.CFrame = CFrame.lookAt(proche.racine.Position + Vector3.new(0, 1, 6), proche.racine.Position)
+				end
+				interne[c.humanoide].but = proche.racine.Position + Vector3.new(0, 0, 4)
 			end
 		end
-		local n = ({ "E", "R", "F", "G", "Q", "C" })[math.random(1, 6)]
+		local n = ({ "E", "R", "F", "G", "Q", "C", "Y", "H" })[math.random(1, 8)]
 		touche(n, true)
 		entrees.InputBegan:tirer({ KeyCode = roblox.Enum.KeyCode.Unknown, UserInputType = roblox.Enum.UserInputType.MouseButton1 }, false)
 		avancer(0.5)
-		if vue and images == 24 and id == "foudre" then fs.writeFile(vue .. "-combat.json", serde.encode("json", decrire(ecran))) end
+		if vue and images == 6 and id == "foudre" then fs.writeFile(vue .. "-combat.json", serde.encode("json", decrire(ecran))) end
 		touche(n, false)
 		avancer(0.2)
 	end
@@ -710,6 +1001,33 @@ for _, id in ordre do
 	avancer(0.5)
 	assert(next(erreurs) or not Combat.combattants[moi.Character], "sorti de l'arène")
 end
+
+do -- Un K.O. du joueur rapporte.
+	local profil = Profils.lire(moi)
+	local ko, eclats = profil.ko, profil.eclats
+	Menu:FireServer("combattre")
+	avancer(4)
+	local c, cible = Combat.combattants[moi.Character], nil
+	for _, autre in Combat.copie() do
+		if autre ~= c then cible = autre end
+	end
+	assert(c and cible, "un joueur et un bot en jeu")
+	cible.invincibleJusqua, cible.barriereJusqua, cible.contreJusqua, cible.enGarde, cible.humanoide.Health = 0, 0, 0, false, 1
+	Combat.blesser(c, cible, { degats = 20 })
+	assert(profil.ko == ko + 1 and profil.eclats > eclats, "le K.O. est compté et payé")
+	for _ = 1, 200 do
+		if not moi:GetAttribute("EnArene") then break end
+		for _, autre in Combat.copie() do autre.agresseurQuand = -100 end
+		touche("B", true)
+		avancer(0.2)
+	end
+end
+-- Armes : achat, arme réservée refusée.
+Menu:FireServer("acheterArme", "katana")
+assert(moi:GetAttribute("Arme") == "katana", "achat du katana")
+Menu:FireServer("acheterArme", "espadon")
+Menu:FireServer("arme", "nimporte")
+assert(moi:GetAttribute("Arme") == "katana", "arme réservée refusée")
 
 controler()
 for _, f in fermetures do fauxTask.spawn(f) end

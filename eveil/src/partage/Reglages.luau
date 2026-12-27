@@ -5,13 +5,8 @@ return {
 	vitesse = 22,
 	vitesseGarde = 8,
 
-	-- Coups de poing : quatre coups qui s'enchaînent, le dernier projette.
-	degatsCombo = { 5, 5, 5, 9 },
-	delaiCoup = 0.36,
-	delaiFinCombo = 1,
-	fenetreCombo = 1,
-	porteeCoup = 8.5,
-	etourdiCoup = 0.5,
+	-- Les dégâts et la vitesse des coups sont dans Armes.luau.
+	fenetreCombo = 1.1,
 
 	-- Garde : elle encaisse ce total de dégâts avant de se briser.
 	garde = 35,
@@ -28,6 +23,24 @@ return {
 	-- Au-delà de cette durée d'étourdissement d'affilée, la cible redevient libre.
 	etourdiMax = 2.8,
 
+	-- Blessures. Roblox demande de déclarer le sang et la violence dans le
+	-- questionnaire de maturité avant de publier ; mettre sang = false l'enlève.
+	sang = true,
+	membres = true, -- les membres peuvent être arrachés
+	chanceMembre = 0.95, -- multiplie la part de vie enlevée par le coup
+	delaiEntreMembres = 5,
+	delaiRepousse = 16, -- secondes au calme pour qu'un membre repousse
+	hemorragieMembre = 2.2, -- PV perdus par seconde
+	hemorragieMax = 4,
+	coagulation = 0.14, -- ce que l'hémorragie perd chaque seconde
+	dureeBandage = 2.2,
+	rechargeBandage = 14,
+	soinBandage = 10,
+
+	-- Modes d'éveil
+	seuilEveil = 0.5, -- part de vie en dessous de laquelle on peut s'éveiller
+	rechargeEveil = 45,
+
 	-- Jauge ultime (pleine à 100)
 	ultParDegatInflige = 1.1,
 	ultParDegatSubi = 0.6,
@@ -39,6 +52,10 @@ return {
 	xpJoueur = 50,
 	xpBot = 20,
 	soinKO = 25,
+
+	-- Dans Roblox Studio, tous les grimoires sont ouverts pour pouvoir les essayer.
+	-- Sans effet dans le jeu publié.
+	toutOuvertDansStudio = true,
 
 	-- Des bots complètent l'arène jusqu'à ce nombre de combattants (0 = aucun bot).
 	combattantsMin = 4,

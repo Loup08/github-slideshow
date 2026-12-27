@@ -1,6 +1,6 @@
 # Éveil
 
-Jeu Roblox de combat JcJ avec des pouvoirs d'animé : six pouvoirs, une petite ville entièrement destructible, des bots pour jouer même seul.
+Jeu Roblox de combat JcJ avec des pouvoirs d'animé : 22 grimoires, 12 armes de corps à corps, des membres qui s'arrachent, des modes d'éveil, une petite ville entièrement destructible, des bots pour jouer même seul.
 
 ## Y jouer
 
@@ -13,17 +13,36 @@ Ouvrir `Eveil.rbxlx` dans Roblox Studio (Fichier > Ouvrir depuis un fichier), pu
 | Ultime, jauge pleine | G | L1 |
 | Esquive | A | B |
 | Garde | C | L2 |
-| Changer de pouvoir | B | |
+| Panser ses plaies | H | croix bas |
+| Mode d'éveil, sous 50 % de vie | Y | croix haut |
+| Changer de grimoire ou d'arme | B | |
 
 Sur téléphone, des boutons s'affichent à l'écran.
 
 Pour que la progression soit enregistrée : publier le jeu, puis activer « Enable Studio Access to API Services » dans les paramètres du jeu, onglet Sécurité. Sans cela le jeu marche, sans sauvegarde.
 
+Dans Studio, tout est débloqué pour essayer (`toutOuvertDansStudio` dans `Reglages.luau`). En ligne, on gagne des éclats avec les K.O.
+
+## Le corps
+
+- Un coup fort peut amocher un membre, puis l'arracher. Les lames coupent plus que les armes contondantes.
+- Un bras en moins : coups plus faibles, garde fragile, pas de technique à deux mains, l'arme change de main ou tombe si elle en demande deux.
+- Une jambe en moins : on boite. Les deux : on rampe, sans esquive.
+- Hémorragie : la vie descend jusqu'à ce qu'on se panse ou que ça coagule, et elle peut achever.
+- Un membre repousse après 16 s au calme, sur un K.O., ou d'un coup avec un éveil.
+
+`sang = false` et `membres = false` dans `Reglages.luau` retirent le sang et les membres arrachés.
+
+## Avant de publier
+
+Roblox demande de remplir le questionnaire de maturité du jeu : y déclarer le sang, la violence et les membres arrachés. Le sang est volontairement stylisé (gouttes et taches unies) ; un rendu réaliste risquerait une classification plus haute ou une modération. Règles : https://create.roblox.com/docs/production/promotion/content-maturity
+
 ## Modifier
 
-- `src/partage/Pouvoirs.luau` : les pouvoirs, leurs dégâts, recharges, couleurs et prix. Un nouveau pouvoir se fait en copiant un bloc ; ses dessins d'effets se choisissent par son identifiant dans `src/client/Effets.luau`.
+- `src/partage/Pouvoirs.luau` : les grimoires, leurs dégâts, recharges, couleurs, prix et éveils. Un nouveau grimoire se fait en copiant un bloc et en l'ajoutant à `ordre` ; son `element` et la `forme` de ses tirs choisissent les dessins.
+- `src/partage/Armes.luau` : les armes, leurs chiffres et les blocs qui les dessinent.
 - `src/partage/Reglages.luau` : points de vie, vitesse, combo, garde, récompenses, nombre de bots.
-- `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout. `Ville.luau` gère la destruction.
+- `src/serveur/` : règles du combat, techniques, bots, sauvegarde. Le serveur décide de tout. `Blessures.luau` gère le corps, `Eveils.luau` les transformations, `Ville.luau` la destruction.
 - `src/client/` : commandes, effets, animations, interface.
 - `outils/carte.luau` : fabrique la ville.
 
@@ -36,7 +55,11 @@ Après une modification ici (outils : [Lune](https://github.com/lune-org/lune) e
 ```
 lune run outils/carte.luau        # seulement si la carte change
 rojo build -o Eveil.rbxlx
-lune run outils/essai.luau        # joue le jeu dans un faux moteur et signale les erreurs
+lune run outils/essai.luau              # joue le jeu dans un faux moteur et signale les erreurs
+lune run outils/essai.luau techniques   # chaque technique et chaque éveil
+lune run outils/essai.luau armes        # chaque arme
+lune run outils/essai.luau corps        # membres, hémorragie, pansement
+lune run outils/essai.luau equilibre    # bots seuls, K.O. par grimoire et par arme
 ```
 
 Reconstruire remplace `Eveil.rbxlx` : ce qui a été modifié à la main dans Studio doit être enregistré sous un autre nom.

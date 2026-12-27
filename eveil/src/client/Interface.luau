@@ -6,6 +6,8 @@ local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Armes = require(Partage:WaitForChild("Armes")) :: any
+local Reglages = require(Partage:WaitForChild("Reglages")) :: any
 local Pouvoirs = require(Partage:WaitForChild("Pouvoirs")) :: any
 local Menu = ReplicatedStorage:WaitForChild("Reseau"):WaitForChild("Menu") :: RemoteEvent
 
@@ -148,8 +150,10 @@ if tactile then
 	case(commandes, 4, 252, 90, 88, "", "technique4")
 	case(commandes, 5, 318, 10, 72, "", "esquive").nom.Text = "ESQUIVE"
 	case(commandes, 7, 232, 5, 72, "", "garde").nom.Text = "GARDE"
+	case(commandes, 8, 150, 35, 74, "", "eveil").nom.Text = "ÉVEIL"
+	case(commandes, 9, 2, 160, 68, "", "bandage").nom.Text = "BANDER"
 else
-	commandes = zone("Commandes", Vector2.new(0.5, 1), 620, 82, 18)
+	commandes = zone("Commandes", Vector2.new(0.5, 1), 802, 82, 18)
 	case(commandes, 6, 0, 0, 82, "Clic", "coup").nom.Text = "Frapper"
 	case(commandes, 1, 90, 0, 82, nomTouche(Enum.KeyCode.E), "technique1")
 	case(commandes, 2, 180, 0, 82, nomTouche(Enum.KeyCode.R), "technique2")
@@ -157,6 +161,8 @@ else
 	case(commandes, 4, 360, 0, 82, nomTouche(Enum.KeyCode.G), "technique4")
 	case(commandes, 5, 450, 0, 82, nomTouche(Enum.KeyCode.Q), "esquive").nom.Text = "Esquive"
 	case(commandes, 7, 540, 0, 82, nomTouche(Enum.KeyCode.C), "garde").nom.Text = "Garde"
+	case(commandes, 9, 630, 0, 82, nomTouche(Enum.KeyCode.H), "bandage").nom.Text = "Panser"
+	case(commandes, 8, 720, 0, 82, nomTouche(Enum.KeyCode.Y), "eveil").nom.Text = "Éveil"
 end
 
 local journal = zone("Journal", Vector2.new(1, 0), 340, 170, 60)
@@ -173,16 +179,34 @@ local numeroAnnonce = 0
 local boutonMenu = zone("BoutonMenu", Vector2.new(0, 0), 230, 44, 14)
 boutonMenu.Position = UDim2.new(0, 14, 0, 66)
 local quitter = creer("TextButton", boutonMenu, {
-	Text = if tactile then "Changer de pouvoir" else "Changer de pouvoir  [" .. nomTouche(Enum.KeyCode.B) .. "]",
+	Text = if tactile then "Grimoire et arme" else "Grimoire et arme  [" .. nomTouche(Enum.KeyCode.B) .. "]",
 	Size = UDim2.fromScale(1, 1), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.25, TextColor3 = PAPIER, Font = GRAS, TextSize = 16,
 })
 coins(quitter, 8)
+
+-- État du corps : une silhouette dont les membres changent de couleur.
+local corps = zone("Corps", Vector2.new(0, 0), 230, 96, 14)
+corps.Position = UDim2.new(0, 14, 0, 122)
+local function morceau(x: number, y: number, l: number, h: number): any
+	local m = creer("Frame", corps, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h), BackgroundColor3 = PAPIER, BackgroundTransparency = 0.15 })
+	coins(m, 4)
+	return m
+end
+morceau(22, 0, 18, 18)
+morceau(18, 20, 26, 32)
+-- Vu de dos, comme le personnage à l'écran : son bras droit est à droite.
+local silhouette: { [string]: any } = { BG = morceau(5, 20, 11, 32), BD = morceau(46, 20, 11, 32), JG = morceau(18, 54, 12, 34), JD = morceau(32, 54, 12, 34) }
+local texteCorps = texte(corps, "", 70, 18, 170, 24, 19, TITRE, Color3.fromRGB(255, 90, 90))
+texteCorps.TextStrokeTransparency = 0.4
+local aideCorps = texte(corps, "", 70, 40, 170, 22, 14, GRAS, PAPIER)
+aideCorps.TextStrokeTransparency = 0.5
 
 -- Menu -----------------------------------------------------------------------------
 
 local menu = zone("Menu", Vector2.new(0.5, 0.5), 960, 560, 0)
 texte(menu, "ÉVEIL", 0, 0, 320, 84, 88, TITRE, PAPIER).TextStrokeTransparency = 0.6
-texte(menu, "Choisis ton pouvoir", 4, 84, 300, 26, 19, GRAS, PAPIER).TextStrokeTransparency = 0.7
+local consigne = texte(menu, "", 4, 84, 400, 26, 19, GRAS, PAPIER)
+consigne.TextStrokeTransparency = 0.7
 local solde = texte(menu, "", 560, 40, 400, 28, 22, GRAS, PAPIER, Enum.TextXAlignment.Right)
 solde.TextStrokeTransparency = 0.6
 local fondXp = creer("Frame", menu, { Position = UDim2.fromOffset(740, 76), Size = UDim2.fromOffset(220, 8), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.3 })
@@ -190,30 +214,68 @@ coins(fondXp, 4)
 local pleinXp = creer("Frame", fondXp, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = PAPIER })
 coins(pleinXp, 4)
 
+local onglet = "grimoire"
 local choisi = "brasier"
+local armeChoisie = "mains"
+local PAS, HAUT_LISTE = 60, 378
 local boutons: { [string]: any } = {}
+local boutonsArme: { [string]: any } = {}
 
-local detail = creer("Frame", menu, { Position = UDim2.fromOffset(320, 126), Size = UDim2.fromOffset(640, 434), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.12 })
+-- Deux onglets, chacun avec ce qui est équipé écrit dessous.
+local onglets: { [string]: any } = {}
+local listes: { [string]: any } = {}
+for i, nom in { "grimoire", "arme" } do
+	local bouton = creer("TextButton", menu, {
+		Name = nom, Position = UDim2.fromOffset((i - 1) * 153, 122), Size = UDim2.fromOffset(147, 52), Text = "", AutoButtonColor = false, BackgroundColor3 = ENCRE,
+	})
+	coins(bouton, 10)
+	texte(bouton, if i == 1 then "Grimoire" else "Arme", 0, 3, 147, 28, 25, TITRE, PAPIER, Enum.TextXAlignment.Center)
+	onglets[nom] = { bouton = bouton, trait = contour(bouton, PAPIER, 2, 1), equipe = texte(bouton, "", 4, 29, 139, 18, 13, GRAS, DOUX, Enum.TextXAlignment.Center) }
+	listes[nom] = creer("ScrollingFrame", menu, {
+		Name = "Liste_" .. nom, Position = UDim2.fromOffset(0, 182), Size = UDim2.fromOffset(312, HAUT_LISTE), BackgroundTransparency = 1,
+		ScrollBarThickness = 6, ScrollBarImageColor3 = PAPIER, ScrollingDirection = Enum.ScrollingDirection.Y,
+	})
+end
+
+local detail = creer("Frame", menu, { Position = UDim2.fromOffset(326, 122), Size = UDim2.fromOffset(634, 438), BackgroundColor3 = ENCRE, BackgroundTransparency = 0.12 })
 coins(detail, 14)
-local detailNom = texte(detail, "", 28, 18, 400, 56, 54, TITRE, PAPIER)
-local detailDevise = texte(detail, "", 28, 74, 580, 24, 17, TEXTE, DOUX)
+local detailNom = texte(detail, "", 28, 12, 590, 52, 48, TITRE, PAPIER)
+local detailDevise = texte(detail, "", 28, 64, 580, 24, 17, TEXTE, DOUX)
+
+local pageGrimoire = creer("Frame", detail, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 local fiches: { any } = {}
-for i = 1, 4 do
-	local y = 112 + (i - 1) * 56
-	local touche = creer("TextLabel", detail, {
-		Position = UDim2.fromOffset(28, y + 3), Size = UDim2.fromOffset(42, 42), Font = TITRE, TextSize = 26, TextColor3 = ENCRE,
-		Text = if tactile then tostring(i) else nomTouche(({ Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F, Enum.KeyCode.G })[i]),
+for i = 1, 5 do -- quatre techniques, puis l'éveil quand il existe
+	local y = 98 + (i - 1) * 52
+	local ligne = creer("Frame", pageGrimoire, { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(634, 48), BackgroundTransparency = 1 })
+	local touche = creer("TextLabel", ligne, {
+		Position = UDim2.fromOffset(28, 3), Size = UDim2.fromOffset(42, 42), Font = TITRE, TextSize = 26, TextColor3 = ENCRE,
+		Text = if tactile then (if i == 5 then "É" else tostring(i)) else nomTouche(({ Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F, Enum.KeyCode.G, Enum.KeyCode.Y })[i]),
 	})
 	coins(touche, 8)
 	fiches[i] = {
+		ligne = ligne,
 		touche = touche,
-		nom = texte(detail, "", 86, y, 380, 26, 19, GRAS, PAPIER),
-		description = texte(detail, "", 86, y + 25, 530, 22, 16, TEXTE, DOUX),
-		temps = texte(detail, "", 470, y, 142, 26, 16, TEXTE, DOUX, Enum.TextXAlignment.Right),
+		nom = texte(ligne, "", 86, 0, 370, 26, 19, GRAS, PAPIER),
+		description = texte(ligne, "", 86, 24, 530, 22, 16, TEXTE, DOUX),
+		temps = texte(ligne, "", 456, 0, 150, 26, 16, TEXTE, DOUX, Enum.TextXAlignment.Right),
 	}
 end
+
+local pageArme = creer("Frame", detail, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+local mesures: { any } = {}
+for i, nom in { "Dégâts", "Vitesse", "Portée", "Recul", "Murs" } do
+	local y = 106 + (i - 1) * 32
+	texte(pageArme, nom, 28, y, 110, 24, 18, GRAS, PAPIER)
+	local fond = creer("Frame", pageArme, { Position = UDim2.fromOffset(140, y + 7), Size = UDim2.fromOffset(466, 10), BackgroundColor3 = Color3.fromRGB(60, 50, 76) })
+	coins(fond, 5)
+	mesures[i] = creer("Frame", fond, { Size = UDim2.fromScale(0.5, 1), BackgroundColor3 = PAPIER })
+	coins(mesures[i], 5)
+end
+local noteArme = texte(pageArme, "", 28, 272, 580, 80, 17, TEXTE, PAPIER)
+noteArme.TextYAlignment = Enum.TextYAlignment.Top
+
 local valider = creer("TextButton", detail, {
-	Position = UDim2.fromOffset(28, 354), Size = UDim2.fromOffset(584, 58), Font = TITRE, TextSize = 34, TextColor3 = ENCRE, Text = "",
+	Position = UDim2.fromOffset(28, 368), Size = UDim2.fromOffset(578, 54), Font = TITRE, TextSize = 32, TextColor3 = ENCRE, Text = "",
 })
 coins(valider, 10)
 
@@ -221,65 +283,128 @@ local function possede(id: string): boolean
 	return moi:GetAttribute("Debloque_" .. id) == true
 end
 
+local function possedeArme(id: string): boolean
+	return moi:GetAttribute("Arme_" .. id) == true
+end
+
+-- Techniques affichées en combat : celles de l'éveil quand il est actif.
+local function afficherCases()
+	local id = (moi:GetAttribute("Pouvoir") :: any) or choisi
+	local mien = Pouvoirs.liste[id]
+	local personnage = moi.Character
+	local eveil = if personnage and personnage:GetAttribute("Mode") then mien.eveil else nil
+	local style = if eveil and eveil.style then Pouvoirs.style(eveil.style) else mien
+	for i = 1, 4 do
+		local tech = (eveil and eveil.competences[i]) or mien.competences[i]
+		cases[i].nom.Text = tech.nom
+		cases[i].trait.Color = style.clair:Lerp(style.couleur, 0.6)
+	end
+	barreUlt.BackgroundColor3 = mien.couleur
+	contourUlt.Color = mien.clair
+	cases[8].bouton.Visible = mien.eveil ~= nil
+	cases[8].trait.Color = mien.clair
+end
+
 local function rafraichir()
-	local p = Pouvoirs.liste[choisi]
 	local eclats = moi:GetAttribute("Eclats")
 	local pret = eclats ~= nil
+	local surArme = onglet == "arme"
+	local p = Pouvoirs.liste[choisi]
+	local arme = Armes.liste[armeChoisie]
+	local actuel = Pouvoirs.liste[(moi:GetAttribute("Pouvoir") :: any) or choisi]
 	solde.Text = if pret then `Niveau {moi:GetAttribute("Niveau")}   ·   {eclats} éclats` else "Chargement..."
 	pleinXp.Size = UDim2.fromScale(math.clamp((moi:GetAttribute("Progres") :: any) or 0, 0, 1), 1)
-	detailNom.Text = p.nom
-	detailNom.TextColor3 = p.clair
-	detailDevise.Text = p.devise
-	for i, fiche in fiches do
-		local tech = p.competences[i]
-		fiche.nom.Text = tech.nom
-		fiche.description.Text = tech.description
-		fiche.temps.Text = if i == 4 then "jauge pleine" else `{tech.recharge} s`
-		fiche.touche.BackgroundColor3 = if i == 4 then p.clair else p.couleur
+	consigne.Text = if surArme then "Choisis ton arme" else "Choisis ton grimoire"
+	pageGrimoire.Visible = not surArme
+	pageArme.Visible = surArme
+	for nom, o in onglets do
+		o.bouton.BackgroundTransparency = if nom == onglet then 0.05 else 0.45
+		o.trait.Transparency = if nom == onglet then 0 else 1
+		listes[nom].Visible = nom == onglet
+	end
+	onglets.grimoire.equipe.Text = actuel.nom
+	onglets.arme.equipe.Text = Armes.liste[actuel.arme or moi:GetAttribute("Arme") or "mains"].nom
+
+	local aMoi, prix, vif, clair
+	if surArme then
+		detailNom.Text = arme.nom
+		detailNom.TextColor3 = PAPIER
+		detailDevise.Text = arme.description
+		local valeurs = { arme.degats[1] / 11, 0.26 / arme.delai, arme.portee / 13.5, arme.repousse / 85, arme.casse / 2.2 }
+		for i, barreMesure in mesures do
+			barreMesure.Size = UDim2.fromScale(math.clamp(valeurs[i], 0.05, 1), 1)
+		end
+		local notes = {
+			if arme.tranchant then "Tranchante : coupe les membres et fait saigner." else "Contondante : assomme plus qu'elle ne coupe.",
+			if arme.deuxMains then "À deux mains : tu la lâches si tu perds un bras." else "À une main : elle change de main si tu perds un bras.",
+		}
+		if actuel.arme then
+			table.insert(notes, `Le grimoire {actuel.nom} garde sa propre lame.`)
+		end
+		noteArme.Text = table.concat(notes, "\n")
+		aMoi, prix, vif, clair = possedeArme(armeChoisie), arme.prix, PAPIER, PAPIER
+	else
+		detailNom.Text = p.nom
+		detailNom.TextColor3 = p.clair
+		detailDevise.Text = p.devise
+		for i, fiche in fiches do
+			local tech = if i == 5 then p.eveil else p.competences[i]
+			fiche.ligne.Visible = tech ~= nil
+			if tech then
+				fiche.nom.Text = if i == 5 then `Éveil : {tech.nom}` else tech.nom
+				fiche.description.Text = tech.description
+				fiche.temps.Text = if i == 5 then "sous 50 % de vie" elseif i == 4 then "jauge pleine" else `{tech.recharge} s`
+				fiche.touche.BackgroundColor3 = if i >= 4 then p.clair else p.couleur
+			end
+		end
+		aMoi, prix, vif, clair = possede(choisi), p.prix, p.couleur:Lerp(p.clair, 0.35), p.clair
 	end
 	if not pret then
 		valider.Text = "Chargement..."
 		valider.BackgroundColor3 = DOUX
-	elseif possede(choisi) then
+	elseif aMoi then
 		valider.Text = "Combattre"
-		valider.BackgroundColor3 = p.couleur
-	elseif (eclats :: any) >= p.prix then
-		valider.Text = `Débloquer pour {p.prix} éclats`
-		valider.BackgroundColor3 = p.clair
+		valider.BackgroundColor3 = vif
+	elseif (eclats :: any) >= prix then
+		valider.Text = `Débloquer pour {prix} éclats`
+		valider.BackgroundColor3 = clair
 	else
-		valider.Text = `Encore {p.prix - (eclats :: any)} éclats pour le débloquer`
+		valider.Text = `Encore {prix - (eclats :: any)} éclats pour débloquer`
 		valider.BackgroundColor3 = DOUX
 	end
 	for id, b in boutons do
-		local actif = id == choisi
-		b.bouton.BackgroundTransparency = if actif then 0.05 else 0.3
-		b.trait.Transparency = if actif then 0 else 1
+		b.bouton.BackgroundTransparency = if id == choisi then 0.05 else 0.3
+		b.trait.Transparency = if id == choisi then 0 else 1
 		b.etat.Text = if possede(id) then "" else tostring(Pouvoirs.liste[id].prix)
 	end
-	for i = 1, 4 do
-		local mien = Pouvoirs.liste[(moi:GetAttribute("Pouvoir") :: any) or choisi]
-		cases[i].nom.Text = mien.competences[i].nom
-		cases[i].trait.Color = mien.couleur
-		barreUlt.BackgroundColor3 = mien.couleur
-		contourUlt.Color = mien.clair
+	for id, b in boutonsArme do
+		b.bouton.BackgroundTransparency = if id == armeChoisie then 0.05 else 0.3
+		b.trait.Transparency = if id == armeChoisie then 0 else 1
+		b.etat.Text = if possedeArme(id) then "" else tostring(Armes.liste[id].prix)
 	end
+	afficherCases()
+end
+
+local function entree(parent: any, rang: number, nom: string, fond: Color3, couleur: Color3, clair: Color3): any
+	local bouton = creer("TextButton", parent, {
+		Name = nom, Position = UDim2.fromOffset(3, 3 + (rang - 1) * PAS), Size = UDim2.fromOffset(292, PAS - 7), Text = "", AutoButtonColor = false,
+		BackgroundColor3 = fond,
+	})
+	coins(bouton, 12)
+	local pastille = creer("Frame", bouton, { Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(25, 25), Rotation = 45, BackgroundColor3 = couleur })
+	coins(pastille, 6)
+	local coeur = creer("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45), BackgroundColor3 = clair })
+	coins(coeur, 3)
+	texte(bouton, nom, 62, 0, 176, PAS - 7, 25, TITRE, PAPIER)
+	local etat = texte(bouton, "", 214, 0, 64, PAS - 7, 16, GRAS, clair, Enum.TextXAlignment.Right)
+	return { bouton = bouton, trait = contour(bouton, couleur, 3), etat = etat, rang = rang }
 end
 
 for i, id in Pouvoirs.ordre do
 	local p = Pouvoirs.liste[id]
-	local bouton = creer("TextButton", menu, {
-		Name = id, Position = UDim2.fromOffset(0, 126 + (i - 1) * 73), Size = UDim2.fromOffset(300, 69), Text = "", AutoButtonColor = false,
-		BackgroundColor3 = p.sombre:Lerp(ENCRE, 0.35),
-	})
-	coins(bouton, 14)
-	local pastille = creer("Frame", bouton, { Position = UDim2.fromOffset(20, 18), Size = UDim2.fromOffset(33, 33), Rotation = 45, BackgroundColor3 = p.couleur })
-	coins(pastille, 8)
-	local coeur = creer("Frame", pastille, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45), BackgroundColor3 = p.clair })
-	coins(coeur, 4)
-	texte(bouton, p.nom, 76, 0, 130, 69, 34, TITRE, PAPIER)
-	local etat = texte(bouton, "", 186, 0, 98, 69, 16, GRAS, p.clair, Enum.TextXAlignment.Right)
-	boutons[id] = { bouton = bouton, trait = contour(bouton, p.couleur, 3), etat = etat }
-	bouton.Activated:Connect(function()
+	local b = entree(listes.grimoire, i, p.nom, p.sombre:Lerp(ENCRE, 0.35), p.couleur, p.clair)
+	boutons[id] = b
+	b.bouton.Activated:Connect(function()
 		choisi = id
 		if possede(id) then
 			Menu:FireServer("choisir", id)
@@ -287,9 +412,37 @@ for i, id in Pouvoirs.ordre do
 		rafraichir()
 	end)
 end
+for i, id in Armes.ordre do
+	local arme = Armes.liste[id]
+	local couleur = if arme.tranchant then Color3.fromRGB(196, 60, 66) else Color3.fromRGB(176, 128, 78)
+	local b = entree(listes.arme, i, arme.nom, ENCRE, couleur, PAPIER)
+	boutonsArme[id] = b
+	b.bouton.Activated:Connect(function()
+		armeChoisie = id
+		if possedeArme(id) then
+			Menu:FireServer("arme", id)
+		end
+		rafraichir()
+	end)
+end
+listes.grimoire.CanvasSize = UDim2.fromOffset(0, #Pouvoirs.ordre * PAS)
+listes.arme.CanvasSize = UDim2.fromOffset(0, #Armes.ordre * PAS)
+for nom, o in onglets do
+	o.bouton.Activated:Connect(function()
+		onglet = nom
+		rafraichir()
+	end)
+end
 
 valider.Activated:Connect(function()
-	if possede(choisi) then
+	if onglet == "arme" then
+		if possedeArme(armeChoisie) then
+			Menu:FireServer("arme", armeChoisie)
+			Menu:FireServer("combattre")
+		else
+			Menu:FireServer("acheterArme", armeChoisie)
+		end
+	elseif possede(choisi) then
 		Menu:FireServer("choisir", choisi)
 		Menu:FireServer("combattre")
 	else
@@ -305,11 +458,15 @@ quitter.Activated:Connect(Interface.demanderMenu)
 local function basculer()
 	local enArene = moi:GetAttribute("EnArene") == true
 	menu.Visible = not enArene
-	for _, z in { vie, commandes, boutonMenu } do
+	for _, z in { vie, commandes, boutonMenu, corps } do
 		z.Visible = enArene
 	end
 	if not enArene then
 		choisi = (moi:GetAttribute("Pouvoir") :: any) or choisi
+		armeChoisie = (moi:GetAttribute("Arme") :: any) or armeChoisie
+		-- La liste s'ouvre sur ce qui est équipé.
+		listes.grimoire.CanvasPosition = Vector2.new(0, math.max(0, (boutons[choisi].rang - 3) * PAS))
+		listes.arme.CanvasPosition = Vector2.new(0, math.max(0, (boutonsArme[armeChoisie].rang - 3) * PAS))
 	end
 	rafraichir()
 end
@@ -319,11 +476,14 @@ function Interface.menuOuvert(): boolean
 end
 
 moi:GetAttributeChangedSignal("EnArene"):Connect(basculer)
-for _, nom in { "Eclats", "Niveau", "Progres", "Pouvoir" } do
+for _, nom in { "Eclats", "Niveau", "Progres", "Pouvoir", "Arme" } do
 	moi:GetAttributeChangedSignal(nom):Connect(rafraichir)
 end
 for _, id in Pouvoirs.ordre do
 	moi:GetAttributeChangedSignal("Debloque_" .. id):Connect(rafraichir)
+end
+for _, id in Armes.ordre do
+	moi:GetAttributeChangedSignal("Arme_" .. id):Connect(rafraichir)
 end
 
 -- Mises à jour ------------------------------------------------------------------------
@@ -335,6 +495,7 @@ function Interface.recharge(numero: number, duree: number)
 end
 
 local viePrecedente = 100
+local modePrecedent = false
 function Interface.pas(personnage: Model?)
 	local t = os.clock()
 	for _, c in cases do
@@ -365,6 +526,30 @@ function Interface.pas(personnage: Model?)
 		contourUlt.Transparency = if plein then 0.2 + 0.4 * math.sin(t * 8) ^ 2 else 1
 		cases[4].rideau.Size = UDim2.fromScale(1, 1 - ult / 100)
 		cases[4].trait.Thickness = if plein then 4 else 2
+
+		local mode = personnage:GetAttribute("Mode") == true
+		if mode ~= modePrecedent then
+			modePrecedent = mode
+			afficherCases()
+		end
+		-- L'éveil et le pansement s'allument quand ils servent.
+		local eveilPret = not mode and part <= Reglages.seuilEveil and cases[8].fin <= t
+		cases[8].trait.Thickness = if eveilPret then 5 else 2
+		cases[8].bouton.BackgroundTransparency = if eveilPret then 0.05 else 0.5
+		local saigne = (personnage:GetAttribute("Saigne") :: any) or 0
+		cases[9].trait.Thickness = if saigne > 0 then 4 else 2
+		cases[9].trait.Color = if saigne > 0 then Color3.fromRGB(255, 80, 80) else DOUX
+		local perdus = 0
+		for cle, membre in silhouette do
+			local perdu = personnage:GetAttribute("Perdu_" .. cle)
+			local abime = personnage:GetAttribute("Abime_" .. cle)
+			perdus += if perdu then 1 else 0
+			membre.BackgroundColor3 = if perdu then Color3.fromRGB(150, 16, 26) elseif abime then Color3.fromRGB(255, 160, 60) else PAPIER
+			membre.BackgroundTransparency = if perdu then 0.65 else 0.15
+		end
+		texteCorps.Text = if saigne > 0 then "HÉMORRAGIE" elseif perdus > 0 then "MEMBRE PERDU" else ""
+		texteCorps.TextTransparency = if saigne > 0 then 0.4 * math.sin(t * 6) ^ 2 else 0
+		aideCorps.Text = if saigne > 0 then "Panse-toi vite" elseif perdus > 0 then "Il repousse au calme" else ""
 	end
 end
 

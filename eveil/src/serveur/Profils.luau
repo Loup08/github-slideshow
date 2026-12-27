@@ -4,7 +4,12 @@
 -- pour ne jamais écraser une vraie sauvegarde avec un profil vide.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Armes = require(Partage:WaitForChild("Armes")) :: any
+local Pouvoirs = require(Partage:WaitForChild("Pouvoirs")) :: any
+local Reglages = require(Partage:WaitForChild("Reglages")) :: any
 
 export type Profil = {
 	eclats: number,
@@ -12,6 +17,8 @@ export type Profil = {
 	ko: number,
 	pouvoir: string,
 	debloques: { [string]: boolean },
+	arme: string,
+	armes: { [string]: boolean },
 }
 
 local Profils = {}
@@ -31,7 +38,7 @@ do
 end
 
 local function neuf(): Profil
-	return { eclats = 0, xp = 0, ko = 0, pouvoir = "brasier", debloques = { brasier = true, foudre = true } }
+	return { eclats = 0, xp = 0, ko = 0, pouvoir = "brasier", debloques = {}, arme = "mains", armes = {} }
 end
 
 local function cle(joueur: Player): string
@@ -41,6 +48,16 @@ end
 -- Niveau n atteint à 50·n·(n-1) points d'expérience.
 function Profils.niveau(xp: number): number
 	return math.floor((1 + math.sqrt(1 + xp * 4 / 50)) / 2)
+end
+
+function Profils.possede(joueur: Player, id: string): boolean
+	local p = charges[joueur]
+	return p ~= nil and (p.debloques[id] == true or Pouvoirs.liste[id].prix == 0 or (Reglages.toutOuvertDansStudio and RunService:IsStudio()))
+end
+
+function Profils.possedeArme(joueur: Player, id: string): boolean
+	local p = charges[joueur]
+	return p ~= nil and (p.armes[id] == true or Armes.liste[id].prix == 0 or (Reglages.toutOuvertDansStudio and RunService:IsStudio()))
 end
 
 function Profils.publier(joueur: Player)
@@ -53,8 +70,12 @@ function Profils.publier(joueur: Player)
 	joueur:SetAttribute("Niveau", niveau)
 	joueur:SetAttribute("Progres", (p.xp - 50 * niveau * (niveau - 1)) / (100 * niveau))
 	joueur:SetAttribute("Pouvoir", p.pouvoir)
-	for nom in p.debloques do
-		joueur:SetAttribute("Debloque_" .. nom, true)
+	joueur:SetAttribute("Arme", p.arme)
+	for _, nom in Armes.ordre do
+		joueur:SetAttribute("Arme_" .. nom, Profils.possedeArme(joueur, nom) or nil)
+	end
+	for _, nom in Pouvoirs.ordre do
+		joueur:SetAttribute("Debloque_" .. nom, Profils.possede(joueur, nom) or nil)
 	end
 	local tableau = joueur:FindFirstChild("leaderstats")
 	if tableau then
@@ -84,9 +105,18 @@ function Profils.charger(joueur: Player): Profil
 				p.eclats = donnees.eclats or 0
 				p.xp = donnees.xp or 0
 				p.ko = donnees.ko or 0
-				p.pouvoir = donnees.pouvoir or p.pouvoir
 				for nom in donnees.debloques or {} do
 					p.debloques[nom] = true
+				end
+				-- Un grimoire essayé dans Studio, ou retiré du jeu, n'est pas repris.
+				if Pouvoirs.liste[donnees.pouvoir] and (p.debloques[donnees.pouvoir] or Pouvoirs.liste[donnees.pouvoir].prix == 0) then
+					p.pouvoir = donnees.pouvoir
+				end
+				for nom in donnees.armes or {} do
+					p.armes[nom] = true
+				end
+				if Armes.liste[donnees.arme] and (p.armes[donnees.arme] or Armes.liste[donnees.arme].prix == 0) then
+					p.arme = donnees.arme
 				end
 			end
 		else

@@ -6,6 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Reglages = require(Partage:WaitForChild("Reglages")) :: any
 local Pouvoirs = require(Partage:WaitForChild("Pouvoirs")) :: any
+local Armes = require(Partage:WaitForChild("Armes")) :: any
+local Blessures = require(script.Parent:WaitForChild("Blessures")) :: any
+local Eveils = require(script.Parent:WaitForChild("Eveils")) :: any
 local Combat = require(script.Parent:WaitForChild("Combat")) :: any
 local Competences = require(script.Parent:WaitForChild("Competences")) :: any
 
@@ -212,6 +215,22 @@ local function reflechir(c: any, memoire: any)
 
 	local imprecision = Vector3.new(hasard:NextNumber(-3, 3), 0, hasard:NextNumber(-3, 3))
 	local visee = cible.racine.Position + imprecision
+	if de < 0.15 and Eveils.possible(c) then
+		Eveils.lancer(c)
+		return
+	end
+	-- Hémorragie : se panser dès que l'adversaire est un peu loin.
+	if c.saigne > 1 and distance > 14 and de < 0.4 then
+		Blessures.bander(c)
+		return
+	end
+	-- Riposte : la lever quand la cible frappe.
+	for n, tech in Pouvoirs.liste[c.pouvoir].competences do
+		if tech.genre == "contre" and distance < 11 and os.clock() - cible.dernierCoup < 0.35 and de < 0.3 then
+			Competences.lancer(c, n, cible.racine.Position)
+			return
+		end
+	end
 	if c.ult >= 100 and distance < 22 and de < 0.25 then
 		c.racine.CFrame = CFrame.lookAt(position, position + direction)
 		Competences.lancer(c, 4, visee)
@@ -219,8 +238,10 @@ local function reflechir(c: any, memoire: any)
 	end
 	if os.clock() > memoire.prochaineTechnique then
 		local n = hasard:NextInteger(1, 3)
-		local tech = Pouvoirs.liste[c.pouvoir].competences[n]
-		local utile = if tech.genre == "autour" then tech.rayon - 3 elseif tech.genre == "voile" then 40 elseif tech.genre == "barriere" then 12 else tech.portee * 0.8
+		local tech = Combat.technique(c, n)
+		local utile: number = if tech.genre == "autour" then tech.rayon - 3 elseif tech.genre == "voile" then 40 elseif tech.genre == "eveil" or tech.genre == "retour" then 40
+			elseif tech.genre == "barriere" or tech.genre == "contre" then 12
+			else tech.portee * 0.8
 		-- À travers un mur : seulement de temps en temps, pour le plaisir de tout casser.
 		local degage = not workspace:Raycast(position, cible.racine.Position - position, filtre)
 		if distance < utile and (degage or de < 0.12) then
@@ -231,7 +252,7 @@ local function reflechir(c: any, memoire: any)
 			end
 		end
 	end
-	if distance < 7.5 and de < 0.7 then
+	if distance < c.arme.portee - 1 and de < 0.7 then
 		c.racine.CFrame = CFrame.lookAt(position, position + direction)
 		Combat.frapper(c, direction)
 	elseif distance > 25 and distance < 60 and de < 0.05 then
@@ -239,9 +260,18 @@ local function reflechir(c: any, memoire: any)
 	end
 end
 
+-- Pioche sans remise : tous les grimoires passent avant qu'un seul revienne.
+local pioche: { string } = {}
+local function tirerPouvoir(): string
+	if #pioche == 0 then
+		pioche = table.clone(Pouvoirs.ordre)
+	end
+	return table.remove(pioche, hasard:NextInteger(1, #pioche)) :: string
+end
+
 function Bots.ajouter(placer: () -> CFrame)
 	numero += 1
-	local idPouvoir = Pouvoirs.ordre[(numero - 1) % #Pouvoirs.ordre + 1]
+	local idPouvoir = tirerPouvoir()
 	local nom = NOMS[(numero - 1) % #NOMS + 1] .. " (bot)"
 	local ok, resultat = pcall(creerModele, nom, Pouvoirs.liste[idPouvoir])
 	if not ok then
@@ -257,7 +287,7 @@ function Bots.ajouter(placer: () -> CFrame)
 			p:SetNetworkOwner(nil)
 		end
 	end
-	local c = Combat.inscrire(modele, nil, nom, idPouvoir)
+	local c = Combat.inscrire(modele, nil, nom, idPouvoir, Armes.ordre[hasard:NextInteger(1, #Armes.ordre)])
 	if not c then
 		Bots.actifs[modele] = nil
 		modele:Destroy()

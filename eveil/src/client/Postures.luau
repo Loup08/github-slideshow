@@ -59,6 +59,43 @@ local POSTURES: { [string]: { duree: number, images: { Image } } } = {
 		{ t = 0.45, a = { T = { 22, 0, 0 }, BD = { 130, 0, 60 }, BG = { 130, 0, -60 }, JD = { -10, 0, 12 }, JG = { -10, 0, -12 } } },
 		{ t = 0.85, a = { T = { 20, 0, 0 }, BD = { 125, 0, 60 }, BG = { 125, 0, -60 } } },
 	} },
+	tranche1 = { duree = 0.4, images = {
+		{ t = 0, a = { BD = { 120, 0, 75 }, CD = { 50, 0, 0 }, T = { 0, -55, 0 }, BG = { 30, 0, -10 } } },
+		{ t = 0.35, a = { BD = { 80, 0, -45 }, CD = { 5, 0, 0 }, T = { -8, 50, 0 }, BG = { -20, 0, -25 }, JG = { 25, 0, 0 }, JD = { -20, 0, 0 } } },
+		{ t = 0.7, a = { BD = { 60, 0, -60 }, CD = { 10, 0, 0 }, T = { -8, 55, 0 }, BG = { -20, 0, -25 } } },
+	} },
+	tranche2 = { duree = 0.4, images = {
+		{ t = 0, a = { BD = { 85, 0, -65 }, CD = { 60, 0, 0 }, T = { 0, 50, 0 }, BG = { 40, 0, 10 } } },
+		{ t = 0.35, a = { BD = { 85, 0, 60 }, CD = { 5, 0, 0 }, T = { -6, -50, 0 }, BG = { -25, 0, -20 }, JD = { 25, 0, 0 }, JG = { -20, 0, 0 } } },
+		{ t = 0.7, a = { BD = { 70, 0, 75 }, CD = { 10, 0, 0 }, T = { -6, -55, 0 }, BG = { -25, 0, -20 } } },
+	} },
+	abat = { duree = 0.6, images = {
+		{ t = 0, a = { BD = { 185, 0, 10 }, CD = { 40, 0, 0 }, BG = { 175, 0, -10 }, CG = { 40, 0, 0 }, T = { 22, 0, 0 } } },
+		{ t = 0.35, a = { BD = { 45, 0, -10 }, CD = { 5, 0, 0 }, BG = { 45, 0, 15 }, CG = { 15, 0, 0 }, T = { -38, 0, 0 }, JG = { 40, 0, 0 }, JD = { -25, 0, 0 } } },
+		{ t = 0.7, a = { BD = { 35, 0, -10 }, BG = { 35, 0, 15 }, T = { -35, 0, 0 }, JG = { 35, 0, 0 }, JD = { -25, 0, 0 } } },
+	} },
+	estoc = { duree = 0.38, images = {
+		{ t = 0, a = { BD = { -20, 0, 15 }, CD = { 95, 0, 0 }, T = { 0, -45, 0 }, BG = { 60, 0, 10 } } },
+		{ t = 0.32, a = { BD = { 60, 0, -5 }, CD = { 5, 0, 0 }, T = { -10, 42, 0 }, BG = { -25, 0, -15 }, JG = { 35, 0, 0 }, JD = { -30, 0, 0 } } },
+		{ t = 0.65, a = { BD = { 58, 0, -5 }, CD = { 5, 0, 0 }, T = { -10, 40, 0 }, BG = { -25, 0, -15 } } },
+	} },
+	rafale = { duree = 0.5, images = {
+		{ t = 0, a = { BD = { 95, 0, -10 }, BG = { 30, 0, 0 }, CG = { 110, 0, 0 }, T = { -8, 35, 0 } } },
+		{ t = 0.18, a = { BG = { 95, 0, 10 }, BD = { 30, 0, 0 }, CD = { 110, 0, 0 }, T = { -8, -35, 0 } } },
+		{ t = 0.36, a = { BD = { 95, 0, -10 }, BG = { 30, 0, 0 }, CG = { 110, 0, 0 }, T = { -8, 35, 0 } } },
+		{ t = 0.54, a = { BG = { 95, 0, 10 }, BD = { 30, 0, 0 }, CD = { 110, 0, 0 }, T = { -8, -35, 0 } } },
+		{ t = 0.72, a = { BD = { 100, 0, -10 }, BG = { 30, 0, 0 }, CG = { 110, 0, 0 }, T = { -12, 40, 0 } } },
+	} },
+	contre = { duree = 1.2, images = {
+		{ t = 0, a = { BD = { 70, 0, -50 }, CD = { 60, 0, 0 }, BG = { 40, 0, 20 }, T = { -5, 25, 0 }, JG = { 20, 0, 0 }, JD = { -20, 0, 0 } } },
+		{ t = 0.8, a = { BD = { 75, 0, -50 }, CD = { 60, 0, 0 }, BG = { 40, 0, 20 }, T = { -5, 28, 0 }, JG = { 20, 0, 0 }, JD = { -20, 0, 0 } } },
+	} },
+	bandage = { duree = 2.2, images = {
+		{ t = 0, a = { T = { -30, 0, 0 }, BD = { 50, 0, -45 }, CD = { 80, 0, 0 }, BG = { 35, 0, 25 }, CG = { 50, 0, 0 } } },
+		{ t = 0.25, a = { T = { -34, 10, 0 }, BD = { 60, 0, -60 }, CD = { 95, 0, 0 }, BG = { 35, 0, 25 }, CG = { 50, 0, 0 } } },
+		{ t = 0.5, a = { T = { -30, 0, 0 }, BD = { 45, 0, -30 }, CD = { 70, 0, 0 }, BG = { 35, 0, 25 }, CG = { 50, 0, 0 } } },
+		{ t = 0.75, a = { T = { -34, 10, 0 }, BD = { 60, 0, -60 }, CD = { 95, 0, 0 }, BG = { 35, 0, 25 }, CG = { 50, 0, 0 } } },
+	} },
 	vague = { duree = 0.8, images = {
 		{ t = 0, a = { BD = { 85, 0, -18 }, BG = { 85, 0, 18 }, T = { -8, 0, 0 }, JG = { 30, 0, 0 }, JD = { -30, 0, 0 } } },
 		{ t = 0.5, a = { BD = { 92, 0, -18 }, BG = { 92, 0, 18 }, T = { 6, 0, 0 }, JG = { 35, 0, 0 }, JD = { -35, 0, 0 } } },
@@ -76,12 +113,17 @@ local POSTURES: { [string]: { duree: number, images: { Image } } } = {
 local GARDE: Angles = { BD = { 85, 0, -35 }, CD = { 95, 0, 0 }, BG = { 85, 0, 35 }, CG = { 95, 0, 0 }, T = { -12, 0, 0 } }
 local SONNE: Angles = { T = { -30, 0, 8 }, BD = { 10, 0, 8 }, BG = { 10, 0, -8 }, CD = { 15, 0, 0 }, CG = { 15, 0, 0 } }
 
+-- Sans jambes on rampe, sur une seule on penche.
+local RAMPE: Angles = { T = { -62, 0, 0 }, BD = { 130, 0, 15 }, BG = { 110, 0, -15 } }
+local BOITE: Angles = { T = { -10, 0, 9 } }
+
 -- Noms des articulations R15, puis R6.
 local NOMS: { [string]: { string } } = {
 	BD = { "RightShoulder", "Right Shoulder" }, BG = { "LeftShoulder", "Left Shoulder" },
 	CD = { "RightElbow" }, CG = { "LeftElbow" },
 	JD = { "RightHip", "Right Hip" }, JG = { "LeftHip", "Left Hip" },
 	GD = { "RightKnee" }, GG = { "LeftKnee" },
+	MD = { "RightWrist" }, MG = { "LeftWrist" },
 	T = { "Waist", "RootJoint" },
 }
 
@@ -132,6 +174,11 @@ local function appliquer(rig: Rig, cle: string, rotation: CFrame, poids: number)
 	end
 end
 
+-- Sans bras droit, tout se joue de l'autre côté.
+local MIROIR = { BD = "BG", BG = "BD", CD = "CG", CG = "CD", JD = "JG", JG = "JD", GD = "GG", GG = "GD" }
+local COUPS_ARMES = { tranche1 = true, tranche2 = true, abat = true, estoc = true, taille = true, rafale = true }
+local POIGNET = CFrame.Angles(math.rad(-62), 0, 0) -- l'arme s'aligne avec le bras tendu
+
 local Postures = {}
 
 function Postures.jouer(modele: Model, nom: string, preparation: number?)
@@ -144,6 +191,15 @@ end
 -- Après l'Animator, avant la physique : nos rotations remplacent celles de l'animation.
 RunService.PreSimulation:Connect(function()
 	local t = os.clock()
+	for _, modele in Postures.combattants() do
+		if not encours[modele] and (modele:GetAttribute("Perdu_JD") or modele:GetAttribute("Perdu_JG")) then
+			local tenue = if modele:GetAttribute("Perdu_JD") and modele:GetAttribute("Perdu_JG") then RAMPE else BOITE
+			local rig = articulations(modele)
+			for cle, angles in tenue do
+				appliquer(rig, cle, enCFrame(angles), 0.8)
+			end
+		end
+	end
 	for modele, jeu in encours do
 		local avance = (t - jeu.debut) / jeu.duree
 		if avance >= 1 or not modele.Parent then
@@ -161,11 +217,20 @@ RunService.PreSimulation:Connect(function()
 		-- Entrée rapide, sortie douce vers l'animation normale.
 		local poids = math.min(avance / 0.08, 1) * math.min((1 - avance) / 0.25, 1)
 		local rig = articulations(modele)
+		local miroir = modele:GetAttribute("Perdu_BD") == true
 		for cle in NOMS do
 			local a, b = de.a[cle], vers.a[cle]
 			if a or b then
-				appliquer(rig, cle, enCFrame(a):Lerp(enCFrame(b), part), poids)
+				local rotation = enCFrame(a):Lerp(enCFrame(b), part)
+				if miroir then
+					local x, y, z = rotation:ToEulerAnglesXYZ()
+					rotation = CFrame.Angles(x, -y, -z)
+				end
+				appliquer(rig, if miroir then MIROIR[cle] or cle else cle, rotation, poids)
 			end
+		end
+		if COUPS_ARMES[jeu.nom] and (modele:GetAttribute("Arme") or "mains") ~= "mains" then
+			appliquer(rig, if miroir then "MG" else "MD", POIGNET, poids)
 		end
 	end
 	for _, modele in Postures.combattants() do
