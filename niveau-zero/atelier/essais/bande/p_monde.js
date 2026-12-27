@@ -14,3 +14,4 @@ Object.assign(PLANS,{
 });
 
 PLANS.village.d=3.9; PLANS.village.de=.1; PLANS.volcan.d=2.15; PLANS.cristal.d=2.1;
+PLANS.cerisierB={ ...PLANS.cerisier, d:3.6, vue:survol([[-256.5,8.6,21],[-252,9.2,15],[-246,10.6,9]],[[-222,6.5,-20],[-220,7,-24],[-218,8,-30]],46,43,{sol:true}) };
