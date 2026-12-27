@@ -10,12 +10,14 @@ VERNI, SOMBRE, CLAIR, SARCELLE = (.62, .40, .23, 1), (.30, .19, .12, 1), (.86, .
 OR, IVOIRE, VERMILLON = (1, 1, 1, 1), (.80, .70, .54, 1), (.60, .075, .035, 1)
 YS = np.array([-10.2, -8.5, -6, -3, 0, 3, 5.5, 7.5, 9, 10.2, 10.9]); WS = np.array([2.45, 2.85, 3.25, 3.55, 3.65, 3.5, 3.05, 2.35, 1.55, .72, .10])
 from scipy.interpolate import PchipInterpolator as PI_
-larg = PI_(YS, WS); lisse = lambda y: .95+1.55*smooth(-4.2, -6.4, y)*1.0+.85*smooth(3.9, 6.2, y)+.55*smooth(7.5, 10.9, y)      # hauteur de la lisse
+larg = PI_(YS, WS); OUV = .95                           # demi-largeur des deux coupées ouvertes au milieu du pavois
+lisse0 = lambda y: .95+1.55*smooth(-4.2, -6.4, y)*1.0+.85*smooth(3.9, 6.2, y)+.55*smooth(7.5, 10.9, y)      # hauteur de la lisse
+lisse = lambda y: np.where(np.abs(y) < OUV, .0, lisse0(y))
 def pontz(y): return 1.5 if y < -5 else .75 if y > 5 else 0.0
 fond = lambda y: -3.0+2.5*smooth(3.5, 10.9, y)**1.5+1.35*smooth(-4.5, -10.2, y)
 def flanc(y, t):
     """t : 0 lisse, 1 quille"""
-    w, zr, zf = float(larg(y)), float(lisse(y)), float(fond(y)); z = zr+(zf-zr)*t; u = t
+    w, zr, zf = float(larg(y)), float(lisse0(y)), float(fond(y)); z = zr+(zf-zr)*t; u = t
     k = 1+.05*sin(min(u/.45, 1)*pi)-.03*(1-min(u/.3, 1)); k *= (1-max(0, (u-.42)/.58)**2.4*.965); return w*k, z
 def bo(cx, cy, cz, lx, ly, lz, mat='bois', c=VERNI, mode='sommets', sens='y', ch=.018, rz=0, rx=0, ry=0):
     """poutre aux arêtes adoucies ; le fil du bois suit « sens »"""
@@ -45,15 +47,15 @@ def courbe(pts, n=18):
 def clou(x, y, z, r=.03): tour([(0, .018), (r*.7, .014), (r, 0)], 8, 'laiton', (x, y, z), coul=OR)
 
 # ---------- coque ----------
-Y = np.linspace(-10.2, 10.9, 74); T = np.r_[np.linspace(0, .42, 9), np.linspace(.5, 1, 9)]; bande = lambda t: SARCELLE if t < .34 else VERNI
+Y = np.sort(np.r_[np.linspace(-10.2, 10.9, 74), [e*OUV+d for e in (-1, 1) for d in (-.002, .002)]]); coupe = lambda p: (p[0], p[1], min(p[2], .0)) if abs(p[1]) < OUV else p; T = np.r_[np.linspace(0, .42, 9), np.linspace(.5, 1, 9)]; bande = lambda t: SARCELLE if t < .34 else VERNI
 for s in (-1, 1):
     for a, b, c in ((0, .34, SARCELLE), (.34, 1.0, (.50, .30, .17, 1))):
-        TT = np.linspace(a, b, 8 if a == 0 else 11); P = [[(s*flanc(y, t)[0], y, flanc(y, t)[1]) for t in TT] for y in Y]; vers(nappe(P, 'peint' if a == 0 else 'bois', c), lambda q: (s, 0, -.3))
-    for t, r, m, c in ((.335, .07, 'laiton', OR), (.10, .035, 'laiton', OR), (.56, .06, 'bois', SOMBRE), (.78, .05, 'bois', SOMBRE)): tube([(s*(flanc(y, t)[0]+.01), y, flanc(y, t)[1]) for y in Y[1:-1:2]], r, 6, m, coul=c)
+        TT = np.linspace(a, b, 8 if a == 0 else 11); P = [[coupe((s*flanc(y, t)[0], y, flanc(y, t)[1])) for t in TT] for y in Y]; vers(nappe(P, 'peint' if a == 0 else 'bois', c), lambda q: (s, 0, -.3))
+    for t, r, m, c in ((.335, .07, 'laiton', OR), (.10, .035, 'laiton', OR), (.56, .06, 'bois', SOMBRE), (.78, .05, 'bois', SOMBRE)): [tube([(s*(flanc(y, t)[0]+.01), y, flanc(y, t)[1]) for y in yy], r, 6, m, coul=c) for yy in ((np.linspace(-10, -OUV, 18), np.linspace(OUV, 10.5, 18)) if t == .10 else (Y[1:-1:2],))]
     # pavois côté pont, lisse, montants
     Z0 = [pontz(y)-.05 for y in Y]; vers(nappe([[(s*max(larg(y)-.13, .02), y, z) for z in np.linspace(z0, lisse(y), 4)] for y, z0 in zip(Y[1:-1], Z0[1:-1])], 'bois', (.50, .31, .18, 1)), lambda q: (-s, 0, 0))
     P = [[(s*(larg(y)+dx), y, lisse(y)+dz) for dx, dz in ((-.2, 0), (-.2, .07), (-.16, .1), (.08, .1), (.12, .07), (.12, 0), (-.2, 0))] for y in Y[:-2]]; vers(nappe(P, 'bois', CLAIR, 'carte', None, 0, True, 30), lambda q: (q.x-s*(larg(q.y)-.04), 0, q.z-lisse(q.y)-.05))
-    for y in np.arange(-9.4, 9.2, 1.15):
+    for y in [v for v in np.arange(-9.4, 9.2, 1.15) if abs(v) > 1.3]+[-1.03, 1.03]:
         z0 = pontz(y); bo(s*(larg(y)-.19), y, (z0+lisse(y))/2, .1, .16, lisse(y)-z0, c=SOMBRE, sens='z'); clou(s*(larg(y)-.05), y, lisse(y)+.1)
 nappe([[(x, -10.2, z) for z in np.linspace(lisse(-10.2), fond(-10.2)+.05, 12)] for x in (0,)]*2, 'bois', SOMBRE) if 0 else None
 P = [[(k*flanc(-10.2, t)[0], -10.2-.12*(1-k*k), flanc(-10.2, t)[1]) for k in np.linspace(-1, 1, 9)] for t in np.linspace(0, 1, 12)]; vers(nappe(P, 'peint', SARCELLE), lambda q: (0, -1, 0))
@@ -133,10 +135,10 @@ for s in (-1, 1):
     V, F = grille(P); C = np.array([VERMILLON if (abs(u) > .80 or .16 < abs(u) < .34) else IVOIRE for u in by for a in A]); vers(objet('ballon', V, F, 'toile', 'carte', True, [(u*BL*.3, a*BR*.3) for u in by for a in A], C, 60), lambda q: (q.x-s*BX, 0, q.z-BZ))
     for e in (-1, 1): tour([(0, 1.5), (.03, 1.42), (.05, 1.15), (.13, .98), (.34, .80), (.62, .50), (.86, .10), (.90, .06), (.92, 0), (.88, -.05), (.7, -.05)], 24, 'laiton', (0, 0, 0), coul=OR).data.transform(Matrix.Translation((s*BX, e*BL*.93, BZ)) @ Matrix.Rotation(-e*pi/2, 4, 'X'))
     for u in (-.72, -.40, -.13, .13, .40, .72): r = rb(u)*1.03+.02; tube([(s*BX+r*cos(a), u*BL, BZ+r*sin(a)) for a in np.linspace(0, 2*pi, 41)], .035, 5, 'corde', coul=(.50, .38, .24, 1))
-    for y in (-6.6, -1.2, 4.6):     # membrures : de la coque au ballon
+    for y in (-6.6, -2.4, 4.0):     # membrures : de la coque au ballon
         x0, z0 = flanc(y, .33); u = y/BL; r = rb(u)
         tube(courbe([(s*(x0-.05), y, z0), (s*(x0+1.3), y, z0+.02), (s*(BX-1.1), y, z0+.95), (s*(BX-.2), y, BZ-r-.8), (s*BX, y, BZ-r-.05)]), list(np.linspace(.16, .11, 18)), 8, 'bois', coul=SOMBRE)
-        tube([(s*BX+(r+.06)*cos(a), y, BZ+(r+.06)*sin(a)) for a in np.linspace(pi*1.1, pi*1.9, 16)], .09, 7, 'bois', coul=SOMBRE); corde((s*larg(y), y, lisse(y)+.05), (s*(BX-r*.93), y, BZ-.6), .022); corde((s*larg(y+1.4), y+1.4, lisse(y+1.4)+.05), (s*(BX-r*.8), y, BZ-1.3), .018)
+        tube([(s*BX+(r+.06)*cos(a), y, BZ+(r+.06)*sin(a)) for a in np.linspace(pi*1.1, pi*1.9, 16)], .09, 7, 'bois', coul=SOMBRE); corde((s*larg(y), y, lisse(y)+.05), (s*(BX-r*.93), y, BZ-.6), .022); y1 = y+1.4*(-1 if y == -2.4 else 1); corde((s*larg(y1), y1, lisse(y1)+.05), (s*(BX-r*.8), y, BZ-1.3), .018)
     for e in (0, 1, 2):             # empennages en toile
         a = (pi/2, -pi/6 if s > 0 else pi+pi/6, -pi/2)[e]; d = np.array([cos(a), 0, sin(a)]); P = []
         for t in np.linspace(0, 1, 7): y0, y1 = -BL*.60-.5*t-1.9*t*.55, -BL*.93-1.35*t+.5*t*t; r = 1.55*(1-.2*t)*(1-t)*.9+t*(3.25); P.append([np.array([s*BX, y0+(y1-y0)*q, BZ])+d*(r-(.55*(1-t))*q) for q in np.linspace(0, 1, 5)])
@@ -149,11 +151,11 @@ for p in (P[0], P[4], P[-1], [l[-1] for l in P], [l[0] for l in P]): tube(p, .05
 b = importe('wine_barrel_01', 'tonneau', 1500); k = importe('wooden_crate_02', 'caisse', 900); se = importe('wooden_bucket_01', 'seau', 700); print('tailles', [list(o['taille']) for o in (b, k, se)])
 for x, y, z, r in ((2.75, 3.95, 0, .3), (2.05, 4.35, 0, 1.2), (-2.5, -8.9, 1.5, 0), (2.55, -8.8, 1.5, 2), (1.9, -9.45, 1.5, 1)): pose(b, 'tonneau', (x, y, z), r, .86/b['taille'][2])
 for x, y, z, r, h in ((-2.72, 4.2, 0, .2, .7), (2.85, -1.6, 0, 1.4, .62), (-1.8, -9.35, 1.5, .5, .6)): pose(k, 'caisse', (x, y, z), r, h/k['taille'][2])
-for x, y, z in ((2.75, 2.75, 0), (3.0, 2.2, 0), (-1.45, -3.75, 0)): pose(se, 'seau', (x, y, z), x, .36/se['taille'][2])
+for x, y, z in ((2.95, 3.2, 0), (2.72, 2.98, 0), (-1.45, -3.75, 0)): pose(se, 'seau', (x, y, z), x, .36/se['taille'][2])
 for o in (b, k, se): bpy.data.objects.remove(o)
 def rouleau(x, y, z, r=.26, n=4):
     for j in range(n): tube([(x+(r-.03*(j % 2))*cos(a), y+(r-.03*(j % 2))*sin(a), z+.03+.052*j) for a in np.linspace(0, 2*pi, 19)], .03, 5, 'corde', coul=(.55, .42, .26, 1))
-rouleau(2.95, .1, 0); rouleau(-2.9, -.9, 0, .3, 3); rouleau(1.3, 9.0, .75, .24); rouleau(-2.6, -7.4, 1.5, .22, 5)
+rouleau(-2.95, -2.3, 0, .3, 3); rouleau(-2.9, 1.35, 0, .2, 4); rouleau(1.3, 9.0, .75, .24); rouleau(-2.6, -7.4, 1.5, .22, 5)
 
 # ---------- pièces mobiles : exportées à part, autour de leur axe ----------
 MOB = {}
