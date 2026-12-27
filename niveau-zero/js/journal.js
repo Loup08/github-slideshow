@@ -17,7 +17,7 @@ export function brancher(c) { ctx = c;
   CB.parole = ouvrirParole; CB.change = leger => peindreSuivi(leger); CB.rate = (a, b) => ctx.annonce(a, b);
   CB.village = v => { ctx.annonce(v.nom, 'Village découvert. Tu peux y revenir depuis la carte.', true); ctx.son.joue('rang', .6); G.niveaux(1); ctx.sauver(true); };
   CB.finie = (m, rel) => { ctx.annonce(rel ? rel[0] : m.nom, rel ? rel[1] : `Mission accomplie, ${m.gain} niveaux gagnés`, true); ctx.son.joue('rang', 1); ctx.sauver(true); };
-  let premier = true; ev.region = r => { if (premier) { premier = false; return; } const d = $('lieu'); d.textContent = NOMS[r] || ''; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); };
+  let premier = true; ev.region = r => { if (J.env) return; if (premier) { premier = false; return; } const d = $('lieu'); d.textContent = NOMS[r] || ''; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); };
   $('parole').onclick = e => { if (!e.target.closest('button')) suivante(); }; $('suivi').onclick = () => ouvrirCarte(); $('b-carte').onclick = () => ouvrirCarte(); $('c-fermer').onclick = fermerCarte; $('b-parler').onclick = agir; $('c-zoom').onclick = zoomer; }
 
 // ---------- dialogue ----------
