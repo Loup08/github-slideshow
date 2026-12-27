@@ -30,6 +30,7 @@ export function allure(e, id) { preparer(e, id); const b = M.boucles, r = 1 - e.
   return h * w; }
 export function sur(e, n, x, y, z, w) { versQ(x, y, z, t4, 0); fondre(e.q, O[n] * 4, t4, 0, w); }
 export function ajouter(e, n, x, y, z) { versQ(x, y, z, t4, 0); fois(e.q, O[n] * 4, t4, 0, t5, 0); e.q.set(t5, O[n] * 4); } // une rotation de plus, par-dessus le mouvement
+export function regarder(e, x, y, z, w) { fois(e.q, O.bassin * 4, e.q, O.buste * 4, t4, 0); versQ(x, y, z, F2, 0); inverseFois(t4, 0, F2, 0, t5, 0); fondre(e.q, O.tete * 4, t5, 0, w); } // la tête garde un cap à elle, quoi que fasse le dos
 export function garde(e, w) { image(M.boucles.garde[0], e.t * 30, Y, true); for (const k of [O.bassin, ...HAUTS.slice(0, 2), ...BASS]) fondre(e.q, k * 4, Y, k * 4, w); }
 // ---------- un geste : l'image du mouvement à l'instant t ----------
 const F1 = new Float32Array(NO * 4), F2 = new Float32Array(4), RIEN = new Float32Array([0, 0, 0, 1]);

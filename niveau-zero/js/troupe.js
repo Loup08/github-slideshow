@@ -32,7 +32,13 @@ const matPeau = (c, n, os, nb, bord = .8765, bete = false, noble = false) => mat
     varying vec2 vU; varying vec4 vTe,vEt; varying float vT; // vEt : éclat d'un coup, dissolution, lueur, rang
     varying vec3 vCo; varying vec4 vTr; float percee(vec3 p){ if(vTr.w==0.) return 9.; vec2 d=vTr.w>0.?p.xy-vTr.xy:p.zy-vTr.zy; float a=atan(d.y,d.x); return length(d)/(abs(vTr.w)*(1.+.10*sin(a*5.+vTr.x*40.)+.07*sin(a*9.+vTr.y*30.))); } vec3 ensang(vec3 t){ float b=max(smoothstep(.10,.42,vCo.x),1.-smoothstep(1.12,1.75,percee(vL))); if(vCo.y>.02){ vec4 g=texture(uBruit,vL.xy*.55+vL.z*.4), h=texture(uBruit,vL.zy*1.9+vL.x); float s=.98-vCo.y*.50; b=max(b,smoothstep(s,s+.07,g.r*.62+h.g*.42)); } vec3 c=vCo.z>1.5?vec3(.02,.01,.05):vCo.z>.5?vec3(1.6,1.0,.25):vec3(.10,.003,.005); return mix(t,c,b*.93); }
     float hh(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); }
-    void main(){ if(vCo.x>.5||percee(vL)<1.) discard; float dc=distance(vP,cameraPosition); if(dc*uPres<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc*uPres)) discard; float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25; if(vT>0.&&h<vT) discard;
+    void main(){ if(vCo.x>.5||percee(vL)<1.) discard; float dc=distance(vP,cameraPosition); if(dc*uPres<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc*uPres)) discard; 
+      #ifdef NOBLE
+        float h=0.; if(vT>0.) h=clamp(.10+.50*smoothstep(.26,.74,texture(uBruit,vL.xy*.42+vL.z*.31).r*.62+texture(uBruit,vL.yx*1.7+vL.z*.9).g*.38)+.40*clamp(vL.y/8.,0.,1.),0.,1.); // il brûle par le bas, comme du papier
+      #else
+        float h=hh(vL*14.)*.75+texture(uBruit,vL.xy*.7+vL.z*.4).r*.25;
+      #endif
+      if(vT>0.&&h<vT) discard;
       float toile=step(uBord,vU.y); vec2 uq=vU;
       vec3 t=texture(uC,uq).rgb, q=texture(uN,vU).xyz*2.-1., n; vec3 V=normalize(cameraPosition-vP); vec3 g=normalize(vN);
       if(toile>.5){ n=g; if(dot(n,V)<0.) n=-n; } else { q=normalize(q); n=normalize(vX*q.x+vY*q.y+vZ*q.z); }
@@ -73,7 +79,12 @@ const matPeau = (c, n, os, nb, bord = .8765, bete = false, noble = false) => mat
         { float fe=smoothstep(.020,.004,abs(vL.y-5.238-.16*(abs(vL.x)-.13)))*smoothstep(.080,.050,abs(abs(vL.x)-.135))*step(.45,vL.z)*step(5.,vL.y)*step(vL.y,5.5); c=mix(c,vec3(9.,.55,.16),fe*uOeil)+vec3(1.,.05,.015)*uOeil*.9*exp(-14.*length((vL-vec3(sign(vL.x)*.135,5.24,.55))*vec3(.8,1.6,1.))); }
       #endif
  c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
-      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
+      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))
+        #ifdef NOBLE
+          *smoothstep(.035,.0,h-vT)*step(.001,vT)*1.3; if(vT>0.) c*=mix(.12,1.,smoothstep(.0,.16,h-vT)+smoothstep(.03,.0,h-vT));
+        #else
+          *smoothstep(.10,.0,h-vT)*step(.001,vT);
+        #endif
       gl_FragColor=vec4(brume(c,vP),1.); }`,
 });
 const tm = new Float32Array(9);
