@@ -1,6 +1,6 @@
 // Les pouvoirs d'après le niveau 200 : transformations, domaines, yeux, clones, rayons chargés, lames par centaines. Cent sorts, trente-trois formes nouvelles.
 import { hy2 } from './calc.js';
-import { casier } from './mages.js';
+import { casier, X as CTX } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
 import { serre, mel, climat } from './commun.js';
 import { hauteur, sol, dens, rayon, creuser, boule, BRUT } from './terrain.js';
@@ -30,7 +30,7 @@ const frappe = (e, d, E, o = {}) => { if (e.mort) return; const l = hy2(e.c.x - 
 const chemin = (d, L) => { const o = centre(), l = Math.max(0, rayon(o.x, o.y, o.z, d.x, d.y, d.z, L) - 1.1), p = o.addScaledVector(d, l); p.y -= 1.15 * J.ech; if (dens(p.x, p.y + .8, p.z) < .6) p.y = Math.max(p.y, hauteur(p.x, p.z) + .1); return p; };
 const filer = (b, T, f, fin) => { const a = J.p.clone(); J.inv = Math.max(J.inv, T + .25); J.capV = Math.atan2(b.x - a.x, b.z - a.z); pendant(T, (dt, u) => { J.p.lerpVectors(a, b, u * u * (3 - 2 * u)); const h = sol(J.p.x, J.p.y + 2.5, J.p.z, 60); if (J.p.y < h) J.p.y = h; J.v.set(0, 0, 0); J.attT = Math.max(J.attT, .1); f?.(dt, u); }, () => fin?.(a)); };
 // un double du mage, qu'on dirige entièrement
-const double = (p, cap, T, t0, ech = 1, guide = null) => { if (allies.length > 34) return null; const e = naitre('heros', p.x, p.y, p.z, { camp: 0, ech, duree: T, cap, t0, force: 0, guide: guide || (() => {}) }); e.teinte = t0; e.lueur = 1; return e; };
+const double = (p, cap, T, t0, ech = 1, guide = null) => { if (allies.length > 34) return null; const pl = CTX.pl, f = !guide ? () => {} : !pl ? guide : (e, dt) => { const a = CTX.pl; CTX.pl = pl; try { guide(e, dt); } finally { CTX.pl = a; } }; /* lancé en vol, il reste à la hauteur du combat au lieu de courir en bas */ const e = naitre('heros', p.x, p.y, p.z, { camp: 0, ech, duree: T, cap, t0, force: 0, guide: f }); e.teinte = t0; e.lueur = 1; return e; };
 
 // ---------- des couleurs qui n'existaient pas avant ----------
 const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, vers: parent, cle: k, ...o }, enumerable: false });
