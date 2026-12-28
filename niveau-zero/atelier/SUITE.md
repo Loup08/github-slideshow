@@ -147,6 +147,14 @@ Choisi par l'utilisateur : « entrer dans les portails », puis « ma base à mo
 - Essais de la base : `base.js` (deux moitiés, `PARTIE`), `base-lieux.js` (ce qui tient où, écrans), `base-socles.js` (statuettes, menu), `base-touches.js` (clavier, mode libre), `base-ecran.js`, `base-cout.js` (à lancer en dernier), `base-vignettes.js`.
 - Essais : `envers.js` (une partie entière, puis l'île retrouvée intacte), `envers-ecran.js` (les écrans), `envers-vue.js` (le lieu), `envers-cout.js` (triangles, à lancer en dernier).
 
+## La bande en bas sur iPhone (28 décembre 2026)
+
+Signalée avec une capture : 62 points sombres en bas, titre coupé en haut. Jeu posé sur l'écran d'accueil d'un grand iPhone (956 × 440) : iOS 26 donne une fenêtre de 378 de haut, il manque la hauteur de la barre d'état. Défaut connu d'iOS (`viewport-fit=cover` + `black-translucent`).
+- D'après des mesures d'autres développeurs sur de vrais iPhone, **rien ne se dessine dans la bande** : ne jamais agrandir le jeu au-delà d'`innerHeight`, les boutons du bas seraient coupés.
+- Remède (`fenetre()` dans `main.js`, et `min-height:100lvh` dans `style.css`) : la page est plus haute que la fenêtre, ce qui oblige l'iPhone à refaire son compte. La fenêtre est aussi relue toutes les 0,4 s, car il la change parfois sans prévenir. Jamais vérifié ici sur un vrai iPhone.
+- Si la bande revient : la pause affiche « fenêtre L × H, il manque N ». Piste suivante : `apple-mobile-web-app-status-bar-style` à `black` dans `index.html` et `combattants.html` (il faudra peut-être remettre l'icône).
+- L'écran titre se règle sur la hauteur (`--H`) et tient en entier jusqu'à 330 de haut. Essai : `node titre-tailles.mjs`.
+
 ## Tester
 
 Tout est dans `atelier/essais/`. Les résultats vont dans `$S` (`/tmp/essais` par défaut).
