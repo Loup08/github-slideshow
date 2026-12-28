@@ -1,0 +1,11 @@
+LE DERNIER PHARE - crédits et licences
+
+Moteur : Godot Engine 4.7.2 (MIT, godotengine.org/license), avec Jolt Physics (MIT), Recast Navigation (zlib),
+meshoptimizer (MIT) et FastNoiseLite (MIT).
+Extensions : Terrain3D (MIT, Cory Petkovsek, Roope Palmroos et contributeurs), Voxel Tools for Godot (MIT, Marc Gilleron),
+Effekseer et EffekseerForGodot4 (MIT, projet Effekseer), ozz-animation (MIT, Guillaume Blanc).
+Outil : Material Maker (MIT, Rodolphe Suescun et contributeurs) pour les matières du sol.
+Personnages, animations et une partie des décors : KayKit, Kay Lousberg (CC0).
+Effets : exemples du projet Effekseer.
+Musique : écrite pour ce jeu, jouée avec la banque FluidR3 GM (MIT, Frank Wen).
+Polices : Saira Stencil One et Barlow Semi Condensed (SIL Open Font License 1.1).

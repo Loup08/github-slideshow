@@ -18,7 +18,7 @@ for f in sorted(os.listdir(jeu + '/sons')):
     pistes[nom] = 0 if nom == 'victoire' else round(duree, 4)
     filtre = '[0]anull' if nom == 'victoire' else '[0]asplit[a][b];[b]atrim=0:0.5[c];[a][c]concat=n=2:v=0:a=1'
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', s, '-filter_complex', filtre, '-c:a', 'libmp3lame', '-q:a', '5', f'{out}/musique/{nom}.mp3'], check=True)
-shutil.copy(ici + '/affiche.jpg', out)
+shutil.copy(ici + '/affiche.jpg', out); shutil.copy(ici + '/credits.txt', out)
 p = open(ici + '/index.html').read()
 for cle, v in dict(POLICE=base64.b64encode(open(jeu + '/polices/titre.woff2', 'rb').read()).decode(), CONFIG=json.dumps(config), FICHIERS=json.dumps(fichiers), PISTES=json.dumps(pistes)).items(): p = p.replace(f'@@{cle}@@', v)
 open(out + '/index.html', 'w').write(p)

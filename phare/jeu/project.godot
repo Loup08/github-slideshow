@@ -18,6 +18,7 @@ window/handheld/orientation=6
 enabled=PackedStringArray("res://addons/effekseer/plugin.cfg")
 
 [physics]
+2d/physics_engine="Dummy"
 3d/physics_engine="Jolt Physics"
 3d/default_gravity=18.0
 common/physics_ticks_per_second=60

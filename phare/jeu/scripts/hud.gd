@@ -221,7 +221,7 @@ func _draw() -> void:
 	if voile > 0.0: _chargement()
 
 func _chargement() -> void:
-	draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.045, 0.07, voile)); if voile < 0.6: return
+	draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.045, 0.07, voile)); if ecran != "charge": return
 	var c := Vector2(W * 0.5, H * 0.44); var a := _t * 1.4
 	draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.16) * 900, c + Vector2.from_angle(a + 0.16) * 900]), Color(1, 0.85, 0.5, 0.07)); draw_circle(c, 9 + sin(_t * 5.0), OR); _txt(ft, Vector2(W * 0.5, H * 0.62), "LE DERNIER PHARE", 52, CLAIR, HORIZONTAL_ALIGNMENT_CENTER)
 	_jauge(Rect2(W * 0.5 - 170, H * 0.68, 340, 8), avance, OR); _txt(fx, Vector2(W * 0.5, H * 0.68 + 44), texte_charge, 22, Color(0.7, 0.8, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
@@ -270,7 +270,7 @@ func _partie() -> void:
 	_objets()
 	if jeu.tactile: _pouces()
 	elif n: _projo(Vector2(W - 70, H - 70), 40.0, "F")
-	if t_annonce > 0.0:
+	if t_annonce > 0.0 and ecran != "pause":
 		var a := clampf(minf(t_annonce, (4.2 - t_annonce) * 3.0), 0, 1); var ya := H * 0.30; _txt(ft, Vector2(x, ya), annonce1, 84, Color(OR if not n else Color(0.7, 1, 0.93), a), HORIZONTAL_ALIGNMENT_CENTER)
 		draw_multiline_string_outline(fx, Vector2(W * 0.08, ya + 44), annonce2, HORIZONTAL_ALIGNMENT_CENTER, W * 0.84, 29, -1, 6, Color(0, 0.02, 0.04, a * 0.6)); draw_multiline_string(fx, Vector2(W * 0.08, ya + 44), annonce2, HORIZONTAL_ALIGNMENT_CENTER, W * 0.84, 29, -1, Color(CLAIR, a))
 	elif t_exploit > 0.0: var a := clampf(t_exploit * 2.0, 0, 1); _txt(ft, Vector2(x, H * 0.33), texte_exploit, 50 + int(maxf(0.0, t_exploit - 1.5) * 60), Color(OR, a), HORIZONTAL_ALIGNMENT_CENTER)
