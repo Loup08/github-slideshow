@@ -216,9 +216,10 @@ function garder(x0, y0, z0, x1, y1, z1) { const a = (v, m) => serre(v / C | 0, 0
 function colonnes(x0, z0, x1, z1, haute = NY - 1) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const y0 = Math.min(NY - 1, Math.max(haute + 2, Math.ceil((haut[z * NX + x] - Y0) / VX) + 3)); let q = y0 * N2 + z * NX + x, h = -99; for (let y = y0; y > 0; y--, q -= N2) if (D[q - N2] > 128 && D[q] <= 128) { h = Y0 + (y - 1 + (D[q - N2] - 128) / (D[q - N2] - D[q])) * VX; break; } if (h < -13) h = Math.max(h, fondEn(X0 + x * VX, X0 + z * VX)); const Q = z * NX + x, L = liquide.P; if (L && h > haut[Q]) L[Q] = Math.max(0, L[Q] - (h - haut[Q])); haut[Q] = h; } liquide.eveil?.(x0, z0, x1, z1); salirCarte(x0, z0, x1, z1); }
 
 // ---------- modifier la matière ----------
-const file = []; export const evts = { creuse: null, chute: null }; let guet = null;
+const file = []; export const evts = { creuse: null, chute: null, abri: false }; let guet = null; // abri : le sol ne se laisse plus creuser (la base)
 // f(x,y,z) en mètres : positif dedans. mode 0 creuse, 1 ajoute. Les gros volumes s'étalent sur plusieurs images.
 export function modifier(x0, y0, z0, x1, y1, z1, f, mode, nature, fini) {
+  if (evts.abri) return { vol: 0 };
   if (COMBAT && !mode && Math.abs(x0 + x1) < 740 && Math.abs(z0 + z1) < 740) { y0 = Math.max(y0, 4.4); y1 = Math.max(y1, y0 + 2); } // sous la ville, une dalle que rien ne perce : la mer est juste dessous
   const a = v => serre(Math.floor(vers(v)), 1, NX - 2), b = v => serre(Math.floor(versY(v)), 1, NY - 2), o = { x0: a(x0), x1: a(x1) + 1, y0: b(y0), y1: b(y1) + 1, z0: a(z0), z1: a(z1) + 1, f, mode, nature, fini, vol: 0 }; o.z = o.z0; file.push(o); return o;
 }
