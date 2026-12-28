@@ -144,14 +144,19 @@ const BITMAP = typeof createImageBitmap === 'function' && !(/^((?!chrome|android
 async function peinte(src) { if (BITMAP) try { const q = await fetch(src); if (q.ok) return await createImageBitmap(await q.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch {} return image(src); }
 const reduire = async (b, k) => { if (k < 2 || !(typeof ImageBitmap === 'function' && b instanceof ImageBitmap)) return b; try { const p = await createImageBitmap(b, { resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); return p; } catch { return b; } };
 export const PETIT = COMBAT && matchMedia('(pointer:coarse)').matches ? 2 : 1; // Haute-Tension sur téléphone : deux combattants à la fois, donc des images de corps deux fois moins larges
+// La mémoire : au-delà d'une limite, un iPhone coupe la page et la relance. Une image montée sur la carte graphique n'a donc plus de double ici ; si la carte graphique perd tout, `refaire` la relit.
+export const MEM = { mobile: matchMedia('(pointer:coarse)').matches, leger: false }; const montees = new Set;
+const sansDouble = (t, refaire) => { t.refaire = refaire; montees.add(t); t.addEventListener('dispose', () => montees.delete(t)); t.onUpdate = () => { const i = t.image; if (i?.data) i.data = null; else i?.close?.(); }; return t; };
+export async function remonter() { for (const t of montees) { const i = t.image; t.source = new THREE.Source(i?.depth ? { data: null, width: i.width, height: i.height, depth: i.depth } : null); } for (const t of [...montees]) try { t.source = new THREE.Source(await t.refaire()); t.needsUpdate = true; } catch (e) { console.warn('image', e); } }
 export async function texImage(src, aniso = 4, k = 1) { // k : ce qu'on ne voit presque jamais se garde en plus petit
-  const t = new THREE.Texture(await reduire(await peinte(src), k)); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
+  const lire = async () => { const b = await peinte(src); return reduire(b, MEM.leger && b.width / k >= 2048 ? k * 2 : k); }, t = sansDouble(new THREE.Texture(await lire()), lire); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 export function texCanvas(c, aniso = 4) { const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; return t; }
 export async function couches(src, cote, col, nb, aniso = 2) { // planche → tableau de textures raccordables
-  const i = await image(src), c = document.createElement('canvas'); c.width = c.height = cote; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(cote * cote * 4 * nb);
+  const lire = async () => { const i = await image(src), c = document.createElement('canvas'); c.width = c.height = cote; const g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(cote * cote * 4 * nb);
   for (let k = 0; k < nb; k++) { g.drawImage(i, (k % col) * cote, (k / col | 0) * cote, cote, cote, 0, 0, cote, cote); d.set(g.getImageData(0, 0, cote, cote).data, k * cote * cote * 4); }
-  const t = new THREE.DataArrayTexture(d, cote, cote, nb); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
+    c.width = c.height = 0; return { data: d, width: cote, height: cote, depth: nb }; };
+  const t = sansDouble(new THREE.DataArrayTexture((await lire()).data, cote, cote, nb), lire); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 export const oct = s => { if (typeof s !== 'string') return s; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s).buffer; const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 // décode un grand modèle morceau par morceau, en laissant passer des images entre deux

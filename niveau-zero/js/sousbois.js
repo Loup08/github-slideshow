@@ -2,7 +2,7 @@
 // Rien n'est rangé d'avance : le semis se calcule autour de la caméra, case par case, toujours le même au même endroit.
 import { hy2, hy3 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
-import { graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B, CHAMP, dansVue, dansReflet } from './commun.js';
+import { MEM, graine, bruit, matiere, serre, mel, lisse, oct, texImage, ombreur, VUE, OMB_A, OMB_B, CHAMP, dansVue, dansReflet } from './commun.js';
 import { hauteur, dens, sol, etatSol, region, NX, X0, VX } from './terrain.js';
 import { niveau, trace } from './eau.js';
 import { batis, HERBE } from './decor.js';
@@ -105,7 +105,7 @@ class Lots { // un modèle : une version proche, une version lointaine
   pose(o, i) { if (o.n >= o.cap) return; o.m.instanceMatrix.array.set(i.m, o.n * 16); o.v.array.set(i.v, o.n++ * 4); }
   fin() { for (const o of this.l) { o.m.count = o.n; o.m.visible = o.n > 0; if (o.n) for (const a of [o.m.instanceMatrix, o.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.n * a.itemSize); a.needsUpdate = true; } } }
 }
-export async function chargerSousBois(scene, souffle) { [PL.c.value, PL.n.value] = await Promise.all([texImage('img/plantes-c.webp', 4, COMBAT ? 4 : 1), texImage('img/plantes-n.webp', 4, COMBAT ? 4 : 1)]); for (const k in MODELES) lots[k] = new Lots(scene, k); await souffle(); }
+export async function chargerSousBois(scene, souffle) { [PL.c.value, PL.n.value] = await Promise.all([texImage('img/plantes-c.webp', 4, COMBAT ? 4 : MEM.mobile ? 2 : 1), texImage('img/plantes-n.webp', 4, COMBAT ? 4 : 1)]); for (const k in MODELES) lots[k] = new Lots(scene, k); await souffle(); }
 export const reglerSousBois = q => { portee = q; sale = true; }; let portee = 1, px = 1e9, pz = 0, tV = 0, iV = 0; // portée des plantes basses selon la machine
 export function razSousBois() { morts.clear(); chutes.clear(); volants.length = 0; for (const c of cases) c.clear(); sale = true; }
 
