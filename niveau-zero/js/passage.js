@@ -7,7 +7,7 @@ import * as Ci from './cine.js';
 import { jouer, lire, majGeste } from './gestes.js';
 import { jet, gerbe, lueur, eclatRoche, ETINCELLE, ETOILE, FUMEE, PETALE } from './effets.js';
 import { dechirer } from './dechirure.js';
-import { rayon, hauteur } from './terrain.js';
+import { rayon, hauteur, sol } from './terrain.js';
 import { rayonBati } from './murs.js';
 import { EL } from './sorts.js';
 import { viderPhysique } from './physique.js';
@@ -74,7 +74,7 @@ export function maj(dt) { const F = Pa.film; if (!F) return; const c = corpsMage
     if (a(REVELE) && !F.bas || F.bas && a(.02)) ouvrirDerriere(F); if (a(POSE - .14)) jouer(c, { ...lire('.13 db = P k|.20 db lo P k|.40 re = p y|.30 re re d d'), libre: true });
     if (a(POSE)) { J.choc = Math.max(J.choc, F.bas ? .2 : .45); ev.son?.('atterrit-l', 1.2, D.x, D.z); ev.son?.('cape', .8, D.x, D.z); for (let i = 0; i < 26; i++) { const g = i / 26 * 6.28 + va(-.1, .1), w = va(2, 5.5); jet(i % 3 ? FUMEE : ETINCELLE, D.x + S(g) * .4, D.y + .08, D.z + K(g) * .4, S(g) * w, va(.2, 1.1), K(g) * w, va(.4, .9), i % 3 ? va(.16, .34) : va(.015, .04), i % 3 ? [.30, .28, .27] : F.E.b); } if (!F.bas) eclatRoche(D.x, D.y + .1, D.z, 6, 2.6, .07); } if (a(POSE + .30)) F.derr?.coudre(); } }
 // on sort de la nuit : d'en haut si le ciel est libre, sinon de plain-pied
-function tomber(F) { const D = F.D, f = F.capD; F.ph = 2; F.t = 0; let h = 12; for (const [dx, dz] of [[0, 0], [-S(f) * 4, -K(f) * 4], [-S(f) * 7, -K(f) * 7]]) h = Math.min(h, rayon(D.x + dx, D.y + 1.8, D.z + dz, 0, 1, 0, 15) - 2, (rayonBati(D.x + dx, D.y + 1.8, D.z + dz, 0, 1, 0, 15)) - 2); { const l = Math.hypot(7, 12), r = rayon(D.x, D.y + 1.5, D.z, -S(f) * 7 / l, 12 / l, -K(f) * 7 / l, l + 2); if (r < l) h = 0; }
+function tomber(F) { const D = F.D, f = F.capD; F.ph = 2; F.t = 0; { const y = sol(D.x, D.y + 1, D.z, 4); if (Math.abs(y - D.y) < .6) D.y = y + .02; } /* les pieds sur le vrai sol, pas au-dessus */ let h = 12; for (const [dx, dz] of [[0, 0], [-S(f) * 4, -K(f) * 4], [-S(f) * 7, -K(f) * 7]]) h = Math.min(h, rayon(D.x + dx, D.y + 1.8, D.z + dz, 0, 1, 0, 15) - 2, (rayonBati(D.x + dx, D.y + 1.8, D.z + dz, 0, 1, 0, 15)) - 2); { const l = Math.hypot(7, 12), r = rayon(D.x, D.y + 1.5, D.z, -S(f) * 7 / l, 12 / l, -K(f) * 7 / l, l + 2); if (r < l) h = 0; }
   F.bas = !(h > 9); { const b = F.bas; voile.material.depthFunc = b ? THREE.AlwaysDepth : THREE.LessEqualDepth; voile.renderOrder = b ? 90 : 2; } F.H = F.bas ? new V3(D.x - S(f) * 3.2, D.y + .7, D.z - K(f) * 3.2) : new V3(D.x - S(f) * 6, D.y + h, D.z - K(f) * 6); J.p.copy(F.H); corpsMage.capeNeuve = 1; ev.son?.('faille', 1.2, D.x, D.z); ev.son?.('siffle-l', .9, D.x, D.z); }
 function ouvrirDerriere(F) { const f = F.capD, H = F.H; F.derr = dechirer({ p: F.bas ? [H.x, F.D.y, H.z] : [H.x - S(f) * .5, H.y - 2.0, H.z - K(f) * .5], cap: f, h: F.bas ? 4.6 : 6, E: F.E, sol: F.bas ? undefined : false }); if (F.derr.fx) F.derr.t = .3; }
 
