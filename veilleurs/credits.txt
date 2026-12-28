@@ -1,0 +1,9 @@
+LES VEILLEURS - crédits et licences
+
+Moteur d'affichage : three.js (MIT, auteurs de three.js), licence dans lib/LICENCE-three.txt.
+Lecture des modèles compressés : meshoptimizer (MIT, Arseny Kapoulkine), licence en tête de lib/ext/meshopt_decoder.module.js.
+Personnages : corps, visages et chevelures tirés des modèles d'exemple de VRoid Studio (pixiv, CC0). Costumes, armures, capes, armes, couleurs et ombrage faits pour ce jeu.
+Animations : Mesh2Motion (CC0), adaptées au squelette des personnages.
+Décor, lumières, effets, règles et bruitages : faits pour ce jeu. Le décor est éclairé avec Blender.
+Musique : écrite pour Le Dernier Phare, jouée avec la banque FluidR3 GM (MIT, Frank Wen).
+Polices : Lilita One et Nunito (SIL Open Font License 1.1).
