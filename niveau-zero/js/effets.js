@@ -3,7 +3,7 @@ import { hy3 } from './calc.js';
 import { COMBAT } from './quel.js';
 import { X, MAGES, sous, natif } from './mages.js';
 import * as THREE from '../lib/three.module.min.js';
-import { matiere, U, texImage, NB_LUEURS, ombreur, VUE, OMB_A, graine, dansChamp } from './commun.js';
+import { matiere, U, texImage, NB_LUEURS, ombreur, VUE, OMB_A, graine, dansChamp, dansVue } from './commun.js';
 import { dens, hauteur } from './terrain.js';
 import { preparerSculptures } from './sculpt.js';
 import { chargerMagie, BRU, LUMI } from './magie.js';
@@ -56,7 +56,7 @@ export function gerbe(t, n, x, y, z, r, v, vie, taille, c, o = {}) { if (t === G
 // ---------- lueurs ----------
 const lum = []; export function lueur(x, y, z, r, c, k = 1, vie = .4) { const l = { x, y, z, r, c, k, vie, t: 0 }; lum.push(l); if (lum.length > 60) lum.shift(); return l; }
 function majLueurs(dt, cam) { for (let i = lum.length - 1; i >= 0; i--) { const l = lum[i]; l.t += dt; if (l.t >= l.vie) lum.splice(i, 1); } for (const l of lum) l.n = l.k * (l.fixe ? 1 : 1 - l.t / l.vie) * l.r / (12 + hy3(l.x - cam.x, l.y - cam.y, l.z - cam.z)); lum.sort((a, b) => b.n - a.n); let n = 0; const max = Math.min(NB_LUEURS, reglage.lueurs), P = U.uLum.value, C = U.uLumC.value;
-  suite: for (const l of lum) { const k = l.k * (l.fixe ? 1 : 1 - l.t / l.vie); if (l.n < .006 || n && l.n < lum[0].n * .03) break; /* deux lueurs voisines n'en font qu'une : chaque point de l'image compte toutes les lueurs */
+  suite: for (const l of lum) { const k = l.k * (l.fixe ? 1 : 1 - l.t / l.vie); if (l.n < .006 || n && l.n < lum[0].n * .03) break; if (!dansVue(l.x, l.y, l.z, l.r + 5)) continue; /* elle n'éclaire rien de ce qu'on voit : chaque point de l'image la calculait pour rien */ /* deux lueurs voisines n'en font qu'une : chaque point de l'image compte toutes les lueurs */
     for (let i = 0; i < n; i++) { const p = P[i], d = hy3(l.x - p.x, l.y - p.y, l.z - p.z); if (d < Math.min(l.r, p.w) * .22) { const f = (l.r / p.w) ** 2, a = C[i].x + C[i].y + C[i].z + 1e-4, b = (l.c[0] + l.c[1] + l.c[2]) * k * f, u = b / (a + b); p.x += (l.x - p.x) * u; p.y += (l.y - p.y) * u; p.z += (l.z - p.z) * u; C[i].x += l.c[0] * k * f; C[i].y += l.c[1] * k * f; C[i].z += l.c[2] * k * f; continue suite; } }
     if (n >= max) continue; P[n].set(l.x, l.y, l.z, l.r); C[n].set(l.c[0] * k, l.c[1] * k, l.c[2] * k); n++; } U.uNbL.value = n; }
 
