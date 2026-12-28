@@ -135,12 +135,16 @@ Demandé par l'utilisateur : la scène du temple tuait déjà le Premier Mage, d
 
 ## L'autre côté (28 décembre 2026)
 
-Choisi par l'utilisateur : « entrer dans les portails ». Niveau Zéro seulement. Tout est dans `js/envers.js`.
+Choisi par l'utilisateur : « entrer dans les portails », puis « ma base à moi » plutôt que des vagues. Niveau Zéro seulement. Le lieu, les portes et le défi sont dans `js/envers.js` ; la base dans `js/refuge.js`. `R.mode` : `base` (le refuge) ou `defi` (les vagues).
 
-- **Entrer** : bouton « L'autre côté » (menu et pause), ou près d'une faille de monstres ouverte (bouton « Passer de l'autre côté », `porteProche`, `journal.js`). Pas depuis une faille de mission ni à deux.
+- **Entrer** (`entrer('base')`, `entrer('defi')`) : le pouvoir « Chez moi » (`ouvrirPassage`, ajouté tout à la fin de `POUVOIRS`, écarté des tirages dans `tirerDeck`), la porte dorée fixe près du départ (`FIXE`, `guetter`, marquée sur la carte dans `journal.js`), le bouton « Ma base » du menu et de la pause. On passe au travers à pied (`franchit`) ou par le bouton. Une faille de monstres mène droit au défi. Jamais depuis une faille de mission, ni à deux.
+- **La base** (`refuge.js`) : rien n'attaque, rien ne se casse (`T.evts.abri`, `D.evts.abri`). On y bâtit : `FICHES` (nom, prix, taille, habitants), `RAYONS` (les onglets), `refus` (dit pourquoi ça ne tient pas), `EMP` (l'emprise au sol quand le modèle a des ailes). Les petits meubles sont à la fin de `PIECES` (`pieces.js`), leurs solides dans `solides.js`. Vignettes : `img/base.webp`, dans l'ordre de `IMAGES`, prises par l'essai `base-vignettes.js`.
+- **Les éclats** : ce que laissent les monstres (`valeur`), plus un peu par vague passée. Tout est remboursé quand on l'enlève. Gardé dans `J.exploits.base` (du texte, pas de listes de listes : la sauvegarde en ligne les refuse). Mode libre : une base à part, tout gratuit.
+- **Terres** : six îlots à réveiller ; le pont pousse (`pont`, `reveiller`). **Bêtes** : six au plus, elles sortent de la faille du héros quand il se bat (`renforts`). **Gardiens** : des statuettes de bronze (`js/trophees.js`, écrit par `atelier/trophees.mjs` à partir de l'essai `trophees-cuire.js`), parce que le jeu ne garde que deux vrais corps de gardiens en mémoire.
 - **Le lieu** : `AIRE`, au large au sud, à 50 m de haut. De vrais îlots en voxels (destructibles, `T.modifier`), posés en entrant (`poser`), repliés en sortant (`replier`, `T.remettre` : les cubes, le sol et l'eau redeviennent ce qu'ils étaient). Ce qu'on ne touche pas : la voûte et son éclipse, le village pendu à l'envers, les pierres qui dérivent (`monter`). La mer, le ciel et le sous-bois sont cachés (`decorer`), ni oiseaux ni cerfs. Climat `envers` (`CIELS`), `U.uEnvers` : ardoise, fissures dorées, herbe de nuit.
 - **Les règles** : vagues par des déchirures (`composer`, `BETES`), quatorze monstres vivants au plus, un gardien toutes les cinq vagues (`TOUR`, sans le Premier Mage). Entre deux, trois cartes (`BONUS`, dix-sept bonus ; leur effet est dans `J.env`, lu par `donner`, `blesserMage`, la vitesse, la mana et l'attente des sorts). Un coup n'enlève jamais plus d'un tiers de la vie. Le vide : on y pousse les monstres, il nous rend avec 18 % de vie en moins. Mort : `J.reveil` ouvre le bilan. Record dans `J.exploits.envers`, donc dans la sauvegarde.
-- En ajouter un : une ligne dans `BONUS`.
+- En ajouter un : une ligne dans `BONUS`. Un bâtiment : une ligne dans `FICHES`, son nom dans `RAYONS`, puis refaire les vignettes.
+- Essais de la base : `base.js` (deux moitiés, `PARTIE`), `base-lieux.js` (ce qui tient où, écrans), `base-socles.js` (statuettes, menu), `base-touches.js` (clavier, mode libre), `base-ecran.js`, `base-cout.js` (à lancer en dernier), `base-vignettes.js`.
 - Essais : `envers.js` (une partie entière, puis l'île retrouvée intacte), `envers-ecran.js` (les écrans), `envers-vue.js` (le lieu), `envers-cout.js` (triangles, à lancer en dernier).
 
 ## Tester

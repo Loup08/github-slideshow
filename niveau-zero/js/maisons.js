@@ -7,8 +7,9 @@ import { jet, ETOILE, lueur } from './effets.js';
 
 const $ = i => document.getElementById(i), va = (a, b) => a + Math.random() * (b - a);
 const place = (b, [x, z]) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return [b.x + (c * x + s * z) * b.s, b.z + (-s * x + c * z) * b.s]; };
+const jours = () => climat.vivant && !G.J.env; // à la base, l'heure ne passe pas
 const nuit = () => climat.h > 540 && climat.h < 930;
-const LIT = { lieu: 'lit', get texte() { return !climat.vivant ? 'Se reposer' : nuit() ? 'Dormir jusqu’au matin' : 'Dormir jusqu’à la nuit'; } }, COFFRE = { lieu: 'coffre', texte: 'Ouvrir le coffre' };
+const LIT = { lieu: 'lit', get texte() { return !jours() ? 'Se reposer' : nuit() ? 'Dormir jusqu’au matin' : 'Dormir jusqu’à la nuit'; } }, COFFRE = { lieu: 'coffre', texte: 'Ouvrir le coffre' };
 export function lieuProche(J) { const b = J.dedans; if (!b || J.vol) return null; const l = DEDANS[b.t].lieux; for (const [k, o] of [['coffre', COFFRE], ['lit', LIT]]) { if (!l[k] || k === 'coffre' && b.vide) continue; const [x, z] = place(b, l[k]); if (hy2(x - J.p.x, z - J.p.z) < 1.9) { o.b = b; return o; } } return null; }
 let dort = false;
 export async function utiliser(o, ctx) { const J = G.J, b = o.b;
@@ -16,4 +17,4 @@ export async function utiliser(o, ctx) { const J = G.J, b = o.b;
     if (J.niv < G.NMAX) { G.niveaux(.5); ctx.annonce('Un vieux grimoire', 'Tu apprends plus vite que prévu.'); } else ctx.annonce('Un vieux grimoire', 'Tu l’as déjà lu. Deux fois.'); ctx.sauver(true); return; }
   if (dort) return; if (G.F.actuel || G.ennemis.some(e => !e.mort && !e.D.fixe && e.c.distanceTo(J.p) < 40)) return ctx.dire('Pas maintenant : il y a des monstres tout près.');
   dort = true; ctx.relacher(); const v = $('voile'), n = nuit(); v.style.transitionDuration = '.9s'; v.style.opacity = 1; J.joue = false; J.inv = 6; await new Promise(r => setTimeout(r, 1500));
-  J.vie = 1; J.mana = G.manaMax(); if (climat.vivant) { climat.h = n ? 1000 : 700; climat.v = null; } J.joue = true; v.style.opacity = ''; setTimeout(() => { v.style.transitionDuration = ''; }, 1200); dort = false; ctx.annonce(n || !climat.vivant ? 'Bien reposé' : 'La nuit est tombée', 'Vie et mana au maximum'); ctx.sauver(true); }
+  J.vie = 1; J.mana = G.manaMax(); if (jours()) { climat.h = n ? 1000 : 700; climat.v = null; } J.joue = true; v.style.opacity = ''; setTimeout(() => { v.style.transitionDuration = ''; }, 1200); dort = false; ctx.annonce(n || !jours() ? 'Bien reposé' : 'La nuit est tombée', 'Vie et mana au maximum'); ctx.sauver(true); }
