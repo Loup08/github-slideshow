@@ -8,7 +8,7 @@ const FORME = { opaque: 1, modele: 2, max: 26, attributs: ['aCo', 'aMa', 'aMv'],
   // aA.w : 1 + l'allure ; aB.w : où en est le pas
   deform: /* glsl */`vCo=aCo; vMa=aMa; float al=aA.w-1., ph=aB.w; if(aMv.x!=0.){ float w=abs(aMv.x), f=ph+(aMv.x<0.?3.14159:0.), an=sin(f)*.62*al; l.z+=sin(an)*w; l.y+=((1.-cos(an))*.7+max(0.,cos(f))*.30*al)*w; } else l.y+=abs(sin(ph))*.045*al;
     if(aMv.y>0.){ float b=sin(ph-aMv.y*.55); l.y+=b*aMv.y*.72*al; l.x*=1.-abs(b)*.10*al; n=normalize(n+vec3(-sign(l.x)*b*.5*al,0.,0.)); } if(aMv.z>0.) l.x+=sin(ph*.5+uTemps*1.7+aQ.z*9.-aMv.z*2.2)*aMv.z*(.16+.16*al); if(aMv.w>0.){ l.x+=sin(uTemps*.8+aQ.z*9.)*aMv.w*.10; l.y+=sin(ph*2.+.8)*aMv.w*.05*al; }`,
-  frag: /* glsl */`float ao=vCo.a, T=vMa.w*4., fr=1.-max(dot(n,V),0.); vec3 b=vCo.rgb*vCo.rgb, q=vL; { vec3 d=vec3(floor(vQ.x/65536.),mod(floor(vQ.x/256.),256.),mod(vQ.x,256.))/255.; b=mix(b,d*d,vMa.y); b=mix(b,min(vA.rgb*.34+.03,vec3(1.)),vMa.z); }
+  frag: /* glsl */`float ao=vCo.a, T=vMa.w*4., fr=1.-max(dot(n,V),0.); vec3 b=vCo.rgb*vCo.rgb, q=vL; { vec3 d=vec3(mod(floor(vQ.x/65536.),256.),mod(floor(vQ.x/256.),256.),mod(vQ.x,256.))/255.; b=mix(b,d*d,vMa.y); b=mix(b,min(vA.rgb*.34+.03,vec3(1.)),vMa.z); }
     float po=max(0.,1.-abs(T-1.)), pi=max(0.,1.-abs(T-2.)), bo=max(0.,1.-abs(T-3.)), me=smoothstep(3.,4.,T); vec3 N=n; float g=bru(q*7.+vQ.z);
     if(po>.01){ vec3 k=q*vec3(15.,6.,15.); float t=bru2(k*1.6); N=normalize(mix(N,bosse(n,k,.4,1.1),po)); b*=mix(1.,.62+.72*t+.22*(g-.5),po); }
     if(pi>.01){ N=normalize(mix(N,bosse(n,q*8.,.35,1.0),pi)); b*=mix(1.,.66+.62*g+.16*bru2(q*21.),pi); }
@@ -18,6 +18,7 @@ const FORME = { opaque: 1, modele: 2, max: 26, attributs: ['aCo', 'aMa', 'aMv'],
     vec3 R=reflect(-V,N); { vec3 k=ciel(R); k=mix(vec3(dot(k,vec3(.3,.5,.2))),k,.45); c+=k*b*me*(.55+.9*fr)*(.35+.65*ao); } float s=max(dot(N,normalize(V+uSoleil)),0.); c+=jourSoleil()*soleilVu(vP,N)*(pow(s,70.)*mix(.10,1.6,me)*(1.-po)+pow(s,14.)*.05*bo)*(vec3(.25)+b);
     c+=b*(ambiance(n)*pow(fr,2.6)*(.55+po*.9)); // le contour prend la lumière, surtout les poils
     if(vMa.x>.01){ float e=bru(q*5.+vec3(0.,-uTemps*1.1,vQ.z*7.)), v=smoothstep(.10,.0,abs(e-.5)); c=mix(c,vA.rgb*(.34+.55*pow(fr,1.5)+.30*e)*(.55+.45*ao)+vB.rgb*(v*.45+pow(fr,4.)*.5),vMa.x); }
+    if(vQ.x>16777215.){ float e1=bru(q*2.1+vec3(uTemps*.13,-uTemps*.5,vQ.z*7.)), e2=bru2(q*3.4+vec3(-uTemps*.4,uTemps*.6,vQ.z*3.)), ve=smoothstep(.040,.0,abs(e1-.5))+smoothstep(.026,.0,abs(e2-.5))*.6; c=c*.10*(1.-vMa.x)+c*vMa.x*.8+vA.rgb*(ve*1.0+pow(fr,3.)*.7); } // un corps d'orage : sombre, parcouru de veines vives
     o=vec4(c,1.);` };
 const PAL = 'nbgGrvmoBjRpPze', TEINTE = { n: [.026, .026, .034], b: [.86, .83, .76], g: [.26, .15, .07], G: [.15, .08, .038], r: [.46, .035, .035], v: [.07, .22, .08], m: [.42, .43, .47], o: [.95, .62, .17], B: [.10, .23, .46], j: [.75, .55, .12], R: [.32, .14, .065] }; // comme dans tombes.js
 // de quoi c'est fait : 0 lisse, 1 poil, 2 pierre, 3 bois, 4 métal ; f : 0 boule rugueuse, 1 boîte, 2 cylindre, 3 cône, 4 boule lisse

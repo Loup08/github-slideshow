@@ -79,7 +79,7 @@ const matPeau = (c, n, os, nb, bord = .8765, bete = false, noble = false) => mat
         { float fe=smoothstep(.020,.004,abs(vL.y-5.238-.16*(abs(vL.x)-.13)))*smoothstep(.080,.050,abs(abs(vL.x)-.135))*step(.45,vL.z)*step(5.,vL.y)*step(vL.y,5.5); c=mix(c,vec3(9.,.55,.16),fe*uOeil)+vec3(1.,.05,.015)*uOeil*.9*exp(-14.*length((vL-vec3(sign(vL.x)*.135,5.24,.55))*vec3(.8,1.6,1.))); }
       #endif
  c+=(vTe.w>.5?vTe.rgb*(fr*2.4+.05):vec3(0.)); 
-      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))
+      c=mix(c,c*1.7+vec3(3.0,2.5,2.0)*(.09+.95*pow(1.-nv,2.2)),vEt.x*.85); { float ma=smoothstep(1.5,2.4,max(vTe.r,max(vTe.g,vTe.b))); if(ma>0.&&vTe.w<.5){ float z1=texture(uBruit,vec2(vL.x*.5+vL.z*.6+uTemps*.13,vL.y*.55-uTemps*.42)).r, z2=texture(uBruit,vec2(vL.z*1.1-uTemps*.3,vL.y*1.3+vL.x+uTemps*.5)).g, ve=smoothstep(.045,.0,abs(z1-.5))+smoothstep(.03,.0,abs(z2-.5))*.6; c=mix(c,brut*vTe.rgb*.10+vTe.rgb*(ve*1.1+fr*.75),ma); } } /* une bête de magie : le corps sombre, parcouru de veines vives */ /* un coup : le bord s'embrase, le corps garde ses formes */ if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))
         #ifdef NOBLE
           *smoothstep(.035,.0,h-vT)*step(.001,vT)*1.3; if(vT>0.) c*=mix(.12,1.,smoothstep(.0,.16,h-vT)+smoothstep(.03,.0,h-vT));
         #else

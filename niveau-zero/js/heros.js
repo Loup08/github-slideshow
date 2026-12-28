@@ -46,7 +46,7 @@ export const matHeros = (c, n, os, d, contour, vis = VISAGE, nb = 27) => matiere
       if(m==11.){ float et=q.z; c+=t*(.6+vEt.z*1.6)+(vA.w>.5?vC:vec3(.55,1.1,2.4))*et*(.5+vEt.z*1.6)*(.65+.35*sin(uTemps*1.6+vU.x*170.+vU.y*230.)); } // la doublure étoilée ne se voit que quand le manteau s'ouvre
       float fr=smoothstep(.50,.86,1.-nv); c+=(sol*so*(.07+.62*pow(dv,1.5))*(chev?chv*2.+.12:t*.9+.10)+amb*(t*.5+.03)*.55)*fr*(oeil?0.:1.)*(1.-smoothstep(14.,70.,dc)*.6); // liseré de contre-jour
       if(vTe.w>.5) c+=vTe.rgb*(pow(1.-nv,3.)*2.4+.05); 
-      c=mix(c,vec3(3.4,3.0,2.6),vEt.x*.65); if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
+      c=mix(c,c*1.7+vec3(3.0,2.5,2.0)*(.09+.95*pow(1.-nv,2.2)),vEt.x*.85); /* un coup : le bord s'embrase, le corps garde ses formes */ if(vT>0.) c+=vec3(4.5,1.6,.4)*(vTe.w>.5?vTe.rgb:vec3(1.))*smoothstep(.10,.0,h-vT)*step(.001,vT);
       gl_FragColor=vec4(brume(c,vP),1.); }` });
 export function habiller(g, d) { g.setAttribute('aMt', new THREE.BufferAttribute(new Uint8Array(oct(d.m)), 4, true)); g.setAttribute('aCl', new THREE.BufferAttribute(new Int8Array(oct(d.c)), 3, true)); g.setAttribute('aEf', new THREE.BufferAttribute(new Int8Array(oct(d.f)), 3, true)); }
 // Les doigts : fermeture autour de l'axe des phalanges, écrite en angles Y·X·Z
