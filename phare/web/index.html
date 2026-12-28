@@ -26,6 +26,8 @@ h1{font:400 clamp(34px,8.5vw,84px)/1 Titre,Impact,sans-serif;margin:0 16px 18px;
 <script>
 {
 const CONFIG = @@CONFIG@@;
+// Sur téléphone, deux points par pixel suffisent : l'écran d'un iPhone en demande trois, soit deux fois plus de travail pour rien.
+if (matchMedia("(pointer: coarse)").matches && devicePixelRatio > 2) Object.defineProperty(window, "devicePixelRatio", { get: () => 2, configurable: true });
 const FICHIERS = @@FICHIERS@@; // nom : [octets, morceaux]
 const PISTES = @@PISTES@@; // durée de chaque boucle, en secondes
 const $ = id => document.getElementById(id);

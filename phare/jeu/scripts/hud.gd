@@ -122,7 +122,8 @@ func _input(ev: InputEvent) -> void:
 			baton = (v / r).limit_length(1.0)
 			if baton.length() < 0.12: baton = Vector2.ZERO
 		elif d.role != "rien":
-			var k := 0.0052 if portrait else 0.0047; var acc := 1.0 + minf(ev.relative.length() / 28.0, 0.9); _regard += ev.relative * k * acc * sens * (0.72 if d.role == "feu" else 1.0)
+			# On mesure le glissé doigt par doigt : sur le web, « relative » mélange les doigts dès qu'il y en a deux.
+			var glisse: Vector2 = (ev.position - (d.p as Vector2)).limit_length(180.0); var k := 0.0052 if portrait else 0.0047; var acc := 1.0 + minf(glisse.length() / 28.0, 0.9); _regard += glisse * k * acc * sens * (0.72 if d.role == "feu" else 1.0)
 		d.p = ev.position
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		var k: Key = ev.physical_keycode

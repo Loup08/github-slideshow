@@ -73,7 +73,6 @@ var mm_eclats: MultiMesh
 var cam_titre := Camera3D.new()
 var _saut := false
 var _ralenti := 0.0
-var _q_ech := 1.0
 var _q_t := 0.0
 var _apercu := MeshInstance3D.new()
 var _t := 0.0
@@ -182,7 +181,7 @@ func _semer_filons() -> void:
 		if h < 5.0 or h < monde.h0(x, z) - 2.0 or Grotte.dessus(x, z, 2.0) or Vector2(x, z).distance_to(Camp.PLACE) < 5.0 or tours.tours.any(func(t: Dictionary) -> bool: return Vector2(x - t.c.x, z - t.c.z).length() < 4.5) or filons.any(func(f: Dictionary) -> bool: return f.sol.distance_to(Vector3(x, h, z)) < 9.0): continue
 		var prof := randf_range(1.3, 1.9) if filons.size() < 2 else randf_range(1.6, 3.2 + minf(nuit * 0.3, 2.0)); var n: Node3D = (load("res://modeles/cristal.glb") as PackedScene).instantiate(); add_child(n); n.position = Vector3(x, h - prof - 0.5, z); n.scale = Vector3.ONE * randf_range(0.8, 1.1); n.rotation.y = randf() * TAU
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): m.material_override = mat
-		var o := OmniLight3D.new(); o.light_color = Color(0.3, 0.8, 1.0); o.omni_range = 5.0; o.light_energy = 1.6; o.position.y = 0.6; n.add_child(o)
+		var o := OmniLight3D.new(); o.distance_fade_enabled = true; o.distance_fade_begin = 38.0; o.distance_fade_length = 10.0; o.light_color = Color(0.3, 0.8, 1.0); o.omni_range = 5.0; o.light_energy = 1.6; o.position.y = 0.6; n.add_child(o)
 		var halo := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.9; cy.bottom_radius = 0.9; cy.height = 7.0; cy.cap_top = false; cy.cap_bottom = false; cy.radial_segments = 20; cy.rings = 1; halo.mesh = cy; halo.material_override = mh; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(halo); halo.global_transform = Transform3D(Basis(), Vector3(x, h + 3.2, z))
 		filons.append({"noeud": n, "p": n.position + Vector3.UP * 0.5, "sol": Vector3(x, h, z), "val": roundi(randf_range(12, 17) * stats.cristaux), "lib": false})
 
@@ -285,7 +284,7 @@ func _mat_donjon() -> StandardMaterial3D:
 func _poser_fanal(p: Vector3) -> bool:
 	if Vector2(p.x, p.z).length() < 7.5 or fanaux.any(func(f: Dictionary) -> bool: return f.pos.distance_to(p) < 2.5): return false
 	var n := StaticBody3D.new(); n.collision_layer = 1; add_child(n); n.global_position = p - Vector3.UP * 0.05; var a: Node3D = (load("res://modeles/fanal_pied.glb") as PackedScene).instantiate(); n.add_child(a); monde._matieres(a); var t: Node3D = (load("res://modeles/fanal_tete.glb") as PackedScene).instantiate(); n.add_child(t); monde._matieres(t); t.position.y = 1.45
-	var s := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.4; cy.height = 1.9; s.shape = cy; s.position.y = 0.95; n.add_child(s); var o := OmniLight3D.new(); o.light_color = Color(1.0, 0.7, 0.35); o.omni_range = 7.0; o.light_energy = 1.2; o.position.y = 2.3; n.add_child(o)
+	var s := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.4; cy.height = 1.9; s.shape = cy; s.position.y = 0.95; n.add_child(s); var o := OmniLight3D.new(); o.distance_fade_enabled = true; o.distance_fade_begin = 38.0; o.distance_fade_length = 10.0; o.light_color = Color(1.0, 0.7, 0.35); o.omni_range = 7.0; o.light_energy = 1.2; o.position.y = 2.3; n.add_child(o)
 	var id := n.get_instance_id(); fanaux.append({"noeud": n, "tete": t, "pos": p, "pv": 70.0, "t": 0.0, "id": id, "sec": 0.0, "cap": 0.0}); nav.obstacle(id, p, 0.7, 2.5); effets.jouer("pose", p, 1.4); son.jouer("bois", p); return true
 
 func _fanaux(dt: float) -> void:
@@ -335,7 +334,7 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	if etat == CHARGE: return
-	_qualite(dt)
+	if not demo: _qualite(dt)
 	if get_tree().paused: return
 	if _ralenti > 0.0: _ralenti -= dt; Engine.time_scale = 0.35; dt = minf(dt, 0.05)
 	else: Engine.time_scale = 1.0
@@ -455,12 +454,30 @@ func _fin(gagne: bool) -> void:
 	else: horde.vider()
 	hud.montrer_fin(gagne)
 
-func _qualite(dt: float) -> void: # la netteté s'adapte à la puissance de l'appareil
-	_q_t += dt
-	if _q_t < 1.5: return
-	_q_t = 0.0; var v := get_viewport(); var ips := Engine.get_frames_per_second(); var taille := DisplayServer.window_get_size(); var plafond := minf(1.0, sqrt(1700000.0 / maxf(1.0, taille.x * taille.y)))
-	if ips < 42.0 and not (ips >= 29.0 and ips <= 31.5): _q_ech = maxf(0.4, _q_ech * 0.88)
-	elif ips > 56.0: _q_ech = minf(1.0, _q_ech * 1.06)
-	var e := snappedf(plafond * _q_ech, 0.05)
-	if absf(v.scaling_3d_scale - e) > 0.04 and not demo: v.scaling_3d_scale = clampf(e, 0.3, 1.0)
-	var bas := _q_ech < 0.6; monde.soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if bas else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; monde.soleil.directional_shadow_max_distance = 48.0 if bas else 110.0
+func _qualite(dt: float) -> void:
+	# On part prudemment sur téléphone, on ne monte qu'une fois si tout est fluide, et on ne remonte jamais après une baisse :
+	# changer sans arrêt de netteté coûtait plus cher que cela ne rapportait.
+	if _q_niv < 0: regler_qualite(2 if tactile else 0); return
+	if get_tree().paused or etat == CHOIX: _q_t = 0.0; _q_n = 0; return
+	_q_t += dt / maxf(Engine.time_scale, 0.1); _q_n += 1
+	if _q_t < 2.0: return
+	var ips := _q_n / _q_t; _q_t = 0.0; _q_n = 0
+	if ips < 50.0 and not (ips > 28.5 and ips < 31.5 and _q_niv >= 3): # 30 pile : l'iPhone en économie d'énergie
+		_q_bas += 1; _q_haut = 0
+		if _q_bas >= 2 and _q_niv < QUALITE.size() - 1: _q_bas = 0; _q_fige = true; regler_qualite(_q_niv + 1)
+	else:
+		_q_bas = 0; _q_haut = _q_haut + 1 if ips > 58.0 else 0
+		if _q_haut >= 6 and not _q_fige and _q_niv > (1 if tactile else 0): _q_haut = 0; regler_qualite(_q_niv - 1)
+
+# pixels en 3D, plafond d'échelle, lissage des bords, portée des ombres, deux plans d'ombre, halo
+const QUALITE := [[1700000.0, 1.0, true, 110.0, true, true], [1000000.0, 0.9, true, 80.0, true, true], [800000.0, 0.8, false, 55.0, false, true], [560000.0, 0.7, false, 45.0, false, true], [380000.0, 0.6, false, 36.0, false, false], [250000.0, 0.5, false, 28.0, false, false]]
+var _q_niv := -1
+var _q_n := 0
+var _q_bas := 0
+var _q_haut := 0
+var _q_fige := false
+func regler_qualite(n: int) -> void:
+	_q_niv = n; var q: Array = QUALITE[n]; var v := get_viewport(); var t := DisplayServer.window_get_size(); var s := monde.soleil
+	v.scaling_3d_scale = clampf(snappedf(sqrt(q[0] / maxf(1.0, t.x * t.y)), 0.01), 0.3, q[1]); v.msaa_3d = Viewport.MSAA_2X if q[2] else Viewport.MSAA_DISABLED
+	s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q[4] else DirectionalLight3D.SHADOW_ORTHOGONAL; s.directional_shadow_max_distance = q[3]
+	RenderingServer.directional_shadow_atlas_set_size(2048 if n < 3 else 1024, false); monde.env.glow_enabled = q[5]; print("QUALITE %d échelle %.2f" % [n, v.scaling_3d_scale])

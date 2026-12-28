@@ -33,6 +33,12 @@ var _pas := 0.0
 var assis := 0.0 # au coin du feu
 var t_calme := 0.0
 var echarpe := Echarpe.new()
+var _avant := Vector3.ZERO # positions des deux derniers pas de physique
+var _apres := Vector3.ZERO
+var lisse := Vector3.ZERO # position affichée, fluide à toutes les cadences
+var _y := 0.0
+var _cote := 1.0
+var _tenu := 0.0
 
 func _init(j: Jeu) -> void: jeu = j
 
@@ -47,7 +53,7 @@ func _ready() -> void:
 	add_child(echarpe)
 	cam.fov = 66; cam.near = 0.08; cam.far = 2400; cam.top_level = true; add_child(cam)
 
-func placer(p: Vector3, vers := 0.0) -> void: global_position = p; velocity = Vector3.ZERO; lacet = vers; cap = vers + PI; tangage = -0.12
+func placer(p: Vector3, vers := 0.0) -> void: global_position = p; _avant = p; _apres = p; _y = p.y; velocity = Vector3.ZERO; lacet = vers; cap = vers + PI; tangage = -0.12
 
 func avant() -> Vector3: return -Basis.from_euler(Vector3(tangage, lacet, 0)).z
 func tete() -> Vector3: return global_position + Vector3(0, 1.55, 0)
@@ -60,7 +66,7 @@ func blesser(q: float, de: Vector3, pousse := 4.0) -> void:
 		pv = 0.0; vivant = false; t_mort = 4.0; anim = ""; jeu.foule.ozz.arreter_haut(ligne); jeu.foule.jouer(ligne, "death_a", 0.1, false); jeu.gardien_tombe()
 
 func physique(dt: float, mv: Vector2, saut: bool) -> void:
-	invincible -= dt; t_soin += dt
+	invincible -= dt; t_soin += dt; _avant = global_position
 	if vivant and jeu.camp.pres(global_position): pv = minf(jeu.stats.pvmax, pv + 12.0 * dt)
 	if vivant and t_soin > 5.0: pv = minf(jeu.stats.pvmax, pv + 7.0 * dt)
 	if not vivant: mv = Vector2.ZERO
@@ -81,6 +87,7 @@ func physique(dt: float, mv: Vector2, saut: bool) -> void:
 	var l := Vector2(global_position.x, global_position.z)
 	if l.length() > 73.0: l = l.limit_length(73.0); global_position.x = l.x; global_position.z = l.y
 	if global_position.y < -1.35: global_position.y = -1.35; velocity.y = maxf(velocity.y, 0.0)
+	_apres = global_position
 	if is_on_floor() and mv.length() > 0.2:
 		_pas += dt * vit
 		if _pas > 2.6: _pas = 0.0; jeu.son.jouer("pas", global_position, randf_range(0.85, 1.15), -9.0)
@@ -152,22 +159,32 @@ func animer(dt: float, mv: Vector2, tactile: bool) -> void:
 		var tors := 0.0; var tang := 0.0
 		if arme: tang = clampf(-tangage, -0.6, 0.7) * (0.7 if outil == "pioche" else 0.3); tors = clampf(angle_difference(cap, lacet + PI), -0.6, 0.6)
 		jeu.foule.ozz.viser(ligne, tang, tors); jeu.foule.ozz.regarder(ligne, jeu.foule.os_id["head"] if arme else -1, clampf(-tangage * 0.4, -0.4, 0.4)); jeu.foule.ozz.pointer(ligne, jeu.foule.os_id["upperarm.r"] if arme and outil == "fusil" else -1, jeu.foule.os_id["handslot.r"], tangage)
+	lisse = _avant.lerp(_apres, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)) if jeu.en_jeu() and _apres.is_equal_approx(global_position) else global_position
+	corps.position = lisse - global_position; lanterne.position = corps.position + Vector3(0, 1.9, 0)
 	corps.rotation.y = cap; corps.visible = dist > 1.15
 	var m := corps.transform * jeu.foule.os(ligne, "handslot.r"); fusil.visible = outil == "fusil" and corps.visible and assis <= 0.0; pioche.visible = outil == "pioche" and corps.visible
 	fusil.transform = m * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 0, recul * 0.1)); pioche.transform = m
 	var cou := corps.transform * jeu.foule.os(ligne, "head"); var dos := -(corps.global_basis * jeu.foule.os(ligne, "chest").basis.z).normalized(); echarpe.visible = corps.visible
 	echarpe.avancer(minf(dt, 0.033), global_position + cou.origin + Vector3(0, -0.05, 0), dos.cross(Vector3.UP).normalized(), dos)
 	# Caméra par-dessus l'épaule, rapprochée par le relief.
-	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var b := Basis.from_euler(Vector3(tangage, lacet, 0)); var pivot := tete() + Vector3(0, 0.5, 0)
-	var ep := pivot + b.x * (0.62 if portrait else 1.4); var voulu := (6.0 if portrait else 5.2) - (0.8 if arme and outil == "fusil" else 0.0)
-	var r0 := jeu.monde.rayon(pivot, ep + b.x * 0.2); if r0: ep = pivot + b.x * maxf(0.0, pivot.distance_to(r0.position) - 0.25)
-	var r := jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3)); var l: float = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
+	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var b := Basis.from_euler(Vector3(tangage, lacet, 0))
+	_y = clampf(lerpf(_y, lisse.y, 1.0 - exp(-(16.0 if en_air < 0.1 else 40.0) * dt)), lisse.y - 0.45, lisse.y + 0.45) # les bosses du sol ne secouent pas la vue
+	var pivot := Vector3(lisse.x, _y + 2.05, lisse.z)
+	var ecart := 0.62 if portrait else 1.4; var voulu := (6.0 if portrait else 5.2) - (0.8 if arme and outil == "fusil" else 0.0)
+	var r0 := jeu.monde.rayon(pivot, pivot + b.x * (ecart + 0.3), 32); var ct := clampf((pivot.distance_to(r0.position) - 0.3) / ecart, 0.0, 1.0) if r0 else 1.0
+	_cote = lerpf(_cote, ct, 1.0 - exp(-(24.0 if ct < _cote else 5.0) * dt)); var ep := pivot + b.x * ecart * _cote
+	var r := jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3), 32); var l: float = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
 	var serre := r and l < voulu * 0.8
 	hausse = lerpf(hausse, 1.9 * clampf((voulu - l) / voulu * 1.6, 0.0, 1.0) if serre else 0.0, 1.0 - exp(-(5.0 if serre else 1.2) * dt))
 	if hausse > 0.05:
-		var plaf := jeu.monde.rayon(ep, ep + Vector3.UP * (hausse + 0.3)); ep.y += minf(hausse, ep.distance_to(plaf.position) - 0.3) if plaf else hausse
-		r = jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3)); l = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
-	dist = l if l < dist else lerpf(dist, l, 1.0 - exp(-7.0 * dt)); secousse = maxf(0.0, secousse - dt * 2.2)
+		var plaf := jeu.monde.rayon(ep, ep + Vector3.UP * (hausse + 0.3), 32); ep.y += minf(hausse, ep.distance_to(plaf.position) - 0.3) if plaf else hausse
+		r = jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3), 32); l = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
+	# Elle se rapproche vite mais sans saut, et attend un peu avant de reculer : pas de va-et-vient.
+	if l < dist: dist = lerpf(dist, l, 1.0 - exp(-20.0 * dt)); _tenu = 0.3
+	else:
+		_tenu -= dt
+		if _tenu <= 0.0: dist = lerpf(dist, l, 1.0 - exp(-4.0 * dt))
+	secousse = maxf(0.0, secousse - dt * 2.2)
 	var t := Time.get_ticks_msec() * 0.001; var q := secousse * secousse * 0.35 + secousse * 0.05
 	cam.global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 47.0) * q * 0.35, sin(t * 39.0 + 1.0) * q * 0.35, sin(t * 31.0) * q * 0.3)), ep + b.z * dist + b * Vector3(sin(t * 53.0), sin(t * 43.0 + 2.0), 0) * q)
 	cam.fov = lerpf(cam.fov, (78.0 if portrait else 66.0) - (5.0 if arme and outil == "fusil" else 0.0), 1.0 - exp(-8.0 * dt))

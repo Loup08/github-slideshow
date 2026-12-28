@@ -177,11 +177,10 @@ void vertex() {
 ////////////////////////
 
 uniform sampler2DArray matieres : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D pentes : filter_linear_mipmap, repeat_disable; // calculées par outils/normales.gd
 uniform float jour = 1.0;
 void fragment() {
-	vec2 p = UV; vec2 e = vec2(1.0, 0.0);
-	float hx = interpolated_height(p + e.xy) - interpolated_height(p - e.xy), hz = interpolated_height(p + e.yx) - interpolated_height(p - e.yx);
-	vec3 n = normalize(vec3(-hx, 2.0 * _vertex_spacing, -hz));
+	vec3 n = texture(pentes, (UV + 256.5) / 512.0).xyz; n = normalize(vec3(n.x * 2.0 - 1.0, n.y, n.z * 2.0 - 1.0));
 	vec4 g = texture(matieres, vec3(v_vertex.xz * 0.004, 1.0)), h = texture(matieres, vec3(v_vertex.xz * 0.025, 0.0));
 	float b = (g.g - 0.4) * 0.5; float roche = smoothstep(0.16, 0.34, 1.0 - n.y + b);
 	vec3 c = mix(h.rgb * vec3(0.9, 1.0, 0.85), texture(matieres, vec3((abs(n.x) > abs(n.z) ? v_vertex.zy : v_vertex.xy) * 0.03, 1.0)).rgb, roche);

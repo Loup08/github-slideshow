@@ -51,7 +51,7 @@ func _ile() -> void:
 	var ms := VoxelMesherTransvoxel.new(); ms.transitions_enabled = false; terrain.mesher = ms
 	terrain.mesh_block_size = 16; terrain.max_view_distance = 256; terrain.material_override = mat_ile
 	terrain.bounds = AABB(Vector3(-DEMI, -16, -DEMI), Vector3(DEMI * 2, 64, DEMI * 2))
-	terrain.collision_layer = 1; add_child(terrain)
+	terrain.collision_layer = 1 | 32; add_child(terrain)
 	outil = terrain.get_voxel_tool(); outil.channel = VoxelBuffer.CHANNEL_SDF
 	var v := VoxelViewer.new(); v.view_distance = 160; v.position = Vector3(0, 12, 0); add_child(v)
 
@@ -68,7 +68,7 @@ func _archipel(couleur: TextureLayered) -> void:
 	t.collision_mode = 0; t.set_clipmap_target(self); t.vertex_spacing = 4.0; t.data_directory = "res://data/archipel"
 	t.cast_shadows = RenderingServer.SHADOW_CASTING_SETTING_OFF; t.mesh_lods = 5
 	t.material.show_checkered = false; t.material.world_background = 0; t.material.shader_override = load("res://shaders/archipel.gdshader"); t.material.shader_override_enabled = true
-	t.material.set_shader_param("matieres", couleur)
+	t.material.set_shader_param("matieres", couleur); t.material.set_shader_param("pentes", load("res://textures/archipel_n.png"))
 
 func _mer(tex_h: Texture2D) -> void:
 	mat_mer = _nuanceur("mer", {"origine": tex_h, "ondes": load("res://textures/ondes.png")})
@@ -163,7 +163,7 @@ func _matieres(n: Node) -> void:
 func poser(nom: String, p: Vector3, tour := 0.0, e := 1.0, solide := false) -> Node3D:
 	var n: Node3D = (load("res://modeles/%s" % nom) as PackedScene).instantiate(); add_child(n); n.position = p; n.rotation.y = tour; n.scale = Vector3.ONE * e; _matieres(n)
 	if solide:
-		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.create_trimesh_collision()
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.create_trimesh_collision(); (mi.get_child(-1) as StaticBody3D).collision_layer = 1 | 32 if nom.begins_with("phare") or nom.begins_with("maison") else 1
 	return n
 
 func _pres(n: Node, d: float) -> void: # disparaît quand l'objectif passe dedans
@@ -207,7 +207,7 @@ func _decor() -> void:
 			_pres(poser("post_lantern.gltf", Vector3(c.x, h0(c.x, c.y) - 0.1, c.y), -deg_to_rad(q) + (PI if int(l) % 2 else 0.0), 1.15), 2.4)
 			var g := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.11; sm.height = 0.22; sm.radial_segments = 8; sm.rings = 4; g.mesh = sm; g.material_override = mat_lueur; add_child(g)
 			g.position = Vector3(c.x, h0(c.x, c.y) + 2.35, c.y)
-			var o := OmniLight3D.new(); o.position = g.position; o.omni_range = 9.0; o.omni_attenuation = 1.4; o.light_color = Color(1.0, 0.66, 0.32); add_child(o); lanternes.append(o)
+			var o := OmniLight3D.new(); o.distance_fade_enabled = true; o.distance_fade_begin = 38.0; o.distance_fade_length = 10.0; o.position = g.position; o.omni_range = 9.0; o.omni_attenuation = 1.4; o.light_color = Color(1.0, 0.66, 0.32); add_child(o); lanternes.append(o)
 	for i in 12:
 		var a := rng.randf() * TAU; var c := Vector2.from_angle(a) * rng.randf_range(50, 66); poser("rocher%d.glb" % (i % 3), Vector3(c.x, h0(c.x, c.y), c.y), rng.randf() * TAU, rng.randf_range(0.8, 2.6))
 	var mr := StandardMaterial3D.new(); mr.albedo_texture = null; mr.albedo_color = Color(0.32, 0.32, 0.34); mr.roughness = 0.9
