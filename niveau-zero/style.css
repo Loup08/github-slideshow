@@ -2,6 +2,7 @@
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--encre);color:var(--papier);font:500 15px/1.4 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh;min-height:100lvh}} /* iPhone : voir fenetre() dans main.js */
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid var(--or);outline-offset:3px}
 h1,h2,#niv b,#monte b,#chef span{font-family:"Kaisei Tokumin","Hiragino Mincho ProN",serif;font-weight:800;line-height:1}
@@ -120,6 +121,8 @@ h1{font-size:62px;text-shadow:0 4px 40px rgba(0,0,0,.6)}h2{font-size:28px}
 @media (max-height:380px),(max-width:380px){#livre{--t:46px;gap:6px 18px}#livre header{flex-wrap:wrap;gap:5px 10px}#l-aide{order:9;flex:1 0 100%;font-size:12.500px}#l-decks{margin-right:auto;gap:3px}#livre header .petit,#l-decks button{padding:0 11px;font-size:13px}#l-compte{font-size:13px}#l-cases{padding:6px 6px 5px}#l-filtres button{height:32px}#l-cherche{height:32px;width:128px}}
 @media (min-width:1100px) and (min-height:620px){#l-filtres{flex-wrap:wrap}#livre{--t:88px;gap:16px 32px;padding:28px max(36px,calc(50vw - 640px)) 0;grid-template-columns:1fr 300px}#l-cases{padding:16px 10px 13px;font-size:14px}#l-cases button{font-size:14.500px}#l-grille{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}#l-grille .ic{width:62px;height:62px}#l-grille i{right:calc(50% - 36px)}#l-grille button{font-size:13px}#l-fiche .ic{width:66px;height:66px}#l-fiche b{font-size:22px}#l-fiche p{font-size:16px}#livre aside{padding-bottom:32px}#l-aide{font-size:15px}}
 #panne{position:absolute;inset:auto 40px 40px;z-index:10;padding:16px;background:#5c1420;border-radius:12px;font-weight:700}
+/* l'écran titre tient toujours en entier, même sur un téléphone peu haut */
+#titre .pied{bottom:calc(clamp(12px,var(--H,100vh)*.06,38px) + var(--b))}#titre h1{font-size:clamp(38px,calc(var(--H,100vh)*.125),62px)}#titre .pied p{width:max-content;max-width:calc(var(--L,100vw)*.62);margin:clamp(6px,calc(var(--H,100vh)*.024),14px) 0 clamp(10px,calc(var(--H,100vh)*.036),22px)}#titre .pied .grand{height:clamp(42px,calc(var(--H,100vh)*.118),52px)}#titre .pied .lien{margin-top:clamp(4px,calc(var(--H,100vh)*.02),14px)}
 @media (max-height:360px){h1{font-size:46px}.pied{bottom:calc(20px + var(--b))}.feuille .deux{margin-top:10px}.ligne{height:38px}.choix button{height:34px}}
 @media (prefers-reduced-motion:reduce){#monte.on,#recus button{animation-timing-function:steps(1)}}
 
