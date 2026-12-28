@@ -58,6 +58,8 @@ func jouer(nom: String, p: Vector3, ech := 1.0, cap := 0.0) -> void:
 	if nom == "terre": jeu.debris.gravats(p, ech); return
 	var e: float = FX[nom][1] * ech
 	sys.spawn_effect_3d(res[nom], self, Transform3D(Basis(Vector3.UP, cap).scaled(Vector3.ONE * e), p))
+	var em := get_child(-1)
+	if em.is_class("EffekseerEmitter3D"): get_tree().create_timer(6.0).timeout.connect(em.queue_free) # au cas où un effet boucle
 
 func boum(p: Vector3, r: float) -> void:
 	var k := r / 5.0; jouer("boum", p, k); eclair(p + Vector3.UP, Color(1.0, 0.6, 0.25), 9.0 * k, 0.45, r * 3.2)

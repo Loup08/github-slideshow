@@ -16,6 +16,7 @@ class Ennemi:
 	var pv := 1.0; var pvmax := 1.0; var ligne := -1
 	var etat := 0; var t := 0.0; var fait := false; var colere := 0.0
 	var chemin := PackedVector3Array(); var ic := 0; var t_chemin := 0.0; var atteint := true
+	var repere := Vector3.ZERO; var t_fixe := 0.0
 	var eclair := 0.0; var lent := 0.0; var brule := 0.0; var bloque := 0.0; var t_pioche := 0.0; var angle := 0.0; var t_pouvoir := 5.0
 	var cible: Variant = null; var mort := false
 
@@ -167,6 +168,13 @@ func _bouger(e: Ennemi, v: Vector3, dt: float) -> void:
 	if y < e.pos.y - 0.25: e.vy -= 18.0 * dt; np.y = maxf(y, e.pos.y + e.vy * dt)
 	else: e.vy = 0.0; np.y = lerpf(e.pos.y, y, 1.0 - exp(-14.0 * dt))
 	np.y = maxf(np.y, -1.7); e.pos = np
+	# Garde-fou : au fond d'un trou sans issue, on remonte à la surface, un peu plus près du phare.
+	if e.etat != MARCHE or e.pos.distance_squared_to(e.repere) > 4.0: e.repere = e.pos; e.t_fixe = 0.0; return
+	e.t_fixe += dt
+	if e.t_fixe > 5.0:
+		var but := _but(e); var d := Vector3(but.x - e.pos.x, 0, but.z - e.pos.z).normalized(); var p := e.pos + d * 2.4; var h := jeu.monde.sol(Vector3(p.x, 34.0, p.z), 0.0, 40.0)
+		jeu.debris.gravats(e.pos, 1.0)
+		e.pos = Vector3(p.x, maxf(h, -1.6), p.z); e.vy = 0.0; e.repere = e.pos; e.t_fixe = 0.0; e.bloque = 0.0; e.t_chemin = 0.0
 
 func _ecarter() -> void:
 	for i in liste.size():

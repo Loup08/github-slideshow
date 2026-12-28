@@ -11,6 +11,7 @@ func _ready() -> void:
 	j = (load("res://principal.tscn") as PackedScene).instantiate(); j.demo = true; get_tree().root.add_child.call_deferred(j); await get_tree().process_frame; await get_tree().process_frame
 	if sc.contains("doigt"): j.tactile = true
 	while j.etat == Jeu.CHARGE: await get_tree().process_frame
+	if sc.begins_with("affiche"): j.hud.visible = false; await images(30); await photo("affiche"); get_tree().quit(); return
 	if sc.begins_with("titre"): await images(40); await photo("titre"); get_tree().quit(); return
 	j.commencer(); if sc.contains("doigt"): j.tactile = true
 	if sc.begins_with("jour"):
@@ -25,4 +26,6 @@ func _ready() -> void:
 		j.joueur.placer(Vector3(2, 15, 22), PI); await images(6); j.hud.set_meta("feu", true); j._tomber_nuit(); await images(24); await photo("tir1"); j.joueur.lacet += 0.8; j.joueur.tangage = 0.2; await images(14); await photo("tir2"); j.joueur.tangage = -0.7; await images(10); await photo("tir3"); j.hud.set_meta("feu", false); j.hud.set_meta("marche", Vector2(0, -1)); await images(34); await photo("tir4")
 	if sc.begins_with("boss"):
 		j.nuit = 5; j._preparer_vague(); j.joueur.placer(Vector3(3, 6, 40), PI); j._tomber_nuit(); j.monde.regler_jour(0.0); j._sortir({"type": "capitaine", "plage": 0}); await images(18); await photo("boss1"); await images(80); await photo("boss2"); j._offrir(); await images(20); await photo("choix"); j._fin(true); await images(40); await photo("fin")
+	if sc.begins_with("perdu"):
+		j._tomber_nuit(); j.monde.regler_jour(0.0); await images(10); process_mode = Node.PROCESS_MODE_ALWAYS; j.hud.basculer_pause(); await images(6); await photo("pause"); j.hud.basculer_pause(); await images(4); j._fin(false); await images(40); await photo("perdu")
 	get_tree().quit()

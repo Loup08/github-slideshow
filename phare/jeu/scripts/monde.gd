@@ -154,7 +154,7 @@ func _matieres(n: Node) -> void:
 			if m == null: continue
 			match m.resource_name:
 				"pierre": m.albedo_texture = load("res://textures/pierre.png"); m.normal_enabled = true; m.normal_texture = load("res://textures/pierre_n.png"); m.albedo_color = Color(0.78, 0.8, 0.86); m.uv1_scale = Vector3.ONE * 0.9
-				"bois", "boisgris": m.albedo_texture = load("res://textures/bois.png"); m.albedo_color = Color(0.8, 0.72, 0.66) if m.resource_name == "bois" else Color(0.75, 0.85, 0.95); m.normal_enabled = true; m.normal_texture = load("res://textures/bois_n.png")
+				"bois", "boisgris": m.normal_scale = 0.4; m.roughness = 0.85; m.albedo_texture = load("res://textures/bois.png"); m.albedo_color = Color(0.92, 0.84, 0.78) if m.resource_name == "bois" else Color(0.75, 0.85, 0.95); m.normal_enabled = true; m.normal_texture = load("res://textures/bois_n.png")
 				"blanc", "rouge": m.detail_enabled = false; m.normal_enabled = true; m.normal_texture = load("res://textures/pierre_n.png"); m.normal_scale = 0.18; m.uv1_scale = Vector3(1.0, 1.0, 1.0); m.roughness = 0.75
 				"halloweenbits_texture", "HalloweenBits", "halloweenbits": m.albedo_color = Color(0.70, 0.66, 0.66); m.roughness = 0.9; m.metallic_specular = 0.2
 				"lueur": m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.25); mat_lueur = m if mat_lueur == null else mat_lueur; mi.set_surface_override_material(s, mat_lueur)

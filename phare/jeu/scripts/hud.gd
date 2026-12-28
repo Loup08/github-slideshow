@@ -255,7 +255,7 @@ func _partie() -> void:
 	_reperes(n)
 	if j.vivant: _viseur()
 	# Flamme du phare, au centre en haut.
-	var lw := minf(W * 0.36, 380.0); var x := W * 0.5; var y := 40.0; var v := jeu.flamme / jeu.flamme_max; var cf := OR if v > 0.35 else ROUGE.lerp(OR, 0.5 + 0.5 * sin(_t * 9.0))
+	var lw := minf(W * (0.52 if portrait else 0.36), 380.0); var x := W * 0.5; var y := 40.0; var v := jeu.flamme / jeu.flamme_max; var cf := OR if v > 0.35 else ROUGE.lerp(OR, 0.5 + 0.5 * sin(_t * 9.0))
 	_jauge(Rect2(x - lw * 0.5, y, lw, 16), v, cf); _icone("flamme", Vector2(x - lw * 0.5 - 8, y + 6), 46 + 3 * sin(_t * 7.0), cf)
 	var st := "NUIT %d" % jeu.nuit if n else "JOUR %d" % jeu.nuit; var dr := "%d noyés" % jeu.restants() if n else "la nuit dans %d s" % ceili(jeu.t_phase); _txt(ft, Vector2(x - lw * 0.5 + 20, y + 48), st, 26, CLAIR); _txt(fx, Vector2(x + lw * 0.5, y + 47), dr, 24, CLAIR if jeu.t_phase > 10.0 or n else ROUGE, HORIZONTAL_ALIGNMENT_RIGHT, -1.0)
 	if not n and jeu.t_phase < DUREE_VISIBLE: var r := Rect2(x - 118, y + 62, 236, 40); _bouton(r, "Lancer la nuit" + ("" if jeu.tactile else "  (N)"), jeu._tomber_nuit, false, 21)
@@ -266,7 +266,7 @@ func _partie() -> void:
 	if jeu.combo > 4: _txt(ft, Vector2(28, yy + 142), "x%d" % jeu.combo, 30 + mini(jeu.combo / 4, 14), OR)
 	var b := Rect2(W - 78, 22, 56, 56); _plaque(b, Color(0.03, 0.07, 0.1, 0.55), Color(1, 1, 1, 0.18), 14); _icone("pause", b.get_center(), 26, CLAIR); zones.append([b, basculer_pause])
 	# Le Capitaine.
-	if jeu.horde.capitaine and t_annonce <= 0.0: var c := jeu.horde.capitaine; var lb := minf(W * 0.6, 640.0); var yb := y + 100.0; _txt(ft, Vector2(x, yb), "LE CAPITAINE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
+	if jeu.horde.capitaine and t_annonce <= 0.0: var c := jeu.horde.capitaine; var lb := minf(W * 0.6, 640.0); var yb := y + (100.0 if not portrait else 260.0); _txt(ft, Vector2(x, yb), "LE CAPITAINE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
 	_objets()
 	if jeu.tactile: _pouces()
 	elif n: _projo(Vector2(W - 70, H - 70), 40.0, "F")
@@ -288,7 +288,7 @@ func _tuto(n: bool) -> void:
 		elif jeu.barils.is_empty() and jeu.lumiere >= 10: t = "Les barils explosent quand tu tires dessus. Pose-les sur leur chemin."
 	elif jeu.c_proj <= 0.0 and jeu.horde.vivants() > 4: t = "Projecteur prêt : dirige le faisceau du phare sur les noyés !"
 	if t == "" or not j.vivant or t_annonce > 0.0: return
-	var lt := minf(W - 60.0, 760.0); var s := fx.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24); var y := 152.0 if not portrait else 236.0
+	var lt := minf(W - 60.0, 760.0); var s := fx.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24); var y := 152.0 if not portrait else 290.0
 	_plaque(Rect2(W * 0.5 - s.x * 0.5 - 20, y, s.x + 40, s.y + 18), Color(0.03, 0.08, 0.11, 0.66), Color(OR, 0.35 + 0.25 * sin(_t * 3.0)), 12); draw_multiline_string(fx, Vector2(W * 0.5 - lt * 0.5, y + 32), t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24, -1, Color(1, 0.95, 0.82))
 
 func _reperes(n: bool) -> void:
@@ -348,7 +348,7 @@ func _choix() -> void:
 		if e > 0.8: zones.append([r, jeu.prendre.bind(k)])
 
 func _ecran_fin() -> void:
-	var k := clampf(t_ecran - 0.6, 0, 1); draw_rect(Rect2(0, 0, W, H), Color(0.01, 0.03, 0.05, 0.45 * k)); _degrade(false, H * 0.6, 0.6); var x := W * 0.5; var y := H * 0.25
+	var k := clampf(t_ecran - 0.6, 0, 1); draw_rect(Rect2(0, 0, W, H), Color(0.01, 0.03, 0.05, 0.45 * k)); _degrade(false, H * 0.6, 0.6); var x := W * 0.5; var y := H * (0.15 if portrait else 0.25)
 	_txt(ft, Vector2(x, y), "LE JOUR SE LÈVE" if gagne else "LA FLAMME S'ÉTEINT", (76 if not portrait else 62), Color(OR if gagne else Color(0.7, 0.9, 1.0), k), HORIZONTAL_ALIGNMENT_CENTER)
 	draw_multiline_string(fx, Vector2(W * 0.1, y + 50), "Le Capitaine a coulé pour de bon. Le phare brille encore." if gagne else "Les noyés ont atteint la lampe pendant la nuit %d." % jeu.nuit, HORIZONTAL_ALIGNMENT_CENTER, W * 0.8, 29, -1, Color(CLAIR, k))
 	var l := [["Points", str(jeu.score)], ["Noyés renvoyés à la mer", str(jeu.tues)], ["Meilleur score", str(jeu.record)]]

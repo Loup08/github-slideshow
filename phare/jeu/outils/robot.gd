@@ -9,6 +9,7 @@ var file: Array = []
 var visee := 0.0
 var bloques := {}
 var pire := 0.0
+var rejoue := false
 var degats := {}
 var fl := 100.0
 func _ready() -> void:
@@ -28,7 +29,19 @@ func _process(dt: float) -> void:
 		Jeu.JOUR: _jour(dt)
 		Jeu.NUIT: _nuit(dt)
 		Jeu.CHOIX: if t_etat > 1.0: print("        prend ", j.choix[0].nom); j.prendre(0)
-		Jeu.PERDU, Jeu.GAGNE: print("FIN ", "GAGNE" if j.etat == Jeu.GAGNE else "PERDU"); get_tree().quit(); set_process(false)
+		Jeu.PERDU, Jeu.GAGNE:
+			print("FIN ", "GAGNE" if j.etat == Jeu.GAGNE else "PERDU"); var suite := OS.get_cmdline_user_args().size() > 2
+			if suite and j.etat == Jeu.GAGNE: j.continuer(); dernier = -1; return
+			if suite and not rejoue: rejoue = true; _relancer(); return
+			_compte(); get_tree().quit(); set_process(false)
+func _relancer() -> void:
+	set_process(false); print("RELANCE objets ", Performance.get_monitor(Performance.OBJECT_COUNT), " noeuds ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT)); var avant := j
+	get_tree().current_scene = j; j.commencer(); j = null
+	while get_tree().current_scene == null or get_tree().current_scene == avant: await get_tree().process_frame
+	j = get_tree().current_scene; j.demo = true
+	while j.etat == Jeu.CHARGE: await get_tree().process_frame
+	print("RELANCÉ etat ", j.etat, " flamme ", j.flamme, " lumière ", j.lumiere, " objets ", Performance.get_monitor(Performance.OBJECT_COUNT), " noeuds ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT)); dernier = -1; bloques = {}; set_process(true)
+
 func _jour(dt: float) -> void:
 	visee -= dt; j.hud.set_meta("feu", false)
 	if visee > 0.0: return
@@ -59,3 +72,7 @@ func _nuit(dt: float) -> void:
 	j.hud.set_meta("feu", not cache and dm < 34.0 and sin(t * 1.7) < 0.2 + adresse); var l := m.pos.distance_to(o); j.hud.set_meta("marche", Vector2(sin(t * 0.9), -1.0 if cache or l > 24.0 else (1.0 if l < 7.0 else 0.0)))
 	if j.c_proj <= 0.0 and j.horde.vivants() > 5: j.projecteur()
 	if j.lumiere > 60 and l < 13.0 and l > 6.0 and j.horde.vivants() > 6 and randf() < dt * 0.4 * adresse: j.poser("dynamite")
+
+func _compte() -> void:
+	var c := {}; for n: Node in j.find_children("*", "", true, false): var k := n.get_class() + " < " + n.get_parent().get_class() + " " + str(n.get_parent().name).left(14); c[k] = c.get(k, 0) + 1
+	var l := c.keys(); l.sort_custom(func(a: String, b: String) -> bool: return c[a] > c[b]); for k: String in l.slice(0, 8): print("   ", c[k], " ", k)

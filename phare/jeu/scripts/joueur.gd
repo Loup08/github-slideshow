@@ -24,6 +24,7 @@ var elan := Vector3.ZERO
 var anim := ""
 var en_air := 0.0
 var dist := 5.2
+var hausse := 0.0 # la caméra prend de la hauteur quand la pente la pousse dans le dos
 var ecran_rouge := 0.0
 var outil := "fusil"
 var cible_visee := Vector3.ZERO
@@ -152,6 +153,11 @@ func animer(dt: float, mv: Vector2, tactile: bool) -> void:
 	var ep := pivot + b.x * (0.62 if portrait else 1.4); var voulu := (6.0 if portrait else 5.2) - (0.8 if arme and outil == "fusil" else 0.0)
 	var r0 := jeu.monde.rayon(pivot, ep + b.x * 0.2); if r0: ep = pivot + b.x * maxf(0.0, pivot.distance_to(r0.position) - 0.25)
 	var r := jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3)); var l: float = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
+	var serre := r and l < voulu * 0.8
+	hausse = lerpf(hausse, 1.9 * clampf((voulu - l) / voulu * 1.6, 0.0, 1.0) if serre else 0.0, 1.0 - exp(-(5.0 if serre else 1.2) * dt))
+	if hausse > 0.05:
+		var plaf := jeu.monde.rayon(ep, ep + Vector3.UP * (hausse + 0.3)); ep.y += minf(hausse, ep.distance_to(plaf.position) - 0.3) if plaf else hausse
+		r = jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3)); l = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
 	dist = l if l < dist else lerpf(dist, l, 1.0 - exp(-7.0 * dt)); secousse = maxf(0.0, secousse - dt * 2.2)
 	var t := Time.get_ticks_msec() * 0.001; var q := secousse * secousse * 0.35 + secousse * 0.05
 	cam.global_transform = Transform3D(b * Basis.from_euler(Vector3(sin(t * 47.0) * q * 0.35, sin(t * 39.0 + 1.0) * q * 0.35, sin(t * 31.0) * q * 0.3)), ep + b.z * dist + b * Vector3(sin(t * 53.0), sin(t * 43.0 + 2.0), 0) * q)

@@ -93,6 +93,7 @@ func _ready() -> void:
 	var rs := SphereMesh.new(); rs.radius = 1.0; rs.height = 2.0; rs.radial_segments = 20; rs.rings = 10; _apercu.mesh = rs; _apercu.visible = false; add_child(_apercu)
 	await _chauffe()
 	_remettre(); etat = TITRE; hud.montrer_titre(); son.musique("titre"); print("PRET ", Time.get_ticks_msec())
+	if OS.has_feature("web"): JavaScriptBridge.eval("window.jeuPret && jeuPret()")
 
 func _premiere_maille(p: String) -> Mesh:
 	var n: Node = (load(p) as PackedScene).instantiate(); var m: Mesh = (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh; n.free(); return m
@@ -326,7 +327,7 @@ func _process(dt: float) -> void:
 	else: Engine.time_scale = 1.0
 	dt = minf(dt, 0.05)
 	if etat == TITRE or etat == PERDU or etat == GAGNE:
-		var a := _t * 0.045 + 2.2; var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var r := 92.0 if not portrait else 105.0; cam_titre.look_at_from_position(Vector3(cos(a) * r, 11.0 + 3.0 * sin(_t * 0.1), sin(a) * r), Vector3(0, 25.0 if not portrait else 30.0, 0)); cam_titre.current = true
+		var a := _t * 0.045 + 2.2; var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var r := 92.0 if not portrait else 105.0; cam_titre.look_at_from_position(Vector3(cos(a) * r, 11.0 + 3.0 * sin(_t * 0.1), sin(a) * r), Vector3(0, 25.0 if not portrait else (36.0 if etat != TITRE else 30.0), 0)); cam_titre.current = true
 		if etat == TITRE: cible_jour = 0.53
 		monde.regler_jour(move_toward(monde.jour, cible_jour, dt * 0.2))
 	elif etat == CHOIX: pass
@@ -425,7 +426,7 @@ func _qualite(dt: float) -> void: # la netteté s'adapte à la puissance de l'ap
 	_q_t += dt
 	if _q_t < 1.5: return
 	_q_t = 0.0; var v := get_viewport(); var ips := Engine.get_frames_per_second(); var taille := DisplayServer.window_get_size(); var plafond := minf(1.0, sqrt(1700000.0 / maxf(1.0, taille.x * taille.y)))
-	if ips < 42.0: _q_ech = maxf(0.4, _q_ech * 0.88)
+	if ips < 42.0 and not (ips >= 29.0 and ips <= 31.5): _q_ech = maxf(0.4, _q_ech * 0.88)
 	elif ips > 56.0: _q_ech = minf(1.0, _q_ech * 1.06)
 	var e := snappedf(plafond * _q_ech, 0.05)
 	if absf(v.scaling_3d_scale - e) > 0.04 and not demo: v.scaling_3d_scale = clampf(e, 0.3, 1.0)
