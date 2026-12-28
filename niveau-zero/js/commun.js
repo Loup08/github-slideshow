@@ -106,7 +106,7 @@ const NEONS_VRAIS = [[.16, .95, 1.02], [1.75, .20, .13], [1.70, 1.02, .42], [1.9
 const teindreNeons = k => { if (k === kNeon) return; kNeon = k; NEONS.forEach((c, i) => { const d = NEONS_VRAIS[i]; uNEONS.value[i].set(...[0, 1, 2].map(j => c[j] + (d[j] - c[j]) * k)); }); };
 export const U = {
   ...(COMBAT ? { uLampes: { value: null }, uPlan: { value: null }, uTrame: { value: 0 } } : {}),
-  uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
+  uFranc: { value: new THREE.Vector4 }, uFrancP: { value: new THREE.Vector4 }, uCoupe: { value: new THREE.Vector4(0, -999, 0, 0) }, uPiece: { value: new THREE.Vector4(-1, 0, 0, 0) }, uPieceR: { value: new THREE.Vector4 }, uFin: { value: 1 }, uPresF: { value: 1 }, uSous: { value: 0 }, uNivS: { value: 0 }, uTemps: { value: 0 }, uTempsM: { value: 0 }, uGel: { value: new THREE.Vector2(-1e4, 0) }, // uTempsM : l'heure du monde, que les sorts de temps ralentissent ou arrêtent ; uTemps : celle du mage et de ses sorts ; uGel : début et durée du dernier arrêt
   uHoriz: { value: 1e5 }, uPanA: { value: null }, uPanB: { value: null }, uFondu: { value: 0 }, uTonA: { value: new THREE.Vector3(1, 1, 1) }, uTonB: { value: new THREE.Vector3(1, 1, 1) }, uPluv: { value: 0 }, uEnvers: { value: 0 }, uLieu: { value: 0 }, uOrage: { value: 0 }, uEclair: { value: 0 }, uNuages: { value: .1 }, uEtoiles: { value: 0 }, uNuit: { value: 0 }, uNeige: { value: 0 }, uBrume: { value: 0 }, uMouille: { value: 0 }, uArc: { value: 0 },
   uSoleil: { value: SOLEIL }, uBruit: { value: null }, uMap: { value: null }, uEtat: { value: null }, uBiome: { value: null },
   uPal: { value: Array.from({ length: 7 }, () => new THREE.Vector3) },
@@ -169,6 +169,7 @@ uniform float uSous,uNivS; // la caméra est sous l'eau ; hauteur de la surface 
 uniform vec2 uGel; uniform float uPresF; uniform float uHoriz,uPluv,uEnvers,uLieu,uBrume,uMouille,uArc,uTemps,uTempsM,uOrage,uEclair,uNuages,uEtoiles,uNuit,uNeige; uniform vec3 uSoleil; uniform vec3 uPal[7];
 uniform sampler2D uBruit,uEtat,uBiome,uTrace,uRides; uniform highp sampler2D uEau; uniform sampler2D uLiq; uniform vec3 uRidesO; uniform highp sampler2D uMap; // uMap : hauteur du sol, hauteur d'ombre. uEtat : chemin, culture, sable, herbe
 uniform vec4 uLum[${NB_LUEURS}]; uniform vec3 uLumC[${NB_LUEURS}]; uniform int uNbL;
+uniform vec4 uFranc,uFrancP; bool tranche(vec3 p){ return uFranc.w>.5&&dot(p-uFrancP.xyz,uFranc.xyz)<uFrancP.w*step(uFranc.w*.040,abs(p.y-uFrancP.y))&&distance(p,uFrancP.xyz)<uFranc.w; } // le héros à cheval sur une déchirure : ce qui est encore de l'autre côté ne se voit pas ; uFrancP.w : sauf à hauteur des mains, on cache encore ça de plus (quand elles seules sortent)
 uniform vec4 uCoupe; // le mage est dans une pièce : sa position, et de combien on ouvre la vue
 uniform vec4 uPiece,uPieceR; // pièce la plus proche : numéro, plafond, demi-largeur, demi-profondeur ; centre, cosinus, sinus
 uniform vec4 uImpact[6]; uniform float uImpT[6]; uniform vec3 uImpC[6];
@@ -286,7 +287,8 @@ vec3 brume(vec3 c,vec3 p){ if(uSous>.5){ vec3 v=p-cameraPosition; float d=length
 
 // Une matière ; avec « ombre », elle projette aussi : même géométrie, vue depuis le soleil.
 export function matiere(o) {
-  const { vert, frag, uniforms = {}, ombre, simple = !!ombre, ...reste } = o;
+  let { vert, frag, uniforms = {}, ombre, simple = !!ombre, franc, ...reste } = o;
+  if (franc) { const c = s => (/vec3 vP\b|,vP\b/.test(s) ? '' : 'varying vec3 vP;\n') + s.replace('void main(){', 'void main(){ if(tranche(vP)) discard; '); frag = c(frag); if (ombre) ombre = c(typeof ombre === 'string' ? ombre : 'void main(){ gl_FragColor=vec4(1.); }'); } // peut être coupé net par une déchirure
   const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...uniforms }, vertexShader: GLSL + vert, fragmentShader: '#define EN_FRAG\n' + GLSL + frag, ...reste });
   if (ombre) m.userData.ombre = new THREE.ShaderMaterial({ uniforms: m.uniforms, defines: { ...reste.defines, OMBRE: 1 }, vertexShader: GLSL + vert, fragmentShader: typeof ombre === 'string' ? GLSL + ombre : 'void main(){ gl_FragColor=vec4(1.); }', side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 });
   if (simple) m.userData.simple = new THREE.ShaderMaterial({ uniforms: m.uniforms, vertexShader: GLSL + vert, fragmentShader: '#define EN_FRAG\n' + GLSL + frag, ...reste, defines: { ...reste.defines, SIMPLE: 1 } }); // version courte, pour le reflet
