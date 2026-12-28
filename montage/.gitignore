@@ -1,0 +1,8 @@
+# Ce dépôt est public : aucune vidéo, aucun son, aucune clé ne doit partir sur GitHub.
+rushes/*
+references/*
+bruitages/*
+rendus/*
+!*/.gitkeep
+.env
+*.env
