@@ -1,4 +1,5 @@
 // Les volumes solides de chaque bâtiment, dans son propre repère (voir pieces.js).
+import { hy2 } from './calc.js';
 import DEDANS from './interieurs.js';
 
 // Boîte : centre x, z, demi-largeurs, bas, haut. g : 1 plancher où l'on monte tout seul, 2 petit obstacle (la caméra passe au travers).
@@ -26,6 +27,8 @@ export const SOLIDES = {
   torii: [-13, 13].map(x => bo(x, 0, 1.6, 1.6, -8, 26.5)).concat([bo(0, 0, 21, 1.3, 25.2, 28.4), bo(0, 0, 16.5, .65, 18.5, 20.5)]),
   brasier: [sol(13, 13, 1, -10), sol(9.5, 9.5, 2.3, 1), sol(6.5, 6.5, 3.5, 2.3), bo(0, 0, 2.9, 2.9, 3.5, 11), ...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z]) => bo(x * 5.4, z * 5.4, .7, .7, 1, 4.6))],
   toro: [bo(0, 0, .8, .8, -1, .5), bo(0, 0, .45, .45, .5, 2.3), bo(0, 0, .8, .8, 2.3, 4.2)],
+  cloture: [bo(0, 0, 2.1, .12, -1, 1.35, 2)], table: [bo(0, 0, 1.8, 1.5, -1, .06, 1), bo(0, 0, .85, .55, .06, .52)], guirlande: [bo(-4, 0, .14, .14, -1, 3.6), bo(4, 0, .14, .14, -1, 3.6)], banniere: [bo(0, 0, .14, .14, -1, 5.7)], foyer: [bo(0, 0, .8, .8, -1, .35)],
+  stele: [bo(0, 0, 1.3, 1.3, -1.6, .3), bo(0, 0, 1.1, 1.1, .3, 1.16)], puits: [bo(0, 0, 1.15, 1.15, -1, 1.1)], etal: [bo(0, .05, 1.9, .75, -1, .9), bo(-1.75, -.7, .1, .1, 0, 3), bo(1.75, -.7, .1, .1, 0, 3), bo(-1.75, .85, .1, .1, 0, 2.5), bo(1.75, .85, .1, .1, 0, 2.5)],
   barque: [bo(0, 0, 1.05, 4.4, -.5, .2, 1)],
 };
-for (const t in SOLIDES) SOLIDES[t].R = Math.max(...SOLIDES[t].map(q => Math.hypot(Math.abs(q.x) + q.a, Math.abs(q.z) + q.d)));
+for (const t in SOLIDES) SOLIDES[t].R = Math.max(...SOLIDES[t].map(q => hy2(Math.abs(q.x) + q.a, Math.abs(q.z) + q.d)));

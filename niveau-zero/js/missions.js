@@ -1,6 +1,8 @@
 // Les missions : une seule est active à la fois, les autres attendent à l'étape où on les a laissées.
+import { hy2 } from './calc.js';
+import { COMBAT } from './quel.js';
 import * as THREE from '../lib/three.module.min.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 import { graine, serre } from './commun.js';
 import { dens, hauteur, boule } from './terrain.js';
 import { batis } from './decor.js';
@@ -12,15 +14,15 @@ import { EL, boum } from './sorts.js';
 const { J, F, ev } = G, V3 = THREE.Vector3, TAU = Math.PI * 2, HAUT = new V3(0, 1, 0), A = new V3;
 export const M = { faites: new Set, cours: {}, active: null, villages: new Set(['Valbrume']), e: null, m: null, n: 0, temps: 0, pnj: [] };
 export const CB = { parole: null, change: null, finie: null, village: null, rate: null }; // l'interface s'y branche
-const REG = { valbrume: [0, 30, 230], ...MONDE.regions }, village = n => MONDE.villages.find(v => v.nom === n), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const REG = { valbrume: [0, 30, 230], ...MONDE.regions }, village = n => MONDE.villages.find(v => v.nom === n), dist = (a, b) => hy2(a.x - b.x, a.z - b.z);
 const COUL = { valbrume: 'lumiere', foret: 'nature', canyon: 'terre', cristal: 'espace', volcan: 'feu', givre: 'glace', lagune: 'eau', celeste: 'lumiere' }, el = r => EL[COUL[r]] || EL.lumiere;
 const num = s => [...s].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0;
 
 // ---------- placer sans jamais tomber dans l'eau, un mur ou une maison ----------
-function libre(x, z) { const h = hauteur(x, z); if (h < 1.6) return false; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (Math.abs(hauteur(x + a, z + b) - h) > 2.4) return false; return !batis.some(b => Math.hypot(b.x - x, b.z - z) < b.r * .85 + 1.6); }
+function libre(x, z) { const h = hauteur(x, z); if (h < 1.6) return false; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (Math.abs(hauteur(x + a, z + b) - h) > 2.4) return false; return !batis.some(b => hy2(b.x - x, b.z - z) < b.r * .85 + 1.6); }
 export function place(x, z) { for (let k = 0; k < 90; k++) { const r = 1.7 * Math.sqrt(k) * (1 + k * .012), a = k * 2.4, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (libre(X, Z)) return new V3(X, hauteur(X, Z), Z); } return new V3(x, Math.max(hauteur(x, z), 0), z); }
 function semer(s, m, n, k0 = .14, k1 = .60) { // points d'une étape : les mêmes à chaque partie, rangés du plus proche au plus loin
-  const r = graine(num(m.id) + (s.gr || 0) * 97 + M.pas * 13), v = s.pres && village(s.pres), C = v ? [v.x, v.z, v.r + 85] : REG[s.reg] || REG.valbrume, L = []; for (let k = 0; k < 600 && L.length < n; k++) { const a = r() * TAU, d = v ? v.r + 6 + r() * 75 : C[2] * (k0 + (k1 - k0) * Math.sqrt(r())), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d; if (Math.abs(x) > 700 || Math.abs(z) > 700 || !libre(x, z)) continue; const sep = k < 300 ? Math.min(34, 160 / Math.sqrt(n)) : 9; if (L.some(q => Math.hypot(q.x - x, q.z - z) < sep) || MONDE.villages.some(q => q !== v && Math.hypot(q.x - x, q.z - z) < q.r + 6)) continue; L.push(new V3(x, hauteur(x, z), z)); }
+  const r = graine(num(m.id) + (s.gr || 0) * 97 + M.pas * 13), v = s.pres && village(s.pres), C = v ? [v.x, v.z, v.r + 85] : REG[s.reg] || REG.valbrume, L = []; for (let k = 0; k < 600 && L.length < n; k++) { const a = r() * TAU, d = v ? v.r + 6 + r() * 75 : C[2] * (k0 + (k1 - k0) * Math.sqrt(r())), x = C[0] + Math.sin(a) * d, z = C[1] + Math.cos(a) * d; if (Math.abs(x) > 700 || Math.abs(z) > 700 || !libre(x, z)) continue; const sep = k < 300 ? Math.min(34, 160 / Math.sqrt(n)) : 9; if (L.some(q => hy2(q.x - x, q.z - z) < sep) || MONDE.villages.some(q => q !== v && hy2(q.x - x, q.z - z) < q.r + 6)) continue; L.push(new V3(x, hauteur(x, z), z)); }
   while (L.length < n) L.push(place(C[0] + L.length * 9, C[1]));
   const O = []; let p = v || village(m.ou); while (L.length) { let b = 0; L.forEach((q, i) => { if (dist(q, p) < dist(L[b], p)) b = i; }); p = L.splice(b, 1)[0]; O.push(p); } return O; }
 
@@ -58,7 +60,7 @@ const avancer = (e, k = 1) => { e.n += k; if (M.m) M.cours[M.m.id].n = e.n; CB.c
 // ---------- les personnages ----------
 function personne(nom, p, v, ech, teinte) { const g = { esp: 'villageois', fixe: 1, nom, p: p.clone(), v: new V3, h0: v, cap: 0, dir0: Math.atan2(v.x - p.x, v.z - p.z) || 0, ech, t: Math.random() * 9, g: Math.random(), pas: 0, al: 0, but: 0, dit: 0, teinte }; G.gens.push(g); return g; }
 const oterGens = g => { const i = G.gens.indexOf(g); if (i >= 0) G.gens.splice(i, 1); }, trouver = n => M.pnj.find(p => p.nom === n);
-export function installer() { // à refaire à chaque fois que le monde se repeuple
+export function installer() { if (COMBAT) return; // à refaire à chaque fois que le monde se repeuple
   M.pnj = []; const T = [[1.5, .9, .5], [.6, 1.1, 1.5], [1.4, .7, 1.2], [.8, 1.4, .7], [1.4, 1.3, .6]]; for (const v of MONDE.villages) { const L = [ANCIENS[v.nom], ...ANNEXES.filter(a => a.ou === v.nom && a.qui !== ANCIENS[v.nom]).map(a => a.qui)]; L.forEach((nom, i) => { const a = i * 2.1 + v.x * .01, d = i ? v.r * .42 : 5, p = place(v.x + Math.sin(a) * d, v.z + Math.cos(a) * d); M.pnj.push({ nom, v, g: personne(nom, p, v, i ? 1.04 : 1.2, i ? T[(i + v.nom.length) % 5] : [1.7, 1.35, .7]) }); }); } }
 export const suite = () => HISTOIRE.find(m => !M.faites.has(m.id)), niveauVu = () => G.affiche(), permise = m => niveauVu() >= m.niv - (m.id[0] === 'a' ? 6 : 0);
 const donneur = m => m.qui || ANCIENS[m.ou];
@@ -78,11 +80,11 @@ export function activer(id) { lacher(); const m = TOUTES.find(q => q.id === id),
 function entrer() { const c = M.cours[M.m.id]; M.pas = c.e; M.etape = M.m.etapes[c.e]; M.e = { n: c.n }; ETAPES[M.etape.t].debut(M.etape, M.m, M.e); CB.change?.(); }
 function etapeFinie() { const m = M.m, c = M.cours[m.id]; lacher(); c.e++; c.n = 0; if (c.e < m.etapes.length) { M.m = m; entrer(); ev.son?.('niveau', 1); return; }
   delete M.cours[m.id]; M.faites.add(m.id); M.active = null; if (m.rel) { J.rel = { ...J.rel, [m.rel]: 1 }; } G.niveaux(m.gain); CB.finie?.(m, m.rel && RELIQUES[m.rel]); CB.change?.(); const s = suite(); setTimeout(() => CB.parole?.(donneur(m), m.fin, [['Continuer', null]], null, true), m.rel ? 4200 : 2200); if (m.id === 'h7') setTimeout(() => ev.fin?.(), 9000); return s; }
-let tv = 0; export function maj(dt) { if (!J.joue) return; entretenir(); if (M.m) { if (ETAPES[M.etape.t].maj(M.etape, M.m, M.e, dt)) etapeFinie(); }
+let tv = 0; export function maj(dt) { if (!J.joue || COMBAT) return; entretenir(); if (M.m) { if (ETAPES[M.etape.t].maj(M.etape, M.m, M.e, dt)) etapeFinie(); }
   if ((tv -= dt) < 0) { tv = .5; for (const v of MONDE.villages) if (!M.villages.has(v.nom) && dist(v, J.p) < v.r + 6) { M.villages.add(v.nom); CB.village?.(v); } } }
 ev.tue = q => { if (M.m) ETAPES[M.etape.t].tue?.(M.etape, M.m, M.e, q); }; ev.close = f => { if (M.m) ETAPES[M.etape.t].ferme?.(M.etape, M.m, M.e, f); };
 export function but() { if (M.m) return ETAPES[M.etape.t].but(M.etape, M.e); const s = suite(); return s && permise(s) ? trouver(donneur(s))?.g.p : null; }
-export function resume() { // ce qu'affiche le suivi de mission
+export function resume() { if (COMBAT) return null; // ce qu'affiche le suivi de mission
   if (M.m) { const s = M.etape, E = ETAPES[s.t]; return { nom: M.m.nom, texte: s.dit, compte: E.compte ? E.compte(s) : s.n > 1 ? `${Math.min(M.e.n, s.n)} / ${s.n}` : '', aide: !E.but(s, M.e) && E.aide && !F.faille ? E.aide(s) : '', histoire: M.m.id[0] === 'h' }; }
   const s = suite(); if (!s) return null; return permise(s) ? { nom: s.nom, texte: `Va parler à ${donneur(s)}, à ${s.ou}`, compte: '', histoire: true } : { nom: s.nom, texte: `Atteins le niveau ${s.niv}`, compte: `${niveauVu()} / ${s.niv}`, aide: 'Aide les villages ou ferme des failles', histoire: true }; }
 export const donnees = () => ({ faites: [...M.faites], cours: M.cours, active: M.active, villages: [...M.villages], rel: J.rel || {} });

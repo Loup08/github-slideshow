@@ -1,4 +1,5 @@
 // Le monde sous la mer. Rien n'est dessiné tant que la caméra est à l'air libre.
+import { hy2 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { U, matiere, serre, graine, Carreaux } from './commun.js';
 import { chargerOcean, majOcean, quitterOcean } from './ocean.js';
@@ -31,13 +32,13 @@ function faireSol() {
       float nl=max(dot(n,normalize(uSoleil+vec3(0.,.8,0.))),0.), so=prof<24.?mix(soleilVu(vP,N),1.,smoothstep(14.,24.,prof)):1.; float k=caustique(vP);
       vec3 li=jourSoleil()*nl*so*(.55+k*1.9*exp(-prof*.045))*.62+ambiance(n)*ao*1.15+lueurs(vP,n);
       vec3 o=col*li; // au plus profond, la roche luit d'elle-même par les failles
-      if(noir>.01){ float v1=abs(texture(uBruit,q*.017+c.rg*.02).r-.5), v2=abs(texture(uBruit,q*.043+.3).g-.5); float vei=smoothstep(.035,.0,v1)*smoothstep(.48,.62,b.g)+smoothstep(.02,.0,v2)*smoothstep(.10,.0,v1)*.5; o+=mix(vec3(.05,1.1,1.5),vec3(.55,.20,1.9),smoothstep(.4,.6,b.r))*vei*noir*(1.6+.7*sin(uTemps*.9+b.r*30.)); }
+      if(noir>.01){ float v1=abs(texture(uBruit,q*.017+c.rg*.02).r-.5), v2=abs(texture(uBruit,q*.043+.3).g-.5); float vei=smoothstep(.035,.0,v1)*smoothstep(.48,.62,b.g)+smoothstep(.02,.0,v2)*smoothstep(.10,.0,v1)*.5; o+=mix(vec3(.05,1.1,1.5),vec3(.55,.20,1.9),smoothstep(.4,.6,b.r))*vei*noir*(1.6+.7*sin(uTempsM*.9+b.r*30.)); }
       gl_FragColor=vec4(brume(o,vP),1.); }` });
   sols = [16, 6].map(n => { const s = new THREE.InstancedMesh(dalle(n), m, 200); s.count = 0; s.frustumCulled = false; s.name = 'fond'; s.instanceMatrix.setUsage(THREE.DynamicDrawUsage); groupe.add(s); return s; });
 }
 const FR = new THREE.Frustum, PM = new THREE.Matrix4, SP = new THREE.Sphere;
 function majSol(cam) { const R = 135, x0 = Math.floor((cam.position.x - R) / PF), x1 = Math.floor((cam.position.x + R) / PF), z0 = Math.floor((cam.position.z - R) / PF), z1 = Math.floor((cam.position.z + R) / PF), n = [0, 0];
-  for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * PF, z = (k + .5) * PF, h = fondEn(x, z), d = Math.hypot(x - cam.position.x, z - cam.position.z); if (d > R + 14) continue; SP.center.set(x, h, z); SP.radius = 34; if (!FR.intersectsSphere(SP)) continue; const L = d < 62 ? 0 : 1, s = sols[L]; if (n[L] >= 200) continue; const a = s.instanceMatrix.array, o = n[L]++ * 16; a.fill(0, o, o + 16); a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1; a[o + 12] = i * PF; a[o + 14] = k * PF; }
+  for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * PF, z = (k + .5) * PF, h = fondEn(x, z), d = hy2(x - cam.position.x, z - cam.position.z); if (d > R + 14) continue; SP.center.set(x, h, z); SP.radius = 34; if (!FR.intersectsSphere(SP)) continue; const L = d < 62 ? 0 : 1, s = sols[L]; if (n[L] >= 200) continue; const a = s.instanceMatrix.array, o = n[L]++ * 16; a.fill(0, o, o + 16); a[o] = a[o + 5] = a[o + 10] = a[o + 15] = 1; a[o + 12] = i * PF; a[o + 14] = k * PF; }
   sols.forEach((s, L) => { s.count = n[L]; s.visible = n[L] > 0; s.instanceMatrix.needsUpdate = true; }); }
 
 export async function chargerAbysse(scene, souffle) {

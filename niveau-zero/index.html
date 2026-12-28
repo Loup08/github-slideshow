@@ -49,6 +49,7 @@
   <button id="b-elan" aria-label="Esquiver"><svg viewBox="0 0 24 24"><path d="M3 6l7 6-7 6zM11 6l7 6-7 6zM19 6h2v12h-2z"/></svg></button>
   <button id="b-arme" aria-label="Sortir ou ranger mon arme"></button>
   <button id="b-vol" aria-label="Voler" hidden><svg viewBox="0 0 24 24"><path d="M2 8c5 0 7 2 10 6 3-4 5-6 10-6-2 6-6 9-10 12C8 17 4 14 2 8z"/></svg></button>
+  <p id="coup-nom" aria-hidden="true"></p>
   <button id="b-eveil" aria-label="Éveil" hidden></button>
   <button id="b-ulti" aria-label="Ulti" hidden></button>
   <div id="cases"></div>
@@ -58,6 +59,7 @@
   <button id="b-carte" aria-label="Carte et missions"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
   <button id="b-livre" aria-label="Deck : choisir mes sorts"><svg viewBox="0 0 24 24"><path d="M8 6l9-2.500 4 13.500-9 2.500zM8 6.500L3 8.500l4.500 11.500 4-1.500"/></svg><b>Deck</b><span></span></button>
   <button id="b-tour" aria-label="Passer au deck suivant" hidden></button>
+  <button id="b-grim" aria-label="Mes grimoires" hidden><svg viewBox="0 0 24 24"><path d=""/></svg><span></span></button>
   <button id="b-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 
@@ -66,7 +68,7 @@
     <h1>Niveau Zéro</h1>
     <p>Tu sais faire une étincelle. Un jour, tu couperas une montagne en deux.</p>
     <button id="jouer" class="grand" disabled><span>Le monde se construit</span><i id="barre"></i></button>
-    <button id="deux" class="grand second" hidden><span>Duel</span></button>
+    <div id="modes" hidden><button id="libre" class="grand second"><span>Mode libre</span></button><button id="deux" class="grand second"><span>Duel</span></button><button id="chemin" class="grand second"><span>Chemin de pluie</span></button><button id="mage" class="grand second"><span>Le Premier Mage</span></button><button id="style2" class="grand second"><span>Style : coloré</span></button></div>
     <button id="neuf" class="lien" hidden>Recommencer au niveau 0</button>
   </div>
 </section>
@@ -79,7 +81,8 @@
     <div class="choix" data-pour="ami"><span>Partie</span><div role="group" id="d-genre"><button data-v="duel">Combat</button><button data-v="balade">Balade ensemble</button></div></div>
     <div class="choix" data-pour="machine"><span>Force</span><div role="group" id="d-force"><button data-v="0">Tranquille</button><button data-v="1">Sérieux</button><button data-v="2">Redoutable</button><button data-v="3">Cauchemar</button></div></div>
     <div class="choix" data-pour="combat"><span>Victoire en</span><div role="group" id="d-but"><button data-v="1">1 manche</button><button data-v="2">2 manches</button><button data-v="3">3 manches</button></div></div>
-    <div class="choix"><span>Pouvoirs</span><div role="group" id="d-niv"><button data-v="tous">Niveau 999, tous les sorts</button><button data-v="mien">Mon mage à moi</button></div></div>
+    <div class="choix"><span>Pouvoirs</span><div role="group" id="d-niv"><button data-v="hasard">Grimoire tiré au sort</button><button data-v="choix">Grimoire au choix</button><button data-v="tous">Tous les sorts</button><button data-v="mien">Mon mage</button></div></div>
+    <button id="d-livre" hidden><svg viewBox="0 0 24 24"></svg><span><b></b><small></small></span><i>Changer</i></button>
     <div id="d-ami" data-pour="ami"><div><button id="d-creer" class="petit">Créer une partie</button><span id="d-code"></span></div><form id="d-joindre"><input id="d-saisie" maxlength="4" placeholder="Code" aria-label="Code de la partie" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="petit clair">Rejoindre</button></form></div>
     <p id="d-etat" aria-live="polite"></p>
     <button id="d-go" class="grand" data-pour="machine"><span>Combattre</span></button>
@@ -124,6 +127,10 @@
       <div>
         <button id="reprendre" class="grand"><span>Reprendre</span></button>
         <button id="lacher" class="ligne" hidden>Quitter le duel</button>
+        <button id="sortir" class="ligne" hidden>Quitter le mode libre</button>
+        <button id="chemin2" class="ligne">Aller au chemin de pluie</button>
+        <button id="mage2" class="ligne">Revoir le combat du temple</button>
+        <button id="tir" class="ligne" hidden>Attente des sorts : aucune</button>
         <button id="refaire" class="ligne">Reconstruire le monde</button>
         <button id="film" class="ligne">Revoir l’ouverture</button>
         <button id="triche" class="ligne">Tout débloquer (niveau 999)</button>
@@ -131,11 +138,16 @@
       </div>
       <div>
         <div class="choix"><span>Monstres</span><div role="group" id="r-monstres"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Style du monde</span><div role="group" id="r-style"><button data-v="vif">Coloré</button><button data-v="pluie">Chemin de pluie</button></div></div>
         <div class="choix"><span>Ciel</span><div role="group" id="r-ciel"><button data-v="vivant">Vivant</button><button data-v="jour">Jour</button><button data-v="soir">Soir</button><button data-v="nuit">Nuit</button></div></div>
+        <div class="choix"><span>Distance de vue</span><div role="group" id="r-loin"><button data-v="courte">Courte</button><button data-v="moyenne">Moyenne</button><button data-v="longue">Longue</button></div></div>
         <div class="choix"><span>Image</span><div role="group" id="r-image"><button data-v="auto">Auto</button><button data-v="belle">Belle</button><button data-v="legere">Légère</button></div></div>
         <div class="choix"><span>Personnage</span><div role="group" id="r-perso"><button data-v="zero">Zéro</button><button data-v="nael">Naël</button><button data-v="aube">Aube</button><button data-v="nyx">Nyx</button></div></div>
+        <div class="choix"><span>Tenue</span><div role="group" id="r-tenue"><button data-v="voyage">Voyageur</button><button data-v="manteau">Manteau</button></div></div>
         <div class="choix"><span>Cheveux</span><div role="group" id="r-cheveux"><button data-v="chatain">Châtains</button><button data-v="noir">Noirs</button><button data-v="blond">Blonds</button><button data-v="roux">Roux</button><button data-v="blanc">Blancs</button></div></div>
         <div class="choix"><span>Sang</span><div role="group" id="r-sang"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Plan des grands pouvoirs</span><div role="group" id="r-declic"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
+        <div class="choix"><span>Secousses et flashs</span><div role="group" id="r-chocs"><button data-v="pleins">Pleins</button><button data-v="doux">Doux</button><button data-v="non">Presque aucun</button></div></div>
         <div class="choix"><span>Regard</span><div role="group" id="r-sens"><button data-v="lent">Lent</button><button data-v="moyen">Moyen</button><button data-v="vif">Vif</button></div></div>
         <div class="choix"><span>Son</span><div role="group" id="r-son"><button data-v="oui">Oui</button><button data-v="non">Non</button></div></div>
       </div>

@@ -17,7 +17,7 @@ export function mailler(src, sx, sy, sz, ox, oy, oz, nx, ny, nz, pas, marge, ple
     const ma = (a > 128) + (b > 128) + (c > 128) + (d > 128) + (e > 128) + (f > 128) + (g > 128) + (h > 128); if (ma === 0 || ma === 8) { lien[o] = -1; continue; }
     v8[0] = a; v8[1] = b; v8[2] = c; v8[3] = d; v8[4] = e; v8[5] = f; v8[6] = g; v8[7] = h; let px = 0, py = 0, pz = 0, n = 0;
     for (let q = 0; q < 12; q++) { const A = AR[q], p = v8[A[0]], r = v8[A[1]]; if ((p > 128) === (r > 128)) continue; const t = (128.001 - p) / (r - p), s = COIN[A[0]], u = COIN[A[1]]; px += s[0] + (u[0] - s[0]) * t; py += s[1] + (u[1] - s[1]) * t; pz += s[2] + (u[2] - s[2]) * t; n++; }
-    px /= n; py /= n; pz /= n; let gx = a + c + e + g - b - d - f - h, gy = a + b + e + f - c - d - g - h, gz = a + b + c + d - e - f - g - h; const l = 1 / (Math.hypot(gx, gy, gz) || 1); gx *= l; gy *= l; gz *= l;
+    px /= n; py /= n; pz /= n; let gx = a + c + e + g - b - d - f - h, gy = a + b + e + f - c - d - g - h, gz = a + b + c + d - e - f - g - h; const l = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1); gx *= l; gy *= l; gz *= l;
     if (nv >= 29990) { lien[o] = -1; continue; } lien[o] = nv; const X = i - m0 + px, Y = j - m0 + py, Z = k - m0 + pz, q = nv * 4; PO[q] = X * ech; PO[q + 1] = Y * ech; PO[q + 2] = Z * ech; PO[q + 3] = 0; NO[q] = gx * 127; NO[q + 1] = gy * 127; NO[q + 2] = gz * 127;
     // occlusion : la roche voisine cache-t-elle le ciel ?
     const wx = ox + X * pas, wy = oy + Y * pas, wz = oz + Z * pas; let ao = 1; if (!libre) { const s = (d, e) => { const x = wx + gx * d | 0, y = wy + gy * d + e | 0, z = wz + gz * d | 0; return x < 0 || z < 0 || y < 0 || x >= sx || z >= sz || y >= sy ? 0 : src[y * sx * sz + z * sx + x]; };

@@ -10,7 +10,7 @@ import { natif, X } from './mages.js';
 import { J, ev } from './jeu.js';
 import { coupes, releve, teinteSang, tache, flaque, sang } from './gore.js';
 import { gerbe, FUMEE } from './effets.js';
-import { objets } from './objets.js';
+import { objets } from './pont.js';
 
 const V3 = THREE.Vector3, Qt = THREE.Quaternion, serre = (v, a, b) => v < a ? a : v > b ? b : v, va = (a, b) => a + (b - a) * natif(), W = new V3, H = new V3;
 export const physique = { M: null, max: 12, duree: 14, objets: 90 }; const tombes = [];

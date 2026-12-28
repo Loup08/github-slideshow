@@ -11,7 +11,7 @@ const V3 = THREE.Vector3, TAU = Math.PI * 2, UP = new V3(0, 1, 0), alea = Math.r
 const pendant = (T, f) => { let t = 0; act.push({ maj(dt) { t += dt; const u = Math.min(1, t / T); if (f(dt, u, t) === false) return false; return t < T; } }); }, plus = (d, f) => { let t = 0; act.push({ maj(dt) { t += dt; if (t < d) return; f(); return false; } }); };
 
 // ---------- éléments nés d'une fusion : leurs couleurs à eux, les traces et les sons d'un parent ----------
-const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, ...o }, enumerable: false });
+const ne = (k, parent, nom, a, b, css, o = {}) => Object.defineProperty(EL, k, { value: { ...EL[parent], nom, a, b, css, cle: k, ...o }, enumerable: false });
 ne('vapeur', 'eau', 'Vapeur', [1.1, 1.2, 1.3], [2.4, 2.5, 2.6], '#e8f1f6', { fum: [.85, .90, .94] });
 ne('magma', 'feu', 'Magma', [3.2, .42, .04], [3.4, 1.4, .25], '#ff6a2a', { fum: [.05, .04, .04] });
 ne('plasma', 'foudre', 'Plasma', [2.2, .35, 2.9], [2.8, 1.7, 3.0], '#f08cff');
@@ -112,7 +112,7 @@ const SE = [
 export const SECRETS = SE.map(s => ({ clef: s[0], nom: s[1] || 'Néantine', el: s[2], enigme: s[8], arme: !s[1] }));
 for (const [de, nom, el, l, ge, dit] of FU) { const [a, b] = de.split(' '), i = POUVOIRS.length, clef = paire(a, b); POUVOIRS.push({ i, nom, el, f: 'fusion', p: { l, de: [a, b] }, dit, niv: 40, rg: 4, cd: 7, m: 26, D: 5.2, g: ge, fus: clef, de: [a, b] }); FUSIONS.set(clef, i); }
 for (const [clef, nom, el, l, d, cd, ge, dit, en] of SE) if (nom) POUVOIRS.push({ i: POUVOIRS.length, nom, el, f: 'fusion', p: { l, de: [el, 'neant'], fixe: 1 }, dit, niv: 90, rg: 6, cd, m: 70, D: d, g: ge, sec: clef, enigme: en });
-export const possede = p => p.fus ? !!(J.toutes || J.fus?.[p.fus]) : p.sec ? !!(J.toutes || J.secrets?.[p.sec]) : p.niv <= J.niv;
+export const possede = p => p.gri ? !!J.livres || !!J.mes?.[p.gri] || !!J.gri?.pages.includes(p.i) : p.fus ? !!(J.toutes || J.fus?.[p.fus]) : p.sec ? !!(J.toutes || J.secrets?.[p.sec]) : p.niv <= J.niv;
 
 // ---------- fusionner en plein combat ----------
 let der = null, tF = 0; const FENETRE = 2.4;

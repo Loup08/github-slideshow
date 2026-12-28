@@ -1,4 +1,5 @@
 // Les bêtes sauvages et de pâture : troupeaux qui broutent, lèvent la tête quand on approche, puis détalent. Foulées tirées de vraies allures, fourrure en couches près de l'œil.
+import { hy2, hy3 } from './calc.js';
 import * as THREE from '../lib/three.module.min.js';
 import { matiere, texImage, serre, VUE } from './commun.js';
 import DEF, { FOULEES } from './betes.js';
@@ -7,7 +8,7 @@ import { hauteur, region, etatSol, NX, X0, VX } from './terrain.js';
 import { dansBati } from './murs.js';
 import * as Ea from './eau.js';
 import { J, ennemis, betes, ev } from './jeu.js';
-import MONDE from './monde.js';
+import MONDE from './lieu.js';
 const alea = Math.random, va = (a, b) => a + (b - a) * alea(), TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, S = Math.sin, V3 = THREE.Vector3, COUCHES = 9;
 // v : pas et galop (m/s) ; f : longueur de foulée (pas, galop) ; b : cou et tête pour brouter ; p : poil (longueur, bas, haut, début de la tête, œil) ; peur : distance de fuite
 const FICHE = {
@@ -25,12 +26,12 @@ function animBete(e, o) { const { F, t, g, m, q } = bete(e), br = e.broute || 0,
 const ph = e => e.pas;
 for (const n in FICHE) ANIM[n] = animBete;
 // ---------- la fourrure : la même peau, redessinée en couches de plus en plus fines ----------
-const matPoil = (E, F) => matiere({ side: THREE.FrontSide, defines: { NB: E.nb, COU: COUCHES, SANS: E.id.bois ?? 99 }, uniforms: { uC: { value: E.im[0] }, uOs: { value: E.tex }, uP: { value: new THREE.Vector4(...F.p.slice(0, 4)) }, uO: { value: new THREE.Vector3(...F.p.slice(4)) }, uD: { value: new THREE.Vector2(F.d, F.laine || 0) } },
-  vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; uniform vec4 uP; uniform vec2 uD; varying vec3 vP,vN,vL; varying vec2 vU; varying float vH,vK; varying vec4 vTe; varying vec2 vEt;
+const matPoil = (E, F) => matiere({ side: THREE.FrontSide, defines: { COU: COUCHES }, uniforms: { uSans: { value: E.id.bois ?? 99 }, uC: { value: E.im[0] }, uOs: { value: E.tex }, uP: { value: new THREE.Vector4(...F.p.slice(0, 4)) }, uO: { value: new THREE.Vector3(...F.p.slice(4)) }, uD: { value: new THREE.Vector2(F.d, F.laine || 0) } },
+  vert: /* glsl */`attribute vec4 aOs,aPd,aTe,aEt; attribute vec2 aUv; uniform highp sampler2D uOs; uniform vec4 uP; uniform vec2 uD; uniform float uSans; varying vec3 vP,vN,vL; varying vec2 vU; varying float vH,vK; varying vec4 vTe; varying vec2 vEt;
     mat4 os(float b){ int x=int(b+.5)*3,y=int(aEt.w+.5); vec4 a=texelFetch(uOs,ivec2(x,y),0),c=texelFetch(uOs,ivec2(x+1,y),0),d=texelFetch(uOs,ivec2(x+2,y),0); return transpose(mat4(a,c,d,vec4(0.,0.,0.,1.))); }
     void main(){ mat4 M=os(aOs.x)*aPd.x; if(aPd.y>0.) M+=os(aOs.y)*aPd.y; if(aPd.z>0.) M+=os(aOs.z)*aPd.z; if(aPd.w>0.) M+=os(aOs.w)*aPd.w; vH=(float(gl_InstanceID%COU)+1.)/float(COU); vL=position;
-      float k=smoothstep(uP.y,uP.z,position.y)*mix(1.,.30,smoothstep(uP.w-.04,uP.w+.06,position.z)); if(abs(aOs.x-float(SANS))<.5) k=0.; k=max(k,.16*(1.-uD.y)); if(abs(aOs.x-float(SANS))<.5) k=0.; vK=k; float l=uP.x*k*vH*(1.-aEt.y);
-      vec3 d=normal*l+(uD.y>.5?vec3(0.,-.25,0.):vec3(0.,-.35,-.95))*l*vH*.75; d+=vec3(sin(uTemps*3.+position.z*9.),0.,cos(uTemps*2.6+position.y*11.))*l*vH*.12; vec4 p=M*vec4(position+d,1.); vP=p.xyz; vN=mat3(M)*normal; vU=aUv; vTe=aTe; vEt=aEt.xy; gl_Position=projectionMatrix*viewMatrix*p; }`,
+      float k=smoothstep(uP.y,uP.z,position.y)*mix(1.,.30,smoothstep(uP.w-.04,uP.w+.06,position.z)); if(abs(aOs.x-uSans)<.5) k=0.; k=max(k,.16*(1.-uD.y)); if(abs(aOs.x-uSans)<.5) k=0.; vK=k; float l=uP.x*k*vH*(1.-aEt.y);
+      vec3 d=normal*l+(uD.y>.5?vec3(0.,-.25,0.):vec3(0.,-.35,-.95))*l*vH*.75; d+=vec3(sin(uTempsM*3.+position.z*9.),0.,cos(uTempsM*2.6+position.y*11.))*l*vH*.12; vec4 p=M*vec4(position+d,1.); vP=p.xyz; vN=mat3(M)*normal; vU=aUv; vTe=aTe; vEt=aEt.xy; gl_Position=projectionMatrix*viewMatrix*p; }`,
   frag: /* glsl */`uniform sampler2D uC; uniform vec4 uP; uniform vec3 uO; uniform vec2 uD; varying vec3 vP,vN,vL; varying vec2 vU; varying float vH,vK; varying vec4 vTe; varying vec2 vEt; float hh(vec3 p){ p=fract(p*vec3(.1031,.1137,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
     void main(){ if(vK<.02||vEt.y>.02) discard; vec3 o=vec3(abs(vL.x)-uO.x,vL.yz-uO.yz); if(dot(o,o)<uO.x*uO.x*.14) discard; float dc=distance(vP,cameraPosition); if(dc<1.3&&grain(gl_FragCoord.xy)>smoothstep(.5,1.3,dc)) discard;
       vec3 q=vL*uD.x; if(uD.y>.5) q+=(texture(uBruit,vL.xy*2.1+vL.z*1.3).rgb-.5)*5.; vec3 c=floor(q), f=fract(q)-.5; float fl=smoothstep(.45,1.5,length(fwidth(q))), r=mix(hh(c),.62,fl), r2=mix(hh(c+17.),.5,fl); float hau=.35+.65*r; float ep=1.-vH/hau; if(ep<0.) discard; vec3 n=normalize(vN), g=normalize(cross(dFdx(vL),dFdy(vL))+1e-9); f-=g*dot(f,g); if(length(f)>mix(.20,.68,ep)+fl*2.) discard;
@@ -48,7 +49,7 @@ class Bete extends Espece {
 export async function chargerBetes(scene, souffle) { await Promise.all(Object.keys(FICHE).map(async n => { const [c, t] = await Promise.all([texImage(`img/${n}-c.webp`), texImage(`img/${n}-n.webp`)]); TROUPES[n] = new Bete(scene, n, 16, c, t); })); await souffle?.(); }
 // ---------- la vie des troupeaux ----------
 const TROUPEAUX = []; let tN = 0;
-const bon = (x, z) => { if (Math.abs(x) > 740 || Math.abs(z) > 740) return false; const h = hauteur(x, z); if (h < 1.2 || Ea.niveau(x, z) > h - .05) return false; const p = Math.hypot(hauteur(x + 1.5, z) - hauteur(x - 1.5, z), hauteur(x, z + 1.5) - hauteur(x, z - 1.5)) / 3; return p < .55 && !dansBati(x, h + .6, z, .8, true); };
+const bon = (x, z) => { if (Math.abs(x) > 740 || Math.abs(z) > 740) return false; const h = hauteur(x, z); if (h < 1.2 || Ea.niveau(x, z) > h - .05) return false; const p = hy2(hauteur(x + 1.5, z) - hauteur(x - 1.5, z), hauteur(x, z + 1.5) - hauteur(x, z - 1.5)) / 3; return p < .55 && !dansBati(x, h + .6, z, .8, true); };
 const herbeux = (x, z) => { const q = (Math.round((z - X0) / VX) * NX + Math.round((x - X0) / VX)) * 4, e = etatSol(); return e[q + 3] > 90 && e[q] < 110; };
 const naitreBete = (T, esp, x, z, o = {}) => { const e = { esp, p: new V3(x, hauteur(x, z), z), v: new V3, T, cap: alea() * TAU, dir: 0, ech: va(.94, 1.06), t: alea() * 9, g: alea(), pas: alea(), al: 0, vit: 0, but: va(0, 3), broute: 0, alerte: 0, teinte: [1, 1, 1], ...o }; e.dir = e.cap; betes.push(e); T.l.push(e); return e; };
 function troupeau(x, z, sorte) { const T = { x, z, l: [], fuite: 0, R: 11, fixe: 0 }, pl = (d = T.R) => { for (let i = 0; i < 14; i++) { const a = alea() * TAU, r = d * Math.sqrt(alea()), X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (bon(X, Z)) return [X, Z]; } return null; }, mets = (esp, o, d) => { const p = pl(d); if (p) naitreBete(T, esp, ...p, o); };
@@ -63,20 +64,20 @@ export const lacher = troupeau;
 export function peuplerBetes() { betes.length = TROUPEAUX.length = 0; MONDE.villages.forEach((v, i) => { const s = ['mouton', 'cheval', 'vache', 'mouton', 'cheval', 'sanglier', 'cerf', 'vache', 'mouton', 'cerf'][i]; for (let k = 0; k < 60; k++) { const a = alea() * TAU, r = v.r + va(4, 34), x = v.x + Math.sin(a) * r, z = v.z + Math.cos(a) * r; if (bon(x, z) && (k > 40 || herbeux(x, z)) && bon(x + 6, z) && bon(x - 6, z) && bon(x, z + 6) && bon(x, z - 6)) { troupeau(x, z, s).fixe = 1; break; } } }); }
 function retirer(T) { for (const e of T.l) { const i = betes.indexOf(e); if (i >= 0) betes.splice(i, 1); } TROUPEAUX.splice(TROUPEAUX.indexOf(T), 1); }
 function semer() { // autour du mage, hors de vue : la région choisit la bête
-  for (let i = TROUPEAUX.length - 1; i >= 0; i--) { const T = TROUPEAUX[i]; if (!T.fixe && Math.hypot(T.x - J.p.x, T.z - J.p.z) > 230) retirer(T); }
+  for (let i = TROUPEAUX.length - 1; i >= 0; i--) { const T = TROUPEAUX[i]; if (!T.fixe && hy2(T.x - J.p.x, T.z - J.p.z) > 230) retirer(T); }
   if (TROUPEAUX.reduce((n, T) => n + (T.fixe ? 0 : 1), 0) >= 6) return; const a = alea() * TAU, r = va(62, 165), x = J.p.x + Math.sin(a) * r, z = J.p.z + Math.cos(a) * r, devant = Math.cos(a - J.cam.l) > .2; if (devant && r < 115 && TROUPEAUX.rodes > 40) return;
-  if (!bon(x, z) || !herbeux(x, z) || TROUPEAUX.some(T => Math.hypot(T.x - x, T.z - z) < 45) || MONDE.villages.some(v => Math.hypot(v.x - x, v.z - z) < v.r)) return; const R = region(x, z); if (R === 'volcan' || R === 'canyon') return; const u = alea(); troupeau(x, z, R === 'foret' ? u < .45 ? 'cerf' : u < .8 ? 'sanglier' : 'renard' : R === 'givre' ? u < .5 ? 'renard' : 'cerf' : u < .5 ? 'cerf' : u < .72 ? 'renard' : u < .88 ? 'sanglier' : 'cheval'); }
+  if (!bon(x, z) || !herbeux(x, z) || TROUPEAUX.some(T => hy2(T.x - x, T.z - z) < 45) || MONDE.villages.some(v => hy2(v.x - x, v.z - z) < v.r)) return; const R = region(x, z); if (R === 'volcan' || R === 'canyon') return; const u = alea(); troupeau(x, z, R === 'foret' ? u < .45 ? 'cerf' : u < .8 ? 'sanglier' : 'renard' : R === 'givre' ? u < .5 ? 'renard' : 'cerf' : u < .5 ? 'cerf' : u < .72 ? 'renard' : u < .88 ? 'sanglier' : 'cheval'); }
 const tour = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export function majBetes(dt) {
   if (!TROUPES.cerf) return; if ((tN -= dt) < 0) { tN = TROUPEAUX.length < 9 ? .12 : 1.2; TROUPEAUX.rodes = (TROUPEAUX.rodes || 0) + 1; semer(); }
-  for (const T of TROUPEAUX) { const D = Math.hypot(T.x - J.p.x, T.z - J.p.z); T.d = D; T.loin = D > 190; if (T.loin) continue; T.fuite -= dt; let mx = 0, mz = 0; const vJ = Math.hypot(J.v.x, J.v.z);
-    for (const e of T.l) { mx += e.p.x; mz += e.p.z; const F = FICHE[e.esp], d = Math.hypot(e.p.x - J.p.x, e.p.y - J.p.y, e.p.z - J.p.z); e.d = d; if (T.fuite <= 0 && (d < F.peur * (vJ > 4 ? 1.25 : .62) || J.choc > .35 && d < 60)) { T.fuite = va(4, 7); T.src = [J.p.x, J.p.z]; if (d < 40) ev.son?.('envol-oiseaux', .25, e.p.x, e.p.z); } if (T.fuite <= 0) for (const n of ennemis) if (!n.mort && Math.hypot(n.p.x - e.p.x, n.p.z - e.p.z) < 14) { T.fuite = 5; T.src = [n.p.x, n.p.z]; } }
+  for (const T of TROUPEAUX) { const D = hy2(T.x - J.p.x, T.z - J.p.z); T.d = D; T.loin = D > 190; if (T.loin) continue; T.fuite -= dt; let mx = 0, mz = 0; const vJ = hy2(J.v.x, J.v.z);
+    for (const e of T.l) { mx += e.p.x; mz += e.p.z; const F = FICHE[e.esp], d = hy3(e.p.x - J.p.x, e.p.y - J.p.y, e.p.z - J.p.z); e.d = d; if (T.fuite <= 0 && (d < F.peur * (vJ > 4 ? 1.25 : .62) || J.choc > .35 && d < 60)) { T.fuite = va(4, 7); T.src = [J.p.x, J.p.z]; if (d < 40) ev.son?.('envol-oiseaux', .25, e.p.x, e.p.z); } if (T.fuite <= 0) for (const n of ennemis) if (!n.mort && hy2(n.p.x - e.p.x, n.p.z - e.p.z) < 14) { T.fuite = 5; T.src = [n.p.x, n.p.z]; } }
     if (T.l.length && !T.fixe) { T.x = mel(T.x, mx / T.l.length, .02); T.z = mel(T.z, mz / T.l.length, .02); }
     for (const e of T.l) vivreBete(e, T, dt); } }
 function vivreBete(e, T, dt) { const F = FICHE[e.esp]; e.t += dt; if (e.jete) { e.v.y -= 20 * dt; e.p.addScaledVector(e.v, dt); e.air = 1; e.tang = (e.tang || 0) + dt * 5; const h = hauteur(e.p.x, e.p.z); if (e.v.y < 0 && e.p.y < h || e.p.y < -2) { e.jete = 0; e.air = 0; e.tang = 0; e.v.set(0, 0, 0); if (e.p.y < -2 || h < .5) { e.p.x = T.x; e.p.z = T.z; } e.p.y = hauteur(e.p.x, e.p.z); T.fuite = 6; T.src = [J.p.x, J.p.z]; } return; }
   const fuit = T.fuite > 0, proche = e.d < F.peur * 2.1; let v = 0; e.but -= dt;
   if (fuit) { const a = Math.atan2(e.p.x - T.src[0], e.p.z - T.src[1]) + (e.g - .5) * .7; if (!(e.devie > 0)) e.dir = a; e.devie = (e.devie || 0) - dt; v = F.v[1] * (.82 + e.g * .25) * Math.min(1, T.fuite * .7 + .25); e.mange = 0; e.but = va(0, 2); }
-  else { if (e.but < 0) { e.but = va(2.5, 8); const u = alea(); e.mange = u < .55 ? 1 : 0; e.marche = u > .66 ? 1 : 0; const r = Math.hypot(e.p.x - T.x, e.p.z - T.z); e.dir = r > T.R ? Math.atan2(T.x - e.p.x, T.z - e.p.z) + va(-.5, .5) : e.dir + va(-1.2, 1.2); } if (proche && !T.fixe) { e.mange = 0; e.marche = 0; } v = e.marche ? F.v[0] : 0; }
+  else { if (e.but < 0) { e.but = va(2.5, 8); const u = alea(); e.mange = u < .55 ? 1 : 0; e.marche = u > .66 ? 1 : 0; const r = hy2(e.p.x - T.x, e.p.z - T.z); e.dir = r > T.R ? Math.atan2(T.x - e.p.x, T.z - e.p.z) + va(-.5, .5) : e.dir + va(-1.2, 1.2); } if (proche && !T.fixe) { e.mange = 0; e.marche = 0; } v = e.marche ? F.v[0] : 0; }
   const al = proche && !fuit && !T.fixe ? 1 : 0; e.alerte = mel(e.alerte, al, 1 - Math.exp(-dt * 7)); e.broute = mel(e.broute, e.mange && !fuit && e.vit < .2 ? 1 : 0, 1 - Math.exp(-dt * 2.6)); if (fuit && e.broute > .3) v *= .3; e.vit = mel(e.vit, v, 1 - Math.exp(-dt * (v > e.vit ? 2.6 : 3.4)));
   const dc = tour(e.cap, e.dir) * (e.vit > .15 || v ? 1 : 0), pas = serre(dc, -1, 1) * (1 - Math.exp(-dt * (fuit ? 4.5 : 1.8))); e.cap += pas; e.vire = mel(e.vire || 0, serre(dc, -1, 1), 1 - Math.exp(-dt * 5));
   if (e.vit > .05) { const a = 1.2 + e.vit * .16, sx = Math.sin(e.cap), sz = Math.cos(e.cap); if (!bon(e.p.x + sx * a, e.p.z + sz * a)) { const g = bon(e.p.x + Math.sin(e.cap + .9) * a, e.p.z + Math.cos(e.cap + .9) * a), d = bon(e.p.x + Math.sin(e.cap - .9) * a, e.p.z + Math.cos(e.cap - .9) * a); e.dir = e.cap + (g ? 1 : d ? -1 : 2.4); e.devie = .5; e.vit *= Math.exp(-dt * (g || d ? 2 : 9)); if (!g && !d) e.cap += dt * 3; } const nx = e.p.x + sx * e.vit * dt, nz = e.p.z + sz * e.vit * dt; if (hauteur(nx, nz) > .9 && Math.abs(hauteur(nx, nz) - e.p.y) < 1.5) { e.p.x = nx; e.p.z = nz; } else e.vit = 0; }
