@@ -20,6 +20,7 @@ const AMELIORATIONS := [
 	{"id": "poudre", "nom": "Poudre sèche", "texte": "Barils et dynamite : explosion plus large et plus forte.", "max": 3},
 	{"id": "coeur", "nom": "Soupe chaude", "texte": "+30 points de vie et tu cours plus vite.", "max": 3},
 	{"id": "flamme", "nom": "Huile de baleine bleue", "texte": "La flamme du phare gagne 30 points et se ravive.", "max": 4},
+	{"id": "braise", "nom": "Souffle de forge", "texte": "Braise tire plus vite et brûle plus fort.", "max": 3},
 	{"id": "orage", "nom": "Paratonnerre", "texte": "La foudre frappe un noyé toutes les 5 secondes.", "max": 3},
 ]
 
@@ -34,6 +35,10 @@ var effets: Effets
 var joueur: Joueur
 var hud: Hud
 var son: Son
+var grotte: Grotte
+var tours: Tours
+var camp: Camp
+var braise: Braise
 var nuit := 1
 var t_phase := 0.0
 var flamme := 100.0
@@ -85,10 +90,13 @@ func _ready() -> void:
 	foule = Foule.new(); add_child(foule); debris = Debris.new(self); add_child(debris); await get_tree().process_frame
 	horde = Horde.new(self); add_child(horde); effets = Effets.new(self); add_child(effets); hud.charge(0.4, "On remonte les os…"); await get_tree().process_frame
 	while not monde.pret(): hud.charge(minf(0.85, hud.avance + 0.004), "L'île sort de la brume…"); await get_tree().process_frame
-	nav = Nav.new(monde); add_child(nav); nav.obstacle("phare", Vector3(0, SOMMET, 0), 5.0); nav.obstacle("maison", Vector3(-8.6, SOMMET, 6.5), 3.2); nav.obstacle("epave", monde.epave, 6.5)
+	grotte = Grotte.new(self); add_child(grotte); grotte.creuser(); hud.charge(0.86, "Les cristaux poussent sous la colline…"); await get_tree().process_frame; await get_tree().process_frame
+	while not monde.pret(): await get_tree().process_frame
+	await get_tree().physics_frame; await get_tree().physics_frame; grotte.garnir(); camp = Camp.new(self); add_child(camp)
+	nav = Nav.new(monde); add_child(nav); tours = Tours.new(self); add_child(tours); nav.obstacle("camp", camp.position, 1.6); nav.obstacle("phare", Vector3(0, SOMMET, 0), 5.0); nav.obstacle("maison", Vector3(-8.6, SOMMET, 6.5), 3.2); nav.obstacle("epave", monde.epave, 6.5)
 	while nav.a_faire: nav.pas(); hud.charge(0.85 + 0.1 * (1.0 - nav.a_faire.size() / 36.0), "On trace les sentiers…"); await get_tree().process_frame
 	monde.creuse.connect(_sur_creuse)
-	joueur = Joueur.new(self); add_child(joueur); joueur.placer(Vector3(5, SOMMET + 0.2, 9)); joueur.process_mode = Node.PROCESS_MODE_PAUSABLE
+	joueur = Joueur.new(self); add_child(joueur); joueur.placer(Vector3(5, SOMMET + 0.2, 9)); joueur.process_mode = Node.PROCESS_MODE_PAUSABLE; braise = Braise.new(self); add_child(braise); braise.placer(joueur.position + Vector3(0, 2, 0))
 	var e: Mesh = _premiere_maille("res://modeles/eclat.glb"); mm_eclats = effets._multi(e, 60, _mat_cristal())
 	var rs := SphereMesh.new(); rs.radius = 1.0; rs.height = 2.0; rs.radial_segments = 20; rs.rings = 10; _apercu.mesh = rs; _apercu.visible = false; add_child(_apercu)
 	await _chauffe()
@@ -105,19 +113,21 @@ func _chauffe() -> void: # tout montrer une fois derrière l'écran de chargemen
 	hud.charge(0.97, "On allume la lampe…"); var p := cam_titre.global_position - cam_titre.global_basis.z * 14.0
 	for k: String in Effets.FX: effets.jouer(k, p, 0.3)
 	effets.boum(p, 2.0); effets.tirer(p, p + Vector3.UP * 9.0, 0.0, "test"); debris.gravats(p); debris.planches(p, 2)
-	for k: String in ["noye", "rapide", "brute", "mage"]: debris.eclater(k, Transform3D(Basis(), p), Vector3.ZERO)
+	for k: String in ["noye", "rapide", "brute", "mage", "colosse"]: debris.eclater(k, Transform3D(Basis(), p), Vector3.ZERO)
 	var l: Array = []
-	for k: String in ["noye", "rapide", "brute", "mage"]: var a := foule.ozz.ajouter(); foule.jouer(a, "idle", 0.0); l.append([k, a])
+	for k: String in ["noye", "rapide", "brute", "mage", "colosse"]: var a := foule.ozz.ajouter(); foule.jouer(a, "idle", 0.0); l.append([k, a])
 	for n in 3:
 		foule.debut()
 		for a: Array in l: foule.dessiner(a[0], Transform3D(Basis(), p), a[1])
 		foule.fin(); foule.ozz.avancer(0.03); effets.avancer(0.016); await get_tree().process_frame
 	for a: Array in l: foule.ozz.retirer(a[1])
+	grotte.semer(); braise.placer(camp.position + Vector3.UP * 1.5) # un regard sur chaque lieu nouveau
+	for v: Array in [[Grotte.CENTRE + Vector3(3, 1, 0), Grotte.CENTRE], [camp.position + Vector3(3, 2, 3), camp.position], [tours.tours[0].c + Vector3(6, 6, 6), tours.tours[0].c]]: cam_titre.look_at_from_position(v[0], v[1]); await get_tree().process_frame; await get_tree().process_frame
 	debris.avancer(99.0); effets.sys.stop_all_effects()
 
 # ------------------------------------------------------------------ parties
 func _remettre() -> void:
-	stats = {"degats": 11.0, "cadence": 0.17, "canons": 1, "perce": 0, "pioche": 0.36, "trou": 1.3, "cristaux": 1.0, "faisceau": 9.0, "duree_proj": 6.0, "recharge": 28.0, "fanaux": 0.55, "poudre": 1.0, "pvmax": 100.0, "vitesse": 6.4, "armure": 1.0, "orage": 0}
+	stats = {"degats": 11.0, "cadence": 0.17, "canons": 1, "perce": 0, "pioche": 0.36, "trou": 1.3, "cristaux": 1.0, "faisceau": 9.0, "duree_proj": 6.0, "recharge": 28.0, "fanaux": 0.55, "poudre": 1.0, "pvmax": 100.0, "vitesse": 6.4, "armure": 1.0, "orage": 0, "braise": 1.0}
 	niveaux = {}; nuit = 1; flamme_max = 100.0; flamme = 100.0; lumiere = 40; score = 0; tues = 0; lumieres_gagnees = 0; combo = 0; t_proj = 0.0; c_proj = 0.0
 	horde.vider()
 	for f: Dictionary in fanaux: nav.oter(f.id); f.noeud.queue_free()
@@ -134,7 +144,7 @@ func commencer() -> void:
 static var relancer := false
 
 func _jour() -> void:
-	etat = JOUR; t_phase = DUREE_JOUR; cible_jour = 1.0; son.musique("jour"); _preparer_vague(); _semer_filons()
+	etat = JOUR; t_phase = DUREE_JOUR; cible_jour = 1.0; son.musique("jour"); _preparer_vague(); _semer_filons(); grotte.semer(); tours.relever(); braise.placer(joueur.global_position + Vector3(0, 2.2, 0))
 	hud.annonce("JOUR %d" % nuit, "Creuse sous les lueurs bleues, puis défends le phare." if nuit == 1 else "Ils viendront par %s." % _liste_plages()); hud.masquer()
 
 func _liste_plages() -> String:
@@ -155,6 +165,8 @@ func _preparer_vague() -> void:
 		elif n >= 4 and h < 0.47: type = "brute"
 		if n == 3 and k == total - 1: type = "brute"
 		vague.append({"t": t, "type": type, "plage": plages[(k / 4) % plages.size()]})
+	if n >= 3 and n != 5:
+		for k in mini(1 + (n - 3) / 3, 3): vague.append({"t": 16.0 + k * 14.0 + randf() * 4.0, "type": "colosse", "plage": plages[k % plages.size()]})
 	if n % 5 == 0: vague.append({"t": 14.0, "type": "capitaine", "plage": plages[0]})
 	vague.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t < b.t)
 
@@ -167,7 +179,7 @@ func _semer_filons() -> void:
 	filons.clear(); var essais := 0; var mat := _mat_cristal(); var mh := ShaderMaterial.new(); mh.shader = load("res://shaders/halo.gdshader")
 	while filons.size() < 8 and essais < 400:
 		essais += 1; var a := randf() * TAU; var r := randf_range(15.0, 46.0) if filons.size() > 1 or nuit > 1 else randf_range(13.5, 19.0); var x := cos(a) * r; var z := sin(a) * r; var h := monde.sol(Vector3(x, 30, z), 5.0)
-		if h < 5.0 or filons.any(func(f: Dictionary) -> bool: return f.sol.distance_to(Vector3(x, h, z)) < 9.0): continue
+		if h < 5.0 or h < monde.h0(x, z) - 2.0 or Grotte.dessus(x, z, 2.0) or Vector2(x, z).distance_to(Camp.PLACE) < 5.0 or tours.tours.any(func(t: Dictionary) -> bool: return Vector2(x - t.c.x, z - t.c.z).length() < 4.5) or filons.any(func(f: Dictionary) -> bool: return f.sol.distance_to(Vector3(x, h, z)) < 9.0): continue
 		var prof := randf_range(1.3, 1.9) if filons.size() < 2 else randf_range(1.6, 3.2 + minf(nuit * 0.3, 2.0)); var n: Node3D = (load("res://modeles/cristal.glb") as PackedScene).instantiate(); add_child(n); n.position = Vector3(x, h - prof - 0.5, z); n.scale = Vector3.ONE * randf_range(0.8, 1.1); n.rotation.y = randf() * TAU
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): m.material_override = mat
 		var o := OmniLight3D.new(); o.light_color = Color(0.3, 0.8, 1.0); o.omni_range = 5.0; o.light_energy = 1.6; o.position.y = 0.6; n.add_child(o)
@@ -196,6 +208,7 @@ func explosion(p: Vector3, r: float, q: float, cratere := true) -> void:
 	if q > 0.0:
 		var n := horde.souffle(p, r, q)
 		if n >= 5: _ralenti = 0.35; hud.exploit("%d d'un coup !" % n)
+	if q > 0.0: tours.souffle(p, r * 0.62)
 	if cratere: creuser(p + Vector3.UP * 0.2, r * 0.5)
 	for b: RigidBody3D in barils.duplicate():
 		var d := b.global_position.distance_to(p)
@@ -215,6 +228,7 @@ func touche(tete: bool, _p: Vector3, _q: float) -> void: hud.marque(tete); son.j
 func tue(e: Horde.Ennemi, source: String) -> void:
 	tues += 1; combo += 1; t_combo = 3.5; score += int(e.pvmax * 0.5) + mini(combo, 20) * 2; _semer_eclats(e.pos + Vector3.UP, e.d.gain)
 	if e.type == "capitaine": _ralenti = 1.2; hud.exploit("Le Capitaine est vaincu !")
+	elif e.type == "colosse": _ralenti = 0.7; hud.exploit("Colosse en miettes !"); braise.dire("Il n'en reste que des cailloux !")
 	elif source == "faisceau" and t_proj > 0.0: score += 5
 
 func frappe_phare(q: float, p: Vector3) -> void:
@@ -330,13 +344,15 @@ func _process(dt: float) -> void:
 		var a := _t * 0.045 + 2.2; var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var r := 92.0 if not portrait else 105.0; cam_titre.look_at_from_position(Vector3(cos(a) * r, 11.0 + 3.0 * sin(_t * 0.1), sin(a) * r), Vector3(0, 25.0 if not portrait else (36.0 if etat != TITRE else 30.0), 0)); cam_titre.current = true
 		if etat == TITRE: cible_jour = 0.53
 		monde.regler_jour(move_toward(monde.jour, cible_jour, dt * 0.2))
-	elif etat == CHOIX: pass
+	elif etat == CHOIX: _veillee(dt)
 	else: _jouer(dt)
 	nav.pas(); _phare(dt) if etat != CHOIX else null
 	foule.debut()
 	if etat != CHOIX:
 		horde.avancer(dt) if etat != TITRE else null
-	horde.dessiner(get_viewport().get_camera_3d().global_position); foule.fin(); foule.ozz.avancer(dt); effets.avancer(dt); debris.avancer(dt); _eclats(dt)
+	horde.dessiner(get_viewport().get_camera_3d().global_position); foule.fin(); foule.ozz.avancer(dt); effets.avancer(dt); debris.avancer(dt); _eclats(dt); camp.avancer(dt); tours.avancer(dt)
+	if etat == JOUR or etat == NUIT: braise.avancer(dt); grotte.avancer(); _conseils()
+	elif etat != CHOIX: braise.visible = false
 
 func _jouer(dt: float) -> void:
 	var r := hud.regard(); joueur.lacet = wrapf(joueur.lacet - r.x, -PI, PI); joueur.tangage = clampf(joueur.tangage - r.y, -1.3, 1.2)
@@ -367,6 +383,7 @@ func _jouer(dt: float) -> void:
 
 func _sortir(v: Dictionary) -> void:
 	var a := deg_to_rad(Monde.PLAGES[v.plage]) + randf_range(-0.13, 0.13); var r := randf_range(56.0, 61.0); var p := Vector3(cos(a) * r, 0, sin(a) * r)
+	if v.type == "colosse": p = Vector3(cos(a) * 50.0, 0, sin(a) * 50.0); son.jouer("rugit", p, 0.6, 5.0); secousse(p, 0.8); hud.exploit("Un colosse de pierre !"); braise.dire("Les balles glissent sur lui. Il lui faut des explosions !", "colosse")
 	if v.type == "capitaine": p = Vector3(cos(a) * 52.0, 0, sin(a) * 52.0); effets.jouer("tempete", p); son.jouer("rugit", p, 0.8, 6.0); joueur.secousse = 1.0
 	var e := horde.creer(v.type, p)
 	if v.type == "capitaine": horde.capitaine = e
@@ -383,12 +400,27 @@ func _eclats(dt: float) -> void:
 		if n < 60: mm_eclats.set_instance_transform(n, Transform3D(Basis(Vector3(0.3, 1, 0.2).normalized(), g.t * 7.0).scaled(Vector3.ONE * 0.42), g.p)); n += 1
 	mm_eclats.visible_instance_count = n
 
+func _conseils() -> void: # ce que Braise raconte, une seule fois chaque chose
+	if etat == JOUR and t_phase < DUREE_JOUR - 5.0:
+		if nuit == 1: braise.dire("Moi, c'est Braise. Suis-moi, je sens les cristaux !", "salut")
+		elif nuit == 2: braise.dire("Il y a une grotte pleine de lumière, sous la colline du nord.", "grotte")
+		elif nuit == 3: braise.dire("Ces vieilles tours ne tiennent à rien. Un baril au pied, et boum !", "tours")
+	if etat == JOUR and t_phase < 12.0: braise.dire("La nuit tombe. Reste près du phare !", "soir%d" % mini(nuit, 2))
+	if joueur.assis > 0.5: braise.dire("On est bien, au coin du feu.", "feu")
+	if etat == NUIT and joueur.pv < 30.0 and joueur.vivant: braise.dire("Tu es blessé ! Le feu de camp te soignera.", "blesse%d" % nuit)
+
 func _aube() -> void:
 	score += 150 * nuit + int(flamme) * 2; _noter()
 	if nuit == 5: _fin(true); return
 	_offrir()
 
+func _veillee(dt: float) -> void: # entre deux nuits : le gardien et Braise au coin du feu
+	monde.regler_jour(move_toward(monde.jour, 0.42, dt * 0.25)); joueur.velocity = Vector3.ZERO; joueur.t_combat = 0.0; joueur.t_calme = 9.0; joueur.animer(dt, Vector2.ZERO, tactile); braise.avancer(dt)
+	var c := camp.global_position; var a := _t * 0.05 + 0.55; var portrait := hud.portrait; var r := 6.4 if portrait else 7.2; var s := joueur.global_position.lerp(c, 0.45)
+	cam_titre.look_at_from_position(c + Vector3(cos(a) * r, 1.9, sin(a) * r), s + Vector3.UP * (2.7 if portrait else 3.3)); cam_titre.current = true
+
 func _offrir() -> void:
+	joueur.vivant = true; joueur.placer(camp.place_assise()); joueur.global_position.y = monde.sol(joueur.global_position + Vector3.UP * 2.0, 0.0); braise.placer(camp.global_position + Vector3.UP * 1.5)
 	etat = CHOIX; son.musique("jour"); son.jouer("aube", null); choix = AMELIORATIONS.filter(func(a: Dictionary) -> bool: return niveaux.get(a.id, 0) < a.max); choix.shuffle(); choix = choix.slice(0, 3); hud.montrer_choix(); cible_jour = 1.0
 
 func prendre(k: int) -> void:
@@ -408,6 +440,7 @@ func prendre(k: int) -> void:
 		"coeur": stats.pvmax += 30.0; stats.vitesse += 0.4
 		"flamme": flamme_max += 30.0; flamme = flamme_max
 		"orage": stats.orage += 1
+		"braise": stats.braise *= 1.4
 	nuit += 1; flamme = minf(flamme_max, flamme + 25.0); joueur.pv = stats.pvmax; joueur.vivant = true; monde.regler_jour(0.62); hud.masquer(); _jour()
 
 func continuer() -> void: # mode sans fin après la victoire

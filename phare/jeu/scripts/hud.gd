@@ -47,7 +47,7 @@ func _init(j: Jeu) -> void: jeu = j
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for f: String in ["baril", "fanal", "rempart", "dynamite", "tir", "pioche", "saut", "projecteur", "pause", "flamme", "eclat", "crane", "coeur", "degats", "cadence", "canons", "perce", "fanaux", "orage"]: ic[f] = load("res://icones/%s.svg" % f)
+	for f: String in ["baril", "fanal", "rempart", "dynamite", "tir", "pioche", "saut", "projecteur", "pause", "flamme", "eclat", "crane", "coeur", "degats", "cadence", "canons", "perce", "fanaux", "orage", "braise"]: ic[f] = load("res://icones/%s.svg" % f)
 	ic["cristaux"] = ic["eclat"]; ic["faisceau"] = ic["projecteur"]; ic["poudre"] = ic["baril"]
 	get_window().size_changed.connect(_taille); _taille()
 
@@ -266,7 +266,11 @@ func _partie() -> void:
 	if jeu.combo > 4: _txt(ft, Vector2(28, yy + 142), "x%d" % jeu.combo, 30 + mini(jeu.combo / 4, 14), OR)
 	var b := Rect2(W - 78, 22, 56, 56); _plaque(b, Color(0.03, 0.07, 0.1, 0.55), Color(1, 1, 1, 0.18), 14); _icone("pause", b.get_center(), 26, CLAIR); zones.append([b, basculer_pause])
 	# Le Capitaine.
-	if jeu.horde.capitaine and t_annonce <= 0.0: var c := jeu.horde.capitaine; var lb := minf(W * 0.6, 640.0); var yb := y + (100.0 if not portrait else 260.0); _txt(ft, Vector2(x, yb), "LE CAPITAINE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
+	var geant := jeu.horde.capitaine
+	if geant == null:
+		for e in jeu.horde.liste: if e.type == "colosse" and (geant == null or e.pv < geant.pv): geant = e
+	if geant and t_annonce <= 0.0: var c := geant; var lb := minf(W * 0.6, 640.0); var yb := y + (100.0 if not portrait else 260.0); _txt(ft, Vector2(x, yb), "LE CAPITAINE" if c.type == "capitaine" else "COLOSSE DE PIERRE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
+	_bulle()
 	_objets()
 	if jeu.tactile: _pouces()
 	elif n: _projo(Vector2(W - 70, H - 70), 40.0, "F")
@@ -290,6 +294,15 @@ func _tuto(n: bool) -> void:
 	if t == "" or not j.vivant or t_annonce > 0.0: return
 	var lt := minf(W - 60.0, 760.0); var s := fx.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24); var y := 152.0 if not portrait else 290.0
 	_plaque(Rect2(W * 0.5 - s.x * 0.5 - 20, y, s.x + 40, s.y + 18), Color(0.03, 0.08, 0.11, 0.66), Color(OR, 0.35 + 0.25 * sin(_t * 3.0)), 12); draw_multiline_string(fx, Vector2(W * 0.5 - lt * 0.5, y + 32), t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24, -1, Color(1, 0.95, 0.82))
+
+func _bulle() -> void: # les mots de Braise
+	var b := jeu.braise
+	if b.t_dit <= 0.0 or t_annonce > 0.0 or t_exploit > 0.0 or ecran == "pause": return
+	var a := clampf(b.t_dit * 3.0, 0, 1); var lt := 330.0; var t := 24; var s := fx.get_multiline_string_size(b.dit, HORIZONTAL_ALIGNMENT_LEFT, lt, t); var c := jeu.joueur.cam; var q := Vector2(W * 0.5, H * 0.4)
+	if not c.is_position_behind(b.global_position): q = c.unproject_position(b.global_position + Vector3.UP * 0.55)
+	var r := Rect2(q.x - s.x * 0.5 - 18, q.y - s.y - 40, s.x + 36, s.y + 22); r.position.x = clampf(r.position.x, 18, W - r.size.x - 18); r.position.y = clampf(r.position.y, 400.0 if portrait else 190.0, H * 0.62)
+	_plaque(r, Color(1.0, 0.95, 0.86, 0.94 * a), Color(0, 0, 0, 0), 16); var x := clampf(q.x, r.position.x + 26, r.end.x - 26); draw_colored_polygon(PackedVector2Array([Vector2(x - 10, r.end.y - 1), Vector2(x + 10, r.end.y - 1), Vector2(x, r.end.y + 13)]), Color(1.0, 0.95, 0.86, 0.94 * a))
+	draw_multiline_string(fx, r.position + Vector2(18, 31), b.dit, HORIZONTAL_ALIGNMENT_LEFT, lt, t, -1, Color(0.22, 0.09, 0.03, a))
 
 func _reperes(n: bool) -> void:
 	var j := jeu.joueur; var o := j.global_position
@@ -335,7 +348,7 @@ func _pouces() -> void:
 	draw_circle(c, 74, Color(0.03, 0.08, 0.11, 0.28), true, -1.0, true); draw_circle(c, 74, Color(1, 1, 1, 0.28), false, 2.5, true); draw_circle(p, 32, Color(1, 1, 1, 0.42), true, -1.0, true)
 
 func _choix() -> void:
-	draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.05, 0.08, 0.62 * clampf(t_ecran * 3.0, 0, 1))); var x := W * 0.5; _txt(ft, Vector2(x, H * 0.13 if portrait else 108.0), "L'AUBE SE LÈVE", 66, OR, HORIZONTAL_ALIGNMENT_CENTER); _txt(fx, Vector2(x, (H * 0.13 if portrait else 108.0) + 42), "Le phare tient toujours. Choisis une amélioration.", 26, CLAIR, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.05, 0.08, 0.16 * clampf(t_ecran * 3.0, 0, 1))); _degrade(true, H * 0.75, 0.8); var x := W * 0.5; _txt(ft, Vector2(x, H * 0.13 if portrait else 108.0), "L'AUBE SE LÈVE", 66, OR, HORIZONTAL_ALIGNMENT_CENTER); _txt(fx, Vector2(x, (H * 0.13 if portrait else 108.0) + 42), "Le phare tient toujours. Choisis une amélioration.", 26, CLAIR, HORIZONTAL_ALIGNMENT_CENTER)
 	var n := jeu.choix.size(); var cw := 300.0 if not portrait else W - 80.0; var ch := 350.0 if not portrait else 226.0; var g := 26.0
 	for k in n:
 		var a: Dictionary = jeu.choix[k]; var e := clampf(t_ecran * 3.0 - k * 0.35, 0, 1); e = 1.0 - pow(1.0 - e, 3); var r := Rect2(x - (cw * n + g * (n - 1)) * 0.5 + k * (cw + g), 205 + (1.0 - e) * 60, cw, ch) if not portrait else Rect2(40, H * 0.13 + 100 + k * (ch + g) + (1.0 - e) * 60, cw, ch)

@@ -15,20 +15,39 @@ Jeu d'action 3D dans le navigateur, téléphone et ordinateur. Le jour, on creus
 | Projecteur du phare | bouton lampe | F |
 | Lancer la nuit | bouton sous la flamme | N |
 
-## Les dix outils, et où ils servent
+## Sur l'île
+
+- **La grotte aux cristaux**, sous la colline du nord : une salle creusée dans les voxels, un lac, un puits de jour. Sept cristaux y repoussent chaque matin.
+- **Trois tours de guet** au bord des sentiers. Une explosion ou un coup de pioche au pied, et leurs pierres écrasent les noyés. Elles se relèvent au matin.
+- **Le colosse de pierre**, à partir de la nuit 3. Les tirs l'abîment peu : il lui faut des barils, la dynamite, la pioche ou une tour.
+- **Le feu de camp** près du phare : s'arrêter à côté soigne le gardien.
+- **Braise**, le petit charbon vivant : elle guide vers les cristaux le jour et tire la nuit.
+
+## Les outils, et où ils servent
 
 | Outil | Rôle dans le jeu |
 |---|---|
 | Godot 4.7.2 | le moteur, rendu WebGL 2 |
-| Jolt Physics | physique : débris, os, barils, joueur (intégré à Godot) |
+| Jolt Physics | physique : débris, os, barils, joueur, tours qui s'écroulent, colosse en morceaux (intégré à Godot) |
 | Terrain3D | les fonds marins et les montagnes autour de l'île |
-| Voxel Tools | l'île elle-même, creusable partout |
+| Voxel Tools | l'île elle-même, creusable partout, et la grotte (`jeu/scripts/grotte.gd`) |
 | Recast Navigation | les chemins des noyés, recalculés quand le sol change (intégré à Godot) |
 | ozz-animation | tous les personnages animés, par une extension écrite pour ce jeu (`extension/`) |
 | Effekseer | impacts, foudre, explosions, arrivée du boss |
-| Material Maker | matières d'herbe, de roche et de sable (`atelier/matieres`) |
+| Material Maker | matières d'herbe, de roche, de sable, et pierre fendue du colosse avec mousse et rouille (`atelier/matieres`) |
+| godot-mcp | relie Claude à Godot pendant la fabrication ; il ne fait pas partie du jeu |
 | meshoptimizer | niveaux de détail des modèles à l'import (intégré à Godot) |
 | FastNoiseLite | relief de l'île et de l'archipel, nuages et vagues (`jeu/outils/ile.gd`) |
+
+## godot-mcp
+
+[godot-mcp](https://github.com/Coding-Solo/godot-mcp) laisse Claude créer des scènes, lancer le jeu et lire sa console. Il a servi ici à monter `jeu/decors/feu_de_camp.tscn` et à contrôler le lancement. Pour l'ajouter à Claude Code :
+
+```
+claude mcp add godot -- npx @coding-solo/godot-mcp
+```
+
+`atelier/godot_mcp.mjs` pilote le même serveur depuis un script.
 
 ## Dossiers
 

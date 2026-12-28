@@ -7,6 +7,7 @@ var libres: Array[RigidBody3D] = []
 var actifs: Array[RigidBody3D] = []
 var morceaux := {}
 var mat: ShaderMaterial
+var mat_roc: ShaderMaterial
 var mat_bois := StandardMaterial3D.new()
 var planche := BoxMesh.new()
 var graviers: Array[CPUParticles3D] = []
@@ -18,6 +19,7 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/morceau.gdshader"); mat.set_shader_parameter("atlas", load("res://persos/noyes.png"))
 	mat_bois.albedo_texture = load("res://textures/bois.png"); mat_bois.albedo_color = Color(0.7, 0.55, 0.42); planche.size = Vector3(0.14, 0.7, 0.05)
 	for n: String in ["noye", "rapide", "brute", "mage"]: morceaux[n] = (load("res://persos/%s_morceaux.res" % n) as Resource).get_meta("morceaux")
+	morceaux["colosse"] = (load("res://persos/colosse_morceaux.res") as Resource).get_meta("morceaux"); mat_roc = ShaderMaterial.new(); mat_roc.shader = load("res://shaders/bloc.gdshader"); mat_roc.set_shader_parameter("pierre", load("res://textures/colosse.png")); mat_roc.set_shader_parameter("relief", load("res://textures/colosse_n.png")); mat_roc.set_shader_parameter("echelle", 0.35); mat_roc.set_shader_parameter("eclat", 1.2)
 	for i in MAX:
 		var c := RigidBody3D.new(); c.collision_layer = 4; c.collision_mask = 1; c.mass = 0.6; c.freeze = true; c.visible = false; c.angular_damp = 0.6; c.linear_damp = 0.15
 		var pm := PhysicsMaterial.new(); pm.bounce = 0.35; pm.friction = 0.8; c.physics_material_override = pm
@@ -31,20 +33,26 @@ func _ready() -> void:
 func _teintes() -> Gradient:
 	var g := Gradient.new(); g.set_color(0, Color(1.1, 0.95, 0.8)); g.set_color(1, Color(0.6, 0.6, 0.62)); return g
 
-func _lancer(t: Transform3D, maille: Mesh, matiere: Material, taille: Vector3, v: Vector3, vie: float) -> void:
+func _lancer(t: Transform3D, maille: Mesh, matiere: Material, taille: Vector3, v: Vector3, vie: float, tourne := 1.0) -> void:
 	var c: RigidBody3D = libres.pop_back() if libres else actifs.pop_front()
 	c.freeze = true; c.global_transform = Transform3D(t.basis.orthonormalized(), t.origin); var e := t.basis.get_scale()
 	var m: MeshInstance3D = c.get_child(1); m.mesh = maille; m.material_override = matiere; m.scale = e
 	((c.get_child(0) as CollisionShape3D).shape as BoxShape3D).size = (taille * e).max(Vector3.ONE * 0.08)
-	c.visible = true; c.freeze = false; c.linear_velocity = v; c.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)); c.set_meta("vie", vie); actifs.append(c)
+	c.visible = true; c.freeze = false; c.linear_velocity = v; c.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)) * tourne; c.set_meta("vie", vie); actifs.append(c)
 
 func eclater(type: String, t: Transform3D, elan: Vector3) -> void:
-	var parts: Array = morceaux[type]
+	var parts: Array = morceaux[type]; var roche := type == "colosse"
 	for i in parts.size():
 		if parts[i] == null: continue
 		var d: Dictionary = parts[i]; var m: Mesh = d.maille; var o: Vector3 = t * (d.centre as Vector3)
 		var v := elan + (o - t * Vector3(0, 0.5, 0)).normalized() * randf_range(1.5, 4.0) + Vector3(randf_range(-1, 1), randf_range(2.0, 5.0), randf_range(-1, 1))
-		_lancer(Transform3D(t.basis, o), m, mat, m.get_aabb().size * 0.75, v, randf_range(2.6, 4.0))
+		if roche: v = elan * 0.6 + (o - t * Vector3(0, 0.7, 0)).normalized() * randf_range(1.0, 3.5) + Vector3(randf_range(-1, 1), randf_range(0.0, 2.5), randf_range(-1, 1))
+		_lancer(Transform3D(t.basis, o), m, mat_roc if roche else mat, m.get_aabb().size * 0.75, v, randf_range(2.6, 4.0) if not roche else randf_range(4.5, 6.5), 1.0 if not roche else 0.35)
+
+const PANS := ["chest_g", "head_menton", "chest_dos", "chest_d", "head_front"]
+func pan(t: Transform3D, k: int, _ligne: int) -> void: # un morceau du colosse se détache
+	for d: Dictionary in morceaux["colosse"]:
+		if d.nom == PANS[k]: var m: Mesh = d.maille; _lancer(Transform3D(t.basis, t * (d.centre as Vector3)), m, mat_roc, m.get_aabb().size * 0.75, t.basis.z.normalized() * randf_range(1.0, 4.0) + Vector3(randf_range(-3, 3), 3.0, randf_range(-3, 3)), 4.0, 0.5)
 
 func planches(p: Vector3, n := 6) -> void:
 	for i in n:

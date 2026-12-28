@@ -35,6 +35,7 @@ void fragment() {
 	c = mix(c, vec3(0.13, 0.19, 0.06), mousse * 0.5);
 	float humide = 1.0 - smoothstep(0.1, 1.5, p.y);
 	c *= mix(1.0, 0.5, humide);
+	c *= mix(1.0, 0.42, creuse * smoothstep(3.0, 7.5, prof)); // sous l'île, le ciel n'éclaire plus
 	ALBEDO = c; ROUGHNESS = mix(0.95, 0.35, humide); SPECULAR = mix(0.25, 0.5, humide);
 	vec3 r = mix(rd, rf, f) * 2.0 - 1.0;
 	vec3 nb = normalize(n + (vec3(r.x, 0.0, -r.y) * (1.0 - abs(n.y) * 0.3)) * 0.75);

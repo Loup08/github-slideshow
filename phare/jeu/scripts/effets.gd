@@ -73,7 +73,7 @@ func eclair(p: Vector3, c: Color, e: float, duree: float, portee := 10.0) -> voi
 	m.t = duree; m.d = duree; m.e = e; var o: OmniLight3D = m.n; o.position = p; o.light_color = c; o.omni_range = portee; o.light_energy = e; o.visible = true
 
 func tirer(de: Vector3, vers: Vector3, q: float, qui: String, perce := 0) -> void:
-	tirs.append({"p": de, "v": (vers - de).normalized() * (105.0 if qui == "joueur" else 75.0), "t": 0.0, "q": q, "perce": perce, "qui": qui, "vus": []})
+	tirs.append({"p": de, "v": (vers - de).normalized() * ({"joueur": 105.0, "braise": 42.0}.get(qui, 75.0)), "t": 0.0, "q": q, "perce": perce, "qui": qui, "vus": []})
 
 func avancer(dt: float) -> void:
 	for l in lampes:
@@ -85,7 +85,7 @@ func avancer(dt: float) -> void:
 		var r := jeu.monde.rayon(t.p, np, 1 | 8); var bout: Vector3 = r.position if r else np
 		var h := jeu.horde.touche(t.p, bout)
 		if h and not t.vus.has(h.e):
-			var e: Horde.Ennemi = h.e; t.vus.append(e); var q: float = t.q * (2.0 if h.tete else 1.0); jeu.horde.blesser(e, q, t.v.normalized() * 9.0, "tir" if t.qui == "joueur" else "fanal"); jouer("critique" if h.tete else "impact", h.p)
+			var e: Horde.Ennemi = h.e; t.vus.append(e); var q: float = t.q * (2.0 if h.tete else 1.0); jeu.horde.blesser(e, q, t.v.normalized() * 9.0, "tir" if t.qui == "joueur" else t.qui); jouer("critique" if h.tete else "impact", h.p)
 			if t.qui == "joueur": jeu.touche(h.tete, h.p, q)
 			t.perce -= 1; fini = t.perce < 0
 		elif r and not h:

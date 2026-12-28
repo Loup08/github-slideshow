@@ -4,7 +4,8 @@ Moteur : Godot Engine 4.7.2 (MIT, godotengine.org/license), avec Jolt Physics (M
 meshoptimizer (MIT) et FastNoiseLite (MIT).
 Extensions : Terrain3D (MIT, Cory Petkovsek, Roope Palmroos et contributeurs), Voxel Tools for Godot (MIT, Marc Gilleron),
 Effekseer et EffekseerForGodot4 (MIT, projet Effekseer), ozz-animation (MIT, Guillaume Blanc).
-Outil : Material Maker (MIT, Rodolphe Suescun et contributeurs) pour les matières du sol.
+Outils : Material Maker (MIT, Rodolphe Suescun et contributeurs) pour les matières du sol et du colosse,
+godot-mcp (MIT, Solomon Elias) pendant la fabrication.
 Personnages, animations et une partie des décors : KayKit, Kay Lousberg (CC0).
 Effets : exemples du projet Effekseer.
 Musique : écrite pour ce jeu, jouée avec la banque FluidR3 GM (MIT, Frank Wen).

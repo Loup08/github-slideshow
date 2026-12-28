@@ -28,7 +28,7 @@ func matiere(atlas: Texture2D, p := {}) -> ShaderMaterial:
 
 func type(nom: String, places: int, p := {}) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = load("res://persos/%s.res" % nom); mm.instance_count = places; mm.visible_instance_count = 0
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = matiere(load("res://persos/noyes.png"), p); mi.custom_aabb = AABB(Vector3(-200, -60, -200), Vector3(400, 160, 400)); add_child(mi)
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = p.matiere if p.has("matiere") else matiere(load("res://persos/noyes.png"), p); mi.custom_aabb = AABB(Vector3(-200, -60, -200), Vector3(400, 160, 400)); add_child(mi)
 	types[nom] = {"mm": mm, "n": 0, "places": places}
 
 func jouer(i: int, nom: String, fondu := 0.2, boucle := true, vitesse := 1.0) -> void: ozz.jouer(i, clips[nom], fondu, boucle, vitesse)
@@ -38,9 +38,9 @@ func os(i: int, nom: String) -> Transform3D: return ozz.os(i, os_id[nom])
 
 func debut() -> void:
 	for t: String in types: types[t].n = 0
-func dessiner(nom: String, t: Transform3D, ligne: int, eclair := 0.0, fondu := 0.0) -> void:
+func dessiner(nom: String, t: Transform3D, ligne: int, eclair := 0.0, fondu := 0.0, mal := 0.0) -> void:
 	var d: Dictionary = types[nom]
 	if d.n >= d.places: return
-	d.mm.set_instance_transform(d.n, t); d.mm.set_instance_custom_data(d.n, Color(ligne, eclair, fondu, 0)); d.n += 1
+	d.mm.set_instance_transform(d.n, t); d.mm.set_instance_custom_data(d.n, Color(ligne, eclair, fondu, mal)); d.n += 1
 func fin() -> void:
 	for t: String in types: types[t].mm.visible_instance_count = types[t].n

@@ -119,7 +119,7 @@ func sol(p: Vector3, dessus := 2.5, dessous := 40.0) -> float:
 	return r.position.y if r else -INF
 
 func protege(p: Vector3, r: float) -> bool: # on ne creuse ni sous le phare ni hors de l'île
-	return Vector2(p.x, p.z).length() < 8.0 + r or maxf(absf(p.x), absf(p.z)) > DEMI - 4.0 - r
+	return Vector2(p.x, p.z).length() < 8.0 + r or Vector2(p.x, p.z).distance_to(Camp.PLACE) < 2.4 + r or maxf(absf(p.x), absf(p.z)) > DEMI - 4.0 - r
 
 func creuser(p: Vector3, r: float) -> bool:
 	if protege(p, r): return false
@@ -196,7 +196,7 @@ func _decor() -> void:
 		essais += 1
 		var a := rng.randf() * TAU; var r := sqrt(rng.randf()) * 62.0; var x := cos(a) * r; var z := sin(a) * r; var h := h0(x, z)
 		var pente := Vector2(h0(x + 1, z) - h0(x - 1, z), h0(x, z + 1) - h0(x, z - 1)).length() * 0.5
-		if h < 4.0 or r < 15.0 or pente > 0.55 or _sur_piste(x, z) > 0.1: continue
+		if h < 4.0 or r < 15.0 or pente > 0.55 or _sur_piste(x, z) > 0.1 or Grotte.dessus(x, z) or Vector2(x, z).distance_to(Camp.PLACE) < 4.5: continue
 		if arbres.any(func(b: Dictionary) -> bool: return b.pos.distance_to(Vector3(x, h, z)) < 3.4): continue
 		var nom: String = ["tree_pine_orange_large", "tree_pine_yellow_large", "tree_pine_orange_medium", "tree_dead_medium"][rng.randi() % 4]
 		var n := poser(nom + ".gltf", Vector3(x, h - 0.15, z), rng.randf() * TAU, rng.randf_range(0.75, 1.2)); _pres(n, 2.6); arbres.append({"noeud": n, "pos": Vector3(x, h, z), "tombe": false})
@@ -228,7 +228,7 @@ func _herbe() -> void:
 			var pos := PackedVector3Array(); var essais := 0
 			while pos.size() < 620 and essais < 2400:
 				essais += 1; var x := tx * 32 + rng.randf() * 32.0; var z := tz * 32 + rng.randf() * 32.0; var h := h0(x, z)
-				if h < 3.0 or _sur_piste(x, z) > 0.25 or Vector2(x, z).length() < 6.8: continue
+				if h < 3.0 or _sur_piste(x, z) > 0.25 or Vector2(x, z).length() < 6.8 or Grotte.dessus(x, z, -0.6) or Vector2(x, z).distance_to(Camp.PLACE) < 2.3: continue
 				if absf(h0(x + 0.8, z) - h) > 0.62 or absf(h0(x, z + 0.8) - h) > 0.62: continue
 				pos.append(Vector3(x, h - 0.04, z))
 			if pos.is_empty(): continue
