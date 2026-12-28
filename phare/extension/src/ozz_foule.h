@@ -33,6 +33,8 @@ class OzzFoule : public RefCounted {
 		float fondu = 0.f, duree_fondu = 0.f, cible_haut = 0.f, vitesse_haut = 6.f;
 		float visee = 0.f, torsion = 0.f, cumul = 0.f, regard = 0.f;
 		int tete = -1; // os qui reste tourné vers l'avant
+		int epaule = -1, main = -1; // bras qui tend l'arme vers la cible
+		float pointe = 0.f;
 		int pas = 1;
 		ozz::unique_ptr<ozz::animation::SamplingJob::Context> ctx[3];
 		ozz::vector<ozz::math::Float4x4> modele;
@@ -71,6 +73,7 @@ public:
 	void arreter_haut(int i);
 	void viser(int i, double tangage, double torsion);
 	void regarder(int i, int tete, double tangage);
+	void pointer(int i, int epaule, int main, double tangage);
 	void regler_pas(int i, int pas);
 	bool fini(int i) const;
 	double temps(int i) const;

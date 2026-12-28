@@ -37,7 +37,7 @@ func _lueur(c: Color, e: float) -> StandardMaterial3D:
 
 func _croix() -> ArrayMesh: # deux losanges croisés, long de 1 vers -Z
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for d: Vector3 in [Vector3(0.05, 0, 0), Vector3(0, 0.05, 0)]:
+	for d: Vector3 in [Vector3(0.085, 0, 0), Vector3(0, 0.085, 0)]:
 		for p: Vector3 in [Vector3(0, 0, -0.5), d + Vector3(0, 0, -0.32), -d + Vector3(0, 0, -0.32), d + Vector3(0, 0, -0.32), Vector3(0, 0, 0.5), -d + Vector3(0, 0, -0.32)]: st.add_vertex(p)
 	return st.commit()
 
@@ -94,6 +94,6 @@ func avancer(dt: float) -> void:
 		if fini: tirs.remove_at(i)
 	var n := mini(tirs.size(), 90); traits.visible_instance_count = n
 	for i in n:
-		var t := tirs[i]; var d: Vector3 = t.v.normalized(); var l := minf(4.2, 1.0 + t.t * 60.0); traits.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(1.6, 1.6, l)), t.p - d * l * 0.5))
+		var t := tirs[i]; var d: Vector3 = t.v.normalized(); var l := minf(5.5, 1.5 + t.t * 60.0); traits.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT).scaled_local(Vector3(1.6, 1.6, l)), t.p - d * l * 0.5))
 	n = mini(jeu.horde.boules.size(), 32); orbes.visible_instance_count = n
 	for i in n: orbes.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (1.0 + 0.15 * sin(jeu.horde.boules[i].t * 20.0))), jeu.horde.boules[i].p))

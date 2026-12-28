@@ -26,8 +26,8 @@ void vertex() {
 void fragment() {
 	vec3 c = texture(atlas, UV).rgb * teinte;
 	float bas = 1.0 - smoothstep(0.0, 1.7, v_pos.y);
-	c = mix(c, c * vec3(0.30, 0.52, 0.46), mouille * (0.35 + 0.65 * bas)); // algues et eau
+	c = mix(c, c * vec3(0.30, 0.52, 0.46), mouille * (0.5 + 0.5 * bas)); // algues et eau
 	ALBEDO = c; ROUGHNESS = mix(0.8, 0.34, mouille); SPECULAR = 0.4;
 	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = v_oeil * yeux * 3.0 + v_eclair * vec3(1.0, 0.75, 0.35) * (0.4 + bord) + bord * mouille * vec3(0.03, 0.10, 0.11) + v_fondu * vec3(1.6, 0.7, 0.2) * bord;
+	EMISSION = v_oeil * yeux * 3.0 + v_eclair * vec3(1.0, 0.75, 0.35) * (0.4 + bord) + bord * mouille * vec3(0.05, 0.26, 0.27) + v_fondu * vec3(1.6, 0.7, 0.2) * bord;
 }

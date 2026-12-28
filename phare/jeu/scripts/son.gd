@@ -18,11 +18,12 @@ var mer := AudioStreamPlayer.new()
 func _init(j: Jeu) -> void: jeu = j; process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
+	var genre := AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_DEFAULT
 	for n: String in NOMS:
 		if ResourceLoader.exists("res://sons/%s.ogg" % n): sons[n] = load("res://sons/%s.ogg" % n)
-	for k in 8: var a := AudioStreamPlayer.new(); a.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE; add_child(a); voix2.append(a)
-	for k in 14: var a := AudioStreamPlayer3D.new(); a.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE; a.unit_size = 9.0; a.max_distance = 110.0; a.attenuation_filter_db = 0.0; add_child(a); voix3.append(a)
-	for a: AudioStreamPlayer in m + [mer]: a.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE; add_child(a)
+	for k in 8: var a := AudioStreamPlayer.new(); a.playback_type = genre; add_child(a); voix2.append(a)
+	for k in 14: var a := AudioStreamPlayer3D.new(); a.playback_type = genre; a.unit_size = 9.0; a.max_distance = 110.0; a.attenuation_filter_db = 0.0; add_child(a); voix3.append(a)
+	for a: AudioStreamPlayer in m + [mer]: a.playback_type = genre; add_child(a)
 	if ResourceLoader.exists("res://sons/mer.ogg"): var s: AudioStreamOggVorbis = load("res://sons/mer.ogg"); s.loop = true; mer.stream = s; mer.volume_db = -20.0; mer.play()
 
 func jouer(nom: String, p: Variant = null, ton := 1.0, db := 0.0) -> void:

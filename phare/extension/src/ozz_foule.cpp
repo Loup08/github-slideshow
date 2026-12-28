@@ -112,7 +112,7 @@ int OzzFoule::ajouter() {
 			a.base = a.avant = a.haut = Lecture();
 			a.fondu = a.duree_fondu = a.cible_haut = a.visee = a.torsion = a.cumul = 0.f;
 			a.pas = 1;
-			a.tete = -1;
+			a.tete = a.epaule = a.main = -1;
 			for (auto &c : a.ctx) {
 				if (!c) {
 					c = ozz::make_unique<ozz::animation::SamplingJob::Context>(squelette.num_joints());
@@ -188,6 +188,13 @@ void OzzFoule::regarder(int i, int tete, double tangage) {
 	ACTEUR(i, )
 	a.tete = tete;
 	a.regard = tangage;
+}
+
+void OzzFoule::pointer(int i, int epaule, int main, double tangage) {
+	ACTEUR(i, )
+	a.epaule = epaule;
+	a.main = main;
+	a.pointe = tangage;
 }
 
 void OzzFoule::regler_pas(int i, int pas) {
@@ -312,6 +319,29 @@ void OzzFoule::calculer(Acteur &a, int rang) {
 				om::Float4x4::Translation(om::simd_float4::zero() - om::SetW(o, om::simd_float4::zero()));
 		ozz::animation::IterateJointsDF(squelette, [&](int j, int) { a.modele[j] = r * a.modele[j]; }, a.tete);
 	}
+	if (a.epaule >= 0 && a.main >= 0 && a.haut.poids > 0.01f) {
+		// Le bras se tend vers la cible (passes 0 et 1), puis le poignet redresse l'arme (passes 2 et 3).
+		const int poignet = squelette.joint_parents()[a.main];
+		for (int passe = 0; passe < 4; passe++) {
+			const int os_tourne = passe < 2 ? a.epaule : poignet;
+			float z[4], p[4], q[4];
+			om::StorePtrU(a.modele[a.main].cols[2], z);
+			if (passe < 2) {
+				om::StorePtrU(a.modele[a.epaule].cols[3], p);
+				om::StorePtrU(a.modele[a.main].cols[3], q);
+				for (int k = 0; k < 3; k++) {
+					z[k] = q[k] - p[k];
+				}
+			}
+			const float cap = passe < 2 ? -0.5f : 0.f, bas = passe < 2 ? a.pointe * 0.9f - 0.18f : a.pointe;
+			const float angle = passe % 2 == 0 ? cap - std::atan2(z[0], z[2]) : std::atan2(z[1], std::hypot(z[0], z[2])) - bas;
+			const om::SimdFloat4 o = a.modele[os_tourne].cols[3];
+			const om::Float4x4 r = om::Float4x4::Translation(o) *
+					om::Float4x4::FromAxisAngle(passe % 2 == 0 ? om::simd_float4::y_axis() : om::simd_float4::x_axis(), om::simd_float4::Load1(angle * a.haut.poids)) *
+					om::Float4x4::Translation(om::simd_float4::zero() - om::SetW(o, om::simd_float4::zero()));
+			ozz::animation::IterateJointsDF(squelette, [&](int j, int) { a.modele[j] = r * a.modele[j]; }, os_tourne);
+		}
+	}
 	const int nb = int(os_peau.size());
 	float *dst = reinterpret_cast<float *>(octets.ptrw()) + size_t(rang) * nb * 12;
 	for (int k = 0; k < nb; k++) {
@@ -368,6 +398,7 @@ void OzzFoule::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("arreter_haut", "i"), &OzzFoule::arreter_haut);
 	ClassDB::bind_method(D_METHOD("viser", "i", "tangage", "torsion"), &OzzFoule::viser);
 	ClassDB::bind_method(D_METHOD("regarder", "i", "tete", "tangage"), &OzzFoule::regarder);
+	ClassDB::bind_method(D_METHOD("pointer", "i", "epaule", "main", "tangage"), &OzzFoule::pointer);
 	ClassDB::bind_method(D_METHOD("regler_pas", "i", "pas"), &OzzFoule::regler_pas);
 	ClassDB::bind_method(D_METHOD("fini", "i"), &OzzFoule::fini);
 	ClassDB::bind_method(D_METHOD("temps", "i"), &OzzFoule::temps);

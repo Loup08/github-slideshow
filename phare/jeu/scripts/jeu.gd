@@ -85,7 +85,7 @@ func _ready() -> void:
 	foule = Foule.new(); add_child(foule); debris = Debris.new(self); add_child(debris); await get_tree().process_frame
 	horde = Horde.new(self); add_child(horde); effets = Effets.new(self); add_child(effets); hud.charge(0.4, "On remonte les os…"); await get_tree().process_frame
 	while not monde.pret(): hud.charge(minf(0.85, hud.avance + 0.004), "L'île sort de la brume…"); await get_tree().process_frame
-	nav = Nav.new(monde); add_child(nav); nav.obstacle("phare", Vector3(0, SOMMET, 0), 5.0); nav.obstacle("maison", Vector3(-8.6, SOMMET, 6.5), 3.2)
+	nav = Nav.new(monde); add_child(nav); nav.obstacle("phare", Vector3(0, SOMMET, 0), 5.0); nav.obstacle("maison", Vector3(-8.6, SOMMET, 6.5), 3.2); nav.obstacle("epave", monde.epave, 6.5)
 	while nav.a_faire: nav.pas(); hud.charge(0.85 + 0.1 * (1.0 - nav.a_faire.size() / 36.0), "On trace les sentiers…"); await get_tree().process_frame
 	monde.creuse.connect(_sur_creuse)
 	joueur = Joueur.new(self); add_child(joueur); joueur.placer(Vector3(5, SOMMET + 0.2, 9)); joueur.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -146,7 +146,7 @@ func _tomber_nuit() -> void:
 
 func _preparer_vague() -> void:
 	vague.clear(); var n := nuit; plages = [[0], [2], [0, 1], [1, 2], [0, 1, 2]][(n - 1) % 5]
-	var total := mini(12 + n * 7, 80); var duree := 46.0 + minf(n * 5.0, 40.0); horde.niveau = 1.0 + maxf(0.0, n - 1) * 0.16
+	var total := mini(11 + n * 8, 90); var duree := 46.0 + minf(n * 5.0, 40.0); horde.niveau = 1.0 + maxf(0.0, n - 1) * 0.2
 	for k in total:
 		var u := float(k) / total; var t := 5.0 + u * duree + randf() * 1.5; var h := randf(); var type := "noye"
 		if n >= 2 and h < 0.26: type = "rapide"
@@ -228,9 +228,11 @@ func frappe_fanal(f: Dictionary, q: float) -> void:
 func gardien_tombe() -> void: hud.info("Tu es tombé… la mer te rejette au pied du phare."); flamme = maxf(1.0, flamme - 12.0)
 
 # ------------------------------------------------------------------ constructions
+func cout(nom: String) -> int: return PRIX[nom] + (8 * fanaux.size() if nom == "fanal" else 0)
+
 func poser(nom: String) -> void:
 	if (etat != JOUR and etat != NUIT) or not joueur.vivant: return
-	var prix: int = PRIX[nom]
+	var prix := cout(nom)
 	if lumiere < prix: hud.info("Il te faut %d de lumière." % prix); son.jouer("non", null); return
 	var f := joueur.avant(); var plat := Vector3(f.x, 0, f.z).normalized(); var ok := true
 	if nom == "dynamite":

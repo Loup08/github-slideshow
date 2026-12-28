@@ -191,13 +191,13 @@ func _frapper(e: Ennemi, dt: float) -> void:
 		elif e.type == "capitaine":
 			var p := e.pos + Vector3(sin(e.cap), 0, cos(e.cap)) * 3.2; jeu.effets.jouer("choc", p, 1.4); jeu.secousse(p, 0.9); jeu.son.jouer("boum", p, 0.7); jeu.creuser(p + Vector3.UP * 0.6, 2.2); jeu.debris.gravats(p, 2.0)
 			if jeu.joueur.global_position.distance_to(p) < 4.6: jeu.joueur.blesser(e.d.deg, p, 9.0)
-			if e.cible == null: jeu.frappe_phare(e.d.deg, e.pos)
+			if e.cible == null: jeu.frappe_phare(e.d.deg * 0.45, e.pos)
 			for f: Dictionary in jeu.fanaux.duplicate():
 				if f.pos.distance_to(p) < 4.6: jeu.frappe_fanal(f, 80.0)
 		elif e.cible is Joueur:
 			if e.pos.distance_to(b) < _portee(e) + 0.7: jeu.joueur.blesser(e.d.deg * minf(niveau, 1.8), e.pos, 4.0 if e.type != "brute" else 10.0)
 		elif e.cible is Dictionary: jeu.frappe_fanal(e.cible, e.d.deg)
-		else: jeu.frappe_phare(e.d.deg * 0.55, e.pos)
+		else: jeu.frappe_phare(e.d.deg * 0.3, e.pos)
 	if e.t > (1.0 if e.type != "capitaine" else 2.0) + (0.9 if e.type == "mage" else 0.0): e.etat = MARCHE; e.t_chemin = minf(e.t_chemin, 0.1); jeu.foule.jouer(e.ligne, e.d.marche, 0.2, true, e.d.vit / e.d.pas)
 
 func _boules(dt: float) -> void:
@@ -209,7 +209,7 @@ func _boules(dt: float) -> void:
 		var r := jeu.monde.rayon(b.p, np) if not fini else {}
 		if r:
 			fini = true; np = r.position
-			if Vector2(np.x, np.z).length() < 6.0 and np.y > Jeu.SOMMET: jeu.frappe_phare(b.deg * 0.6, np)
+			if Vector2(np.x, np.z).length() < 6.0 and np.y > Jeu.SOMMET: jeu.frappe_phare(b.deg * 0.22, np)
 			else:
 				for f: Dictionary in jeu.fanaux.duplicate():
 					if f.pos.distance_to(np) < 1.8: jeu.frappe_fanal(f, b.deg)

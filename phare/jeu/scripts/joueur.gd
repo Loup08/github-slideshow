@@ -23,7 +23,7 @@ var secousse := 0.0
 var elan := Vector3.ZERO
 var anim := ""
 var en_air := 0.0
-var dist := 3.9
+var dist := 5.2
 var ecran_rouge := 0.0
 var outil := "fusil"
 var cible_visee := Vector3.ZERO
@@ -35,7 +35,7 @@ func _init(j: Jeu) -> void: jeu = j
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 8; floor_max_angle = deg_to_rad(54); floor_snap_length = 0.5; safe_margin = 0.03
 	var s := CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.38; c.height = 1.65; s.shape = c; s.position.y = 0.83; add_child(s)
-	ligne = jeu.foule.ozz.ajouter(); jeu.foule.jouer(ligne, "idle", 0.0); jeu.foule.ozz.viser(ligne, 0.0, 0.0)
+	ligne = jeu.foule.ozz.ajouter(); jeu.foule.jouer(ligne, "idle", 0.0); 
 	corps.mesh = load("res://persos/gardien.res"); corps.material_override = jeu.foule.matiere(load("res://persos/gardien.png"), {"seul": true, "ligne_seule": float(ligne)}); add_child(corps)
 	fusil = (load("res://modeles/fusil.glb") as PackedScene).instantiate(); add_child(fusil); pioche = (load("res://modeles/pioche.glb") as PackedScene).instantiate(); add_child(pioche); pioche.visible = false
 	jeu.monde._matieres(fusil); jeu.monde._matieres(pioche)
@@ -121,7 +121,7 @@ func _tirer() -> void:
 		var c := cible_visee; var e := 0.012 * b.distance_to(c)
 		if n > 1: c += cam.global_basis.x * (i - (n - 1) * 0.5) * 0.045 * b.distance_to(c)
 		jeu.effets.tirer(b, c + Vector3(randf_range(-e, e), randf_range(-e, e), randf_range(-e, e)) * 0.4, jeu.stats.degats, "joueur", jeu.stats.perce)
-	recul = 1.0; secousse = maxf(secousse, 0.07); jeu.effets.eclair(b, Color(1.0, 0.75, 0.4), 2.2, 0.08, 7.0); jeu.son.jouer("tir", b, randf_range(0.94, 1.06)); jeu.foule.jouer_haut(ligne, "2h_ranged_shoot", false, 2.0)
+	recul = 1.0; secousse = maxf(secousse, 0.07); jeu.effets.eclair(b, Color(1.0, 0.75, 0.4), 2.2, 0.08, 7.0); jeu.son.jouer("tir", b, randf_range(0.94, 1.06)); jeu.foule.jouer_haut(ligne, "1h_ranged_shoot", false, 2.0)
 
 func bouche() -> Vector3: return fusil.global_transform * Vector3(0, 0.06, -0.85)
 
@@ -137,19 +137,19 @@ func animer(dt: float, mv: Vector2, tactile: bool) -> void:
 				else: a = "running_a"; vit = vp / 5.0
 			else: a = "running_a"; vit = maxf(0.5, vp / 5.0)
 		jeu.foule.jouer(ligne, a, 0.16, true, vit)
-		if arme and outil == "fusil" and t_tir < -0.12: jeu.foule.jouer_haut(ligne, "2h_ranged_aiming")
+		if arme and outil == "fusil" and t_tir < -0.12: jeu.foule.jouer_haut(ligne, "1h_ranged_aiming")
 		elif not arme: jeu.foule.ozz.arreter_haut(ligne)
 		var vers := lacet + PI if arme else (atan2(velocity.x, velocity.z) if vp > 0.6 else cap)
 		cap = rotate_toward(cap, vers, dt * (14.0 if arme else 10.0) * maxf(0.3, absf(angle_difference(cap, vers))))
 		var tors := 0.0; var tang := 0.0
-		if arme: tang = clampf(-tangage * 0.75, -0.6, 0.7); tors = clampf(angle_difference(cap, lacet + PI), -0.6, 0.6) + (0.72 if outil == "fusil" else 0.0)
-		jeu.foule.ozz.viser(ligne, tang, tors)
+		if arme: tang = clampf(-tangage, -0.6, 0.7) * (0.7 if outil == "pioche" else 0.3); tors = clampf(angle_difference(cap, lacet + PI), -0.6, 0.6)
+		jeu.foule.ozz.viser(ligne, tang, tors); jeu.foule.ozz.regarder(ligne, jeu.foule.os_id["head"] if arme else -1, clampf(-tangage * 0.4, -0.4, 0.4)); jeu.foule.ozz.pointer(ligne, jeu.foule.os_id["upperarm.r"] if arme and outil == "fusil" else -1, jeu.foule.os_id["handslot.r"], tangage)
 	corps.rotation.y = cap; corps.visible = dist > 1.15
 	var m := corps.transform * jeu.foule.os(ligne, "handslot.r"); fusil.visible = outil == "fusil" and corps.visible; pioche.visible = outil == "pioche" and corps.visible
 	fusil.transform = m * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 0, recul * 0.1)); pioche.transform = m
 	# Caméra par-dessus l'épaule, rapprochée par le relief.
-	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var b := Basis.from_euler(Vector3(tangage, lacet, 0)); var pivot := tete() + Vector3(0, 0.12, 0)
-	var ep := pivot + b.x * (0.42 if portrait else 0.7); var voulu := (4.6 if portrait else 3.9) - (0.7 if arme and outil == "fusil" else 0.0)
+	var portrait := get_viewport().get_visible_rect().size.aspect() < 1.0; var b := Basis.from_euler(Vector3(tangage, lacet, 0)); var pivot := tete() + Vector3(0, 0.5, 0)
+	var ep := pivot + b.x * (0.62 if portrait else 1.4); var voulu := (6.0 if portrait else 5.2) - (0.8 if arme and outil == "fusil" else 0.0)
 	var r0 := jeu.monde.rayon(pivot, ep + b.x * 0.2); if r0: ep = pivot + b.x * maxf(0.0, pivot.distance_to(r0.position) - 0.25)
 	var r := jeu.monde.rayon(ep, ep + b.z * (voulu + 0.3)); var l: float = clampf(ep.distance_to(r.position) - 0.3, 0.25, voulu) if r else voulu
 	dist = l if l < dist else lerpf(dist, l, 1.0 - exp(-7.0 * dt)); secousse = maxf(0.0, secousse - dt * 2.2)

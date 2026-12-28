@@ -23,6 +23,7 @@ var spot: SpotLight3D
 var lampe: OmniLight3D
 var mat_lueur: StandardMaterial3D
 var jour := 1.0
+var epave := Vector3.ZERO
 var lanternes: Array[OmniLight3D] = []
 var herbes := {} # tuile -> [MultiMesh, positions]
 var arbres: Array[Dictionary] = []
@@ -97,9 +98,9 @@ func regler_jour(j: float) -> void:
 		var h := lerpf(3.0, 38.0, (j - 0.42) / 0.58); soleil.rotation_degrees = Vector3(-h, -32, 0)
 		soleil.light_color = Color(1.0, 0.50, 0.26).lerp(Color(1.0, 0.90, 0.74), smoothstep(4.0, 30.0, h)); soleil.light_energy = lerpf(0.0, 1.55, smoothstep(3.0, 15.0, h))
 	else: # lune
-		soleil.rotation_degrees = Vector3(lerpf(-34.0, -20.0, j / 0.42), -128, 0); soleil.light_color = Color(0.50, 0.70, 1.0); soleil.light_energy = lerpf(1.05, 0.0, smoothstep(0.25, 0.42, j))
-	env.ambient_light_color = Color(0.20, 0.36, 0.60).lerp(Color(0.50, 0.66, 0.86), j).lerp(Color(0.62, 0.45, 0.52), cr * 0.5); env.ambient_light_energy = lerpf(0.72, 0.46, j)
-	env.fog_light_color = Color(0.05, 0.11, 0.19).lerp(Color(0.46, 0.64, 0.82), j).lerp(Color(0.75, 0.42, 0.32), cr * 0.55); env.fog_density = lerpf(0.0038, 0.0019, j)
+		soleil.rotation_degrees = Vector3(lerpf(-34.0, -20.0, j / 0.42), -128, 0); soleil.light_color = Color(0.50, 0.70, 1.0); soleil.light_energy = lerpf(1.5, 0.0, smoothstep(0.25, 0.42, j))
+	env.ambient_light_color = Color(0.20, 0.36, 0.60).lerp(Color(0.50, 0.66, 0.86), j).lerp(Color(0.62, 0.45, 0.52), cr * 0.5); env.ambient_light_energy = lerpf(0.95, 0.5, j)
+	env.fog_light_color = Color(0.075, 0.17, 0.27).lerp(Color(0.46, 0.64, 0.82), j).lerp(Color(0.75, 0.42, 0.32), cr * 0.55); env.fog_density = lerpf(0.0050, 0.0019, j)
 	mat_ciel.set_shader_parameter("jour", j); mat_ciel.set_shader_parameter("crepuscule", cr); mat_mer.set_shader_parameter("jour", j)
 	var n := 1.0 - smoothstep(0.35, 0.7, j)
 	faisceau.visible = n > 0.01; faisceau_mat.set_shader_parameter("force", 0.42 * n); spot.visible = n > 0.01; spot.light_energy = 26.0 * n
@@ -154,7 +155,7 @@ func _matieres(n: Node) -> void:
 			match m.resource_name:
 				"pierre": m.albedo_texture = load("res://textures/pierre.png"); m.normal_enabled = true; m.normal_texture = load("res://textures/pierre_n.png"); m.albedo_color = Color(0.78, 0.8, 0.86); m.uv1_scale = Vector3.ONE * 0.9
 				"bois", "boisgris": m.albedo_texture = load("res://textures/bois.png"); m.albedo_color = Color(0.8, 0.72, 0.66) if m.resource_name == "bois" else Color(0.75, 0.85, 0.95); m.normal_enabled = true; m.normal_texture = load("res://textures/bois_n.png")
-				"blanc", "rouge": m.detail_enabled = false; m.normal_enabled = true; m.normal_texture = load("res://textures/pierre_n.png"); m.normal_scale = 0.35; m.uv1_scale = Vector3(1.0, 1.0, 1.0); m.roughness = 0.75
+				"blanc", "rouge": m.detail_enabled = false; m.normal_enabled = true; m.normal_texture = load("res://textures/pierre_n.png"); m.normal_scale = 0.18; m.uv1_scale = Vector3(1.0, 1.0, 1.0); m.roughness = 0.75
 				"halloweenbits_texture", "HalloweenBits", "halloweenbits": m.albedo_color = Color(0.70, 0.66, 0.66); m.roughness = 0.9; m.metallic_specular = 0.2
 				"lueur": m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.25); mat_lueur = m if mat_lueur == null else mat_lueur; mi.set_surface_override_material(s, mat_lueur)
 				"verre": m.emission_enabled = true; m.emission = Color(1.0, 0.80, 0.45); m.emission_energy_multiplier = 1.6
@@ -164,6 +165,9 @@ func poser(nom: String, p: Vector3, tour := 0.0, e := 1.0, solide := false) -> N
 	if solide:
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.create_trimesh_collision()
 	return n
+
+func _pres(n: Node, d: float) -> void: # disparaît quand l'objectif passe dedans
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.visibility_range_begin = d
 
 func _phare() -> void:
 	mat_lueur = null
@@ -185,8 +189,8 @@ func viser_faisceau(cible: Vector3) -> void:
 func _decor() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
 	poser("maison.glb", Vector3(-8.6, h0(-8.6, 6.5) + 0.35, 6.5), 2.4, 1.0, true)
-	var e := deg_to_rad(PLAGES[0]) + 0.16; var pe := Vector3(cos(e) * 56.0, 0, sin(e) * 56.0); pe.y = h0(pe.x, pe.z) - 0.3
-	var ep := poser("epave.glb", pe, 0.9, 1.35, true); ep.rotation.z = 0.32
+	var e := deg_to_rad(PLAGES[0]) + 0.34; var pe := Vector3(cos(e) * 56.0, 0, sin(e) * 56.0); pe.y = h0(pe.x, pe.z) - 0.3
+	epave = pe; var ep := poser("epave.glb", pe, 0.9, 1.35, true); ep.rotation.z = 0.32
 	var essais := 0
 	while arbres.size() < 46 and essais < 3000:
 		essais += 1
@@ -195,12 +199,12 @@ func _decor() -> void:
 		if h < 4.0 or r < 15.0 or pente > 0.55 or _sur_piste(x, z) > 0.1: continue
 		if arbres.any(func(b: Dictionary) -> bool: return b.pos.distance_to(Vector3(x, h, z)) < 3.4): continue
 		var nom: String = ["tree_pine_orange_large", "tree_pine_yellow_large", "tree_pine_orange_medium", "tree_dead_medium"][rng.randi() % 4]
-		var n := poser(nom + ".gltf", Vector3(x, h - 0.15, z), rng.randf() * TAU, rng.randf_range(0.75, 1.2)); arbres.append({"noeud": n, "pos": Vector3(x, h, z), "tombe": false})
+		var n := poser(nom + ".gltf", Vector3(x, h - 0.15, z), rng.randf() * TAU, rng.randf_range(0.75, 1.2)); _pres(n, 2.6); arbres.append({"noeud": n, "pos": Vector3(x, h, z), "tombe": false})
 	for q: float in PLAGES: # lanternes et clôtures le long des sentiers
 		var d := Vector2.from_angle(deg_to_rad(q))
 		for l: float in [17.0, 27.0, 38.0, 49.0]:
 			var c := d * l + d.orthogonal() * (3.6 if int(l) % 2 else -3.6) - d.orthogonal() * sin(l * 0.16) * 3.2
-			poser("post_lantern.gltf", Vector3(c.x, h0(c.x, c.y) - 0.1, c.y), -deg_to_rad(q) + (PI if int(l) % 2 else 0.0), 1.15)
+			_pres(poser("post_lantern.gltf", Vector3(c.x, h0(c.x, c.y) - 0.1, c.y), -deg_to_rad(q) + (PI if int(l) % 2 else 0.0), 1.15), 2.4)
 			var g := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.11; sm.height = 0.22; sm.radial_segments = 8; sm.rings = 4; g.mesh = sm; g.material_override = mat_lueur; add_child(g)
 			g.position = Vector3(c.x, h0(c.x, c.y) + 2.35, c.y)
 			var o := OmniLight3D.new(); o.position = g.position; o.omni_range = 9.0; o.omni_attenuation = 1.4; o.light_color = Color(1.0, 0.66, 0.32); add_child(o); lanternes.append(o)

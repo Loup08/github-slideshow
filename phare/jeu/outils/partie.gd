@@ -21,6 +21,8 @@ func _ready() -> void:
 		j.lumiere = 400; j.nuit = 4; j._preparer_vague(); j.joueur.placer(Vector3(2, 15, 22), PI); j.joueur.tangage = -0.16; await images(4); j.poser("fanal"); j._tomber_nuit(); j.monde.regler_jour(0.0)
 		for k in 14: var t: String = ["noye", "noye", "rapide", "brute", "mage"][k % 5]; j.horde.creer(t, Vector3(-9 + (k % 7) * 3.0, 0, 33 + (k / 7) * 4.0), true)
 		await images(50); await photo("nuit1"); j.hud.set_meta("feu", true); await images(25); await photo("nuit2"); await images(12); await photo("nuit3"); j.explosion(j.horde.liste[0].pos if j.horde.liste else Vector3(0, 10, 32), 5.2, 95.0); await images(3); await photo("nuit4"); await images(4); await photo("nuit5"); j.projecteur(); await images(25); await photo("nuit6")
+	if sc.begins_with("tir"):
+		j.joueur.placer(Vector3(2, 15, 22), PI); await images(6); j.hud.set_meta("feu", true); j._tomber_nuit(); await images(24); await photo("tir1"); j.joueur.lacet += 0.8; j.joueur.tangage = 0.2; await images(14); await photo("tir2"); j.joueur.tangage = -0.7; await images(10); await photo("tir3"); j.hud.set_meta("feu", false); j.hud.set_meta("marche", Vector2(0, -1)); await images(34); await photo("tir4")
 	if sc.begins_with("boss"):
 		j.nuit = 5; j._preparer_vague(); j.joueur.placer(Vector3(3, 6, 40), PI); j._tomber_nuit(); j.monde.regler_jour(0.0); j._sortir({"type": "capitaine", "plage": 0}); await images(18); await photo("boss1"); await images(80); await photo("boss2"); j._offrir(); await images(20); await photo("choix"); j._fin(true); await images(40); await photo("fin")
 	get_tree().quit()

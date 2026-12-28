@@ -241,7 +241,7 @@ func _titre() -> void:
 	for i in 2: _txt(fx, Vector2(x, by + 122 + i * 32), t[i], 22, Color(0.78, 0.86, 0.9, k), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _projeter(p: Vector3) -> Array: # position à l'écran, ou au bord si hors champ
-	var c := jeu.joueur.cam; var s := c.unproject_position(p) if not c.is_position_behind(p) else Vector2.ZERO; var m := 64.0; var r := Rect2(m, m + 60, W - m * 2, H - m * 2 - 120)
+	var c := jeu.joueur.cam; var s := c.unproject_position(p) if not c.is_position_behind(p) else Vector2.ZERO; var m := 64.0; var r := Rect2(m, 150, W - m * 2, H - 150 - (150 if not portrait else 500))
 	if not c.is_position_behind(p) and r.has_point(s): return [s, true]
 	var l := c.global_transform.affine_inverse() * p; var d := Vector2(l.x, -l.y * 0.6); if l.z > 0.0: d.y = absf(d.y) + absf(l.x) * 0.3
 	d = d.normalized() if d.length() > 0.01 else Vector2.DOWN; var o := r.get_center(); var k := minf(r.size.x * 0.5 / maxf(absf(d.x), 0.001), r.size.y * 0.5 / maxf(absf(d.y), 0.001)); return [o + d * k, false]
@@ -266,7 +266,7 @@ func _partie() -> void:
 	if jeu.combo > 4: _txt(ft, Vector2(28, yy + 142), "x%d" % jeu.combo, 30 + mini(jeu.combo / 4, 14), OR)
 	var b := Rect2(W - 78, 22, 56, 56); _plaque(b, Color(0.03, 0.07, 0.1, 0.55), Color(1, 1, 1, 0.18), 14); _icone("pause", b.get_center(), 26, CLAIR); zones.append([b, basculer_pause])
 	# Le Capitaine.
-	if jeu.horde.capitaine: var c := jeu.horde.capitaine; var lb := minf(W * 0.6, 640.0); var yb := y + 100.0; _txt(ft, Vector2(x, yb), "LE CAPITAINE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
+	if jeu.horde.capitaine and t_annonce <= 0.0: var c := jeu.horde.capitaine; var lb := minf(W * 0.6, 640.0); var yb := y + 100.0; _txt(ft, Vector2(x, yb), "LE CAPITAINE", 26, Color(0.75, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER); _jauge(Rect2(x - lb * 0.5, yb + 12, lb, 14), c.pv / c.pvmax, Color(0.25, 0.85, 0.68))
 	_objets()
 	if jeu.tactile: _pouces()
 	elif n: _projo(Vector2(W - 70, H - 70), 40.0, "F")
@@ -287,7 +287,9 @@ func _tuto(n: bool) -> void:
 		elif jeu.fanaux.is_empty() and jeu.lumiere >= 40: t = "Pose un fanal près du sentier de l'Épave : il tire tout seul."
 		elif jeu.barils.is_empty() and jeu.lumiere >= 10: t = "Les barils explosent quand tu tires dessus. Pose-les sur leur chemin."
 	elif jeu.c_proj <= 0.0 and jeu.horde.vivants() > 4: t = "Projecteur prêt : dirige le faisceau du phare sur les noyés !"
-	if t and j.vivant: draw_multiline_string_outline(fx, Vector2(W * 0.1, H * (0.70 if not portrait else 0.585)), t, HORIZONTAL_ALIGNMENT_CENTER, W * 0.8, 25, -1, 6, Color(0, 0.02, 0.04, 0.6)); draw_multiline_string(fx, Vector2(W * 0.1, H * (0.70 if not portrait else 0.585)), t, HORIZONTAL_ALIGNMENT_CENTER, W * 0.8, 25, -1, Color(1, 0.95, 0.82, 0.8 + 0.2 * sin(_t * 3.0)))
+	if t == "" or not j.vivant or t_annonce > 0.0: return
+	var lt := minf(W - 60.0, 760.0); var s := fx.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24); var y := 152.0 if not portrait else 236.0
+	_plaque(Rect2(W * 0.5 - s.x * 0.5 - 20, y, s.x + 40, s.y + 18), Color(0.03, 0.08, 0.11, 0.66), Color(OR, 0.35 + 0.25 * sin(_t * 3.0)), 12); draw_multiline_string(fx, Vector2(W * 0.5 - lt * 0.5, y + 32), t, HORIZONTAL_ALIGNMENT_CENTER, lt, 24, -1, Color(1, 0.95, 0.82))
 
 func _reperes(n: bool) -> void:
 	var j := jeu.joueur; var o := j.global_position
@@ -314,7 +316,7 @@ func _viseur() -> void:
 func _objets() -> void:
 	var l := _cases()
 	for k in 4:
-		var nom: String = Jeu.OBJETS[k]; var r: Rect2 = l[k]; var prix: int = Jeu.PRIX[nom]; var ok := jeu.lumiere >= prix
+		var nom: String = Jeu.OBJETS[k]; var r: Rect2 = l[k]; var prix := jeu.cout(nom); var ok := jeu.lumiere >= prix
 		_plaque(r, Color(0.03, 0.07, 0.10, 0.62 if ok else 0.38), Color(OR if ok else Color.WHITE, 0.55 if ok else 0.1), 14); _icone(nom, r.position + Vector2(r.size.x * 0.5, 30), 42, Color(CLAIR, 1.0 if ok else 0.35))
 		var t := str(prix); var lt := fx.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; _icone("eclat", r.position + Vector2(r.size.x * 0.5 - lt * 0.5 - 5, 65), 17, Color(BLEU, 1.0 if ok else 0.35)); _txt(fx, r.position + Vector2(r.size.x * 0.5 - lt * 0.5 + 6, 72), t, 20, Color(CLAIR, 1.0 if ok else 0.4), HORIZONTAL_ALIGNMENT_LEFT, -1, false)
 		if not jeu.tactile: _txt(fx, r.position + Vector2(8, 20), str(k + 1), 17, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, false)
