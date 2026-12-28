@@ -155,6 +155,14 @@ Signalée avec une capture : 62 points sombres en bas, titre coupé en haut. Jeu
 - Si la bande revient : la pause affiche « fenêtre L × H, il manque N ». Piste suivante : `apple-mobile-web-app-status-bar-style` à `black` dans `index.html` et `combattants.html` (il faudra peut-être remettre l'icône).
 - L'écran titre se règle sur la hauteur (`--H`) et tient en entier jusqu'à 330 de haut. Essai : `node titre-tailles.mjs`.
 
+## « Le jeu re lag un peu » (28 décembre 2026)
+
+Signalé juste après la base et la bande de l'iPhone. Comparé à la version d'avant la base, au même endroit (`avant-apres.js`, `a-coups.js`, `image-cout.js`, dans deux studios dont un sur une copie figée) : calcul, triangles et envois pareils. Corrigé :
+- **Lumières hors de vue** (`majLueurs`, `effets.js`) : chaque point de l'image calculait toutes les lumières, même dans le dos ; la porte dorée en ajoutait une partout à 150 m à la ronde. Seules celles qui touchent ce qu'on voit comptent. Une porte à plus de 70 m n'a plus ni lumière ni étincelles (`dechirure.js`).
+- **Yoyo de la finesse** (`doser`, `main.js`) : à la limite du téléphone, le jeu retentait plus fin toutes les 9 s, d'où un accroc régulier. L'attente double maintenant à chaque échec. Simulation : `node yoyo.mjs` (images en retard par minute, 44 → 18 au cas le plus courant).
+- **Écrans à 120 images par seconde** (`boucle`) : une image sur deux, soixante régulières ; sinon le téléphone chauffe et finit par ralentir. Supposé, pas mesuré sur son iPhone.
+- Pas mesurable ici : la vraie vitesse sur son téléphone. Lui demander la petite ligne de la pause (images par seconde, calcul, finesse).
+
 ## Tester
 
 Tout est dans `atelier/essais/`. Les résultats vont dans `$S` (`/tmp/essais` par défaut).

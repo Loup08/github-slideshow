@@ -1,7 +1,7 @@
 // Une déchirure dans l'air : une fente de travers, des bords en éclats, la nuit derrière. Elle s'ouvre d'un coup, éclaire et fend le sol, lance ses griffes, puis se recoud point par point.
 // Les failles d'où sortent monstres et gardiens, et les invocations du héros, passent par elle.
 import * as THREE from '../lib/three.module.min.js';
-import { serre, graine } from './commun.js';
+import { serre, graine, CHAMP } from './commun.js';
 import { fx, lueur, gerbe, jet, eclair, eclatRoche, ETOILE, ETINCELLE, FUMEE } from './effets.js';
 import { natif } from './mages.js'; // le vrai hasard : à deux en ligne, une image de plus ou de moins ne doit rien changer au combat
 const V3 = THREE.Vector3, S = Math.sin, K = Math.cos, va = (a, b) => a + (b - a) * natif(), pas = (a, b, v) => { const t = serre((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -60,7 +60,7 @@ export function dechirer(o) { const h = o.h || 4, E = o.E, son = o.son || (() =>
   const lum = c => { const m = Math.max(...c, .4); return c.map(v => v / m); }, a = lum(E.a).map(v => v * 1.15), b = lum(E.b).map(v => .25 + v * .95);
   const q = fx('dechirure', { p: P, w: (o.sol === false ? 1 : 0) + (o.jour ? 2 : 0), q: Q.setFromAxisAngle(UP, o.cap || 0), s: [h * .92, h, h * .92], a, b, mode: 0, vie: 1e6, fondu: 0, entree: .01, f: (q, dt) => { D.t += dt; const t = D.t; let ou = t < .10 ? t * .35 : .035 + .965 * (1 - Math.exp(-(t - .10) * 9)) * (1 + .22 * Math.exp(-(t - .10) * 6) * S((t - .10) * 26)), co = 0;
       if (D.tc < 0 && o.duree && t > o.duree) D.coudre(); if (D.tc >= 0) { D.tc += dt; co = serre(D.tc / .42, 0, .999); ou *= 1 - pas(.36, .56, D.tc); if (D.tc > .60) { finir(); return false; } } ou += .025 * S(t * 2.3 + q.g * 9) * (co > 0 ? 0 : 1);
-      q.mode = Math.floor(serre(ou, 0, 1) * 99) + co * .98; lueur(P.x + S(o.cap || 0) * h * .38, P.y + h * .10, P.z + K(o.cap || 0) * h * .38, h * 3, E.a, .6 * serre(ou, 0, 1.2), dt * 1.2 + .001).fixe = 1; if (o.suit) { const c = o.suit(P); if (c !== undefined) { o.cap = c; q.q.setFromAxisAngle(UP, c); } }
+      q.mode = Math.floor(serre(ou, 0, 1) * 99) + co * .98; const loin = o.garde && Math.hypot(P.x - CHAMP.x, P.z - CHAMP.z) > 70; if (loin && !D.prises.length) return; /* une porte qui reste ouverte au loin : ni lumière ni étincelles */ lueur(P.x + S(o.cap || 0) * h * .38, P.y + h * .10, P.z + K(o.cap || 0) * h * .38, h * 3, E.a, .6 * serre(ou, 0, 1.2), dt * 1.2 + .001).fixe = 1; if (o.suit) { const c = o.suit(P); if (c !== undefined) { o.cap = c; q.q.setFromAxisAngle(UP, c); } }
       for (let i = dt * h * 5 * ou + natif(); i > 1; i--) { const u = va(.05, .95), c = o.cap || 0, l = va(-.35, .35) * h * S(u * 3.14); jet(natif() < .4 ? ETOILE : ETINCELLE, P.x + K(c) * l, P.y + u * h, P.z - S(c) * l, S(c) * va(.3, 2.2), va(-.4, 1), K(c) * va(.3, 2.2), va(.5, 1.3), va(.02, .06) * Math.sqrt(h), natif() < .5 ? E.b : E.a); }
       for (const g of D.prises) g.maj(dt); D.prises = D.prises.filter(g => !g.fini); } }); q.garde = o.garde; D.fx = q;
   son('faille', serre(h / 9, .35, 1), P.x, P.z); if (o.sol !== false) eclatRoche(P.x, P.y + .2, P.z, Math.min(9, 3 + h * .5 | 0), 3 + h * .5, .16 + h * .035); gerbe(FUMEE, 5, P.x, P.y + .3, P.z, h * .25, 2, 1.1, h * .16, [.10, .08, .13]);
