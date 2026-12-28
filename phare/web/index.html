@@ -99,7 +99,7 @@ addEventListener("contextmenu", e => e.preventDefault());
 $("canvas").addEventListener("webglcontextlost", () => { location.reload(); });
 (async () => {
 	if (!document.createElement("canvas").getContext("webgl2")) return rate("Ce jeu a besoin de WebGL 2. Essaie avec un navigateur plus récent.");
-	try { await Promise.all(Object.keys(FICHIERS).map(charger)); } catch (e) { return rate("Le téléchargement a échoué. Vérifie ta connexion, puis recharge la page.", e); }
+	try { await Promise.all(Object.keys(FICHIERS).map(charger)); } catch (e) { return rate("Le téléchargement a échoué. Vérifie ta connexion, puis recharge la page. (" + (e && e.message || e) + ")", e); }
 	try {
 		await new Engine(CONFIG).startGame({ canvas: $("canvas") });
 	} catch (e) { rate("Le jeu n'a pas pu démarrer sur cet appareil. Ferme les autres onglets, puis recharge la page.", e); }
