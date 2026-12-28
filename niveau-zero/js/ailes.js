@@ -48,7 +48,7 @@ export async function chargerAiles(sc, souffle) {
       else { l*=mix(.01,1.,g); if(aB.w>1.5) l.y+=.012*sin(uTemps*2.); }
       l.x*=aL.x; n.x*=aL.x; vN=tourne(n); vP=aP.xyz+tourne(l)*aP.w; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
   const trou = `float bord(vec2 u,vec3 F){ vec4 b=texture(uBruit,vec2(u.x*.55-uTemps*.22+F.y*3.1,u.y*.22+F.y)); return b.r*.65+texture(uBruit,vec2(u.x*1.3-uTemps*.35,u.y*.5+F.y*2.)).g*.35; }`;
-  const mat = matiere({ side: THREE.DoubleSide, vert, frag: `varying vec3 vP,vN,vL,vF,vA,vB; varying vec2 vU; varying vec4 vK; ${trou}
+  const mat = matiere({ franc: true, side: THREE.DoubleSide, vert, frag: `varying vec3 vP,vN,vL,vF,vA,vB; varying vec2 vU; varying vec4 vK; ${trou}
     void main(){ float M=floor(vF.z+.5), e=abs(vU.y); vec3 n=normalize(vN),V=normalize(cameraPosition-vP); if(dot(n,V)<0.) n=-n; float nl=dot(n,uSoleil), der=max(dot(-n,uSoleil),0.), fr=pow(1.-max(dot(n,V),0.),3.); vec3 c; if(vK.x<.02) discard;
       if(M==0.){ float b=bord(vU,vF), m=1.-e*.78-smoothstep(.45,1.,vU.x)*.62; float d=m-(b-.30)*1.25; if(d<.03) discard; float li=smoothstep(.20,.03,d), ve=smoothstep(.045,.0,abs(b-.47))*.55; c=vB*(.35+b*.5)*(ambiance(n)*1.2+jourSoleil()*(max(nl,0.)*.35+.05))+vA*(li*1.5+ve*.55*(1.-vU.x*.5)+fr*.18); }
       else if(M==1.){ float ba=abs(fract(vU.x*26.+e*7.)-.5), tige=smoothstep(.07,.02,e); float fe=step(.80,texture(uBruit,vec2(vU.x*.9+vF.y*3.,floor(vU.y*9.)*.13+vF.y)).r)*step(.55,e); if(fe>.5) discard; vec3 t=mix(vB,vA*.55,smoothstep(.55,1.,vU.x)*.55)*(.80+.22*ba)*(1.-.22*smoothstep(.75,1.,e)); t=mix(t,vB*1.05,tige*.6); c=t*(ambiance(n)*1.5+jourSoleil()*(max(nl,0.)*.80+der*.45+.12)+lueurs(vP,n))+vA*fr*.22+vA*.05; }

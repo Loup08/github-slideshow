@@ -276,3 +276,5 @@ body.batit :is(#cases,#b-att,#b-saut,#b-elan,#b-arme,#b-ulti,#b-eveil,#coup-nom,
 #bati .gestes{display:flex;gap:8px;flex:none}#bati .gestes button{height:46px;padding:0 18px;border-radius:23px;background:rgba(10,15,28,.72);font-weight:700;font-size:15px;white-space:nowrap}#bati .gestes .fort{background:var(--papier);color:#141a2c}#bati .gestes button:disabled{opacity:.45}#bati .gestes button:active:not(:disabled){transform:scale(.95)}
 @media (hover:hover){#bati .carte>button:hover .v{box-shadow:0 0 0 2px rgba(243,236,220,.5)}#bati .prise>button:hover .v{box-shadow:0 0 0 2.500px var(--or)}#bati nav button:hover{opacity:1}}
 body.base #cible div{display:none}
+/* le bouton de la faille */
+#outils #b-chez{right:calc(184px + var(--d));color:#ffd98a;box-shadow:inset 0 0 0 2px rgba(255,205,110,.75),0 0 14px rgba(255,190,80,.35)}#outils #b-chez:active{transform:scale(.91)}body.base #outils #b-chez{right:calc(70px + var(--d))}body.duel #b-chez,body.batit #b-chez,body.envers:not(.base) #b-chez{display:none!important}
