@@ -9,7 +9,7 @@ export const ATTAQUE = new Set(['trait', 'rayon', 'nova', 'pluie', 'chaine', 'fo
 // Un deck tiré au sort, mais qui tient debout : de quoi frapper sans attendre, un gros coup, une défense, un coup de main, et le reste au gré du thème.
 // Le thème vient d'un ou deux éléments, ou d'aucun. Les sorts puissants sortent plus souvent ; ceux des derniers tirages, presque jamais.
 const SOUTIEN = new Set(['invocation', 'relever', 'avatar', 'forme', 'gardien', 'armure', 'tourelle']), FUITE = new Set(['teleport', 'controle', 'temps', 'mur', 'buff', 'pas', 'nuage', 'repousser', 'renaissance']), GROS = new Set(['fin', 'combo', 'genese', 'ruptures', 'montagnes', 'meteore', 'domaine', 'dragon', 'execution', 'trou_noir', 'seisme', 'royaume', 'effacer', 'offrande', 'satellite', 'incantation', 'jugement', 'serieux', 'zero']);
-export function tirerDeck(L, n, avant = [], hasard = Math.random) {
+export function tirerDeck(L, n, avant = [], hasard = Math.random) { L = L.filter(p => p.f !== 'faille'); // la faille vers la base n'est pas un sort de combat
   const haut = Math.max(1, ...L.map(p => p.niv)), els = p => p.de || [p.el], tous = [...new Set(L.flatMap(els))], un = l => l[hasard() * l.length | 0], theme = new Set(hasard() < .72 ? [un(tous), un(tous)] : []), usure = new Map, pris = [];
   avant.forEach((d, k) => { for (const i of d) if (i >= 0) usure.set(i, Math.max(usure.get(i) || 0, (k + 1) / avant.length)); });
   const poids = p => (.12 + (p.niv / haut) ** 1.6) * (els(p).some(e => theme.has(e)) ? 5 : 1) * (p.fus || p.sec ? .7 : 1) * (p.f === 'drole' ? .35 : 1) * (1 - .97 * (usure.get(p.i) || 0)) * (pris.some(q => q.f === p.f) ? .12 : 1);
