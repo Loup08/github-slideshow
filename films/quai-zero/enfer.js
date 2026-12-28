@@ -1,6 +1,6 @@
 /* ENFER : 23,9 s, 123 bpm, avec L'ŒIL. Se charge après tele.js, oeil.js et trio.js : reprend le personnage, tous les plans sont nouveaux.
    Le drop est au temps 14. Les moments calés sur un mot précis sont en secondes (t), le reste en temps (n). */
-const B=60/123,tps=t=>t/B,bat=t=>Math.exp(-mod(t,B)*9),MOTS={paix:13.48,guerre:14.26,pere:18.12,enfer:22.08};let DEC=0,LONGUE=0; // DEC : décalage du film en secondes, LONGUE : version de enfer-long.js
+const B=60/(window.BPM||123),tps=t=>t/B,bat=t=>Math.exp(-mod(t,B)*9),MOTS={paix:13.48,guerre:14.26,pere:18.12,enfer:22.08};let DEC=0,LONGUE=0; // DEC : décalage du film en secondes, LONGUE : version de enfer-long.js
 const feux=(t,y,h,n=11,c=['#ff6a2a','#ffa03a'])=>{for(let j=0;j<n;j++){const x=j*W/(n-1),q=h2(j,floor(t*12),5)*h*.35,l=W/n;plein(co([[x-l,2100],[x-l*.55,y+h*.55-q*.4],[x+l*.1,y-q],[x+l*.4,y+h*.5-q*.3],[x+l,2100]]),c[j&1])}};
 const braises=(t,n=40)=>{for(let i=0;i<n;i++){const v=mod(t*.9+h2(i,71),1);g.globalAlpha=1-v;plein(el(h2(i,72)*W+sin(v*8+i)*40,1950-v*1800,5+h2(i,73)*9,5+h2(i,73)*9),i&1?'#ffb347':'#ff5a2a')}g.globalAlpha=1};
 /* cape rouge, dans le repère du personnage */
