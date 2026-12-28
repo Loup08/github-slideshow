@@ -1,0 +1,122 @@
+diff --git a/SConstruct b/SConstruct
+index 4b53ed5..7a44c39 100644
+--- a/SConstruct
++++ b/SConstruct
+@@ -79,6 +79,9 @@ env = SConscript(godot_cpp_path + "/SConstruct", {"api_version": "4.5"})
+ 
+ common.register_scons_options(env, True)
+ 
++if env["platform"] == "web" and not env.get("threads", True):
++    env.Append(CPPDEFINES=["ZN_NO_THREADS"])
++
+ env.Append(CPPDEFINES=[
+ 	# Tell engine-agnostic code we are using Godot Engine as an extension
+ 	"ZN_GODOT_EXTENSION"
+diff --git a/engine/voxel_engine.cpp b/engine/voxel_engine.cpp
+index 23353a1..4a26c84 100644
+--- a/engine/voxel_engine.cpp
++++ b/engine/voxel_engine.cpp
+@@ -348,6 +348,9 @@ void VoxelEngine::process() {
+ 	);
+ 
+ 	// Receive generation and meshing results
++#ifdef ZN_NO_THREADS
++	_general_thread_pool.process_cooperatively(_main_thread_time_budget_usec);
++#endif
+ 	_general_thread_pool.dequeue_completed_tasks([](zylann::IThreadedTask *task) {
+ 		task->apply_result();
+ 		ZN_DELETE(task);
+diff --git a/util/tasks/threaded_task_runner.cpp b/util/tasks/threaded_task_runner.cpp
+index 08e8bed..f64bd81 100644
+--- a/util/tasks/threaded_task_runner.cpp
++++ b/util/tasks/threaded_task_runner.cpp
+@@ -34,10 +34,26 @@ void ThreadedTaskRunner::create_thread(ThreadData &d, uint32_t i) {
+ 	if (!_name.empty()) {
+ 		d.name = format("{} {}", _name, i);
+ 	}
++#ifndef ZN_NO_THREADS
+ 	d.thread.start(thread_func_static, &d);
++#endif
+ }
+ 
++#ifdef ZN_NO_THREADS
++void ThreadedTaskRunner::process_cooperatively(uint64_t budget_usec) {
++	if (_thread_count == 0) {
++		return;
++	}
++	_coop_deadline_usec = Time::get_singleton()->get_ticks_usec() + budget_usec;
++	thread_func(_threads[0]);
++}
++#endif
++
+ void ThreadedTaskRunner::destroy_all_threads() {
++#ifdef ZN_NO_THREADS
++	_thread_count = 0;
++	return;
++#endif
+ 	// We have only one semaphore to signal threads to resume, and one `post()` lets only one pass.
+ 	// We cannot tell one single thread to stop, because when we post and other threads are waiting, we can't guarantee
+ 	// the one to pass will be the one we want.
+@@ -300,6 +316,12 @@ void ThreadedTaskRunner::thread_func(ThreadData &data) {
+ 			cancelled_tasks.clear();
+ 		}
+ 
++#ifdef ZN_NO_THREADS
++		if (tasks.empty()) {
++			break;
++		}
++#endif
++
+ 		// print_line(String("Processing {0} tasks").format(varray(tasks.size())));
+ 
+ 		if (tasks.empty()) {
+@@ -400,12 +422,23 @@ void ThreadedTaskRunner::thread_func(ThreadData &data) {
+ 
+ 			postponed_tasks.clear();
+ 		}
++#ifdef ZN_NO_THREADS
++		if (Time::get_singleton()->get_ticks_usec() >= _coop_deadline_usec) {
++			break;
++		}
++#endif
+ 	}
+ 
+ 	data.debug_state = STATE_STOPPED;
+ }
+ 
+ void ThreadedTaskRunner::wait_for_all_tasks() {
++#ifdef ZN_NO_THREADS
++	for (int i = 0; i < 1000 && get_debug_remaining_tasks() > 0; ++i) {
++		process_cooperatively(20'000);
++	}
++	return;
++#endif
+ 	const uint32_t suspicious_delay_msec = 10'000;
+ 
+ 	uint32_t before = Time::get_singleton()->get_ticks_msec();
+diff --git a/util/tasks/threaded_task_runner.h b/util/tasks/threaded_task_runner.h
+index 1e55d0f..75ed156 100644
+--- a/util/tasks/threaded_task_runner.h
++++ b/util/tasks/threaded_task_runner.h
+@@ -89,6 +89,11 @@ public:
+ 		temp.clear();
+ 	}
+ 
++#ifdef ZN_NO_THREADS
++	// Cooperative mode: runs queued tasks on the calling thread until the time budget is spent or nothing is left.
++	void process_cooperatively(uint64_t budget_usec);
++#endif
++
+ 	// Blocks and wait for all tasks to finish (assuming no more are getting added!)
+ 	void wait_for_all_tasks();
+ 
+@@ -138,6 +143,9 @@ private:
+ 	void debug_remove_owned_task(IThreadedTask *task);
+ #endif
+ 
++#ifdef ZN_NO_THREADS
++	uint64_t _coop_deadline_usec = 0;
++#endif
+ 	FixedArray<ThreadData, MAX_THREADS> _threads;
+ 	uint32_t _thread_count = 0;
+ 

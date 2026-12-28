@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://c3lb8ofmac0w6"
+path="res://.godot/imported/Impact.efkmodel-c1a53e317b89bb0fb3f0a7a32a9db0e5.res"
+
+[deps]
+
+source_file="res://effets/sample-material2/Parts/Impact.efkmodel"
+dest_files=["res://.godot/imported/Impact.efkmodel-c1a53e317b89bb0fb3f0a7a32a9db0e5.res"]
+
+[params]
+
+compress=true

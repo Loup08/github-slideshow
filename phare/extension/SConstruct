@@ -1,0 +1,12 @@
+# GODOT_CPP_PATH et OZZ_PATH : copies de godotengine/godot-cpp et guillaumeblanc/ozz-animation.
+import os
+cpp = os.environ["GODOT_CPP_PATH"]; ozz = os.environ["OZZ_PATH"]
+env = SConscript(cpp + "/SConstruct", {"api_version": "4.5"})
+env.Append(CPPPATH=["src", ozz + "/include", ozz + "/src"])
+VariantDir("build/ozz" + env["suffix"], ozz + "/src", duplicate=0)
+VariantDir("build/src" + env["suffix"], "src", duplicate=0)
+o = "build/ozz" + env["suffix"]
+srcs = [Glob("build/src" + env["suffix"] + "/*.cpp")]
+for d in ["animation/runtime", "base", "base/containers", "base/encode", "base/io", "base/maths", "base/memory"]:
+    srcs += Glob(o + "/" + d + "/*.cc")
+Default(env.SharedLibrary("bin/libozzfoule" + env["suffix"] + env["SHLIBSUFFIX"], srcs))

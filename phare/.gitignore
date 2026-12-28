@@ -1,0 +1,8 @@
+.godot/
+*.so
+*.o
+*.os
+extension/build/
+extension/bin/
+.sconsign*
+__pycache__/

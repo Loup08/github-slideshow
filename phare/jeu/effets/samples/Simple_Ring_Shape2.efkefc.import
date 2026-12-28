@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://dvofgn54mj4ir"
+path="res://.godot/imported/Simple_Ring_Shape2.efkefc-bb22573d4de3c2aad8cbe7188c36f9be.res"
+
+[deps]
+
+source_file="res://effets/samples/Simple_Ring_Shape2.efkefc"
+dest_files=["res://.godot/imported/Simple_Ring_Shape2.efkefc-bb22573d4de3c2aad8cbe7188c36f9be.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

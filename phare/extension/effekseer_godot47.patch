@@ -1,0 +1,13 @@
+diff --git a/Dev/Cpp/SConstruct b/Dev/Cpp/SConstruct
+index d9c4931..63a71b5 100644
+--- a/Dev/Cpp/SConstruct
++++ b/Dev/Cpp/SConstruct
+@@ -48,7 +48,7 @@ compilation_db = env.CompilationDatabase(
+ )
+ env.Alias("compiledb", compilation_db)
+ 
+-env = SConscript("godot-cpp/SConstruct", {"env": env, "customs": customs})
++env = SConscript(os.environ.get("GODOT_CPP_PATH", "godot-cpp") + "/SConstruct", {"env": env, "customs": customs, "api_version": "4.5"})
+ 
+ env.Append(CPPPATH=[
+     "../Effekseer/Dev/Cpp/Effekseer",

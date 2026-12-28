@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "terrain_3d_init"
+compatibility_minimum = 4.6
+
+[libraries]
+linux.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.debug.x86_64.so"
+linux.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.release.x86_64.so"
+web.release.wasm32.nothreads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm32.nothreads.wasm"

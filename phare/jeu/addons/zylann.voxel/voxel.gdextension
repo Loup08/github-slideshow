@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "voxel_library_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+linux.debug.x86_64 = "./bin/libvoxel.linux.editor.x86_64.so"
+linux.release.x86_64 = "./bin/libvoxel.linux.template_release.x86_64.so"
+web.release.wasm32.nothreads = "./bin/libvoxel.web.template_release.wasm32.nothreads.wasm"
