@@ -259,7 +259,7 @@ export const envoi = { f: null, jet: null, arme: null };
 const ordinaire = n => 1.6 + n * .062; export const mesure = P => J.duel || !P.leg && !(P.niv > J.niv) || P.fus || P.sec ? 1 : P.gri ? serre(ordinaire(J.niv) * .072, .15, 1.35) : P.niv > J.niv ? serre(ordinaire(J.niv) / ordinaire(P.niv) * 1.25, .1, 1) : 1;
 export function jeter(P, k = 1) { if (k !== 1) { const q = { ...P, D: P.D * k }; return jeter2(q, k); } return jeter2(P, 1); }
 function jeter2(P, k) { if (!envoi.f) return lancer(P); const s = natif() * 4294967296 | 0, r = semer(flux(s), () => lancer(P)); if (r !== false) envoi.f(P, s, k); return r; }
-const IMMEDIAT = new Set(['soulever', 'execution', 'teleport', 'faille']);
+const IMMEDIAT = new Set(['soulever', 'execution', 'teleport']);
 export function lancer(P) { // rend false si le sort n'a pas pu partir
   if (!X.distant && !Bl.peutLancer(P)) return false; if (J.rg && !IMMEDIAT.has(P.f)) regles.sort(P);
   const v = viser(P.p.portee || 90), o = main(), d = v.pt.clone().sub(o); if (d.lengthSq() < .01) d.copy(regard()); d.normalize(); J.capV = Math.atan2(v.pt.x - J.p.x, v.pt.z - J.p.z); J.a2 = P.rg > 2; if (P.i !== undefined && P.f !== 'copie' && P.f !== 'auhasard' && P.f !== 'soulever' && P.f !== 'genese' && P.f !== 'relance') J.dernierSort = P; corpsMage.page = J.t; const c = { o, d, pt: v.pt, cib: v.cib, E: P.E || EL[P.el], D: P.D * mesure(P) * base(J.niv) * (J.rel?.azgarod ? 1.2 : 1) * (J.rel?.premier ? 2 : 1), P };

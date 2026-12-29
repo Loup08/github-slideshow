@@ -89,7 +89,6 @@ const SALUTS = { molosse: 'Caresser le molosse', veilleur: 'Saluer le veilleur',
 export function proche() { if (!B.on || B.vue) return null; let m = null, d = 1e9; for (const e of B.betes) { const k = hy2(e.p.x - J.p.x, e.p.z - J.p.z) - e.r; if (k < 1.9 && k < d) { d = k; m = e; } } if (!m) return null; if (PRES.e !== m) { PRES.e = m; PRES.texte = SALUTS[m.esp]; return { ...PRES }; } return PRES; }
 export function agir(q) { const e = q.e; if (!e) return; e.joie = 1.4; e.but = 3; e.va = null; gerbe(PETALE, 12, e.p.x, e.p.y + e.h, e.p.z, .4, 2, 1.6, .12, [2.2, .7, .9], { haut: 1 }); G.ev.son?.('grogne', serre(e.h / 2.4, .4, 1.6) * .6, e.p.x, e.p.z); }
 // ceux qui sortent de la faille du héros pour l'aider : trois au plus, les plus forts d'abord
-export const renforts = () => Object.entries(donnees().a).flatMap(([k, n]) => Array(n).fill(k)).sort((a, b) => G.ESP[b].v - G.ESP[a].v).slice(0, 3);
 
 // ---------- construire ----------
 let recul = 0, onglet = 0, sel = null, tour = 0, porte = null, vise = null, fant = null, fantT = '', P = new V3, refusT = '', bati = null, tN = 0; const DIR = new V3;
