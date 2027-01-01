@@ -258,6 +258,9 @@ const MVT = {
 .6 be = n d|1.4 be = n d|.4 cl = u d|.6 co = u d
 .5 hm te k d|1.1 hm te k J|.5 fl cr l d|.8 cr = d d
 .6 cu = n t s.35|1.6 cu = n t s.45|1.2 pi = n t s.4|.5 ae = d d`,
+  bond: `.10 lo = p y|.16 co = u g|.35 dg = d v`,
+  impact: `.08 so ar G k|.50 so ar G k|.25 re = d d`,
+  victoire: `.25 cr re d d|.30 ha re R d *|.9 ha re R d|.25 re = d d`,
   envol: `.13 ar = P y|.10 ba = u i|.34 ae = u v s.25|.25 dg = d d
 .12 lo = P a|.12 ha = R i v.3|.36 ha = u v v1|.25 ae = d d
 .12 ar re G F|.12 ha ar u J|.36 ha ar u J s.2|.25 dg = d d`,
